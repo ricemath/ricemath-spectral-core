@@ -4,6 +4,7 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+mod axes;
 mod complex;
 mod cosine;
 mod dft;
@@ -13,6 +14,7 @@ mod fourier;
 mod kernel;
 mod uncertainty;
 
+pub use axes::{fftfreq, fftn, fftn_scratch_len, fftn_u, fftshift, ifftshift, rfftfreq};
 pub use complex::Complex;
 pub use cosine::{
     RealKind, inverse_real_transform, real_scratch_len, real_transform, real_transform_u,
