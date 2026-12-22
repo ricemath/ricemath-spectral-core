@@ -21,3 +21,11 @@ version = "0.0.0"
 dependencies = [
  "ricemath-spectral-core",
 ]
+
+[[package]]
+name = "ricemath-spectral-core-wasm"
+version = "0.0.0"
+dependencies = [
+ "ricemath-spectral-core",
+ "ricemath-spectral-core-capi",
+]
