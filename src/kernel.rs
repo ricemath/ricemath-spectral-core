@@ -65,7 +65,9 @@ fn radix(n: usize) -> usize {
 
 /// The length of the power of two that Bluestein's method uses, or `None` when it does not fit.
 pub(crate) fn bluestein_len(n: usize) -> Option<usize> {
-    n.checked_mul(2)?.checked_sub(1)?.checked_next_power_of_two()
+    n.checked_mul(2)?
+        .checked_sub(1)?
+        .checked_next_power_of_two()
 }
 
 /// The transform, not scaled, of a length with factors 2, 3 and 5. `out` has length `n`.

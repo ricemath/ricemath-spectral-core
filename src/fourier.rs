@@ -191,19 +191,20 @@ pub fn fft<T: Float>(
 ///
 /// `total` is the sum of the variances of both parts over all samples. `spectrum` is the
 /// transform, in the same direction, of the differences of the two variances of each sample.
-fn spread<T: Float>(
-    total: T,
-    spectrum: &[Complex<T>],
-    c: T,
-    variance: &mut [ComplexVariance<T>],
-) {
+fn spread<T: Float>(total: T, spectrum: &[Complex<T>], c: T, variance: &mut [ComplexVariance<T>]) {
     let n = spectrum.len();
     let half = T::from_f64(0.5);
     let square = c * c;
     for (k, to) in variance.iter_mut().enumerate() {
         let twice = if k >= n - k { k - (n - k) } else { k + k };
         let p = spectrum.get(twice).copied().unwrap_or(Complex::ZERO);
-        let part = |v: T| if v > T::ZERO { v * square * half } else { T::ZERO };
+        let part = |v: T| {
+            if v > T::ZERO {
+                v * square * half
+            } else {
+                T::ZERO
+            }
+        };
         *to = ComplexVariance {
             re: part(total + p.re),
             im: part(total - p.re),
