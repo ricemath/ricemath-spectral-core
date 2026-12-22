@@ -19,34 +19,88 @@ EXAMPLE = ROOT / "capi/tests/example.c"
 
 # Name, result, arguments. T is the float, C a complex number, V a variance, P a polar result.
 TYPED = [
-    ("dft_direct", "int32_t", "const C *x, size_t x_len, int32_t direction, int32_t norm, C *out, size_t out_len"),
-    ("dft_direct_u", "int32_t", "const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, int32_t direction, int32_t norm, C *out, size_t out_len, V *variance, size_t variance_len"),
-    ("fft", "int32_t", "const C *x, size_t x_len, int32_t direction, int32_t norm, C *out, size_t out_len, C *scratch, size_t scratch_len"),
-    ("fft_u", "int32_t", "const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, int32_t direction, int32_t norm, C *out, size_t out_len, V *variance, size_t variance_len, C *scratch, size_t scratch_len"),
-    ("rfft", "int32_t", "const T *x, size_t x_len, int32_t norm, C *out, size_t out_len, C *scratch, size_t scratch_len"),
-    ("rfft_u", "int32_t", "const T *x, size_t x_len, const T *std_dev, size_t std_dev_len, int32_t norm, C *out, size_t out_len, V *variance, size_t variance_len, C *scratch, size_t scratch_len"),
-    ("irfft", "int32_t", "const C *x, size_t x_len, int32_t norm, T *out, size_t out_len, C *scratch, size_t scratch_len"),
-    ("irfft_u", "int32_t", "const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, int32_t norm, T *out, size_t out_len, T *out_std_dev, size_t out_std_dev_len, C *scratch, size_t scratch_len"),
-    ("real_transform", "int32_t", "const T *x, size_t x_len, int32_t kind, int32_t norm, T *out, size_t out_len, C *scratch, size_t scratch_len"),
-    ("inverse_real_transform", "int32_t", "const T *x, size_t x_len, int32_t kind, int32_t norm, T *out, size_t out_len, C *scratch, size_t scratch_len"),
-    ("real_transform_u", "int32_t", "const T *x, size_t x_len, const T *std_dev, size_t std_dev_len, int32_t kind, int32_t norm, T *out, size_t out_len, T *out_std_dev, size_t out_std_dev_len, C *scratch, size_t scratch_len"),
-    ("fftn", "int32_t", "const C *x, size_t x_len, const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len, int32_t direction, int32_t norm, C *out, size_t out_len, C *scratch, size_t scratch_len"),
-    ("fftn_u", "int32_t", "const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len, int32_t direction, int32_t norm, C *out, size_t out_len, V *variance, size_t variance_len, C *scratch, size_t scratch_len"),
+    ("dft_direct", "int32_t",
+        ("const C *x, size_t x_len, int32_t direction, int32_t norm, C *out, "
+        "size_t out_len")),
+    ("dft_direct_u", "int32_t",
+        ("const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, "
+        "int32_t direction, int32_t norm, C *out, size_t out_len, V *variance, "
+        "size_t variance_len")),
+    ("fft", "int32_t",
+        ("const C *x, size_t x_len, int32_t direction, int32_t norm, C *out, "
+        "size_t out_len, C *scratch, size_t scratch_len")),
+    ("fft_u", "int32_t",
+        ("const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, "
+        "int32_t direction, int32_t norm, C *out, size_t out_len, V *variance, "
+        "size_t variance_len, C *scratch, size_t scratch_len")),
+    ("rfft", "int32_t",
+        ("const T *x, size_t x_len, int32_t norm, C *out, size_t out_len, C *scratch, "
+        "size_t scratch_len")),
+    ("rfft_u", "int32_t",
+        ("const T *x, size_t x_len, const T *std_dev, size_t std_dev_len, int32_t norm, "
+        "C *out, size_t out_len, V *variance, size_t variance_len, C *scratch, "
+        "size_t scratch_len")),
+    ("irfft", "int32_t",
+        ("const C *x, size_t x_len, int32_t norm, T *out, size_t out_len, C *scratch, "
+        "size_t scratch_len")),
+    ("irfft_u", "int32_t",
+        ("const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, int32_t norm, "
+        "T *out, size_t out_len, T *out_std_dev, size_t out_std_dev_len, C *scratch, "
+        "size_t scratch_len")),
+    ("real_transform", "int32_t",
+        ("const T *x, size_t x_len, int32_t kind, int32_t norm, T *out, size_t out_len, "
+        "C *scratch, size_t scratch_len")),
+    ("inverse_real_transform", "int32_t",
+        ("const T *x, size_t x_len, int32_t kind, int32_t norm, T *out, size_t out_len, "
+        "C *scratch, size_t scratch_len")),
+    ("real_transform_u", "int32_t",
+        ("const T *x, size_t x_len, const T *std_dev, size_t std_dev_len, int32_t kind, "
+        "int32_t norm, T *out, size_t out_len, T *out_std_dev, size_t out_std_dev_len, "
+        "C *scratch, size_t scratch_len")),
+    ("fftn", "int32_t",
+        ("const C *x, size_t x_len, const size_t *shape, size_t ndim, const size_t *axes, "
+        "size_t axes_len, int32_t direction, int32_t norm, C *out, size_t out_len, "
+        "C *scratch, size_t scratch_len")),
+    ("fftn_u", "int32_t",
+        ("const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, "
+        "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len, "
+        "int32_t direction, int32_t norm, C *out, size_t out_len, V *variance, "
+        "size_t variance_len, C *scratch, size_t scratch_len")),
     ("fftfreq", "int32_t", "T spacing, T *out, size_t out_len"),
     ("rfftfreq", "int32_t", "size_t n, T spacing, T *out, size_t out_len"),
-    ("fftshift", "int32_t", "C *x, size_t x_len, const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len"),
-    ("ifftshift", "int32_t", "C *x, size_t x_len, const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len"),
-    ("transform_axes", "int32_t", "const C *x, size_t x_len, const size_t *shape, size_t ndim, const int32_t *kinds, size_t kinds_len, int32_t norm, C *out, size_t out_len, C *scratch, size_t scratch_len"),
-    ("transform_axes_u", "int32_t", "const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, const size_t *shape, size_t ndim, const int32_t *kinds, size_t kinds_len, int32_t norm, C *out, size_t out_len, V *variance, size_t variance_len, C *scratch, size_t scratch_len"),
-    ("fft_batch", "int32_t", "const C *x, size_t x_len, const size_t *offsets, size_t offsets_len, int32_t direction, int32_t norm, C *out, size_t out_len, C *scratch, size_t scratch_len"),
-    ("fft_batch_u", "int32_t", "const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, const size_t *offsets, size_t offsets_len, int32_t direction, int32_t norm, C *out, size_t out_len, V *variance, size_t variance_len, C *scratch, size_t scratch_len"),
+    ("fftshift", "int32_t",
+        ("C *x, size_t x_len, const size_t *shape, size_t ndim, const size_t *axes, "
+        "size_t axes_len")),
+    ("ifftshift", "int32_t",
+        ("C *x, size_t x_len, const size_t *shape, size_t ndim, const size_t *axes, "
+        "size_t axes_len")),
+    ("transform_axes", "int32_t",
+        ("const C *x, size_t x_len, const size_t *shape, size_t ndim, "
+        "const int32_t *kinds, size_t kinds_len, int32_t norm, C *out, size_t out_len, "
+        "C *scratch, size_t scratch_len")),
+    ("transform_axes_u", "int32_t",
+        ("const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, "
+        "const size_t *shape, size_t ndim, const int32_t *kinds, size_t kinds_len, "
+        "int32_t norm, C *out, size_t out_len, V *variance, size_t variance_len, "
+        "C *scratch, size_t scratch_len")),
+    ("fft_batch", "int32_t",
+        ("const C *x, size_t x_len, const size_t *offsets, size_t offsets_len, "
+        "int32_t direction, int32_t norm, C *out, size_t out_len, C *scratch, "
+        "size_t scratch_len")),
+    ("fft_batch_u", "int32_t",
+        ("const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, "
+        "const size_t *offsets, size_t offsets_len, int32_t direction, int32_t norm, "
+        "C *out, size_t out_len, V *variance, size_t variance_len, C *scratch, "
+        "size_t scratch_len")),
     ("polar", "int32_t", "C value, V variance, P *out"),
 ]
 PLAIN = [
     ("fft_scratch_len", "size_t", "size_t n", False),
     ("real_scratch_len", "size_t", "size_t n, int32_t kind", False),
-    ("fftn_scratch_len", "size_t", "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len", False),
-    ("transform_axes_scratch_len", "size_t", "const size_t *shape, size_t ndim, const int32_t *kinds, size_t kinds_len", False),
+    ("fftn_scratch_len", "size_t",
+        "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len", False),
+    ("transform_axes_scratch_len", "size_t",
+        "const size_t *shape, size_t ndim, const int32_t *kinds, size_t kinds_len", False),
     ("fft_batch_scratch_len", "size_t", "const size_t *offsets, size_t offsets_len", False),
     ("next_fast_len", "int32_t", "size_t n, size_t *out", True),
 ]
@@ -164,13 +218,14 @@ def exports_of_source() -> set[str]:
 
 
 def example_blocks() -> tuple[str, str]:
-    """The C program and its output, the first two fenced blocks after the example heading."""
+    """Give the C program and its output: the first two fenced blocks after the example heading."""
     doc = DOC.read_text(encoding="utf-8").split("## Example", 1)[1]
     blocks = re.findall(r"```(?:c|text)\n(.*?)```", doc, re.DOTALL)
     return blocks[0], blocks[1]
 
 
 def main(argv: list[str]) -> int:
+    """Run the command of `argv` and give the exit status."""
     declared = set(declarations())
     in_source = exports_of_source()
     if declared != in_source:

@@ -1,11 +1,16 @@
 //! The C exports against the Rust functions: the same bits, the right errors, four threads.
 
+#![expect(
+    clippy::too_many_lines,
+    reason = "an export has many arguments and rustfmt puts each one on its own line"
+)]
+
 #[cfg(test)]
 #[path = "../../tests/common/mod.rs"]
 mod common;
 
 use ricemath_spectral_core::{
-    AxisKind, Complex, ComplexVariance, Direction, Norm, RealKind, dft_direct, fft_batch_u,
+    AxisKind, Complex, ComplexVariance, Direction, Float, Norm, RealKind, dft_direct, fft_batch_u,
     fft_scratch_len, fft_u, fftn_u, real_scratch_len, real_transform_u, rfft_u, transform_axes_u,
 };
 use ricemath_spectral_core_capi::{
@@ -153,7 +158,7 @@ fn fixtures_through_the_exports_have_the_bits_of_the_rust_results() {
         assert_eq!(bits(&got), bits(&want));
         let x32: Vec<Complex<f32>> = x
             .iter()
-            .map(|c| Complex::new(c.re as f32, c.im as f32))
+            .map(|c| Complex::new(Float::from_f64(c.re), Float::from_f64(c.im)))
             .collect();
         let mut want32 = vec![Complex::ZERO; x.len()];
         dft_direct(&x32, direction, norm, &mut want32).unwrap();
@@ -480,7 +485,7 @@ fn rejected_input_gives_status_and_detail_and_writes_no_output() {
         (1, 1, "std_dev".to_string())
     );
     assert!(out.iter().all(|c| *c == Complex::new(9.0, 9.0)));
-    assert!(var.iter().all(|v| v.re == 9.0));
+    assert!(var.iter().all(|v| v.re.to_bits() == 9.0_f64.to_bits()));
     // A wrong direction code.
     // SAFETY: as above.
     let status = unsafe {
