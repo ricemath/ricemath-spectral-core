@@ -27,11 +27,13 @@ jobs:
     permissions:
       id-token: write
     steps:
+      # UNVERIFIED PIN: confirm this commit id before release
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: wheels-*
           path: dist
           merge-multiple: true
+      # UNVERIFIED PIN: confirm this commit id before release
       - uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0
         with:
           packages-dir: dist
