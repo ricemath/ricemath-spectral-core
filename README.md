@@ -18,6 +18,7 @@ assert_eq!(out[0].re, 3.0);
 
 ## Functions
 
+- `fft`, `fft_u`, `rfft`, `rfft_u`, `irfft`, `irfft_u`, `fft_scratch_len`, `next_fast_len`
 - `dft_direct`, `dft_direct_u`, `polar`, types `Complex`, `ComplexVariance`, `Direction` and `Norm`
 
 ## Limits
