@@ -1,10 +1,5 @@
 //! The C exports against the Rust functions: the same bits, the right errors, four threads.
 
-#![expect(
-    clippy::too_many_lines,
-    reason = "an export has many arguments and rustfmt puts each one on its own line"
-)]
-
 #[cfg(test)]
 #[path = "../../tests/common/mod.rs"]
 mod common;
