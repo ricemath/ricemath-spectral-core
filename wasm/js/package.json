@@ -1,0 +1,17 @@
+{
+  "name": "@ricemath/spectral-core",
+  "version": "0.0.0",
+  "description": "Discrete Fourier, cosine and sine transforms with exact output uncertainties, for JavaScript and TypeScript.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": { "types": "./index.d.ts", "default": "./index.js" },
+    "./spectral_core.wasm": "./spectral_core.wasm"
+  },
+  "files": ["index.js", "index.d.ts", "spectral_core.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE"],
+  "repository": "https://github.com/ricemath/ricemath-spectral-core",
+  "keywords": ["fft", "dct", "dst", "uncertainty", "wasm"],
+  "sideEffects": false
+}
