@@ -23,12 +23,12 @@ pub enum Norm {
 }
 
 /// An index as a float. The callers check that a length fits in 32 bits.
-fn real<T: Float>(i: usize) -> T {
+pub(crate) fn real<T: Float>(i: usize) -> T {
     T::from_f64(f64::from(u32::try_from(i).unwrap_or(u32::MAX)))
 }
 
 /// `e^(-+2 pi i index / n)` for `index < n`; the angle is at most half a turn.
-fn unit<T: Float>(index: usize, n: usize, direction: Direction) -> Complex<T> {
+pub(crate) fn unit<T: Float>(index: usize, n: usize, direction: Direction) -> Complex<T> {
     let turns = if index > n / 2 {
         -(real::<T>(n - index) / real(n))
     } else {
@@ -48,7 +48,7 @@ fn kernel<T: Float>(k: usize, n: usize, direction: Direction) -> impl Iterator<I
 }
 
 /// The factor of the norm.
-fn factor<T: Float>(n: usize, direction: Direction, norm: Norm) -> T {
+pub(crate) fn factor<T: Float>(n: usize, direction: Direction, norm: Norm) -> T {
     match (norm, direction) {
         (Norm::Backward, Direction::Inverse) | (Norm::Forward, Direction::Forward) => {
             T::ONE / real(n)
@@ -176,7 +176,7 @@ pub fn dft_direct_u<T: Float>(
 }
 
 /// Checks a list of standard uncertainties: `n` values or one value for all.
-fn check_std_dev<S: Copy, T: Float>(
+pub(crate) fn check_std_dev<S: Copy, T: Float>(
     name: &'static str,
     values: &[S],
     n: usize,
