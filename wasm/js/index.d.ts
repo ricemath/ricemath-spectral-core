@@ -81,3 +81,5 @@ export function ifftshift(x: Samples, options: { shape: Sizes; axes: Sizes }): F
 export function nextFastLen(n: number | bigint): number;
 /** Amplitude and phase with uncertainties. Throws `SpectralError` when the value is zero within its uncertainty. */
 export function polar(value: ArrayLike<number>, variance: ArrayLike<number>): Polar;
+/** The size of the module memory in bytes. It does not grow from call to call. */
+export function memoryBytes(): number;

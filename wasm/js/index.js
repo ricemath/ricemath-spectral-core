@@ -649,3 +649,8 @@ export function polar(value, variance) {
     };
   });
 }
+
+/** The size of the module memory in bytes. It does not grow from call to call. */
+export function memoryBytes() {
+  return /** @type {WebAssembly.Memory} */ (ex().memory).buffer.byteLength;
+}
