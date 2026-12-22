@@ -306,7 +306,7 @@ pub fn real_transform_u<T: Float>(
     std_out: &mut [T],
     scratch: &mut [Complex<T>],
 ) -> Result<(), Error> {
-    check_std_dev("std_dev", std_dev, x.len(), |s| [*s])?;
+    check_std_dev("std_dev", std_dev, x.len(), |s| [s, s])?;
     exact("std_out", x.len(), std_out.len())?;
     real_transform(x, kind, norm, out, scratch)?;
     uncertainty(std_dev, kind, norm, std_out, scratch)

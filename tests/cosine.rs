@@ -96,6 +96,7 @@ fn inverse_and_ortho_energy() {
 /// Independent defining matrix, with the endpoint factors applied explicitly.
 #[cfg(test)]
 fn coefficient(n: usize, j: usize, k: usize, kind: RealKind, norm: Norm) -> f64 {
+    let (first_j, last_j, first_k, last_k) = (j == 0, j == n - 1, k == 0, k == n - 1);
     let (n, j, k) = (
         f64::from(u32::try_from(n).unwrap()),
         f64::from(u32::try_from(j).unwrap()),
@@ -114,9 +115,9 @@ fn coefficient(n: usize, j: usize, k: usize, kind: RealKind, norm: Norm) -> f64 
     let angle = core::f64::consts::PI * a * b / d;
     let mut c = 2.0 * if sine { angle.sin() } else { angle.cos() };
     let input_end = match kind {
-        RealKind::Dct1 => j == 0.0 || j == n - 1.0,
-        RealKind::Dct3 => j == 0.0,
-        RealKind::Dst3 => j == n - 1.0,
+        RealKind::Dct1 => first_j || last_j,
+        RealKind::Dct3 => first_j,
+        RealKind::Dst3 => last_j,
         _ => false,
     };
     if input_end {
@@ -128,9 +129,9 @@ fn coefficient(n: usize, j: usize, k: usize, kind: RealKind, norm: Norm) -> f64 
     }
     if norm == Norm::Ortho {
         let output_end = match kind {
-            RealKind::Dct1 => k == 0.0 || k == n - 1.0,
-            RealKind::Dct2 => k == 0.0,
-            RealKind::Dst2 => k == n - 1.0,
+            RealKind::Dct1 => first_k || last_k,
+            RealKind::Dct2 => first_k,
+            RealKind::Dst2 => last_k,
             _ => false,
         };
         if output_end {
@@ -185,7 +186,9 @@ fn uncertainties<T: Float>() {
                             .sum::<f64>();
                         assert!(
                             (out[k].to_f64() - value).abs()
-                                < 256.0 * T::EPSILON.to_f64() * value.abs().max(1.0)
+                                < 64.0
+                                    * T::EPSILON.to_f64()
+                                    * x.iter().map(|v| v.to_f64().abs()).sum::<f64>().max(1.0)
                         );
                     }
                     real_transform_u(
