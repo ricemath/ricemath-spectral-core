@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The C library in `capi/`: an export `rm_spectralcore_<name>` and `rm_spectralcore_<name>_f32` for each public function, the header `capi/include/ricemath_spectral_core.h` written by `tools/gen_capi.py`, a C test and `docs/c-api.md`.
 - Cosine and sine types I to IV, their inverses and exact standard uncertainties.
 - Transforms along chosen axes of an N-d array with exact uncertainties: `fftn`, `fftn_u`, `fftn_scratch_len`, `fftfreq`, `rfftfreq` (it takes `n`), `fftshift` and `ifftshift`.
 - A different transform on each axis and batches of rows of unequal length, with exact uncertainties: `AxisKind`, `transform_axes`, `transform_axes_u`, `fft_batch`, `fft_batch_u` and their scratch length functions.

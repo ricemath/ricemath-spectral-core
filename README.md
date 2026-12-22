@@ -25,6 +25,10 @@ assert_eq!(out[0].re, 3.0);
 - `AxisKind`, `transform_axes`, `transform_axes_u`, `transform_axes_scratch_len`, `fft_batch`, `fft_batch_u`, `fft_batch_scratch_len`
 - `dft_direct`, `dft_direct_u`, `polar`, types `Complex`, `ComplexVariance`, `Direction` and `Norm`
 
+## C library
+
+`capi/` is the C library: a static and a shared library, a generated header and `docs/c-api.md`.
+
 ## Limits
 
 `rustfft`, `realfft` and `rustdct` already serve plain fast FFT in Rust, and this library does not try to be faster. It is for the DCT and DST of types I to IV, real transforms, N-d and mixed axes, batches of unequal length, numpy conventions, the same bits everywhere, and uncertainties. No threads, no dependency on `ndarray`: data is a slice with a shape. No backend for `scipy.fft` in 0.1.
