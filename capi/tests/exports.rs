@@ -176,7 +176,7 @@ fn fixtures_through_the_exports_have_the_bits_of_the_rust_results() {
 }
 
 #[test]
-fn uncertainty_exports_have_the_bits_of_the_rust_results() {
+fn fft_uncertainty_export_has_the_bits_of_the_rust_results() {
     let n = 12;
     let x = samples(n, 1);
     let s: Vec<Complex<f64>> = samples(n, 2)
@@ -217,8 +217,17 @@ fn uncertainty_exports_have_the_bits_of_the_rust_results() {
     };
     assert_eq!((status, d.kind), (0, 0));
     assert_eq!((bits(&got), vbits(&gv)), (bits(&want), vbits(&wv)));
+}
 
-    // rfft_u
+#[test]
+fn rfft_uncertainty_export_has_the_bits_of_the_rust_results() {
+    let n = 12;
+    let x = samples(n, 1);
+    let s: Vec<Complex<f64>> = samples(n, 2)
+        .iter()
+        .map(|c| Complex::new(c.re.abs(), c.im.abs()))
+        .collect();
+    let mut scratch = vec![Complex::ZERO; fft_scratch_len(n)];
     let re: Vec<f64> = x.iter().map(|c| c.re).collect();
     let sr: Vec<f64> = s.iter().map(|c| c.re).collect();
     let m = n / 2 + 1;
@@ -244,8 +253,13 @@ fn uncertainty_exports_have_the_bits_of_the_rust_results() {
     };
     assert_eq!(status, 0);
     assert_eq!((bits(&got), vbits(&gv)), (bits(&want), vbits(&wv)));
+}
 
-    // real_transform_u, one value of std_dev for all samples
+#[test]
+fn real_uncertainty_export_has_the_bits_of_the_rust_results() {
+    let n = 12;
+    let re: Vec<f64> = samples(n, 1).iter().map(|c| c.re).collect();
+    // One value of std_dev for all samples.
     let one = [0.25_f64];
     let mut sc = vec![Complex::ZERO; real_scratch_len(n, RealKind::Dct2)];
     let (mut w, mut ws) = (vec![0.0; n], vec![0.0; n]);
@@ -292,7 +306,7 @@ fn uncertainty_exports_have_the_bits_of_the_rust_results() {
 }
 
 #[test]
-fn axes_and_batch_uncertainty_exports_have_the_bits_of_the_rust_results() {
+fn fftn_uncertainty_export_has_the_bits_of_the_rust_results() {
     let (shape, axes) = ([3_usize, 4], [0_usize, 1]);
     let x = samples(12, 5);
     let s = [Complex::new(0.5, 0.25)];
@@ -334,7 +348,14 @@ fn axes_and_batch_uncertainty_exports_have_the_bits_of_the_rust_results() {
     };
     assert_eq!(status, 0);
     assert_eq!((bits(&g), vbits(&gv)), (bits(&w), vbits(&wv)));
+}
 
+#[test]
+fn mixed_axes_uncertainty_export_has_the_bits_of_the_rust_results() {
+    let shape = [3_usize, 4];
+    let x = samples(12, 5);
+    let s = [Complex::new(0.5, 0.25)];
+    let mut scratch = vec![Complex::ZERO; 64];
     let kinds = [
         AxisKind::Real(RealKind::Dst2),
         AxisKind::Fourier(Direction::Inverse),
@@ -376,7 +397,13 @@ fn axes_and_batch_uncertainty_exports_have_the_bits_of_the_rust_results() {
     };
     assert_eq!(status, 0);
     assert_eq!((bits(&g), vbits(&gv)), (bits(&w), vbits(&wv)));
+}
 
+#[test]
+fn batch_uncertainty_export_has_the_bits_of_the_rust_results() {
+    let x = samples(12, 5);
+    let s = [Complex::new(0.5, 0.25)];
+    let mut scratch = vec![Complex::ZERO; 64];
     let offsets = [0_usize, 5, 12];
     let (mut w, mut wv) = (vec![Complex::ZERO; 12], vec![ComplexVariance::ZERO; 12]);
     fft_batch_u(
@@ -441,9 +468,8 @@ fn a_null_pointer_gives_its_status_and_changes_no_output() {
 }
 
 #[test]
-fn rejected_input_gives_status_and_detail_and_writes_no_output() {
+fn negative_std_dev_gives_status_and_detail_and_writes_no_output() {
     let x = samples(4, 8);
-    let good = [Complex::new(0.1, 0.1)];
     let bad = [Complex::new(-0.1, 0.1)];
     let mut out = vec![Complex::new(9.0, 9.0); 4];
     let mut var = vec![
@@ -481,7 +507,16 @@ fn rejected_input_gives_status_and_detail_and_writes_no_output() {
     );
     assert!(out.iter().all(|c| *c == Complex::new(9.0, 9.0)));
     assert!(var.iter().all(|v| v.re.to_bits() == 9.0_f64.to_bits()));
-    // A wrong direction code.
+}
+
+#[test]
+fn invalid_direction_gives_status_and_detail_and_writes_no_output() {
+    let x = samples(4, 8);
+    let good = [Complex::new(0.1, 0.1)];
+    let mut out = vec![Complex::new(9.0, 9.0); 4];
+    let mut var = vec![ComplexVariance::ZERO; 4];
+    let mut scratch = vec![Complex::ZERO; fft_scratch_len(4)];
+    let mut d = empty_detail();
     // SAFETY: as above.
     let status = unsafe {
         rm_spectralcore_fft_u(
@@ -501,7 +536,18 @@ fn rejected_input_gives_status_and_detail_and_writes_no_output() {
         )
     };
     assert_eq!((status, text(&d.argument)), (1, "direction".to_string()));
-    // An output of the wrong length.
+    assert!(out.iter().all(|c| *c == Complex::new(9.0, 9.0)));
+    assert_eq!(vbits(&var), vbits(&[ComplexVariance::ZERO; 4]));
+}
+
+#[test]
+fn wrong_output_length_gives_status_and_detail_and_writes_no_output() {
+    let x = samples(4, 8);
+    let good = [Complex::new(0.1, 0.1)];
+    let mut out = vec![Complex::new(9.0, 9.0); 4];
+    let mut var = vec![ComplexVariance::ZERO; 4];
+    let mut scratch = vec![Complex::ZERO; fft_scratch_len(4)];
+    let mut d = empty_detail();
     // SAFETY: as above.
     let status = unsafe {
         rm_spectralcore_fft_u(
@@ -526,7 +572,10 @@ fn rejected_input_gives_status_and_detail_and_writes_no_output() {
     );
     assert!(text(&d.reason).contains("expected 4"));
     assert!(out.iter().all(|c| *c == Complex::new(9.0, 9.0)));
-    // The f32 export and a missing detail pointer.
+}
+
+#[test]
+fn nonfinite_std_dev_f32_writes_no_output_without_detail() {
     let x32 = [Complex::new(1.0_f32, 0.0)];
     let mut out32 = [Complex::new(5.0_f32, 5.0)];
     let mut var32 = [ComplexVariance {
@@ -556,7 +605,11 @@ fn rejected_input_gives_status_and_detail_and_writes_no_output() {
     };
     assert_eq!(status, 1);
     assert_eq!(out32[0], Complex::new(5.0, 5.0));
-    // Polar: zero within its uncertainty.
+}
+
+#[test]
+fn polar_rejects_value_within_uncertainty_and_writes_no_output() {
+    let mut d = empty_detail();
     let mut p = [0.0_f64; 4];
     let v = ComplexVariance {
         re: 1.0,
@@ -569,7 +622,11 @@ fn rejected_input_gives_status_and_detail_and_writes_no_output() {
     };
     assert_eq!((status, text(&d.argument)), (1, "value".to_string()));
     assert_eq!(p, [0.0; 4]);
-    // next_fast_len writes its result.
+}
+
+#[test]
+fn length_exports_return_the_expected_results() {
+    let mut d = empty_detail();
     let mut m = 0_usize;
     // SAFETY: `m` is one `usize`.
     let status = unsafe { rm_spectralcore_next_fast_len(7, &raw mut m, &raw mut d) };
