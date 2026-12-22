@@ -75,25 +75,22 @@ fn replay<T: Float>() {
             assert!((g.to_f64() - e).abs() <= limit, "{g} {e} {limit}");
         }
     }
-    for r in common::rows("fftfreq")
-        .into_iter()
-        .chain(common::rows("rfftfreq"))
-    {
-        let n: usize = r.args[0].parse().unwrap();
-        let spacing = T::from_f64(r.args[1].parse().unwrap());
-        let expected: Vec<f64> = common::list(r.value);
-        let mut out = vec![T::ZERO; expected.len()];
-        if out.len() == n {
-            fftfreq(spacing, &mut out).unwrap();
-        } else {
-            rfftfreq(n, spacing, &mut out).unwrap();
-        }
-        let got: Vec<f64> = out.iter().map(|v| v.to_f64()).collect();
-        // rows of both functions with n = 1 or 2 have the same length: check by the other call too
-        let limit =
-            4.0 * T::EPSILON.to_f64() * expected.iter().fold(1.0_f64, |a, b| a.max(b.abs()));
-        for (g, e) in got.iter().zip(&expected) {
-            assert!((g - e).abs() <= limit, "{g} {e}");
+    for name in ["fftfreq", "rfftfreq"] {
+        for r in common::rows(name) {
+            let n: usize = r.args[0].parse().unwrap();
+            let spacing = T::from_f64(r.args[1].parse().unwrap());
+            let expected: Vec<f64> = common::list(r.value);
+            let mut out = vec![T::ZERO; expected.len()];
+            if name == "fftfreq" {
+                fftfreq(spacing, &mut out).unwrap();
+            } else {
+                rfftfreq(n, spacing, &mut out).unwrap();
+            }
+            let big = expected.iter().fold(1.0_f64, |a, b| a.max(b.abs()));
+            let limit = 4.0 * T::EPSILON.to_f64() * big;
+            for (g, e) in out.iter().zip(&expected) {
+                assert!((g.to_f64() - e).abs() <= limit, "{name} {g:?} {e}");
+            }
         }
     }
 }
@@ -200,7 +197,7 @@ fn rules_and_short_buffers_give_errors_that_name_the_argument() {
     assert!(matches!(
         fftn(
             &x,
-            &[usize::MAX, 2],
+            &[1 << 31, 1 << 31, 1 << 31],
             &[],
             Direction::Forward,
             Norm::Backward,
