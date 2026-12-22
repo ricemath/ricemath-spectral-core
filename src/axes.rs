@@ -16,9 +16,9 @@ fn check_layout(shape: &[usize], axes: &[usize]) -> Result<usize, Error> {
                 reason: "each length must be from 1 to 2^32 - 1",
             });
         }
-        total = total.checked_mul(n).ok_or(Error::Overflow {
-            function: "shape",
-        })?;
+        total = total
+            .checked_mul(n)
+            .ok_or(Error::Overflow { function: "shape" })?;
     }
     for (i, &a) in axes.iter().enumerate() {
         if a >= shape.len() {
@@ -91,17 +91,16 @@ fn along<T: Float>(
     for &axis in axes {
         let n = shape.get(axis).copied().unwrap_or(1);
         let step = stride(shape, axis);
-        let (line, rest) = scratch.split_at_mut_checked(n).ok_or_else(|| short(found))?;
+        let (line, rest) = scratch
+            .split_at_mut_checked(n)
+            .ok_or_else(|| short(found))?;
         let (result, work) = rest.split_at_mut_checked(n).ok_or_else(|| short(found))?;
         for start in 0..data.len() {
             if (start / step) % n != 0 {
                 continue;
             }
             for (i, slot) in line.iter_mut().enumerate() {
-                *slot = data
-                    .get(start + i * step)
-                    .copied()
-                    .unwrap_or(Complex::ZERO);
+                *slot = data.get(start + i * step).copied().unwrap_or(Complex::ZERO);
             }
             fft(line, direction, norm, result, work)?;
             for (i, v) in result.iter().enumerate() {
