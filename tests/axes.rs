@@ -177,7 +177,7 @@ fn shifts_agree_with_numpy_and_invert_each_other() {
 #[test]
 fn rules_and_short_buffers_give_errors_that_name_the_argument() {
     let x = samples(12, 1);
-    let mut out = vec![Complex::ZERO; 12];
+    let mut out = [Complex::ZERO; 12];
     let mut scratch = vec![Complex::ZERO; 64];
     let mut call = |shape: &[usize], axes: &[usize], x: &[Complex<f64>], o: usize, s: usize| {
         let (way, norm) = (Direction::Forward, Norm::Backward);
@@ -188,12 +188,12 @@ fn rules_and_short_buffers_give_errors_that_name_the_argument() {
     assert!(call(&[3, 4], &[0, 0], &x, 12, 64).starts_with("axes"));
     assert!(call(&[3, 4], &[2], &x, 12, 64).starts_with("axes"));
     assert!(call(&[3, 0], &[0], &x, 12, 64).starts_with("shape"));
-    assert!(call(&[3, 4], &[0], &x[..11], 12, 64).starts_with("x"));
+    assert!(call(&[3, 4], &[0], &x[..11], 12, 64).starts_with('x'));
     assert!(call(&[3, 4], &[0], &x, 11, 64).starts_with("out"));
     assert!(call(&[3, 4], &[0, 1], &x, 12, 3).starts_with("scratch"));
     let mut bad = x.clone();
     bad[3].re = f64::NAN;
-    assert!(call(&[3, 4], &[0], &bad, 12, 64).starts_with("x"));
+    assert!(call(&[3, 4], &[0], &bad, 12, 64).starts_with('x'));
     assert!(matches!(
         fftn(
             &x,
@@ -230,7 +230,7 @@ fn rules_and_short_buffers_give_errors_that_name_the_argument() {
         rfftfreq(0, 1.0, &mut f)
             .unwrap_err()
             .to_string()
-            .starts_with("n")
+            .starts_with('n')
     );
     assert!(fftshift(&mut f, &[3], &[0]).is_err());
     assert!(fftshift(&mut f, &[4], &[1]).is_err());
