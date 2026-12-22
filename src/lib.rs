@@ -5,6 +5,7 @@
 #![forbid(unsafe_code)]
 
 mod complex;
+mod cosine;
 mod dft;
 mod error;
 mod float;
@@ -13,6 +14,9 @@ mod kernel;
 mod uncertainty;
 
 pub use complex::Complex;
+pub use cosine::{
+    RealKind, inverse_real_transform, real_scratch_len, real_transform, real_transform_u,
+};
 pub use dft::{Direction, Norm, dft_direct, dft_direct_u};
 pub use error::Error;
 pub use float::Float;
