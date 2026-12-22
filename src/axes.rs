@@ -202,20 +202,18 @@ fn check_exact_min(name: &'static str, expected: usize, found: usize) -> Result<
 /// let (mut out, mut variance) = ([Complex::ZERO; 4], [ComplexVariance::ZERO; 4]);
 /// let mut scratch = vec![Complex::ZERO; fftn_scratch_len(&[2, 2], &[0, 1])];
 /// fftn_u(
-///     &x, &std_dev, &[2, 2], &[0, 1], Direction::Forward, Norm::Backward,
+///     &x, &std_dev, &[2, 2], &[0, 1], (Direction::Forward, Norm::Backward),
 ///     &mut out, &mut variance, &mut scratch,
 /// )?;
 /// assert_eq!(variance[0].re, 4.0);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
-#[expect(clippy::too_many_arguments, reason = "the signature of the plan")]
 pub fn fftn_u<T: Float>(
     x: &[Complex<T>],
     std_dev: &[Complex<T>],
     shape: &[usize],
     axes: &[usize],
-    direction: Direction,
-    norm: Norm,
+    (direction, norm): (Direction, Norm),
     out: &mut [Complex<T>],
     variance: &mut [ComplexVariance<T>],
     scratch: &mut [Complex<T>],
