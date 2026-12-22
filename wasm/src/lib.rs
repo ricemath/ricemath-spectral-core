@@ -22,7 +22,7 @@ pub extern "C" fn rmw_alloc(n: usize) -> usize {
         return 0;
     }
     v.resize(words, 0);
-    let p = v.leak().as_mut_ptr();
+    let p = Box::leak(v.into_boxed_slice()).as_mut_ptr();
     p as usize
 }
 
@@ -36,9 +36,10 @@ pub unsafe extern "C" fn rmw_free(p: usize, n: usize) {
         return;
     }
     let words = n.div_ceil(8);
-    // SAFETY: by the contract, `p` came from `rmw_alloc(n)`, which leaked a `Vec<u64>` of exactly
-    // `words` items with the same capacity.
-    drop(unsafe { Vec::from_raw_parts(p as *mut u64, words, words) });
+    let slice = core::ptr::slice_from_raw_parts_mut(p as *mut u64, words);
+    // SAFETY: by the contract, `p` came from `rmw_alloc(n)`, which leaked a boxed slice of exactly
+    // `words` items.
+    drop(unsafe { Box::from_raw(slice) });
 }
 
 /// Amplitude and phase of a complex number with the uncertainty of each. `out` points to four
