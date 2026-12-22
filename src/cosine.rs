@@ -214,11 +214,18 @@ pub fn real_transform<T: Float>(
     scratch: &mut [Complex<T>],
 ) -> Result<(), Error> {
     validate(x, kind, out, scratch)?;
-    real_with(x.len(), kind, norm, |j| x.get(j).copied().unwrap_or(T::ZERO), |k, v| {
-        if let Some(to) = out.get_mut(k) {
-            *to = v;
-        }
-    }, scratch)
+    real_with(
+        x.len(),
+        kind,
+        norm,
+        |j| x.get(j).copied().unwrap_or(T::ZERO),
+        |k, v| {
+            if let Some(to) = out.get_mut(k) {
+                *to = v;
+            }
+        },
+        scratch,
+    )
 }
 
 /// Checks the sample count and the Fourier length of a real transform of `n` samples.
@@ -231,11 +238,9 @@ pub(crate) fn check_real_length(n: usize, kind: RealKind) -> Result<(), Error> {
             found: n,
         });
     }
-    let length = denominator(n, kind)
-        .checked_mul(2)
-        .ok_or(Error::Overflow {
-            function: "real_transform",
-        })?;
+    let length = denominator(n, kind).checked_mul(2).ok_or(Error::Overflow {
+        function: "real_transform",
+    })?;
     if u32::try_from(length).is_err() {
         return Err(Error::InvalidInput {
             name: "shape",

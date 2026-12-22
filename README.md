@@ -22,6 +22,7 @@ assert_eq!(out[0].re, 3.0);
 
 - `fft`, `fft_u`, `rfft`, `rfft_u`, `irfft`, `irfft_u`, `fft_scratch_len`, `next_fast_len`
 - `fftn`, `fftn_u`, `fftn_scratch_len`, `fftfreq`, `rfftfreq`, `fftshift`, `ifftshift`
+- `AxisKind`, `transform_axes`, `transform_axes_u`, `transform_axes_scratch_len`, `fft_batch`, `fft_batch_u`, `fft_batch_scratch_len`
 - `dft_direct`, `dft_direct_u`, `polar`, types `Complex`, `ComplexVariance`, `Direction` and `Norm`
 
 ## Limits
