@@ -14,3 +14,10 @@ version = "0.0.0"
 dependencies = [
  "libm",
 ]
+
+[[package]]
+name = "ricemath-spectral-core-capi"
+version = "0.0.0"
+dependencies = [
+ "ricemath-spectral-core",
+]
