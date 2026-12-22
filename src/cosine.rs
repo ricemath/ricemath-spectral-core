@@ -214,23 +214,74 @@ pub fn real_transform<T: Float>(
     scratch: &mut [Complex<T>],
 ) -> Result<(), Error> {
     validate(x, kind, out, scratch)?;
-    let n = x.len();
+    real_with(x.len(), kind, norm, |j| x.get(j).copied().unwrap_or(T::ZERO), |k, v| {
+        if let Some(to) = out.get_mut(k) {
+            *to = v;
+        }
+    }, scratch)
+}
+
+/// Checks the sample count and the Fourier length of a real transform of `n` samples.
+pub(crate) fn check_real_length(n: usize, kind: RealKind) -> Result<(), Error> {
+    let minimum = if kind == RealKind::Dct1 { 2 } else { 1 };
+    if n < minimum {
+        return Err(Error::Length {
+            name: "shape",
+            expected: minimum,
+            found: n,
+        });
+    }
+    let length = denominator(n, kind)
+        .checked_mul(2)
+        .ok_or(Error::Overflow {
+            function: "real_transform",
+        })?;
+    if u32::try_from(length).is_err() {
+        return Err(Error::InvalidInput {
+            name: "shape",
+            reason: "Fourier length must fit in 32 bits",
+        });
+    }
+    Ok(())
+}
+
+/// The work of [`real_transform`] with the input read by `input(j)` and the output sent to
+/// `output(k, value)`. The caller checks the length and the scratch.
+pub(crate) fn real_with<T: Float>(
+    n: usize,
+    kind: RealKind,
+    norm: Norm,
+    input_at: impl Fn(usize) -> T,
+    mut output: impl FnMut(usize, T),
+    scratch: &mut [Complex<T>],
+) -> Result<(), Error> {
     let length = 2 * denominator(n, kind);
-    let (input, rest) = scratch.split_at_mut(length);
-    let (spectrum, work) = rest.split_at_mut(length);
+    let (input, rest) = scratch.split_at_mut_checked(length).ok_or(Error::Length {
+        name: "scratch",
+        expected: real_scratch_len(n, kind),
+        found: 0,
+    })?;
+    let (spectrum, work) = rest.split_at_mut_checked(length).ok_or(Error::Length {
+        name: "scratch",
+        expected: real_scratch_len(n, kind),
+        found: 0,
+    })?;
     let (a, b, offset) = offsets::<T>(kind);
     let angle = T::from_f64(core::f64::consts::PI) / real(denominator(n, kind));
     input.fill(Complex::ZERO);
-    for (j, (v, to)) in x.iter().zip(input.iter_mut()).enumerate() {
-        let c = *v * weight(n, j, kind, norm);
+    for (j, to) in input.iter_mut().take(n).enumerate() {
+        let c = input_at(j) * weight(n, j, kind, norm);
         *to = Complex::new(c, T::ZERO) * turn(angle * real::<T>(j) * b);
     }
     fft(input, Direction::Forward, Norm::Backward, spectrum, work)?;
-    for (k, to) in out.iter_mut().enumerate() {
+    for k in 0..n {
         let q = k + offset;
         let v = spectrum.get(q).copied().unwrap_or(Complex::ZERO)
             * turn(angle * a * (real::<T>(q) + b));
-        *to = T::from_f64(2.0) * if is_sine(kind) { -v.im } else { v.re } * scale(n, k, kind, norm);
+        output(
+            k,
+            T::from_f64(2.0) * if is_sine(kind) { -v.im } else { v.re } * scale(n, k, kind, norm),
+        );
     }
     Ok(())
 }
