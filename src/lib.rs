@@ -12,6 +12,7 @@ mod error;
 mod float;
 mod fourier;
 mod kernel;
+mod mixed;
 mod uncertainty;
 
 pub use axes::{fftfreq, fftn, fftn_scratch_len, fftn_u, fftshift, ifftshift, rfftfreq};
@@ -23,4 +24,8 @@ pub use dft::{Direction, Norm, dft_direct, dft_direct_u};
 pub use error::Error;
 pub use float::Float;
 pub use fourier::{fft, fft_scratch_len, fft_u, irfft, irfft_u, next_fast_len, rfft, rfft_u};
+pub use mixed::{
+    AxisKind, fft_batch, fft_batch_scratch_len, fft_batch_u, transform_axes,
+    transform_axes_scratch_len, transform_axes_u,
+};
 pub use uncertainty::{ComplexVariance, Polar, polar};
