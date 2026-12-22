@@ -146,7 +146,7 @@ fn fixtures_through_the_exports_have_the_bits_of_the_rust_results() {
                 code,
                 got.as_mut_ptr(),
                 got.len(),
-                std::ptr::null_mut(),
+                core::ptr::null_mut(),
             )
         };
         assert_eq!(status, 0);
@@ -167,7 +167,7 @@ fn fixtures_through_the_exports_have_the_bits_of_the_rust_results() {
                 code,
                 got32.as_mut_ptr(),
                 got32.len(),
-                std::ptr::null_mut(),
+                core::ptr::null_mut(),
             )
         };
         assert_eq!(status, 0);
@@ -239,7 +239,7 @@ fn uncertainty_exports_have_the_bits_of_the_rust_results() {
             m,
             scratch.as_mut_ptr(),
             scratch.len(),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(status, 0);
@@ -275,7 +275,7 @@ fn uncertainty_exports_have_the_bits_of_the_rust_results() {
             n,
             sc.as_mut_ptr(),
             sc.len(),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(status, 0);
@@ -329,7 +329,7 @@ fn axes_and_batch_uncertainty_exports_have_the_bits_of_the_rust_results() {
             12,
             scratch.as_mut_ptr(),
             64,
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(status, 0);
@@ -371,7 +371,7 @@ fn axes_and_batch_uncertainty_exports_have_the_bits_of_the_rust_results() {
             12,
             scratch.as_mut_ptr(),
             64,
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(status, 0);
@@ -408,7 +408,7 @@ fn axes_and_batch_uncertainty_exports_have_the_bits_of_the_rust_results() {
             12,
             scratch.as_mut_ptr(),
             64,
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(status, 0);
@@ -424,7 +424,7 @@ fn a_null_pointer_gives_its_status_and_changes_no_output() {
     // SAFETY: `x` is null with a length of 4 on purpose: the export must refuse it.
     let status = unsafe {
         rm_spectralcore_fft(
-            std::ptr::null(),
+            core::ptr::null(),
             4,
             0,
             0,
@@ -551,7 +551,7 @@ fn rejected_input_gives_status_and_detail_and_writes_no_output() {
             1,
             sc32.as_mut_ptr(),
             8,
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(status, 1);
