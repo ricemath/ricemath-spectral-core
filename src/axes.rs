@@ -240,11 +240,32 @@ pub fn fftn_u<T: Float>(
             .unwrap_or(Complex::ZERO);
         (s.re * s.re, s.im * s.im)
     };
-    let mut sum = T::ZERO;
-    for (j, to) in out.iter_mut().enumerate() {
+    for (j, (to, v)) in out.iter_mut().zip(variance.iter_mut()).enumerate() {
         let (p, q) = parts(j);
-        sum = sum + (p + q);
         *to = Complex::new(p - q, T::ZERO);
+        *v = ComplexVariance {
+            re: p + q,
+            ..ComplexVariance::ZERO
+        };
+    }
+    // Each item of `variance.re` becomes the sum over the lines through it, for all the axes.
+    for &axis in axes {
+        let n = shape.get(axis).copied().unwrap_or(1);
+        let step = stride(shape, axis);
+        for start in 0..total {
+            if (start / step) % n != 0 {
+                continue;
+            }
+            let at = |i: usize| start + i * step;
+            let line = (0..n).fold(T::ZERO, |sum, i| {
+                sum + variance.get(at(i)).map_or(T::ZERO, |v| v.re)
+            });
+            for i in 0..n {
+                if let Some(v) = variance.get_mut(at(i)) {
+                    v.re = line;
+                }
+            }
+        }
     }
     // The factor is 1 for this pair, so the spectrum is not scaled.
     let plain = match direction {
@@ -273,6 +294,7 @@ pub fn fftn_u<T: Float>(
             twice = twice - ka * step + da * step;
         }
         let p = out.get(twice).copied().unwrap_or(Complex::ZERO);
+        let sum = to.re;
         *to = ComplexVariance {
             re: part(sum + p.re),
             im: part(sum - p.re),

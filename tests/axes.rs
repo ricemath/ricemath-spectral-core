@@ -258,7 +258,7 @@ fn variances_agree_with_the_direct_sum_and_values_have_the_same_bits() {
         for way in [Direction::Forward, Direction::Inverse] {
             for norm in [Norm::Backward, Norm::Ortho, Norm::Forward] {
                 let mut out = vec![Complex::ZERO; n];
-                let mut var = vec![ComplexVariance::ZERO; n];
+                let mut var: Vec<ComplexVariance<f64>> = vec![ComplexVariance::ZERO; n];
                 let mut scratch = vec![Complex::ZERO; fftn_scratch_len(shape, axes)];
                 fftn_u(
                     &x,
@@ -273,7 +273,7 @@ fn variances_agree_with_the_direct_sum_and_values_have_the_same_bits() {
                 )
                 .unwrap();
                 assert_eq!(out, run(&x, shape, axes, way, norm));
-                let mut direct = vec![ComplexVariance::ZERO; n];
+                let mut direct: Vec<ComplexVariance<f64>> = vec![ComplexVariance::ZERO; n];
                 for j in 0..n {
                     let mut unit = vec![Complex::ZERO; n];
                     unit[j] = Complex::new(1.0, 0.0);
@@ -287,7 +287,10 @@ fn variances_agree_with_the_direct_sum_and_values_have_the_same_bits() {
                 }
                 for (u, v) in var.iter().zip(&direct) {
                     let tol: f64 = 1e-12 * (1.0 + v.re + v.im);
-                    assert!((u.re - v.re).abs() < tol, "{u:?} {v:?}");
+                    assert!(
+                        (u.re - v.re).abs() < tol,
+                        "{u:?} {v:?} {shape:?} {axes:?} {way:?} {norm:?}"
+                    );
                     assert!((u.im - v.im).abs() < tol, "{u:?} {v:?}");
                     assert!((u.covariance - v.covariance).abs() < tol, "{u:?} {v:?}");
                 }
