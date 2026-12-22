@@ -127,6 +127,7 @@ static int near_(double a, double b)
 #define DEFINE_MISC(TAG, SFX, T, C, V, P)                                                  \
     static void misc_##TAG(void)                                                           \
     {                                                                                      \
+        const C x[N] = {{3, 4}};                                                           \
         const C value = {3, 4};                                                            \
         const V variance = {(T)0.01, (T)0.01, 0};                                          \
         const C zero = {(T)0.01, 0};                                                       \
@@ -142,9 +143,40 @@ static int near_(double a, double b)
         CHECK(rm_spectralcore_fft##SFX(NULL, N, 0, 0, out, N, scratch, SCRATCH, &detail) == RM_SPECTRALCORE_NULL_POINTER); \
         CHECK(detail.kind == RM_SPECTRALCORE_NULL_POINTER);                                \
         CHECK(strcmp(detail.argument, "x") == 0);                                          \
-        CHECK(rm_spectralcore_fft##SFX(value_as_x(), N, 7, 0, out, N, scratch, SCRATCH, &detail) == RM_SPECTRALCORE_INVALID_INPUT); \
+        CHECK(rm_spectralcore_fft##SFX(x, N, 7, 0, out, N, scratch, SCRATCH, &detail) == RM_SPECTRALCORE_INVALID_INPUT); \
     }
 
 #define SCR scratch
 DEFINE_FOURIER(double, , double, rm_spectralcore_c64, rm_spectralcore_variance64)
 DEFINE_FOURIER(float, _f32, float, rm_spectralcore_c32, rm_spectralcore_variance32)
+
+DEFINE_REAL(double, , double)
+#undef SCR
+#define SCR scratch32
+DEFINE_REAL(float, _f32, float)
+#undef SCR
+
+DEFINE_AXES(double, , double, rm_spectralcore_c64, rm_spectralcore_variance64)
+DEFINE_AXES(float, _f32, float, rm_spectralcore_c32, rm_spectralcore_variance32)
+DEFINE_MISC(double, , double, rm_spectralcore_c64, rm_spectralcore_variance64,
+            rm_spectralcore_polar64)
+DEFINE_MISC(float, _f32, float, rm_spectralcore_c32, rm_spectralcore_variance32,
+            rm_spectralcore_polar32)
+
+int main(void)
+{
+    size_t next = 0;
+    rm_spectralcore_detail detail;
+
+    fourier_double();
+    fourier_float();
+    real_double();
+    real_float();
+    axes_double();
+    axes_float();
+    misc_double();
+    misc_float();
+    OK(rm_spectralcore_next_fast_len(N, &next, &detail));
+    CHECK(next == N);
+    return failures != 0;
+}
