@@ -45,7 +45,7 @@ Output (the exact print of Node can differ in layout):
 ```text
 Float64Array(8) [ 10, 0, -2, 2, -2, 0, -2, -2 ]
 Float64Array(12) [ 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0 ]
-true invalid-input stdDev <reason of the Rust crate>
+true invalid-input stdDev must be finite and not negative
 ```
 
 The four samples are the complex numbers 1, 2, 3 and 4. `value` has the pairs (real, imaginary) of the four outputs. `variance` has three numbers for each output: the variance of the real part, the variance of the imaginary part and their covariance.
