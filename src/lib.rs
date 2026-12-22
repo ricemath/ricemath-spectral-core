@@ -1,0 +1,17 @@
+//! Discrete Fourier, cosine and sine transforms for f32 and f64 with numpy conventions: any length, any choice of axes, a different transform on each axis, batches of unequal length and exact output uncertainties. `no_std`, no allocation, bit-identical on every platform through libm.
+//!
+//! The seed has `dft_direct`, `dft_direct_u`, `polar`, types `Complex`, `ComplexVariance`, `Direction` and `Norm`. `PLAN.md` lists the functions that follow.
+#![no_std]
+#![forbid(unsafe_code)]
+
+mod complex;
+mod dft;
+mod error;
+mod float;
+mod uncertainty;
+
+pub use complex::Complex;
+pub use dft::{Direction, Norm, dft_direct, dft_direct_u};
+pub use error::Error;
+pub use float::Float;
+pub use uncertainty::{ComplexVariance, Polar, polar};
