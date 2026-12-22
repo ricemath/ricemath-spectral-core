@@ -246,6 +246,9 @@ fn invalid_arguments_name_the_argument_and_preserve_outputs() {
             &[f64::NAN],
             &[f64::INFINITY],
             &[1.0, 2.0, 3.0],
+            &[0.0, -1.0],
+            &[0.0, f64::NAN],
+            &[0.0, f64::NEG_INFINITY],
         ] {
             assert!(
                 real_transform_u(
@@ -293,4 +296,52 @@ fn invalid_arguments_name_the_argument_and_preserve_outputs() {
         .starts_with('x')
     );
     assert_eq!(real_scratch_len(usize::MAX, RealKind::Dst1), usize::MAX);
+}
+
+#[test]
+fn buffer_boundaries_for_all_entry_points() {
+    for n in 0_usize..=6 {
+        let x = vec![1.0; n];
+        for kind in KINDS {
+            let required = real_scratch_len(n, kind);
+            for norm in NORMS {
+                for count in [0, n.saturating_sub(1), n, n + 1] {
+                    for available in [0, required.saturating_sub(1), required, required + 1] {
+                        let mut scratch = vec![Complex::new(f64::NAN, f64::NAN); available];
+                        let valid = n >= if kind == RealKind::Dct1 { 2 } else { 1 }
+                            && count == n
+                            && available >= required;
+                        for inverse in [false, true] {
+                            let mut out = vec![9.0; count];
+                            let result = if inverse {
+                                inverse_real_transform(&x, kind, norm, &mut out, &mut scratch)
+                            } else {
+                                real_transform(&x, kind, norm, &mut out, &mut scratch)
+                            };
+                            assert_eq!(result.is_ok(), valid);
+                            if !valid {
+                                assert_eq!(out, vec![9.0; count]);
+                            }
+                        }
+                        let mut out = vec![9.0; count];
+                        let mut std_out = vec![9.0; n];
+                        let result = real_transform_u(
+                            &x,
+                            &[0.25],
+                            kind,
+                            norm,
+                            &mut out,
+                            &mut std_out,
+                            &mut scratch,
+                        );
+                        assert_eq!(result.is_ok(), valid);
+                        if !valid {
+                            assert_eq!(out, vec![9.0; count]);
+                            assert_eq!(std_out, vec![9.0; n]);
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
