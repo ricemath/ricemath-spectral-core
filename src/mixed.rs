@@ -3,12 +3,154 @@
 //! The array is a slice in C order: the last index is the fastest. A `shape` lists the length of
 //! each axis, and `kinds` lists the transform of each axis.
 
-use crate::cosine::{check_real_length, real_with};
-use crate::dft::{check_std_dev, factor, unit};
+use crate::dft::{check_std_dev, factor, real, unit};
 use crate::{
     Complex, ComplexVariance, Direction, Error, Float, Norm, RealKind, fft, fft_scratch_len, fft_u,
     real_scratch_len,
 };
+
+// Private copy of the real-transform core: it reads its input and writes its output through
+// closures, so a mixed-axis line needs no real buffers (the crate has no allocation).
+fn denominator(n: usize, kind: RealKind) -> usize {
+    match kind {
+        RealKind::Dct1 => n.saturating_sub(1),
+        RealKind::Dst1 => n.saturating_add(1),
+        _ => n,
+    }
+}
+
+/// Offsets of the sample and frequency indices in the defining kernel.
+fn offsets<T: Float>(kind: RealKind) -> (T, T, usize) {
+    let half = T::from_f64(0.5);
+    match kind {
+        RealKind::Dct1 => (T::ZERO, T::ZERO, 0),
+        RealKind::Dct2 => (half, T::ZERO, 0),
+        RealKind::Dct3 => (T::ZERO, half, 0),
+        RealKind::Dct4 | RealKind::Dst4 => (half, half, 0),
+        RealKind::Dst1 => (T::ONE, T::ZERO, 1),
+        RealKind::Dst2 => (half, T::ZERO, 1),
+        RealKind::Dst3 => (T::ONE, half, 0),
+    }
+}
+
+/// True for a sine kernel.
+fn is_sine(kind: RealKind) -> bool {
+    matches!(
+        kind,
+        RealKind::Dst1 | RealKind::Dst2 | RealKind::Dst3 | RealKind::Dst4
+    )
+}
+
+/// Input weight, including orthogonal endpoint correction.
+fn weight<T: Float>(n: usize, j: usize, kind: RealKind, norm: Norm) -> T {
+    let endpoint = match kind {
+        RealKind::Dct1 => j == 0 || j == n - 1,
+        RealKind::Dct3 => j == 0,
+        RealKind::Dst3 => j == n - 1,
+        _ => false,
+    };
+    if endpoint {
+        if norm == Norm::Ortho {
+            T::from_f64(0.5).sqrt()
+        } else {
+            T::from_f64(0.5)
+        }
+    } else {
+        T::ONE
+    }
+}
+
+/// Output scale, including orthogonal endpoint correction.
+fn scale<T: Float>(n: usize, k: usize, kind: RealKind, norm: Norm) -> T {
+    let length = real::<T>(2 * denominator(n, kind));
+    match norm {
+        Norm::Backward => T::ONE,
+        Norm::Forward => T::ONE / length,
+        Norm::Ortho => {
+            let endpoint = match kind {
+                RealKind::Dct1 => k == 0 || k == n - 1,
+                RealKind::Dct2 => k == 0,
+                RealKind::Dst2 => k == n - 1,
+                _ => false,
+            };
+            let correction = if endpoint {
+                T::from_f64(2.0).sqrt()
+            } else {
+                T::ONE
+            };
+            T::ONE / (length.sqrt() * correction)
+        }
+    }
+}
+
+/// Negative complex rotation for an angle in radians.
+fn turn<T: Float>(angle: T) -> Complex<T> {
+    let (s, c) = angle.sin_cos();
+    Complex::new(c, -s)
+}
+
+/// Checks the sample count and the Fourier length of a real transform of `n` samples.
+fn check_real_length(n: usize, kind: RealKind) -> Result<(), Error> {
+    let minimum = if kind == RealKind::Dct1 { 2 } else { 1 };
+    if n < minimum {
+        return Err(Error::Length {
+            name: "shape",
+            expected: minimum,
+            found: n,
+        });
+    }
+    let length = denominator(n, kind).checked_mul(2).ok_or(Error::Overflow {
+        function: "real_transform",
+    })?;
+    if u32::try_from(length).is_err() {
+        return Err(Error::InvalidInput {
+            name: "shape",
+            reason: "Fourier length must fit in 32 bits",
+        });
+    }
+    Ok(())
+}
+
+/// The work of [`real_transform`] with the input read by `input(j)` and the output sent to
+/// `output(k, value)`. The caller checks the length and the scratch.
+fn real_with<T: Float>(
+    n: usize,
+    kind: RealKind,
+    norm: Norm,
+    input_at: impl Fn(usize) -> T,
+    mut output: impl FnMut(usize, T),
+    scratch: &mut [Complex<T>],
+) -> Result<(), Error> {
+    let length = 2 * denominator(n, kind);
+    let (input, rest) = scratch.split_at_mut_checked(length).ok_or(Error::Length {
+        name: "scratch",
+        expected: real_scratch_len(n, kind),
+        found: 0,
+    })?;
+    let (spectrum, work) = rest.split_at_mut_checked(length).ok_or(Error::Length {
+        name: "scratch",
+        expected: real_scratch_len(n, kind),
+        found: 0,
+    })?;
+    let (a, b, offset) = offsets::<T>(kind);
+    let angle = T::from_f64(core::f64::consts::PI) / real(denominator(n, kind));
+    input.fill(Complex::ZERO);
+    for (j, to) in input.iter_mut().take(n).enumerate() {
+        let c = input_at(j) * weight(n, j, kind, norm);
+        *to = Complex::new(c, T::ZERO) * turn(angle * real::<T>(j) * b);
+    }
+    fft(input, Direction::Forward, Norm::Backward, spectrum, work)?;
+    for k in 0..n {
+        let q = k + offset;
+        let v = spectrum.get(q).copied().unwrap_or(Complex::ZERO)
+            * turn(angle * a * (real::<T>(q) + b));
+        output(
+            k,
+            T::from_f64(2.0) * if is_sine(kind) { -v.im } else { v.re } * scale(n, k, kind, norm),
+        );
+    }
+    Ok(())
+}
 
 /// The transform along one axis.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
