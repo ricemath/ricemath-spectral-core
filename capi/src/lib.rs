@@ -6,8 +6,8 @@
 //! `unsafe extern "C"` exports. No state is global, nothing is allocated for a call, and a panic
 //! never leaves an export.
 
-use std::io::Write;
 use core::panic::AssertUnwindSafe;
+use std::io::Write;
 use std::panic::catch_unwind;
 
 use ricemath_spectral_core::{
@@ -193,7 +193,10 @@ fn norm_of(v: i32) -> Result<Norm, Fail> {
         0 => Ok(Norm::Backward),
         1 => Ok(Norm::Ortho),
         2 => Ok(Norm::Forward),
-        _ => Err(bad("norm", "must be 0 (backward), 1 (ortho) or 2 (forward)")),
+        _ => Err(bad(
+            "norm",
+            "must be 0 (backward), 1 (ortho) or 2 (forward)",
+        )),
     }
 }
 
