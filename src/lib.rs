@@ -8,10 +8,13 @@ mod complex;
 mod dft;
 mod error;
 mod float;
+mod fourier;
+mod kernel;
 mod uncertainty;
 
 pub use complex::Complex;
 pub use dft::{Direction, Norm, dft_direct, dft_direct_u};
 pub use error::Error;
 pub use float::Float;
+pub use fourier::{fft, fft_scratch_len, fft_u, irfft, irfft_u, next_fast_len, rfft, rfft_u};
 pub use uncertainty::{ComplexVariance, Polar, polar};
