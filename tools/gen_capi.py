@@ -187,7 +187,12 @@ typedef struct rm_spectralcore_polar{b} {{
 
 def expand(text: str, bits: str, ctype: str) -> str:
     """Replace the placeholders T, C, V and P in an argument list."""
-    names = {"T": ctype, "C": f"rm_spectralcore_c{bits}", "V": f"rm_spectralcore_variance{bits}", "P": f"rm_spectralcore_polar{bits}"}
+    names = {
+        "T": ctype,
+        "C": f"rm_spectralcore_c{bits}",
+        "V": f"rm_spectralcore_variance{bits}",
+        "P": f"rm_spectralcore_polar{bits}",
+    }
     return re.sub(r"\b([TCVP])\b(?= ?\*?\w)", lambda m: names[m.group(1)], text)
 
 
@@ -206,6 +211,7 @@ def declarations() -> dict[str, str]:
 
 
 def header() -> str:
+    """Give the text of the header."""
     parts = [PRELUDE, STRUCTS.format(b="64", t="double"), STRUCTS.format(b="32", t="float")]
     parts.extend(f"{decl}\n\n" for decl in declarations().values())
     parts.append("#ifdef __cplusplus\n}\n#endif\n\n#endif\n")
@@ -213,6 +219,7 @@ def header() -> str:
 
 
 def exports_of_source() -> set[str]:
+    """Give the names of the exports that the Rust source holds."""
     text = SOURCE.read_text(encoding="utf-8")
     return set(re.findall(r"\brm_spectralcore_[a-z0-9_]+\b", text))
 
@@ -224,29 +231,32 @@ def example_blocks() -> tuple[str, str]:
     return blocks[0], blocks[1]
 
 
-def main(argv: list[str]) -> int:
-    """Run the command of `argv` and give the exit status."""
+def faults(command: list[str]) -> list[str]:
+    """Give the faults found by a command; an empty list means success."""
+    found: list[str] = []
     declared = set(declarations())
     in_source = exports_of_source()
     if declared != in_source:
-        sys.stderr.write(f"gen_capi: exports differ: {sorted(declared ^ in_source)}\n")
-        return 1
-    text = header()
-    if argv == ["--check"]:
-        if HEADER.read_text(encoding="utf-8") != text:
-            sys.stderr.write("gen_capi: the committed header differs; run tools/gen_capi.py\n")
-            return 1
-        return 0
-    if argv == ["--example"]:
+        found.append(f"exports differ: {sorted(declared ^ in_source)}")
+    if command == ["--check"] and HEADER.read_text(encoding="utf-8") != header():
+        found.append("the committed header differs; run tools/gen_capi.py")
+    if command == ["--example"]:
         program, output = example_blocks()
         if program != EXAMPLE.read_text(encoding="utf-8"):
-            sys.stderr.write("gen_capi: docs/c-api.md has a different example program\n")
-            return 1
+            found.append("docs/c-api.md has a different example program")
         if output != sys.stdin.read():
-            sys.stderr.write("gen_capi: the output of the example differs from docs/c-api.md\n")
-            return 1
-        return 0
-    HEADER.write_text(text, encoding="utf-8")
+            found.append("the output of the example differs from docs/c-api.md")
+    return found
+
+
+def main(argv: list[str]) -> int:
+    """Run the command of `argv` and give the exit status."""
+    found = faults(argv)
+    if found:
+        sys.stderr.write("gen_capi: " + "; ".join(found) + "\n")
+        return 1
+    if not argv:
+        HEADER.write_text(header(), encoding="utf-8")
     return 0
 
 
