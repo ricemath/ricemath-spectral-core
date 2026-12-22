@@ -6,8 +6,8 @@
 use crate::cosine::{check_real_length, real_with};
 use crate::dft::{check_std_dev, factor, unit};
 use crate::{
-    Complex, ComplexVariance, Direction, Error, Float, Norm, RealKind, fft, fft_scratch_len,
-    fft_u, real_scratch_len,
+    Complex, ComplexVariance, Direction, Error, Float, Norm, RealKind, fft, fft_scratch_len, fft_u,
+    real_scratch_len,
 };
 
 /// The transform along one axis.
@@ -59,7 +59,6 @@ fn exact(name: &'static str, expected: usize, found: usize) -> Result<(), Error>
         })
     }
 }
-
 
 /// The work of one line of an axis, without the lines.
 fn work_len(n: usize, kind: AxisKind) -> usize {
@@ -129,16 +128,30 @@ fn along<T: Float>(
                 AxisKind::None => {}
                 AxisKind::Fourier(direction) => fft(line, direction, norm, result, work)?,
                 AxisKind::Real(k) => {
-                    real_with(n, k, norm, |j| line.get(j).map_or(T::ZERO, |c| c.re), |i, v| {
-                        if let Some(r) = result.get_mut(i) {
-                            r.re = v;
-                        }
-                    }, work)?;
-                    real_with(n, k, norm, |j| line.get(j).map_or(T::ZERO, |c| c.im), |i, v| {
-                        if let Some(r) = result.get_mut(i) {
-                            r.im = v;
-                        }
-                    }, work)?;
+                    real_with(
+                        n,
+                        k,
+                        norm,
+                        |j| line.get(j).map_or(T::ZERO, |c| c.re),
+                        |i, v| {
+                            if let Some(r) = result.get_mut(i) {
+                                r.re = v;
+                            }
+                        },
+                        work,
+                    )?;
+                    real_with(
+                        n,
+                        k,
+                        norm,
+                        |j| line.get(j).map_or(T::ZERO, |c| c.im),
+                        |i, v| {
+                            if let Some(r) = result.get_mut(i) {
+                                r.im = v;
+                            }
+                        },
+                        work,
+                    )?;
                 }
             }
             for (i, v) in result.iter().enumerate() {
@@ -300,6 +313,30 @@ pub fn transform_axes_u<T: Float>(
     transform_axes(x, shape, kinds, norm, out, scratch)
 }
 
+/// Adds the square of the Fourier kernel column `j` times `s` and `d` to the outputs.
+fn fourier_square<T: Float>(
+    j: usize,
+    n: usize,
+    (direction, norm): (Direction, Norm),
+    s: T,
+    d: Complex<T>,
+    (s_out, d_out): (&mut [Complex<T>], &mut [Complex<T>]),
+) {
+    let f = factor::<T>(n, direction, norm);
+    let f2 = f * f;
+    for k in 0..n {
+        let product = u64::try_from(j)
+            .unwrap_or(0)
+            .wrapping_mul(u64::try_from(k).unwrap_or(0));
+        let m = usize::try_from(product % u64::try_from(n).unwrap_or(1)).unwrap_or(0);
+        let w = unit::<T>((m + m) % n, n, direction);
+        if let (Some(a), Some(b)) = (s_out.get_mut(k), d_out.get_mut(k)) {
+            a.re = a.re + f2 * s;
+            *b = *b + w * d * Complex::new(f2, T::ZERO);
+        }
+    }
+}
+
 /// Sends `S` and `D` through the squares of the kernel of each axis.
 fn squares_along<T: Float>(
     data: &mut [ComplexVariance<T>],
@@ -344,30 +381,23 @@ fn squares_along<T: Float>(
                 match kind {
                     AxisKind::None => {}
                     AxisKind::Fourier(direction) => {
-                        let f = factor::<T>(n, direction, norm);
-                        let f2 = f * f;
-                        for k in 0..n {
-                            let product = u64::try_from(j)
-                                .unwrap_or(0)
-                                .wrapping_mul(u64::try_from(k).unwrap_or(0));
-                            let m = usize::try_from(product % u64::try_from(n).unwrap_or(1))
-                                .unwrap_or(0);
-                            let twice = (m + m) % n;
-                            let w = unit::<T>(twice, n, direction);
-                            if let (Some(a), Some(b)) = (s_out.get_mut(k), d_out.get_mut(k)) {
-                                a.re = a.re + f2 * s;
-                                *b = *b + w * d * Complex::new(f2, T::ZERO);
-                            }
-                        }
+                        fourier_square(j, n, (direction, norm), s, d, (s_out, d_out));
                     }
                     AxisKind::Real(k) => {
-                        real_with(n, k, norm, |i| if i == j { T::ONE } else { T::ZERO }, |i, v| {
-                            let square = v * v;
-                            if let (Some(a), Some(b)) = (s_out.get_mut(i), d_out.get_mut(i)) {
-                                a.re = a.re + square * s;
-                                *b = *b + Complex::new(square * d.re, square * d.im);
-                            }
-                        }, work)?;
+                        real_with(
+                            n,
+                            k,
+                            norm,
+                            |i| if i == j { T::ONE } else { T::ZERO },
+                            |i, v| {
+                                let square = v * v;
+                                if let (Some(a), Some(b)) = (s_out.get_mut(i), d_out.get_mut(i)) {
+                                    a.re = a.re + square * s;
+                                    *b = *b + Complex::new(square * d.re, square * d.im);
+                                }
+                            },
+                            work,
+                        )?;
                     }
                 }
             }
@@ -401,7 +431,10 @@ fn check_offsets(offsets: &[usize], total: usize) -> Result<usize, Error> {
     }
     let mut longest = 0_usize;
     for w in offsets.windows(2) {
-        let (a, b) = (w.first().copied().unwrap_or(0), w.get(1).copied().unwrap_or(0));
+        let (a, b) = (
+            w.first().copied().unwrap_or(0),
+            w.get(1).copied().unwrap_or(0),
+        );
         if b < a {
             return Err(bad("must not fall"));
         }
@@ -426,7 +459,11 @@ pub fn fft_batch_scratch_len(offsets: &[usize]) -> usize {
     offsets
         .windows(2)
         .map(|w| {
-            let n = w.get(1).copied().unwrap_or(0).saturating_sub(w.first().copied().unwrap_or(0));
+            let n = w
+                .get(1)
+                .copied()
+                .unwrap_or(0)
+                .saturating_sub(w.first().copied().unwrap_or(0));
             if n == 0 { 0 } else { fft_scratch_len(n) }
         })
         .max()
@@ -474,7 +511,11 @@ pub fn fft_batch<T: Float>(
 ) -> Result<(), Error> {
     let longest = check_offsets(offsets, x.len())?;
     exact("out", x.len(), out.len())?;
-    let expected = if longest == 0 { 0 } else { fft_batch_scratch_len(offsets) };
+    let expected = if longest == 0 {
+        0
+    } else {
+        fft_batch_scratch_len(offsets)
+    };
     if scratch.len() < expected {
         return Err(Error::Length {
             name: "scratch",
@@ -539,7 +580,11 @@ pub fn fft_batch_u<T: Float>(
     exact("out", x.len(), out.len())?;
     check_std_dev("std_dev", std_dev, x.len(), |s| [s.re, s.im])?;
     exact("variance", x.len(), variance.len())?;
-    let expected = if longest == 0 { 0 } else { fft_batch_scratch_len(offsets) };
+    let expected = if longest == 0 {
+        0
+    } else {
+        fft_batch_scratch_len(offsets)
+    };
     if scratch.len() < expected {
         return Err(Error::Length {
             name: "scratch",
@@ -559,12 +604,17 @@ pub fn fft_batch_u<T: Float>(
         if r.is_empty() {
             continue;
         }
-        let s = if std_dev.len() == 1 { std_dev } else { row(std_dev, offsets, i) };
-        if let (Some(o), Some(v)) = (out.get_mut(a..a + r.len()), variance.get_mut(a..a + r.len()))
-        {
+        let s = if std_dev.len() == 1 {
+            std_dev
+        } else {
+            row(std_dev, offsets, i)
+        };
+        if let (Some(o), Some(v)) = (
+            out.get_mut(a..a + r.len()),
+            variance.get_mut(a..a + r.len()),
+        ) {
             fft_u(r, s, direction, norm, o, v, scratch)?;
         }
     }
     Ok(())
 }
-

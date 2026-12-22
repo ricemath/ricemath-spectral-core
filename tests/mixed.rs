@@ -4,8 +4,8 @@
 mod common;
 
 use ricemath_spectral_core::{
-    AxisKind, Complex, ComplexVariance, Direction, Error, Float, Norm, RealKind, fft,
-    fft_batch, fft_batch_scratch_len, fft_batch_u, fft_scratch_len, fft_u, transform_axes,
+    AxisKind, Complex, ComplexVariance, Direction, Error, Float, Norm, RealKind, fft, fft_batch,
+    fft_batch_scratch_len, fft_batch_u, fft_scratch_len, fft_u, transform_axes,
     transform_axes_scratch_len, transform_axes_u,
 };
 
@@ -51,9 +51,11 @@ fn kind_of(name: &str) -> AxisKind {
 
 #[cfg(test)]
 fn all_kinds() -> Vec<AxisKind> {
-    ["none", "fft", "dct1", "dct2", "dct3", "dct4", "dst1", "dst2", "dst3", "dst4"]
-        .map(kind_of)
-        .to_vec()
+    [
+        "none", "fft", "dct1", "dct2", "dct3", "dct4", "dst1", "dst2", "dst3", "dst4",
+    ]
+    .map(kind_of)
+    .to_vec()
 }
 
 #[cfg(test)]
@@ -96,8 +98,8 @@ fn fixture_rows_agree_in_f64_and_f32() {
 #[test]
 fn a_cosine_axis_with_no_other_axis_is_the_real_transform_of_each_part() {
     let x = samples(5, 3);
-    for kind in all_kinds().into_iter().filter(|k| matches!(k, AxisKind::Real(_))) {
-        let AxisKind::Real(k) = kind else { unreachable!() };
+    for kind in all_kinds() {
+        let AxisKind::Real(k) = kind else { continue };
         let got = run(&x, &[5], &[kind], Norm::Ortho);
         let re: Vec<f64> = x.iter().map(|c| c.re).collect();
         let mut want = vec![0.0; 5];
@@ -112,7 +114,15 @@ fn a_cosine_axis_with_no_other_axis_is_the_real_transform_of_each_part() {
 #[test]
 fn none_axes_only_copy() {
     let x = samples(6, 4);
-    assert_eq!(run(&x, &[2, 3], &[AxisKind::None, AxisKind::None], Norm::Backward), x);
+    assert_eq!(
+        run(
+            &x,
+            &[2, 3],
+            &[AxisKind::None, AxisKind::None],
+            Norm::Backward
+        ),
+        x
+    );
 }
 
 #[cfg(test)]
@@ -126,7 +136,14 @@ fn rows_of(lengths: &[usize]) -> Vec<usize> {
 
 #[test]
 fn each_row_of_a_batch_has_the_bits_of_fft_on_that_row() {
-    let sets: [&[usize]; 6] = [&[], &[0], &[5], &[3, 0, 8, 1, 0], &[16, 7, 9, 12, 2], &[1009, 6]];
+    let sets: [&[usize]; 6] = [
+        &[],
+        &[0],
+        &[5],
+        &[3, 0, 8, 1, 0],
+        &[16, 7, 9, 12, 2],
+        &[1009, 6],
+    ];
     for (s, lengths) in sets.iter().enumerate() {
         let offsets = rows_of(lengths);
         let total = *offsets.last().unwrap();
@@ -177,9 +194,10 @@ fn bad_input_gives_an_error_that_names_the_argument() {
     let two = [AxisKind::None, AxisKind::Fourier(Direction::Forward)];
     let mut out = vec![Complex::ZERO; 6];
     let mut sc = vec![Complex::ZERO; transform_axes_scratch_len(&[2, 3], &two)];
-    let mut call = |x: &[Complex<f64>], shape: &[usize], kinds: &[AxisKind], sc: &mut [Complex<f64>]| {
-        transform_axes(x, shape, kinds, Norm::Backward, &mut out, sc)
-    };
+    let mut call =
+        |x: &[Complex<f64>], shape: &[usize], kinds: &[AxisKind], sc: &mut [Complex<f64>]| {
+            transform_axes(x, shape, kinds, Norm::Backward, &mut out, sc)
+        };
     assert_eq!(named(call(&x, &[2, 3], &f, &mut sc)), "kinds");
     assert_eq!(named(call(&x, &[0, 3], &two, &mut sc)), "shape");
     assert_eq!(named(call(&x[..5], &[2, 3], &two, &mut sc)), "x");
@@ -195,19 +213,43 @@ fn bad_input_gives_an_error_that_names_the_argument() {
     let mut o = vec![Complex::ZERO; 6];
     let mut s = vec![Complex::ZERO; 8];
     for offsets in [&[][..], &[1, 6], &[0, 5], &[0, 4, 3, 6]] {
-        let r = fft_batch(&x, offsets, Direction::Forward, Norm::Backward, &mut o, &mut s);
+        let r = fft_batch(
+            &x,
+            offsets,
+            Direction::Forward,
+            Norm::Backward,
+            &mut o,
+            &mut s,
+        );
         assert_eq!(named(r), "offsets");
     }
-    let r = fft_batch(&x, &[0, 6], Direction::Forward, Norm::Backward, &mut o, &mut s[..1]);
+    let r = fft_batch(
+        &x,
+        &[0, 6],
+        Direction::Forward,
+        Norm::Backward,
+        &mut o,
+        &mut s[..1],
+    );
     assert_eq!(named(r), "scratch");
-    let r = fft_batch(&x, &[0, 6], Direction::Forward, Norm::Backward, &mut o[..5], &mut s);
+    let r = fft_batch(
+        &x,
+        &[0, 6],
+        Direction::Forward,
+        Norm::Backward,
+        &mut o[..5],
+        &mut s,
+    );
     assert_eq!(named(r), "out");
 }
 
 #[test]
 fn std_dev_errors_name_std_dev() {
     let x = samples(6, 6);
-    let kinds = [AxisKind::Fourier(Direction::Forward), AxisKind::Real(RealKind::Dct2)];
+    let kinds = [
+        AxisKind::Fourier(Direction::Forward),
+        AxisKind::Real(RealKind::Dct2),
+    ];
     let mut sc = vec![Complex::ZERO; transform_axes_scratch_len(&[2, 3], &kinds)];
     let (mut out, mut var) = (vec![Complex::ZERO; 6], vec![ComplexVariance::ZERO; 6]);
     let c = Complex::new;
@@ -219,9 +261,27 @@ fn std_dev_errors_name_std_dev() {
         vec![],
     ];
     for sd in cases {
-        let r = transform_axes_u(&x, &sd, &[2, 3], &kinds, Norm::Backward, &mut out, &mut var, &mut sc);
+        let r = transform_axes_u(
+            &x,
+            &sd,
+            &[2, 3],
+            &kinds,
+            Norm::Backward,
+            &mut out,
+            &mut var,
+            &mut sc,
+        );
         assert_eq!(named(r), "std_dev");
-        let r = fft_batch_u(&x, &sd, &[0, 2, 6], Direction::Forward, Norm::Backward, &mut out, &mut var, &mut sc);
+        let r = fft_batch_u(
+            &x,
+            &sd,
+            &[0, 2, 6],
+            Direction::Forward,
+            Norm::Backward,
+            &mut out,
+            &mut var,
+            &mut sc,
+        );
         assert_eq!(named(r), "std_dev");
     }
 }
@@ -233,9 +293,17 @@ fn variances_agree_with_the_direct_sum_and_values_keep_their_bits() {
     for (i, shape) in shapes.iter().enumerate() {
         let total: usize = shape.iter().product();
         for (m, &k1) in kinds.iter().enumerate() {
-            let pick = [k1, kinds[(m * 3 + i) % kinds.len()], kinds[(m + 5) % kinds.len()]];
+            let pick = [
+                k1,
+                kinds[(m * 3 + i) % kinds.len()],
+                kinds[(m + 5) % kinds.len()],
+            ];
             let ks = &pick[..shape.len()];
-            if shape.iter().zip(ks).any(|(&n, k)| n < 2 && *k == AxisKind::Real(RealKind::Dct1)) {
+            if shape
+                .iter()
+                .zip(ks)
+                .any(|(&n, k)| n < 2 && *k == AxisKind::Real(RealKind::Dct1))
+            {
                 continue;
             }
             for norm in [Norm::Backward, Norm::Ortho] {
@@ -264,9 +332,18 @@ fn variances_agree_with_the_direct_sum_and_values_keep_their_bits() {
                 }
                 for (g, w) in var.iter().zip(&want) {
                     let big = w.re.max(w.im).max(1e-300);
-                    assert!((g.re - w.re).abs() <= 1e-12 * big, "{shape:?} {ks:?} {g:?} {w:?}");
-                    assert!((g.im - w.im).abs() <= 1e-12 * big, "{shape:?} {ks:?} {g:?} {w:?}");
-                    assert!((g.covariance - w.covariance).abs() <= 1e-12 * big, "{g:?} {w:?}");
+                    assert!(
+                        (g.re - w.re).abs() <= 1e-12 * big,
+                        "{shape:?} {ks:?} {g:?} {w:?}"
+                    );
+                    assert!(
+                        (g.im - w.im).abs() <= 1e-12 * big,
+                        "{shape:?} {ks:?} {g:?} {w:?}"
+                    );
+                    assert!(
+                        (g.covariance - w.covariance).abs() <= 1e-12 * big,
+                        "{g:?} {w:?}"
+                    );
                 }
                 // A std_dev of zeros gives zero; one value for all samples is accepted.
                 let zero = [Complex::ZERO];
