@@ -4,7 +4,8 @@ data division.
 working-storage section.
 copy "rm-constants.cpy".
 copy "rm-arguments.cpy".
-copy "rm-detail.cpy" replacing ==rm-detail== by ==error-detail==.
+copy "rm-detail.cpy" replacing ==rm-detail== by ==error-detail==
+    ==rm-kind== by ==error-kind==.
 01 samples.
    02 sample occurs 4.
       03 sample-re comp-2.

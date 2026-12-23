@@ -13,7 +13,8 @@ if [[ ! "$version" =~ GnuCOBOL\)\ ([3-9]|[1-9][0-9]+)\. ]]; then
 fi
 python3 cobol/generate.py --check
 python3 cobol/tests/check.py
-cobc -x -free -Wall -Werror -I cobol/copy cobol/examples/fft.cob \
+cobc -x -free -Wall -Werror -fno-gen-c-decl-static-call \
+  -A "-include $PWD/capi/include/ricemath_spectral_core.h" -I cobol/copy cobol/examples/fft.cob \
   target/release/libricemath_spectral_core_capi.a -ldl -lpthread -lm \
   -o target/cobol/example
 output=$(target/cobol/example)

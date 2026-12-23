@@ -117,6 +117,7 @@ class Suite:
         path = BUILD / 'checks.cob'
         path.write_text('\n'.join(source) + '\n')
         subprocess.run(['cobc', '-x', '-free', '-Wall', '-Werror', '-fstatic-call',
+                        '-fno-gen-c-decl-static-call', '-A', '-include ' + str(ROOT / 'capi/include/ricemath_spectral_core.h'),
                         '-I', str(ROOT / 'cobol/copy'), str(path),
                         str(ROOT / 'target/release/libricemath_spectral_core_capi.a'),
                         '-ldl', '-lpthread', '-lm', '-o', str(BUILD / 'checks')], check=True)
