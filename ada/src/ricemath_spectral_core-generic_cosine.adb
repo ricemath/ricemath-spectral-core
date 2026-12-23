@@ -197,6 +197,12 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
       Kind     : Real_Kind;
       Out_Len  : Natural;
       Scr_Len  : Natural;
+      Err      : out Error);
+   procedure Validate
+     (X        : F.Real_Array;
+      Kind     : Real_Kind;
+      Out_Len  : Natural;
+      Scr_Len  : Natural;
       Err      : out Error)
    is
       Minimum  : constant Natural := (if Kind = Dct1 then 2 else 1);
@@ -291,6 +297,8 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
 
    --  The scale of one direction; the product of both is 4 / m.
    function Trig_Scale
+     (M : Natural; Nrm : Norm; Inverse : Boolean) return Real;
+   function Trig_Scale
      (M : Natural; Nrm : Norm; Inverse : Boolean) return Real
    is
       F4 : constant Real := Fl.From_F64 (4.0) / Real (Wide (M));
@@ -309,6 +317,8 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
 
    --  The weight of index I of N: a half at each marked end point.
    function Edge
+     (N, I : Natural; First, Last : Boolean) return Real;
+   function Edge
      (N, I : Natural; First, Last : Boolean) return Real
    is
       H : constant Natural :=
@@ -321,6 +331,16 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
                 when others => Fl.From_F64 (0.25));
    end Edge;
 
+   procedure Trig_Core
+     (X       : F.Real_Array;
+      Sd      : F.Real_Array;
+      Use_Sd  : Boolean;
+      Kind    : Real_Kind;
+      Nrm     : Norm;
+      Inverse : Boolean;
+      Halves  : Boolean_Array_4;
+      Output  : in out F.Real_Array;
+      Err     : in out Error);
    procedure Trig_Core
      (X       : F.Real_Array;
       Sd      : F.Real_Array;
@@ -385,6 +405,13 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
       Nrm     : Norm;
       Inverse : Boolean;
       Output  : in out F.Real_Array;
+      Err     : out Error);
+   procedure Trig_Run
+     (X       : F.Real_Array;
+      Kind    : Real_Kind;
+      Nrm     : Norm;
+      Inverse : Boolean;
+      Output  : in out F.Real_Array;
       Err     : out Error)
    is
       Halves : constant Boolean_Array_4 := Spec_Of (Kind).Half;
@@ -402,6 +429,14 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
       end if;
    end Trig_Run;
 
+   procedure Trig_Run_U
+     (X       : F.Real_Array;
+      Std_Dev : F.Real_Array;
+      Kind    : Real_Kind;
+      Nrm     : Norm;
+      Output  : in out F.Real_Array;
+      Std_Out : in out F.Real_Array;
+      Err     : out Error);
    procedure Trig_Run_U
      (X       : F.Real_Array;
       Std_Dev : F.Real_Array;
@@ -522,6 +557,13 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
    end Inverse_Real_Transform;
 
    --  The doubled-angle Fourier sum of the weighted sample variances.
+   procedure Uncertainty
+     (Std_Dev : F.Real_Array;
+      Kind    : Real_Kind;
+      Nrm     : Norm;
+      Std_Out : in out F.Real_Array;
+      Scratch : in out D.Complex_Array;
+      Err     : out Error);
    procedure Uncertainty
      (Std_Dev : F.Real_Array;
       Kind    : Real_Kind;
