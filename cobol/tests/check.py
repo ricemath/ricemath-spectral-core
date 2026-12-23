@@ -110,12 +110,13 @@ class Suite:
                   'data division.', 'working-storage section.',
                   'copy "rm-constants.cpy".', 'copy "rm-arguments.cpy".',
                   *[f'copy "rm-{t}.cpy".' for t in ('c64', 'c32', 'variance64', 'variance32', 'polar64', 'polar32')],
-                  '01 detail-buffer.', '  02 detail-kind binary-long signed.',
-                  '  02 detail-argument pic x(32).', '  02 detail-reason pic x(64).',
+                  'copy "rm-detail.cpy" replacing ==rm-detail== by ==detail-buffer==',
+                  ' ==rm-kind== by ==detail-kind== ==rm-argument== by ==detail-argument==',
+                  ' ==rm-reason== by ==detail-reason==.', '01 measured-size binary-long.',
                   *self.declarations, 'procedure division.',
-                  'if length of detail-buffer not = 100', ' move 1 to return-code', ' goback', 'end-if',
+                  'move length of detail-buffer to measured-size', 'if measured-size not = 100', ' move 1 to return-code', ' goback', 'end-if',
                   *[line for name, size in [('c64', 16), ('c32', 8), ('variance64', 24), ('variance32', 12), ('polar64', 32), ('polar32', 16)]
-                    for line in [f'if length of rm-{name} not = {size}', ' move 1 to return-code', ' goback', 'end-if']],
+                    for line in [f'move length of rm-{name} to measured-size', f'if measured-size not = {size}', ' move 1 to return-code', ' goback', 'end-if']],
                   *self.code,
                   f'display "COBOL PASS: {self.count} cases, {len(self.covered)} exports"',
                   'move 0 to return-code', 'goback.', 'copy "rm-calls.cpy".']
