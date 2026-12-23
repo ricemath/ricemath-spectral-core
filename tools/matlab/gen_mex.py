@@ -103,24 +103,117 @@ def classify(ret: str, args: list, structs: dict) -> dict | str:
     return {"ins": ins, "result": result}
 
 
+BUFFERS: dict = {}
+
+# Slice element letter of a C type: C complex (two doubles), R real, Z size_t, I int32, V variance.
+SLICE_KIND = {
+    "rm_spectralcore_c64": "C",
+    "double": "R",
+    "size_t": "Z",
+    "int32_t": "I",
+    "rm_spectralcore_variance64": "V",
+}
+SCALAR_KIND = {"double": "d", "size_t": "z", "int32_t": "i"}
+# Number of doubles for one item of each slice kind.
+WIDTH = {"C": 2, "R": 1, "Z": 1, "I": 1, "V": 3}
+# Length rule of the caller buffers (C expression): the length rule of docs/c-api.md.
+OUT_LEN = {
+    "rfft": "x_len / 2 + 1",
+    "rfft_u": "x_len / 2 + 1",
+    "irfft": "out_len",
+    "irfft_u": "out_len",
+    "fftfreq": "out_len",
+    "rfftfreq": "n / 2 + 1",
+}
+# Functions where the length of the output is an argument of the wrapper.
+OUT_LEN_ARG = {"irfft", "irfft_u", "fftfreq"}
+# Scratch length rule (C expression, number of complex items).
+SCRATCH = {
+    "fft": "rm_spectralcore_fft_scratch_len(x_len)",
+    "fft_u": "rm_spectralcore_fft_scratch_len(x_len)",
+    "rfft": "rm_spectralcore_fft_scratch_len(x_len)",
+    "rfft_u": "rm_spectralcore_fft_scratch_len(x_len)",
+    "irfft": "rm_spectralcore_fft_scratch_len(out_len)",
+    "irfft_u": "rm_spectralcore_fft_scratch_len(out_len)",
+    "real_transform": "rm_spectralcore_real_scratch_len(x_len, kind)",
+    "inverse_real_transform": "rm_spectralcore_real_scratch_len(x_len, kind)",
+    "real_transform_u": "rm_spectralcore_real_scratch_len(x_len, kind)",
+    "fftn": "rm_spectralcore_fftn_scratch_len(shape, ndim, axes, axes_len)",
+    "fftn_u": "rm_spectralcore_fftn_scratch_len(shape, ndim, axes, axes_len)",
+    "transform_axes": "rm_spectralcore_transform_axes_scratch_len(shape, ndim, kinds, kinds_len)",
+    "transform_axes_u": "rm_spectralcore_transform_axes_scratch_len(shape, ndim, kinds, kinds_len)",
+    "fft_batch": "rm_spectralcore_fft_batch_scratch_len(offsets, offsets_len)",
+    "fft_batch_u": "rm_spectralcore_fft_batch_scratch_len(offsets, offsets_len)",
+}
+
+
+def buffer_info(name: str, ret: str, args: list) -> dict | str:
+    """Describe a function with slice arguments, or return a string with the reason to skip."""
+    items = []  # wrapper inputs and caller buffers, in the order of the header
+    i = 0
+    while i < len(args):
+        typ, aname = args[i]
+        if aname == "detail":
+            i += 1
+            continue
+        if "*" in typ:
+            base = typ.replace("const", "").replace("*", "").strip()
+            nxt = args[i + 1] if i + 1 < len(args) else ("", "")
+            if base not in SLICE_KIND or not (nxt[0] == "size_t" and (
+                nxt[1] == aname + "_len" or (aname == "shape" and nxt[1] == "ndim"))):
+                return "pointer argument " + aname
+            const = typ.startswith("const")
+            items.append({"role": "in" if const else "buf", "name": aname, "len": nxt[1],
+                          "kind": SLICE_KIND[base]})
+            i += 2
+            continue
+        if typ not in SCALAR_KIND:
+            return "type " + typ
+        items.append({"role": "scalar", "name": aname, "kind": SCALAR_KIND[typ]})
+        i += 1
+    ins = []
+    outs = []
+    for it in items:
+        if it["role"] == "scalar":
+            ins.append(it)
+        elif it["role"] == "in":
+            ins.append(it)
+        elif it["name"] == "scratch":
+            it["scratch"] = True
+        else:
+            outs.append(it)
+            if it["name"] == "out" and name in OUT_LEN_ARG:
+                ins.append({"role": "scalar", "name": "out_len", "kind": "z", "synthetic": True})
+    if ret == "size_t":
+        outs = [{"name": "value", "kind": "N"}]
+    return {"items": items, "ins": ins, "outs": outs, "ret": ret}
+
+
 def collect(text: str) -> tuple[dict, list, dict]:
     """Parse the header into the bound functions, the skipped ones and the structs."""
     structs = parse_structs(text)
     funcs = parse_functions(text)
     names = {f[1] for f in funcs}
     bound, skipped = {}, []
+    buffers: dict = {}
     for ret, name, args in funcs:
         if name.endswith("_f32"):
             continue
         info = classify(ret, args, structs)
         if isinstance(info, str):
-            skipped.append((name, info))
+            binfo = buffer_info(name, ret, args)
+            if isinstance(binfo, str):
+                skipped.append((name, binfo))
+            else:
+                buffers[name] = binfo
             continue
         info["f32"] = (name + "_f32") in names
         info["ret"] = ret
         info["args"] = args
         info["structs"] = structs
         bound[name] = info
+    BUFFERS.clear()
+    BUFFERS.update(buffers)
     return bound, skipped, structs
 
 
