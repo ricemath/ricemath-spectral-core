@@ -1,4 +1,0 @@
-Plan: read gen_mex.py, extend to slice/buffer functions, write test_shapes.m, run gate.
-Design: generated rm_buf_* adapters in new header, 'buffer' command in mex_core.c, wrapper letters in call.m
-- 2026-12-23T14:53:32Z launcher: no commit for 60 s; 272 s elapsed. Files changed so far: docs/worker-notes/demand-dcd28143f3c94b19b9644d92debc4b5d.md, fortran/README.md, fortran/test.sh, fortran/test/check.f90, matlab/generated/+ricemath/+spectralcore/dft_direct.m, matlab/generated/+ricemath/+spectralcore/dft_direct_u.m, matlab/generated/+ricemath/+spectralcore/fft.m, matlab/generated/+ricemath/+spectralcore/fft_batch.m, matlab/generated/+ricemath/+spectralcore/fft_batch_scratch_len.m, matlab/generated/+ricemath/+spectralcore/fft_batch_u.m, matlab/generated/+ricemath/+spectralcore/fft_u.m, matlab/generated/+ricemath/+spectralcore/fftfreq.m.
-Implemented generator/gateway/wrapper/test_shapes.m; Octave tests pass 29/29. Running tools/gate.sh next.
