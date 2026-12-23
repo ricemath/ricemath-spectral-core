@@ -512,8 +512,8 @@ func extraShifts[T sc.Float](t *testing.T, c impl[T], x []cx[T]) {
 	check("shift of a bad axis", func(i impl[T]) result {
 		return result{nil, i.fftshift(append([]cx[T](nil), x...), []int{2, 3}, []int{2})}
 	})
+	check("bad shape", func(i impl[T]) result {
 		out := make([]cx[T], len(x))
-		out := make([]cx[T], n)
 		return result{nil, i.fftn(x, []int{4, 3}, []int{0}, sc.DirectionForward, sc.NormBackward, out, make([]cx[T], 8))}
 	})
 }
