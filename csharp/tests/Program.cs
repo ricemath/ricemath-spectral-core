@@ -221,12 +221,12 @@ internal static class Program
         }
 
         // The process is still alive and the library still works after an error.
-        Near(SpectralCore.Fft([1, 0, 2, 0, 3, 0, 4, 0]), [10, 0, -2, 2, -2, 0, -2, -2], 4, 10, "after error");
+        Near(SpectralCore.Fft(new double[] { 1, 0, 2, 0, 3, 0, 4, 0 }), [10, 0, -2, 2, -2, 0, -2, -2], 4, 10, "after error");
     }
 
     private static void Example()
     {
-        double[] ex = SpectralCore.Fft([1, 0, 2, 0, 3, 0, 4, 0]);
+        double[] ex = SpectralCore.Fft(new double[] { 1, 0, 2, 0, 3, 0, 4, 0 });
         Near(ex, [10, 0, -2, 2, -2, 0, -2, -2], 4, 10, "example");
     }
 
