@@ -1,1 +1,2 @@
 Scope findings: restored .gitignore and tests/c_release_workflow.rs to base; moved the maven test to new tests/maven_workflow.rs; staging ignore now in java/.gitignore.
+- 2026-12-23T11:28:35Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: .gitignore, docs/worker-notes/demand-f6fe1533ba1d4113bab81abe836fd8a6.md, java/.gitignore, tests/c_release_workflow.rs, tests/maven_workflow.rs.
