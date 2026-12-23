@@ -11,7 +11,8 @@ Languages: [Rust](https://github.com/ricemath/ricemath-spectral-core) · [C](../
 
 Use GnuCOBOL 3 or later, a C compiler, and Rust with Cargo.
 Build the C library from this source tree. Nothing is published yet.
-Copy `cobol/copy/` and the C header into your include folders.
+Keep `cobol/copy/`, `cobol/include/`, and the C header in the source tree.
+The call header includes the C header by its relative path.
 Link your program to the static C library.
 The COBOL runtime and the C library must have the same target ABI.
 
@@ -27,7 +28,9 @@ cobc -x -free -Wall -Werror -fno-gen-c-decl-static-call \
 target/cobol-example
 ```
 
-The header gives the C compiler exact function declarations.
+The call header gives the C compiler exact function declarations.
+Its macros cast COBOL buffer addresses to the C pointer types.
+They do not add C wrapper functions.
 Keep the `-fno-gen-c-decl-static-call` and `-A` options.
 They prevent C argument promotion for a `COMP-1` scalar.
 Without them, `fftfreq_f32` and `rfftfreq_f32` receive the wrong spacing.

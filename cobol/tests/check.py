@@ -1,7 +1,6 @@
 """Compile COBOL calls and compare their results with fixtures and the C ABI."""
 
 import ctypes as ct
-import math
 import re
 import subprocess
 from pathlib import Path
@@ -83,7 +82,7 @@ class Suite:
         assert (status != 0) if reject else (status == 0 or result == 'size_t'), (name, status, values["x_len"], values["out_len"], bytes(buf))
         self.code += [f'*> Case {self.count}: {name}', *setup, f'perform rm-{name.replace("_", "-")}',
                       f'if rm-{"size-result" if result == "size_t" else "status"} not = {status}',
-                      f' display "FAIL {name}: status"', ' move 1 to return-code', ' goback', 'end-if']
+                      f' display "FAIL {name}: status " rm-status', ' move 1 to return-code', ' goback', 'end-if']
         if result == 'int32_t':
             self.code += [f'if detail-kind not = {status}', ' display "FAIL detail kind"',
                           ' move 1 to return-code', ' goback', 'end-if']
@@ -109,9 +108,13 @@ class Suite:
                   'configuration section.', 'repository. function all intrinsic.',
                   'data division.', 'working-storage section.',
                   'copy "rm-constants.cpy".', 'copy "rm-arguments.cpy".',
+                  *[f'copy "rm-{t}.cpy".' for t in ('c64', 'c32', 'variance64', 'variance32', 'polar64', 'polar32')],
                   '01 detail-buffer.', '  02 detail-kind binary-long signed.',
                   '  02 detail-argument pic x(32).', '  02 detail-reason pic x(64).',
-                  *self.declarations, 'procedure division.', *self.code,
+                  *self.declarations, 'procedure division.',
+                  *[line for name, size in [('c64', 16), ('c32', 8), ('variance64', 24), ('variance32', 12), ('polar64', 32), ('polar32', 16)]
+                    for line in [f'if length of rm-{name} not = {size}', ' move 1 to return-code', ' goback', 'end-if']],
+                  *self.code,
                   f'display "COBOL PASS: {self.count} cases, {len(self.covered)} exports"',
                   'move 0 to return-code', 'goback.', 'copy "rm-calls.cpy".']
         path = BUILD / 'checks.cob'
