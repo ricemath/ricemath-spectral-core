@@ -395,7 +395,8 @@ static size_t rm_scalar_z(const rm_arg *arg, const char *argument)
     return rm_whole(rm_scalar_d(arg, argument), argument);
 }
 
-/* Items of the result of rfftn (half = 1) or of irfftn (half = 0); 0 when the arguments are wrong. */
+/* Items of the result of rfftn (half = 1) or of irfftn (half = 0).
+   It is 0 when the arguments are wrong. */
 static size_t rm_shape_len(const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len,
                            int half)
 {
