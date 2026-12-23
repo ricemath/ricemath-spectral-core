@@ -20,10 +20,11 @@ is
 
    function Number (N : Natural) return String is
       Digits_Text : String (1 .. 10) := [others => '0'];
-      Pos         : Natural := 10;
+      Pos         : Positive := 10;
       V           : Natural := N;
    begin
-      loop
+      for Step in 1 .. 10 loop
+         pragma Loop_Invariant (Pos = 11 - Step);
          Digits_Text (Pos) := Character'Val (48 + V mod 10);
          V := V / 10;
          exit when V = 0 or else Pos = 1;
