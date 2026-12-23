@@ -36,7 +36,7 @@ open my $cf, '<', $cargo or die "Cargo.toml: $!";
 my ($version) = map { /^version\s*=\s*"([^"]+)"/ ? $1 : () } <$cf>;
 close $cf;
 
-require_ok('Math::RiceMath::SpectralCore');
+ok( lives { require Math::RiceMath::SpectralCore }, 'the module loads' );
 is( $Math::RiceMath::SpectralCore::VERSION, $version, '$VERSION equals Cargo.toml' );
 
 done_testing;
