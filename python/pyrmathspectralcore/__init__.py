@@ -380,8 +380,8 @@ def polar(value: complex, variance: Sequence[float]) -> Polar:
 
 def _half_count(shape: Sequence[int], axes: Sequence[int]) -> int:
     """The number of bins of a real transform: the last of ``axes`` keeps ``n // 2 + 1``."""
-    dims = [int(v) for v in shape]
-    last = list(axes)[-1] if len(list(axes)) else None
+    dims = list(shape)
+    last = list(axes)[-1] if axes else None
     if isinstance(last, int) and 0 <= last < len(dims):
         dims[last] = dims[last] // 2 + 1
     total = 1
@@ -496,6 +496,12 @@ def imdct(x: Sequence[float], window: Sequence[float]) -> list[float]:
     return _mdct("imdct", x, window, 0)
 
 
+def _walsh(name: str, x: Sequence[float], order: str, norm: str) -> list[float]:
+    xs = _n.floats(x, "x", False)
+    mid = [_n.i32(_n.choice(_n.WALSH_ORDERS, order, "order")), _n.i32(_n.choice(_n.NORMS, norm, "norm"))]
+    return _n.run(name, xs, False, None, mid, xs[1], False, None)[0]
+
+
 def walsh_hadamard(
     x: Sequence[float], order: str = "natural", norm: str = "backward"
 ) -> list[float]:
@@ -504,9 +510,7 @@ def walsh_hadamard(
     >>> walsh_hadamard([1, 2, 3, 4])
     [10.0, -2.0, -4.0, 0.0]
     """
-    xs = _n.floats(x, "x", False)
-    mid = [_n.i32(_n.choice(_n.WALSH_ORDERS, order, "order")), _n.i32(_n.choice(_n.NORMS, norm, "norm"))]
-    return _n.run("walsh_hadamard", xs, False, None, mid, xs[1], False, None)[0]
+    return _walsh("walsh_hadamard", x, order, norm)
 
 
 def inverse_walsh_hadamard(
@@ -517,6 +521,4 @@ def inverse_walsh_hadamard(
     >>> inverse_walsh_hadamard(walsh_hadamard([1, 2, 3, 4]))
     [1.0, 2.0, 3.0, 4.0]
     """
-    xs = _n.floats(x, "x", False)
-    mid = [_n.i32(_n.choice(_n.WALSH_ORDERS, order, "order")), _n.i32(_n.choice(_n.NORMS, norm, "norm"))]
-    return _n.run("inverse_walsh_hadamard", xs, False, None, mid, xs[1], False, None)[0]
+    return _walsh("inverse_walsh_hadamard", x, order, norm)
