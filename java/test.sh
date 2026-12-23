@@ -28,7 +28,7 @@ cp "$LIB" "$JARDIR/native/$P_OS-$P_ARCH/$(basename "$LIB")"
 jar --create --file "$OUT/ricemath-spectral-core.jar" -C "$JARDIR" .
 env -u RICEMATH_SPECTRAL_CORE_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH \
   java --enable-native-access=ALL-UNNAMED -cp "$OUT/ricemath-spectral-core.jar:$OUT/test" com.ricemath.spectralcore.ReplayTest tests/fixtures/values.tsv
-java --enable-native-access=ALL-UNNAMED -cp "$OUT/classes:$OUT/test" com.ricemath.spectralcore.PlatformTest
+java --enable-native-access=ALL-UNNAMED -cp "$OUT/ricemath-spectral-core.jar:$OUT/test" com.ricemath.spectralcore.PlatformTest
 python3 -I - <<'PY'
 import re
 import xml.etree.ElementTree as ET
