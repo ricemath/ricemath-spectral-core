@@ -2,6 +2,7 @@
  * Excel add-in (XLL) over the static library of capi/. 64-bit Windows only.
  * Registration, error mapping and the user-defined functions of udf_list.h.
  */
+#include <float.h>
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -104,7 +105,7 @@ static XLOPER12 *fail_status(int32_t status)
 /* True for a number that is not infinite and not NaN (v - v is 0 only then). */
 static int is_finite(double v)
 {
-    return isfinite(v) != 0;
+    return fabs(v) <= DBL_MAX;
 }
 
 static int read_multi(const XLOPER12 *m, double *dst, size_t cap, size_t *count)
