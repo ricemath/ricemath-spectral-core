@@ -7,4 +7,4 @@ cd "$(dirname "$0")/.."
 ROOT="$PWD"
 LIBS="$ROOT/target/release/libricemath_spectral_core_capi.a -ldl -lpthread -lm"
 cd fortran
-fpm test --compiler gfortran --flag "-Wall -Wextra -std=f2018 -fcheck=all" --link-flag "$LIBS" -- "$ROOT/tests/fixtures/values.tsv"
+fpm test --compiler gfortran --flag "-Wall -Wextra -std=f2018 -ffree-line-length-none -fcheck=all" --link-flag "$LIBS" -- "$ROOT/tests/fixtures/values.tsv"
