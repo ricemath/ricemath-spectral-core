@@ -1,0 +1,1 @@
+- start: fix clang-tidy findings in excel-xll/src/xll.c, harness.c, and mingw include errors in gate step (c)
