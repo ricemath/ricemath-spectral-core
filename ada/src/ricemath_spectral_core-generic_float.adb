@@ -1,8 +1,8 @@
 with Ada.Numerics;
 with Ada.Numerics.Generic_Elementary_Functions;
 
-package body Ricemath_Spectral_Core.Generic_Float with
-    SPARK_Mode => Off  --  float arithmetic and math functions
+package body Ricemath_Spectral_Core.Generic_Float
+  with SPARK_Mode => Off  --  float arithmetic and math functions
 is
 
    package Fns is new Ada.Numerics.Generic_Elementary_Functions (Real);
@@ -109,8 +109,8 @@ is
    end Atan2;
 
    function Hypot (X, Y : Real) return Real is
-      A : constant Real := abs X;
-      B : constant Real := abs Y;
+      A             : constant Real := abs X;
+      B             : constant Real := abs Y;
       Big, Small, R : Real;
    begin
       if A = Infinity or else B = Infinity then

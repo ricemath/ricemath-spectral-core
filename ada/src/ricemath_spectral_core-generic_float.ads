@@ -1,4 +1,4 @@
---  The float helpers: the operations of the Rust Float trait that the crate uses.
+--  The float helpers: the operations of the Rust Float trait that we use.
 
 generic
    type Real is digits <>;
