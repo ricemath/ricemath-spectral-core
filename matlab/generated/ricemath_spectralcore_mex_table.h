@@ -37,14 +37,14 @@ static const char *const rm_out_next_fast_len[] = {"value"};
 
 static int32_t rm_call_polar(const double *a, double *r, rm_spectralcore_detail *d)
 {
-    const rm_spectralcore_c64 p0 = {(double)a[0], (double)a[1]};
-    const rm_spectralcore_variance64 p1 = {(double)a[2], (double)a[3], (double)a[4]};
+    const rm_spectralcore_c64 p0 = {a[0], a[1]};
+    const rm_spectralcore_variance64 p1 = {a[2], a[3], a[4]};
     rm_spectralcore_polar64 o = {0};
     const int32_t st = rm_spectralcore_polar(p0, p1, &o, d);
-    r[0] = (double)o.amplitude;
-    r[1] = (double)o.amplitude_std_dev;
-    r[2] = (double)o.phase;
-    r[3] = (double)o.phase_std_dev;
+    r[0] = o.amplitude;
+    r[1] = o.amplitude_std_dev;
+    r[2] = o.phase;
+    r[3] = o.phase_std_dev;
     return st;
 }
 static const char *const rm_in_polar[] = {"value.re", "value.im", "variance.re", "variance.im", "variance.covariance"};

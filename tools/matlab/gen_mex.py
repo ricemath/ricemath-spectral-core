@@ -150,6 +150,11 @@ def out_names(info, structs, f32):
     return structs[base.replace("64", "32") if f32 else base]
 
 
+def cast(typ, expr):
+    """Return the expression with a cast, except where no cast is needed."""
+    return "(%s)%s" % (typ, expr) if typ and typ != "double" else expr
+
+
 def adapter(name, info, structs, f32):
     sfx = "_f32" if f32 else ""
     scal = "float" if f32 else "double"
@@ -162,14 +167,13 @@ def adapter(name, info, structs, f32):
     call, pos = [], 0
     for k, (pname, typ, fields) in enumerate(info["ins"]):
         if fields:
-            vals = ", ".join("(%s)a[%d]" % (scal, pos + j) for j in range(len(fields)))
+            vals = ", ".join(cast(scal, "a[%d]" % (pos + j)) for j in range(len(fields)))
             tname = typ.replace("64", wid) if f32 else typ
             lines.append("    const %s p%d = {%s};" % (tname, k, vals))
             pos += len(fields)
             call.append("p%d" % k)
         else:
-            cast = {"size_t": "size_t", "int32_t": "int32_t"}.get(typ, scal)
-            call.append("(%s)a[%d]" % (cast, pos))
+            call.append(cast({"size_t": "size_t", "int32_t": "int32_t"}.get(typ, scal), "a[%d]" % pos))
             pos += 1
     res = info["result"]
     fn = PREFIX + name + sfx
@@ -188,7 +192,7 @@ def adapter(name, info, structs, f32):
         lines.append("    %s o = {0};" % tname)
         lines.append("    const int32_t st = %s(%s, &o, d);" % (fn, ", ".join(call)))
         for j, f in enumerate(fields):
-            lines.append("    r[%d] = (double)o.%s;" % (j, f))
+            lines.append("    r[%d] = %s%s;" % (j, "(double)o." if f32 else "o.", f))
         lines.append("    return st;")
     lines.append("}")
     return "\n".join(lines)
