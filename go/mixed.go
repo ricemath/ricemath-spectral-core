@@ -54,7 +54,7 @@ func checkRealLength(n int, kind RealKind) error {
 	if !ok {
 		return &OverflowError{Function: "real_transform"}
 	}
-	if uint64(length) > math.MaxUint32 {
+	if toU64(length) > math.MaxUint32 {
 		return &InvalidInputError{Name: "shape", Reason: "Fourier length must fit in 32 bits"}
 	}
 	return nil
@@ -91,9 +91,10 @@ func axisWork(n int, kind AxisKind) int {
 		return FftScratchLen(n)
 	case AxisKindReal:
 		return RealScratchLen(n, kind.Real)
-	default:
+	case AxisKindNone:
 		return 0
 	}
+	return 0
 }
 
 // TransformAxesScratchLen is the Rust function transform_axes_scratch_len. It
@@ -161,13 +162,14 @@ func transformLine[T Float](line, result, work []Complex[T], kind AxisKind, norm
 		}
 		return realWith(n, kind.Real, norm,
 			func(j int) T { return line[j].Im }, func(i int, v T) { result[i].Im = v }, work)
+	case AxisKindNone:
 	}
 	return nil
 }
 
 // checkAxesInput checks the layout, the lengths of x and out, and the scratch.
 func checkAxesInput[T Float](
-	x []Complex[T], shape []int, kinds []AxisKind, outLen, scratchLen int,
+	x []Complex[T], shape []int, kinds []AxisKind, outLen int,
 ) (int, error) {
 	total, err := checkKinds(shape, kinds)
 	if err != nil {
@@ -203,10 +205,10 @@ func checkAxesInput[T Float](
 func TransformAxes[T Float](
 	x []Complex[T], shape []int, kinds []AxisKind, norm Norm, out, scratch []Complex[T],
 ) error {
-	if _, err := checkAxesInput(x, shape, kinds, len(out), len(scratch)); err != nil {
+	if _, err := checkAxesInput(x, shape, kinds, len(out)); err != nil {
 		return err
 	}
-	if err := checkMin("scratch", TransformAxesScratchLen(shape, kinds), len(scratch)); err != nil {
+	if err := checkScratchLen(TransformAxesScratchLen(shape, kinds), len(scratch)); err != nil {
 		return err
 	}
 	if err := checkFiniteC(x); err != nil {
@@ -237,7 +239,7 @@ func TransformAxesU[T Float](
 	x, stdDev []Complex[T], shape []int, kinds []AxisKind, norm Norm,
 	out []Complex[T], variance []ComplexVariance[T], scratch []Complex[T],
 ) error {
-	total, err := checkAxesInput(x, shape, kinds, len(out), len(scratch))
+	total, err := checkAxesInput(x, shape, kinds, len(out))
 	if err != nil {
 		return err
 	}
@@ -248,7 +250,7 @@ func TransformAxesU[T Float](
 	if err := checkExact("variance", total, len(variance)); err != nil {
 		return err
 	}
-	if err := checkMin("scratch", TransformAxesScratchLen(shape, kinds), len(scratch)); err != nil {
+	if err := checkScratchLen(TransformAxesScratchLen(shape, kinds), len(scratch)); err != nil {
 		return err
 	}
 	if err := checkFiniteC(x); err != nil {
@@ -286,9 +288,9 @@ func fourierSquare[T Float](
 	f := factor[T](n, direction, norm)
 	f2 := T(f * f)
 	for k := 0; k < n; k++ {
-		m := int((uint64(j) * uint64(k)) % uint64(n))
+		m := toInt((toU64(j) * toU64(k)) % toU64(n))
 		w := unit[T]((m+m)%n, n, direction)
-		sOut[k].Re = sOut[k].Re + T(f2*s)
+		sOut[k].Re += T(f2*s)
 		dOut[k] = dOut[k].Add(w.Mul(d).Mul(NewComplex(f2, 0)))
 	}
 }
@@ -310,7 +312,7 @@ func squareColumn[T Float](
 		},
 		func(i int, v T) {
 			square := T(v * v)
-			sOut[i].Re = sOut[i].Re + T(square*s)
+			sOut[i].Re += T(square*s)
 			dOut[i] = dOut[i].Add(NewComplex(T(square*d.Re), T(square*d.Im)))
 		}, work)
 }
@@ -377,7 +379,7 @@ func checkOffsets(offsets []int, total int) (int, error) {
 		if b < a {
 			return 0, bad("must not fall")
 		}
-		if uint64(b-a) > math.MaxUint32 {
+		if toU64(b-a) > math.MaxUint32 {
 			return 0, bad("a row is longer than 2^32 - 1")
 		}
 		longest = max(longest, b-a)
@@ -417,7 +419,7 @@ func checkBatchScratch(offsets []int, longest, found int) error {
 	if longest != 0 {
 		expected = FftBatchScratchLen(offsets)
 	}
-	return checkMin("scratch", expected, found)
+	return checkScratchLen(expected, found)
 }
 
 // FftBatch is the Rust function fft_batch. It transforms many rows of unequal

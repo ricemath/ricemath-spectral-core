@@ -39,14 +39,13 @@ func (k RealKind) String() string {
 
 // realDenominator is the integer denominator of the angle in units of pi.
 func realDenominator(n int, kind RealKind) int {
-	switch kind {
-	case RealKindDct1:
+	if kind == RealKindDct1 {
 		return max(n-1, 0)
-	case RealKindDst1:
-		return satAdd(n, 1)
-	default:
-		return n
 	}
+	if kind == RealKindDst1 {
+		return satAdd(n, 1)
+	}
+	return n
 }
 
 // RealScratchLen is the Rust function real_scratch_len. It gives the length of
@@ -62,6 +61,14 @@ func RealScratchLen(n int, kind RealKind) int {
 	return satAdd(satMul(length, 2), FftScratchLen(length))
 }
 
+// checkScratchLen checks that the scratch slice has at least expected items.
+func checkScratchLen(expected, found int) error {
+	if found >= expected {
+		return nil
+	}
+	return &LengthError{Name: "scratch", Expected: expected, Found: found}
+}
+
 // validateReal checks all inputs before any output is changed.
 func validateReal[T Float](x []T, kind RealKind, outLen, scratchLen int) error {
 	minimum := 1
@@ -75,7 +82,7 @@ func validateReal[T Float](x []T, kind RealKind, outLen, scratchLen int) error {
 	if !ok {
 		return &OverflowError{Function: "real_transform"}
 	}
-	if uint64(length) > math.MaxUint32 {
+	if toU64(length) > math.MaxUint32 {
 		return &InvalidInputError{Name: "x", Reason: "Fourier length must fit in 32 bits"}
 	}
 	if err := checkExact("out", len(x), outLen); err != nil {
@@ -84,7 +91,7 @@ func validateReal[T Float](x []T, kind RealKind, outLen, scratchLen int) error {
 	if err := checkFiniteR(x); err != nil {
 		return err
 	}
-	return checkMin("scratch", RealScratchLen(len(x), kind), scratchLen)
+	return checkScratchLen(RealScratchLen(len(x), kind), scratchLen)
 }
 
 // kernelOffsets gives the offsets a and b of the sample and frequency indices
@@ -92,6 +99,8 @@ func validateReal[T Float](x []T, kind RealKind, outLen, scratchLen int) error {
 func kernelOffsets[T Float](kind RealKind) (a, b T, first int) {
 	half := fromF64[T](0.5)
 	switch kind {
+	case RealKindDct1:
+		return 0, 0, 0
 	case RealKindDct2:
 		return half, 0, 0
 	case RealKindDct3:
@@ -104,9 +113,8 @@ func kernelOffsets[T Float](kind RealKind) (a, b T, first int) {
 		return half, 0, 1
 	case RealKindDst3:
 		return 1, half, 0
-	default:
-		return 0, 0, 0
 	}
+	return 0, 0, 0
 }
 
 // isSine is true for a sine kernel.
@@ -114,51 +122,43 @@ func isSine(kind RealKind) bool {
 	return kind >= RealKindDst1 && kind <= RealKindDst4
 }
 
+// inputEnd is true for an input endpoint that has a half weight.
+func inputEnd(n, j int, kind RealKind) bool {
+	return (kind == RealKindDct1 && (j == 0 || j == n-1)) ||
+		(kind == RealKindDct3 && j == 0) || (kind == RealKindDst3 && j == n-1)
+}
+
+// outputEnd is true for an output endpoint that has an orthogonal correction.
+func outputEnd(n, k int, kind RealKind) bool {
+	return (kind == RealKindDct1 && (k == 0 || k == n-1)) ||
+		(kind == RealKindDct2 && k == 0) || (kind == RealKindDst2 && k == n-1)
+}
+
 // endpointWeight is the input weight, with the orthogonal endpoint correction.
 func endpointWeight[T Float](n, j int, kind RealKind, norm Norm) T {
-	var endpoint bool
-	switch kind {
-	case RealKindDct1:
-		endpoint = j == 0 || j == n-1
-	case RealKindDct3:
-		endpoint = j == 0
-	case RealKindDst3:
-		endpoint = j == n-1
-	}
-	switch {
-	case !endpoint:
+	if !inputEnd(n, j, kind) {
 		return 1
-	case norm == NormOrtho:
-		return sqrt(fromF64[T](0.5))
-	default:
-		return fromF64[T](0.5)
 	}
+	if norm == NormOrtho {
+		return sqrt(fromF64[T](0.5))
+	}
+	return fromF64[T](0.5)
 }
 
 // outputScale is the output scale, with the orthogonal endpoint correction.
 func outputScale[T Float](n, k int, kind RealKind, norm Norm) T {
 	length := realOf[T](2 * realDenominator(n, kind))
-	switch norm {
-	case NormForward:
+	if norm == NormForward {
 		return 1 / length
-	case NormOrtho:
-		var endpoint bool
-		switch kind {
-		case RealKindDct1:
-			endpoint = k == 0 || k == n-1
-		case RealKindDct2:
-			endpoint = k == 0
-		case RealKindDst2:
-			endpoint = k == n-1
-		}
-		correction := T(1)
-		if endpoint {
-			correction = sqrt(fromF64[T](2.0))
-		}
-		return 1 / T(sqrt(length)*correction)
-	default:
+	}
+	if norm != NormOrtho {
 		return 1
 	}
+	correction := T(1)
+	if outputEnd(n, k, kind) {
+		correction = sqrt(fromF64[T](2.0))
+	}
+	return 1 / T(sqrt(length)*correction)
 }
 
 // turn is the negative complex rotation for an angle in radians.
@@ -239,21 +239,16 @@ func RealTransform[T Float](x []T, kind RealKind, norm Norm, out []T, scratch []
 func InverseRealTransform[T Float](
 	x []T, kind RealKind, norm Norm, out []T, scratch []Complex[T],
 ) error {
-	inverse := kind
-	switch kind {
-	case RealKindDct2:
-		inverse = RealKindDct3
-	case RealKindDct3:
-		inverse = RealKindDct2
-	case RealKindDst2:
-		inverse = RealKindDst3
-	case RealKindDst3:
-		inverse = RealKindDst2
+	inverse := map[RealKind]RealKind{
+		RealKindDct2: RealKindDct3, RealKindDct3: RealKindDct2,
+		RealKindDst2: RealKindDst3, RealKindDst3: RealKindDst2,
+	}[kind]
+	if inverse == 0 && kind != RealKindDct1 { // not in the map: types I and IV invert themselves
+		inverse = kind
 	}
-	switch norm {
-	case NormBackward:
+	if norm == NormBackward {
 		norm = NormForward
-	case NormForward:
+	} else if norm == NormForward {
 		norm = NormBackward
 	}
 	return RealTransform(x, inverse, norm, out, scratch)
