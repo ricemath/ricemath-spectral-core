@@ -36,31 +36,31 @@ try {
 }
 
 before(async (): Promise<void> => {
-  const path = process.env['RICEMATH_SPECTRAL_CORE_WASM'];
+  const path = process.env.RICEMATH_SPECTRAL_CORE_WASM;
   assert.ok(path !== undefined && path !== '', 'RICEMATH_SPECTRAL_CORE_WASM is not set');
   await wrapper.init(readFileSync(path));
   setEngine({ f64: wrapper });
 });
 
-test('engine() before setEngine throws', (): void => {
+await test('engine() before setEngine throws', (): void => {
   assert.ok(earlyError instanceof Error);
   assert.match(earlyError.message, /not loaded/);
   assert.equal(engine().f64, wrapper);
 });
 
-test('the list of unbound names matches the wrapper', (): void => {
+await test('the list of unbound names matches the wrapper', (): void => {
   const given = new Set(Object.keys(wrapper.functions));
   const missing = ['fft_scratch_len'].filter((n) => !given.has(n));
   assert.deepEqual(missing, UNBOUND);
 });
 
-test('POLAR equals the wrapper bit for bit', (): void => {
+await test('POLAR equals the wrapper bit for bit', (): void => {
   const p = wrapper.polar([3, 4], [0.01, 0.02, 0.003]);
   const row = POLAR([[3, 4]], [[0.01, 0.02, 0.003]])[0] ?? [];
   sameBits(row, [p.amplitude, p.amplitudeStdDev, p.phase, p.phaseStdDev]);
 });
 
-test('DFT_DIRECT equals the wrapper bit for bit', (): void => {
+await test('DFT_DIRECT equals the wrapper bit for bit', (): void => {
   for (const [dirNum, dir] of [
     [0, 'forward'],
     [1, 'inverse'],
@@ -76,7 +76,7 @@ test('DFT_DIRECT equals the wrapper bit for bit', (): void => {
   }
 });
 
-test('DFT_DIRECT_U equals the wrapper bit for bit', (): void => {
+await test('DFT_DIRECT_U equals the wrapper bit for bit', (): void => {
   const r = wrapper.dftDirect(SAMPLES.flat(), { direction: 'forward', norm: 'ortho', stdDev: 0.1 });
   const rows = DFT_DIRECT_U(SAMPLES, [[0.1]], 0, 1);
   assert.equal(rows.length, SAMPLES.length);
@@ -88,7 +88,7 @@ test('DFT_DIRECT_U equals the wrapper bit for bit', (): void => {
   });
 });
 
-test('an invalid input throws #NUM! naming the input', (): void => {
+await test('an invalid input throws #NUM! naming the input', (): void => {
   assert.throws(() => DFT_DIRECT(SAMPLES, 7, 0), /#NUM!.*direction/);
   assert.throws(() => DFT_DIRECT(SAMPLES, 0, 1.5), /#NUM!.*norm/);
   assert.throws(() => POLAR([[0, 0]], [[0, 0, 0]]), /#NUM!/);
