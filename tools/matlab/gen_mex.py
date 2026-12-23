@@ -58,7 +58,7 @@ DOCS = {
 def parse_structs(text):
     """Return {typedef name: [field names]}."""
     out = {}
-    for m in re.finditer(r"typedef struct (\w+) \{(.*?)\} (\w+);", text, re.S):
+    for m in re.finditer(r"typedef struct (\w+) \{(.*?)\} (\w+);", text, re.DOTALL):
         fields = re.findall(
             r"\b(?:double|float|int32_t)\s+(\w+)(?:\[\d+\])?;", m.group(2)
         )
@@ -70,7 +70,7 @@ def parse_functions(text):
     """Return a list of (return type, name, [(type, name)])."""
     funcs = []
     for m in re.finditer(
-        r"^(int32_t|size_t) (rm_spectralcore_\w+)\((.*)\);$", text, re.M
+        r"^(int32_t|size_t) (rm_spectralcore_\w+)\((.*)\);$", text, re.MULTILINE
     ):
         args = []
         for part in m.group(3).split(","):
@@ -152,7 +152,7 @@ def out_names(info, structs, f32):
 
 def cast(typ, expr):
     """Return the expression with a cast, except where no cast is needed."""
-    return "(%s)%s" % (typ, expr) if typ and typ != "double" else expr
+    return f"({typ}){expr}" if typ and typ != "double" else expr
 
 
 def adapter(name, info, structs, f32):
@@ -160,39 +160,48 @@ def adapter(name, info, structs, f32):
     scal = "float" if f32 else "double"
     wid = "32" if f32 else "64"
     lines = [
-        "static int32_t rm_call_%s%s(const double *a, double *r, rm_spectralcore_detail *d)"
-        % (name, sfx),
+        f"static int32_t rm_call_{name}{sfx}(const double *a, double *r, rm_spectralcore_detail *d)",
         "{",
     ]
     call, pos = [], 0
     for k, (pname, typ, fields) in enumerate(info["ins"]):
         if fields:
-            vals = ", ".join(cast(scal, "a[%d]" % (pos + j)) for j in range(len(fields)))
+            vals = ", ".join(cast(scal, f"a[{pos + j}]") for j in range(len(fields)))
             tname = typ.replace("64", wid) if f32 else typ
-            lines.append("    const %s p%d = {%s};" % (tname, k, vals))
+            lines.append(f"    const {tname} p{k} = {{{vals}}};")
             pos += len(fields)
-            call.append("p%d" % k)
+            call.append(f"p{k}")
         else:
-            call.append(cast({"size_t": "size_t", "int32_t": "int32_t"}.get(typ, scal), "a[%d]" % pos))
+            call.append(
+                cast(
+                    {"size_t": "size_t", "int32_t": "int32_t"}.get(typ, scal),
+                    f"a[{pos}]",
+                )
+            )
             pos += 1
     res = info["result"]
     fn = PREFIX + name + sfx
     if info["ret"] == "size_t":
-        lines.append("    r[0] = (double)%s(%s);" % (fn, ", ".join(call)))
+        lines.append("    r[0] = (double){}({});".format(fn, ", ".join(call)))
         lines.append("    (void)d;")
         lines.append("    return RM_SPECTRALCORE_OK;")
     elif res == "size_t":
         lines.append("    size_t o = 0;")
-        lines.append("    const int32_t st = %s(%s, &o, d);" % (fn, ", ".join(call)))
+        lines.append(
+            "    const int32_t st = {}({}, &o, d);".format(fn, ", ".join(call))
+        )
         lines.append("    r[0] = (double)o;")
         lines.append("    return st;")
     else:
         tname = res.replace("64", wid) if f32 else res
         fields = structs[tname]
-        lines.append("    %s o = {0};" % tname)
-        lines.append("    const int32_t st = %s(%s, &o, d);" % (fn, ", ".join(call)))
+        lines.append(f"    {tname} o = {{0}};")
+        lines.append(
+            "    const int32_t st = {}({}, &o, d);".format(fn, ", ".join(call))
+        )
         for j, f in enumerate(fields):
-            lines.append("    r[%d] = %s%s;" % (j, "(double)o." if f32 else "o.", f))
+            pre = "(double)o." if f32 else "o."
+            lines.append(f"    r[{j}] = {pre}{f};")
         lines.append("    return st;")
     lines.append("}")
     return "\n".join(lines)
@@ -220,8 +229,8 @@ def make_table(bound, structs):
         "#ifndef RICEMATH_SPECTRALCORE_MEX_TABLE_H",
         "#define RICEMATH_SPECTRALCORE_MEX_TABLE_H",
         "",
-        '#define RM_MEX_VERSION "%s"' % version(),
-        "#define RM_MEX_MAX_SLOTS %d" % MAX_SLOTS,
+        f'#define RM_MEX_VERSION "{version()}"',
+        f"#define RM_MEX_MAX_SLOTS {MAX_SLOTS}",
         "",
         "typedef struct rm_mex_entry {",
         "    const char *name;",
@@ -244,29 +253,23 @@ def make_table(bound, structs):
             raise SystemExit("too many slots in " + rname)
         out.append(adapter(rname, info, structs, f32))
         out.append(
-            "static const char *const rm_in_%s[] = {%s};"
-            % (tname, ", ".join('"%s"' % s[0] for s in slots))
+            "static const char *const rm_in_{}[] = {{{}}};".format(
+                tname, ", ".join(f'"{s[0]}"' for s in slots)
+            )
         )
         out.append(
-            "static const char *const rm_out_%s[] = {%s};"
-            % (tname, ", ".join('"%s"' % o for o in outs))
+            "static const char *const rm_out_{}[] = {{{}}};".format(
+                tname, ", ".join(f'"{o}"' for o in outs)
+            )
         )
         out.append("")
         single = (
             1 if (f32 and info["ret"] != "size_t" and info["result"] != "size_t") else 0
         )
+        kinds = "".join(sl[1] for sl in slots)
         rows.append(
-            '    {"%s", %d, %d, %d, "%s", rm_in_%s, rm_out_%s, rm_call_%s},'
-            % (
-                tname,
-                single,
-                len(slots),
-                len(outs),
-                "".join(s[1] for s in slots),
-                tname,
-                tname,
-                tname[:-4] + "_f32" if f32 else tname,
-            )
+            f'    {{"{tname}", {single}, {len(slots)}, {len(outs)}, "{kinds}", '
+            f"rm_in_{tname}, rm_out_{tname}, rm_call_{tname}}},"
         )
     out.append("static const rm_mex_entry rm_mex_table[] = {")
     out += rows
@@ -287,26 +290,26 @@ def make_wrapper(name, info, structs):
     plain = info["result"] in (None, "size_t")
     spec = spec_of(info)
     lines = [
-        "function out = %s(%s)" % (name, ", ".join(args)),
-        "%% RICEMATH.SPECTRALCORE.%s  %s" % (name.upper(), h1),
+        "function out = {}({})".format(name, ", ".join(args)),
+        f"% RICEMATH.SPECTRALCORE.{name.upper()}  {h1}",
         "%",
-        "%%   out = ricemath.spectralcore.%s(%s)" % (name, ", ".join(args)),
+        "%   out = ricemath.spectralcore.{}({})".format(name, ", ".join(args)),
         "%",
         "%   Inputs (real arrays; a scalar is broadcast; a single input gives a single result):",
     ]
     for a in args:
-        lines.append("%%     %s: %s" % (a, argdoc[a]))
+        lines.append(f"%     {a}: {argdoc[a]}")
     lines.append("%")
     if plain:
         lines.append(
-            "%%   Output: out: %s, with the shape of the input." % outdoc["value"]
+            "%   Output: out: {}, with the shape of the input.".format(outdoc["value"])
         )
     else:
         lines.append(
             "%   Output: out: struct with the C field names, each with the shape of the input:"
         )
         for o in outs:
-            lines.append("%%     %s: %s" % (o, outdoc[o]))
+            lines.append(f"%     {o}: {outdoc[o]}")
     lines += [
         "%",
         "%   Errors: ricemath:spectralcore:<kind name> (invalid_input, length, overflow,",
@@ -314,10 +317,11 @@ def make_wrapper(name, info, structs):
         "%",
         "% Copyright (c) 2026 Kevin J. Rice",
     ]
-    names = "{}" if plain else "{%s}" % ", ".join("'%s'" % o for o in outs)
+    names = "{}" if plain else "{{{}}}".format(", ".join(f"'{o}'" for o in outs))
     lines.append(
-        "out = ricemath_spectralcore_call('%s', %s, '%s', %s);"
-        % (name, names, spec, ", ".join(args))
+        "out = ricemath_spectralcore_call('{}', {}, '{}', {});".format(
+            name, names, spec, ", ".join(args)
+        )
     )
     lines.append("end")
     return "\n".join(lines) + "\n"
@@ -356,7 +360,7 @@ def main(argv):
     if "--list" in argv:
         print("\n".join(sorted(bound)))
     elif "--list-skipped" in argv:
-        print("\n".join("%s: %s" % s for s in skipped))
+        print("\n".join("{}: {}".format(*s) for s in skipped))
     elif "--check" in argv:
         bad = 0
         for path, content in sorted(files.items()):

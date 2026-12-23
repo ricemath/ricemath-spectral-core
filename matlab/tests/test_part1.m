@@ -1,11 +1,11 @@
 function test_part1()
-% TEST_PART1  Tests of part 1: gateway, wrappers and error identifiers.
-%
-%   Run through run_tests(). Expected bits come from one run of the Rust core through the C
-%   library: polar of 3+4i with variances 0.01, 0.04 and covariance 0.005.
-%
-% Copyright (c) 2026 Kevin J. Rice
-% The %! blocks below hold the tests.
+    % TEST_PART1  Tests of part 1: gateway, wrappers and error identifiers.
+    %
+    %   Run through run_tests(). Expected bits come from one run of the Rust core through the C
+    %   library: polar of 3+4i with variances 0.01, 0.04 and covariance 0.005.
+    %
+    % Copyright (c) 2026 Kevin J. Rice
+    % The %! blocks below hold the tests.
 end
 
 %!function root = repo_root()
