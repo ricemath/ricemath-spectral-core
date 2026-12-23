@@ -179,4 +179,36 @@ if have_go "no Go cross builds"; then
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
 
+PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+perl_files=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
+perl_need() {
+  command -v "$1" >/dev/null 2>&1 || { echo "FAILED: $1 is not installed" >&2; exit 1; }
+}
+step "Perl: perl -c and podchecker (perl/)"
+perl_need perl; perl_need podchecker
+for f in $perl_files; do perl -Iperl/lib -c "$f"; done
+for f in $(find perl -type f -name '*.pm' | sort); do
+  pc_out=$(podchecker -warnings -warnings "$f" 2>&1) || { echo "$pc_out" >&2; exit 1; }
+  if printf '%s\n' "$pc_out" | grep -Eq '^\*\*\* (ERROR|WARNING)'; then echo "$pc_out" >&2; exit 1; fi
+done
+step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
+perl_need perlcritic
+# shellcheck disable=SC2086
+perlcritic --profile perl/.perlcriticrc $perl_files
+# shellcheck disable=SC2086
+if grep -nE '##[[:space:]]*no[[:space:]]+critic' $perl_files | grep -vE '## no critic \([A-Za-z:]+\) -- .+'; then
+  echo "a ## no critic line needs a named policy and a reason after ' -- '" >&2; exit 1
+fi
+step "Perl: perltidy -st shows no change"
+perl_need perltidy
+for f in $perl_files; do perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -; done
+step "Perl: tests under prove"
+perl_need prove
+perl -MFFI::Platypus=2.00 -e1 2>/dev/null || { echo "FAILED: FFI::Platypus 2.00 is not installed" >&2; exit 1; }
+perl -MTest2::V0 -e1 2>/dev/null || { echo "FAILED: Test2::V0 is not installed" >&2; exit 1; }
+cargo build --offline --locked $J --release -p ricemath-spectral-core-capi
+mkdir -p target/perl
+cargo run --offline --locked $J --quiet -p ricemath-spectral-core-wasm --example fixture_results > target/perl/fixture_results.tsv
+RICEMATH_SPECTRAL_CORE_LIB="$PWD/target/release/libricemath_spectral_core_capi.so" RICEMATH_SPECTRAL_CORE_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+
 printf '\nGATE GREEN\n'
