@@ -11,6 +11,26 @@ cc -std=c99 -I capi/include program.c target/release/libricemath_spectral_core_c
 
 The build makes `libricemath_spectral_core_capi.a` (static) and `libricemath_spectral_core_capi.so` (shared) in `target/release/`. A C++ program can include the same header. The library is not published.
 
+## Download an archive
+
+Each tag `v*` or `c-v*` publishes one archive for each platform, with a `SHA256SUMS.txt` file. Each archive has the shared and the static library in `lib/`, the header in `include/` and the licences.
+
+1. Download the archive of your platform and `SHA256SUMS.txt` from the release.
+2. Check it: `sha256sum -c --ignore-missing SHA256SUMS.txt`.
+3. Unpack it. Compile with `cc -I <dir>/include program.c <dir>/lib/libricemath_spectral_core_capi.a -ldl -lpthread -lm -o program`.
+4. To use the shared library, add `-L <dir>/lib -lricemath_spectral_core_capi` and set `LD_LIBRARY_PATH` (Linux) or `DYLD_LIBRARY_PATH` (macOS). On Windows, link `ricemath_spectral_core_capi.dll.lib` and put the DLL next to the program.
+
+Platforms:
+
+| Platform | Target | Archive |
+|---|---|---|
+| Linux x86_64 | `x86_64-unknown-linux-gnu` | `.tar.gz` |
+| Linux aarch64 | `aarch64-unknown-linux-gnu` | `.tar.gz` |
+| macOS x86_64 | `x86_64-apple-darwin` | `.tar.gz` |
+| macOS aarch64 | `aarch64-apple-darwin` | `.tar.gz` |
+| Windows x86_64 | `x86_64-pc-windows-msvc` | `.zip` |
+| Windows aarch64 | `aarch64-pc-windows-msvc` | `.zip` |
+
 ## Rules of every function
 
 - The name is `rm_spectralcore_<name>` for `double`, and `rm_spectralcore_<name>_f32` for `float`. The names of the Rust crate stay: `fft`, `fft_u`, `rfft`, and so on.
