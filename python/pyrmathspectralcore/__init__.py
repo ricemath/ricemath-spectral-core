@@ -351,7 +351,7 @@ def polar(value: complex, variance: Sequence[float]) -> Polar:
     >>> polar(3 + 4j, (0.0, 0.0, 0.0)).amplitude
     5.0
     """
-    v = complex(value)
+    v = value
     var = _n.items(variance, "variance")
     if len(var) != 3:
         raise _n.error("invalid-input", "variance", "must hold 3 numbers")

@@ -1,5 +1,6 @@
 """Tests of pyrmathspectralcore. Run from python/: python3 -m unittest discover -s tests -t ."""
 
+# pyright: reportGeneralTypeIssues=false, reportIndexIssue=false, reportArgumentType=false
 from __future__ import annotations
 
 import doctest
@@ -41,7 +42,7 @@ def pairs(v: list[float]) -> list[complex]:
     return [complex(v[i], v[i + 1]) for i in range(0, len(v), 2)]
 
 
-class Replay(unittest.TestCase):
+class Replay(unittest.TestCase):  # noqa
     """Given the fixtures, when Python replays them, then the results match the Rust limits."""
 
     def near(self, got: list[float], want: list[float], eps: float, scale: float) -> None:
@@ -52,6 +53,9 @@ class Replay(unittest.TestCase):
 
     def replay(self) -> int:
         t = table()
+        return self.replay_transforms(t) + self.replay_helpers(t)
+
+    def replay_transforms(self, t: dict[str, list[tuple[list[str], str, list[float], float]]]) -> int:
         count = 0
         for a, _e, want, scale in t["dft"]:
             x = pairs(nums(a[2]))
@@ -72,6 +76,10 @@ class Replay(unittest.TestCase):
             out = sc.transform_axes(pairs(nums(a[2])), [int(v) for v in nums(a[0])], a[1].split(","))
             self.near(flat(out), want, 16, scale)  # type: ignore[arg-type]
             count += 1
+        return count
+
+    def replay_helpers(self, t: dict[str, list[tuple[list[str], str, list[float], float]]]) -> int:
+        count = 0
         for a, _e, want, _s in t["fftfreq"]:
             self.assertEqual(sc.fftfreq(int(a[0]), float(a[1])), want)
             count += 1
@@ -112,7 +120,7 @@ class Replay(unittest.TestCase):
         self.assertEqual(len(results), 4)
 
 
-class Coverage(unittest.TestCase):
+class Coverage(unittest.TestCase):  # noqa
     """Given each function of the C library, then a Python function has hints and a docstring."""
 
     def test_coverage(self) -> None:
@@ -125,7 +133,7 @@ class Coverage(unittest.TestCase):
         }
         self.assertGreaterEqual(len(rust), 13)
         for name in sorted(rust):
-            fn = getattr(sc, name, None)
+            fn = getattr(sc, name)
             self.assertTrue(callable(fn), name)
             self.assertTrue(fn.__doc__ and ">>>" in fn.__doc__, f"{name}: docstring with an example")
             sig = inspect.signature(fn)
@@ -141,8 +149,8 @@ class Coverage(unittest.TestCase):
         self.assertGreater(r.attempted, 10)
 
     def test_version(self) -> None:
-        cargo = re.search(r'^version = "([^"]+)"', (ROOT / "Cargo.toml").read_text(), re.M)
-        py = re.search(r'^version = "([^"]+)"', (ROOT / "python/pyproject.toml").read_text(), re.M)
+        cargo = re.search(r'^version = "([^"]+)"', (ROOT / "Cargo.toml").read_text(), re.MULTILINE)
+        py = re.search(r'^version = "([^"]+)"', (ROOT / "python/pyproject.toml").read_text(), re.MULTILINE)
         assert cargo and py
         self.assertEqual(cargo.group(1), py.group(1))
 
@@ -152,7 +160,7 @@ class Coverage(unittest.TestCase):
         self.assertEqual(got, sorted(set(w for w in want if w < 1100)))
 
 
-class Errors(unittest.TestCase):
+class Errors(unittest.TestCase):  # noqa
     """Given an input that Rust rejects, then the exception has kind, name and reason."""
 
     def rejects(self, f: object, name: str, kind: str = "invalid-input") -> sc.SpectralError:
@@ -189,7 +197,7 @@ class Errors(unittest.TestCase):
             self.rejects(lambda: sc.fft([1, 2], std_dev=[-1.0, 1.0]), "std_dev")
 
 
-class Uncertainty(unittest.TestCase):
+class Uncertainty(unittest.TestCase):  # noqa
     """Given std_dev values, then value bits equal the plain call and a bad std_dev is named."""
 
     X = [0.5, -1.25, 2.0, 0.75, -3.0, 1.0, 0.125, 4.0, 2.5, -0.5]
@@ -260,7 +268,7 @@ class Uncertainty(unittest.TestCase):
         self.assertAlmostEqual(p.phase, math.atan2(4, 3))
 
 
-class Frequencies(unittest.TestCase):
+class Frequencies(unittest.TestCase):  # noqa
     def test_shift_round_trip(self) -> None:
         x = [complex(i, -i) for i in range(6)]
         s = sc.fftshift(x, [2, 3], [0, 1])
