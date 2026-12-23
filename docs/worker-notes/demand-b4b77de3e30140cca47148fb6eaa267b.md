@@ -1,3 +1,0 @@
-- Plan: port Dct5-8/Dst5-8 into go/cosine.go routing, new go/trig.go (hartley, mdct, wht), go/realn.go (rfftn/irfftn), tests, docs, changelog. Rust has _u only for rfftn, irfftn, hartley, real_transform.
-- 2026-12-23T17:17:57Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: CHANGELOG.md, capi/include/ricemath_spectral_core.h, capi/src/lib.rs, cobol/copy/rm-arguments.cpy, cobol/copy/rm-calls.cpy, cobol/copy/rm-constants.cpy, cobol/include/rm-calls.h, cobol/tests/check.py, csharp/README.md, docs/c-api.md, docs/commit-msg.txt, docs/worker-notes/demand-b4b77de3e30140cca47148fb6eaa267b.md.
-- Go port, tests, docs/go.md done; lint clean. Left: functions.md, CHANGELOG, gate.
