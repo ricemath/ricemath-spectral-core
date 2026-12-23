@@ -66,6 +66,17 @@ Each function takes cell ranges and whole numbers. A complex sample is one row o
 | `SPECTRALCORE.FFT_BATCH_SCRATCH_LEN` | `offsets` | `rm_spectralcore_fft_batch_scratch_len` |
 | `SPECTRALCORE.FFT_BATCH` | `x,offsets,direction,norm` | `rm_spectralcore_fft_batch` |
 | `SPECTRALCORE.FFT_BATCH_U` | `x,std_dev,offsets,direction,norm` | `rm_spectralcore_fft_batch_u` |
+| `SPECTRALCORE.RFFTN` | `x,shape,axes,norm` | `rm_spectralcore_rfftn` |
+| `SPECTRALCORE.RFFTN_U` | `x,std_dev,shape,axes,norm` | `rm_spectralcore_rfftn_u` |
+| `SPECTRALCORE.IRFFTN` | `x,shape,axes,norm` | `rm_spectralcore_irfftn` |
+| `SPECTRALCORE.IRFFTN_U` | `x,std_dev,shape,axes,norm` | `rm_spectralcore_irfftn_u` |
+| `SPECTRALCORE.HARTLEY` | `x,norm` | `rm_spectralcore_hartley` |
+| `SPECTRALCORE.INVERSE_HARTLEY` | `x,norm` | `rm_spectralcore_inverse_hartley` |
+| `SPECTRALCORE.HARTLEY_U` | `x,std_dev,norm` | `rm_spectralcore_hartley_u` |
+| `SPECTRALCORE.MDCT` | `x,window` | `rm_spectralcore_mdct` |
+| `SPECTRALCORE.IMDCT` | `x,window` | `rm_spectralcore_imdct` |
+| `SPECTRALCORE.WALSH_HADAMARD` | `x,order,norm` | `rm_spectralcore_walsh_hadamard` |
+| `SPECTRALCORE.INVERSE_WALSH_HADAMARD` | `x,order,norm` | `rm_spectralcore_inverse_walsh_hadamard` |
 
 ### `SPECTRALCORE.POLAR`
 
@@ -821,6 +832,305 @@ Each function takes cell ranges and whole numbers. A complex sample is one row o
 **Example:** see Quick start for `POLAR`, `NEXT_FAST_LEN` and `RFFT`. Other calls follow the same form: `=SPECTRALCORE.FFT_BATCH_U(x,std_dev,offsets,direction,norm)`.
 
 **Method:** the XLL calls `rm_spectralcore_fft_batch_u` and copies the result to cells.
+
+### `SPECTRALCORE.RFFTN`
+
+**In plain words:** FFT of real samples along chosen axes of a row-major array. The result is rows of re, im of the half spectrum; the last chosen axis keeps n/2+1 values. norm: 0 backward, 1 ortho, 2 forward.
+
+**Call:** `=SPECTRALCORE.RFFTN(x,shape,axes,norm)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `shape` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `axes` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `norm` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+
+**Result:** A number or a block of cells, as the text above says. The block must have room to spill.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refused the input: `shape` or `axes` do not fit `x`, `x` is not finite, or `norm` is not 0 to 2. | Change the input to the limits above. |
+| `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
+
+**Example:** `=SPECTRALCORE.RFFTN(x,shape,axes,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+
+**Method:** the XLL calls `rm_spectralcore_rfftn` and copies the result to cells.
+
+### `SPECTRALCORE.RFFTN_U`
+
+**In plain words:** RFFTN with exact variances. The result is rows of re, im, var re, var im, covariance. `std_dev` is one cell for all samples or one cell for each sample, in the unit of `x`.
+
+**Call:** `=SPECTRALCORE.RFFTN_U(x,std_dev,shape,axes,norm)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `std_dev` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `shape` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `axes` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `norm` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+
+**Result:** A number or a block of cells, as the text above says. The block must have room to spill.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refused the input: `std_dev` is negative or has a wrong length, or an RFFTN error applies. | Change the input to the limits above. |
+| `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
+
+**Example:** `=SPECTRALCORE.RFFTN_U(x,std_dev,shape,axes,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+
+**Method:** the XLL calls `rm_spectralcore_rfftn_u` and copies the result to cells.
+
+### `SPECTRALCORE.IRFFTN`
+
+**In plain words:** Inverse of RFFTN. `x` is rows of re, im of the half spectrum; `shape` is the size of the real result. The result is one real sample for each row.
+
+**Call:** `=SPECTRALCORE.IRFFTN(x,shape,axes,norm)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `shape` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `axes` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `norm` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+
+**Result:** A number or a block of cells, as the text above says. The block must have room to spill.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refused the input: `x` has the wrong number of rows for `shape` and `axes`, or is not finite. | Change the input to the limits above. |
+| `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
+
+**Example:** `=SPECTRALCORE.IRFFTN(x,shape,axes,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+
+**Method:** the XLL calls `rm_spectralcore_irfftn` and copies the result to cells.
+
+### `SPECTRALCORE.IRFFTN_U`
+
+**In plain words:** IRFFTN with uncertainty. The result is rows of sample and standard deviation. `std_dev` is one cell for all bins or two cells for each bin.
+
+**Call:** `=SPECTRALCORE.IRFFTN_U(x,std_dev,shape,axes,norm)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `std_dev` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `shape` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `axes` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `norm` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+
+**Result:** A number or a block of cells, as the text above says. The block must have room to spill.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refused the input: `std_dev` is negative or has a wrong length, or an IRFFTN error applies. | Change the input to the limits above. |
+| `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
+
+**Example:** `=SPECTRALCORE.IRFFTN_U(x,std_dev,shape,axes,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+
+**Method:** the XLL calls `rm_spectralcore_irfftn_u` and copies the result to cells.
+
+### `SPECTRALCORE.HARTLEY`
+
+**In plain words:** Hartley transform of n real samples. The result is n real values. norm: 0 backward, 1 ortho, 2 forward.
+
+**Call:** `=SPECTRALCORE.HARTLEY(x,norm)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `norm` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+
+**Result:** A number or a block of cells, as the text above says. The block must have room to spill.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refused the input: `x` is empty or not finite, or `norm` is not 0 to 2. | Change the input to the limits above. |
+| `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
+
+**Example:** `=SPECTRALCORE.HARTLEY(x,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+
+**Method:** the XLL calls `rm_spectralcore_hartley` and copies the result to cells.
+
+### `SPECTRALCORE.INVERSE_HARTLEY`
+
+**In plain words:** Inverse of HARTLEY. Use the same `norm`.
+
+**Call:** `=SPECTRALCORE.INVERSE_HARTLEY(x,norm)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `norm` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+
+**Result:** A number or a block of cells, as the text above says. The block must have room to spill.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refused the input: The same as HARTLEY. | Change the input to the limits above. |
+| `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
+
+**Example:** `=SPECTRALCORE.INVERSE_HARTLEY(x,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+
+**Method:** the XLL calls `rm_spectralcore_inverse_hartley` and copies the result to cells.
+
+### `SPECTRALCORE.HARTLEY_U`
+
+**In plain words:** HARTLEY with uncertainty. The result is n rows of value and standard deviation. `std_dev` is one cell for all samples or one for each sample.
+
+**Call:** `=SPECTRALCORE.HARTLEY_U(x,std_dev,norm)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `std_dev` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `norm` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+
+**Result:** A number or a block of cells, as the text above says. The block must have room to spill.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refused the input: `std_dev` is negative or has a wrong length, or a HARTLEY error applies. | Change the input to the limits above. |
+| `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
+
+**Example:** `=SPECTRALCORE.HARTLEY_U(x,std_dev,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+
+**Method:** the XLL calls `rm_spectralcore_hartley_u` and copies the result to cells.
+
+### `SPECTRALCORE.MDCT`
+
+**In plain words:** Modified cosine transform of 2N real samples. The result is N values. `window` has 2N values.
+
+**Call:** `=SPECTRALCORE.MDCT(x,window)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `window` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+
+**Result:** A number or a block of cells, as the text above says. The block must have room to spill.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refused the input: `x` has an odd length, `window` has another length than `x`, or a value is not finite. | Change the input to the limits above. |
+| `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
+
+**Example:** `=SPECTRALCORE.MDCT(x,window)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+
+**Method:** the XLL calls `rm_spectralcore_mdct` and copies the result to cells.
+
+### `SPECTRALCORE.IMDCT`
+
+**In plain words:** Inverse of MDCT. N values give 2N windowed samples. `window` has 2N values.
+
+**Call:** `=SPECTRALCORE.IMDCT(x,window)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `window` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+
+**Result:** A number or a block of cells, as the text above says. The block must have room to spill.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refused the input: `window` has another length than 2N, or a value is not finite. | Change the input to the limits above. |
+| `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
+
+**Example:** `=SPECTRALCORE.IMDCT(x,window)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+
+**Method:** the XLL calls `rm_spectralcore_imdct` and copies the result to cells.
+
+### `SPECTRALCORE.WALSH_HADAMARD`
+
+**In plain words:** Walsh-Hadamard transform of n real samples; n is a power of 2. order: 0 natural, 1 sequency. norm: 0 backward, 1 ortho, 2 forward.
+
+**Call:** `=SPECTRALCORE.WALSH_HADAMARD(x,order,norm)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `order` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `norm` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+
+**Result:** A number or a block of cells, as the text above says. The block must have room to spill.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refused the input: `x` is empty, not finite, or its length is not a power of 2; or `order` or `norm` is not a known code. | Change the input to the limits above. |
+| `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
+
+**Example:** `=SPECTRALCORE.WALSH_HADAMARD(x,order,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+
+**Method:** the XLL calls `rm_spectralcore_walsh_hadamard` and copies the result to cells.
+
+### `SPECTRALCORE.INVERSE_WALSH_HADAMARD`
+
+**In plain words:** Inverse of WALSH_HADAMARD. Use the same `order` and `norm`.
+
+**Call:** `=SPECTRALCORE.INVERSE_WALSH_HADAMARD(x,order,norm)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `order` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+| `norm` | range or number | see the text above | See the text above. | Finite numbers; whole numbers up to 2^53. |
+
+**Result:** A number or a block of cells, as the text above says. The block must have room to spill.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refused the input: The same as WALSH_HADAMARD. | Change the input to the limits above. |
+| `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
+
+**Example:** `=SPECTRALCORE.INVERSE_WALSH_HADAMARD(x,order,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+
+**Method:** the XLL calls `rm_spectralcore_inverse_walsh_hadamard` and copies the result to cells.
 
 ## Errors
 
