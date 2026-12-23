@@ -509,7 +509,7 @@ static void test_cosine(HMODULE dll)
               "C real_transform");
         check(real_same(f3(rng(0, k_re, 4, 1), num(1, 1.0), num(2, 0.0)), ro, 4U),
               "real_transform: bits of the C function");
-        check(is_err(f3(rng(0, k_re, 4, 1), num(1, 9.0), num(2, 0.0)), xlerrNum), "real_transform: kind 9 is #NUM!");
+        check(is_err(f3(rng(0, k_re, 4, 1), num(1, 99.0), num(2, 0.0)), xlerrNum), "real_transform: kind 99 is #NUM!");
     }
     if (bind_symbol(dll, "xll_inverse_real_transform", (void *)&f3) != 0) {
         check(rm_spectralcore_inverse_real_transform(k_re, 4U, 2, 1, ro, 4U, scr, 256U, &d) == RM_SPECTRALCORE_OK,
