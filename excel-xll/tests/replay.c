@@ -622,7 +622,7 @@ static void run_replay(HMODULE dll, const char *path)
         c.status = (int)strtol(fields[6], NULL, 10);
         c.nargs = split_at(fields[4], ',', g_rargs, REPLAY_TOK_CAP);
         c.nres = split_at(fields[5], ',', g_rres, REPLAY_TOK_CAP);
-        char *colon = strchr(fields[3], ':');
+        const char *colon = strchr(fields[3], ':');
         char name[32];
         const size_t nl = colon != NULL ? (size_t)(colon - fields[3]) : 0U;
         if (nl == 0U || nl >= sizeof name) {
