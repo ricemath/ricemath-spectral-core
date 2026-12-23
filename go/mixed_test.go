@@ -360,7 +360,7 @@ func checkVariance(t *testing.T, shape []int, ks []AxisKind, norm Norm, total in
 // rustTypes are the names of the pub use lines of src/lib.rs that are not functions.
 var rustTypes = map[string]bool{
 	"Error": true, "Float": true, "AxisKind": true, "Complex": true, "ComplexVariance": true,
-	"Direction": true, "Norm": true, "Polar": true, "RealKind": true,
+	"Direction": true, "Norm": true, "Polar": true, "RealKind": true, "WalshOrder": true,
 }
 
 // goFunctions maps each public Rust function to its Go function.
@@ -395,11 +395,13 @@ var goFunctions = map[string]any{
 	"fft_batch_u":                FftBatchU[float64],
 }
 
-// pendingPorts are Rust functions of src/realn.rs, merged after this port was specified.
+// pendingPorts are Rust functions of src/realn.rs, (and of src/trig.rs), merged after this port was specified.
 // A later Go part ports them; the test requires each of them to leave this list when it does.
 var pendingPorts = map[string]bool{
 	"rfftn": true, "rfftn_u": true, "rfftn_scratch_len": true,
 	"irfftn": true, "irfftn_u": true, "irfftn_scratch_len": true,
+	"hartley": true, "hartley_u": true, "inverse_hartley": true, "walsh_hadamard": true,
+	"inverse_walsh_hadamard": true, "mdct": true, "imdct": true,
 }
 
 // rustFunctionNames reads the function names of the pub use lines of src/lib.rs.
