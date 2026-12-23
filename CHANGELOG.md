@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- More transforms: cosine and sine types V to VIII (`trig_transform`), the Hartley transform, the MDCT with its inverse, and the Walsh-Hadamard transform in natural and sequency order, with `_u` forms. See `docs/pages/functions.md`.
+
 - Real transforms along chosen axes of an N-d array: `rfftn`, `irfftn`, their `_u` forms, `rfftn_scratch_len` and `irfftn_scratch_len`. They give the half spectrum of real data.
 
 - COBOL copybooks and direct C calls in `cobol/`, with both float widths, uncertainty calls, fixture tests, a user page, and a required GnuCOBOL gate step.

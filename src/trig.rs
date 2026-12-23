@@ -48,6 +48,7 @@ struct Spec {
 }
 
 fn spec(kind: TrigKind) -> Spec {
+    use TrigKind::{Dct5, Dct6, Dct7, Dct8, Dst5, Dst6, Dst7, Dst8};
     let s = |a, b, sa, sb, sine, long, inverse, half| Spec {
         a,
         b,
@@ -58,7 +59,6 @@ fn spec(kind: TrigKind) -> Spec {
         inverse,
         half,
     };
-    use TrigKind::{Dct5, Dct6, Dct7, Dct8, Dst5, Dst6, Dst7, Dst8};
     match kind {
         Dct5 => s(0, 0, 0, 0, false, false, Dct5, [true, false, true, false]),
         Dct6 => s(1, 0, 0, 0, false, false, Dct7, [true, false, false, true]),
@@ -138,7 +138,7 @@ fn trig_core<T: Float>(
     let sp = spec(kind);
     let m = if sp.long { 2 * n + 1 } else { 2 * n - 1 };
     let w = |i: usize, first: bool, last: bool| -> T {
-        let h = (i == 0 && first) as u8 + (i + 1 == n && last) as u8;
+        let h = u8::from(i == 0 && first) + u8::from(i + 1 == n && last);
         T::from_f64(match h {
             0 => 1.0,
             1 => 0.5,
@@ -232,13 +232,7 @@ pub fn trig_transform_u<T: Float>(
     trig_core(x, Some(std_dev), kind, norm, false, [false; 4], std_out)
 }
 
-fn hartley_core<T: Float>(
-    x: &[T],
-    sd: Option<&[T]>,
-    norm: Norm,
-    inverse: bool,
-    out: &mut [T],
-) -> Result<(), Error> {
+fn hartley_core<T: Float>(x: &[T], sd: Option<&[T]>, norm: Norm, inverse: bool, out: &mut [T]) {
     let n = x.len();
     let sc = match (norm, inverse) {
         (Norm::Ortho, _) => T::ONE / real::<T>(n).sqrt(),
@@ -248,8 +242,8 @@ fn hartley_core<T: Float>(
     for (k, to) in out.iter_mut().enumerate() {
         let (mut sum, mut var) = (T::ZERO, T::ZERO);
         for (j, v) in x.iter().enumerate() {
-            let t = T::from_f64(core::f64::consts::PI) * real::<T>(2 * ((j * k) % n))
-                / real::<T>(n);
+            let t =
+                T::from_f64(core::f64::consts::PI) * real::<T>(2 * ((j * k) % n)) / real::<T>(n);
             let (s, c) = t.sin_cos();
             sum = sum + *v * (c + s);
             if let Some(sd) = sd {
@@ -259,7 +253,6 @@ fn hartley_core<T: Float>(
         }
         *to = if sd.is_some() { var.sqrt() } else { sum } * sc;
     }
-    Ok(())
 }
 
 /// Discrete Hartley transform, `y[k] = sum_j x[j] * (cos(2*pi*j*k/n) + sin(2*pi*j*k/n))`, by the defining sum.
@@ -270,7 +263,8 @@ fn hartley_core<T: Float>(
 /// `x` empty or not finite; `out` of a different length from `x`.
 pub fn hartley<T: Float>(x: &[T], norm: Norm, out: &mut [T]) -> Result<(), Error> {
     check_trig(x, out)?;
-    hartley_core(x, None, norm, false, out)
+    hartley_core(x, None, norm, false, out);
+    Ok(())
 }
 
 /// Inverse of [`hartley`]: the same sum with the scale of the other direction.
@@ -279,7 +273,8 @@ pub fn hartley<T: Float>(x: &[T], norm: Norm, out: &mut [T]) -> Result<(), Error
 /// The same as [`hartley`].
 pub fn inverse_hartley<T: Float>(x: &[T], norm: Norm, out: &mut [T]) -> Result<(), Error> {
     check_trig(x, out)?;
-    hartley_core(x, None, norm, true, out)
+    hartley_core(x, None, norm, true, out);
+    Ok(())
 }
 
 /// [`hartley`] with the exact standard uncertainty of each result.
@@ -296,8 +291,9 @@ pub fn hartley_u<T: Float>(
     check_std_dev("std_dev", std_dev, x.len(), |s| [s, s])?;
     exact("std_out", x.len(), std_out.len())?;
     check_trig(x, out)?;
-    hartley_core(x, None, norm, false, out)?;
-    hartley_core(x, Some(std_dev), norm, false, std_out)
+    hartley_core(x, None, norm, false, out);
+    hartley_core(x, Some(std_dev), norm, false, std_out);
+    Ok(())
 }
 
 fn check_mdct<T: Float>(
@@ -410,11 +406,12 @@ fn wht_run<T: Float>(
     }
     let mut h = 1;
     while h < n {
-        for i in (0..n).step_by(2 * h) {
-            for j in i..i + h {
-                let (a, b) = (out[j], out[j + h]);
-                out[j] = a + b;
-                out[j + h] = a - b;
+        for block in out.chunks_mut(2 * h) {
+            let (lo, hi) = block.split_at_mut(h);
+            for (p, q) in lo.iter_mut().zip(hi.iter_mut()) {
+                let (a, b) = (*p, *q);
+                *p = a + b;
+                *q = a - b;
             }
         }
         h *= 2;
@@ -444,15 +441,13 @@ fn permute<T: Float>(out: &mut [T], bits: u32, inverse: bool) {
         if j < i {
             continue;
         }
-        let first = out[i];
         let mut cur = i;
         loop {
             let next = r(cur);
             if next == i {
-                out[cur] = first;
                 break;
             }
-            out[cur] = out[next];
+            out.swap(cur, next);
             cur = next;
         }
     }

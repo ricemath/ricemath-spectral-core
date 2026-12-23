@@ -88,7 +88,10 @@ fn trig_inverse_gives_input() {
 #[test]
 fn trig_is_linear() {
     for kind in KINDS {
-        let (x, y) = (signal(7), signal(7).iter().rev().copied().collect::<Vec<_>>());
+        let (x, y) = (
+            signal(7),
+            signal(7).iter().rev().copied().collect::<Vec<_>>(),
+        );
         let s: Vec<f64> = x.iter().zip(&y).map(|(a, b)| 2.0 * a - 3.0 * b).collect();
         let (mut fx, mut fy, mut fs) = (vec![0.0; 7], vec![0.0; 7], vec![0.0; 7]);
         trig_transform(&x, kind, Norm::Ortho, &mut fx).unwrap();
@@ -129,19 +132,63 @@ fn trig_errors() {
     assert!(matches!(e, Error::Length { name: "x", .. }));
     let e = trig_transform(&[1.0, 2.0], TrigKind::Dct5, Norm::Backward, &mut out).unwrap_err();
     assert!(matches!(e, Error::Length { name: "out", .. }));
-    let e = trig_transform(&[1.0, f64::NAN], TrigKind::Dst8, Norm::Backward, &mut out[..2])
-        .unwrap_err();
+    let e = trig_transform(
+        &[1.0, f64::NAN],
+        TrigKind::Dst8,
+        Norm::Backward,
+        &mut out[..2],
+    )
+    .unwrap_err();
     assert!(matches!(e, Error::InvalidInput { name: "x", .. }));
     let (mut o, mut s) = ([0.0; 2], [0.0; 2]);
-    let e = trig_transform_u(&[1.0, 2.0], &[-1.0], TrigKind::Dct6, Norm::Backward, &mut o, &mut s)
-        .unwrap_err();
-    assert!(matches!(e, Error::InvalidInput { name: "std_dev", .. }));
-    let e = trig_transform_u(&[1.0, 2.0], &[1.0; 3], TrigKind::Dct6, Norm::Backward, &mut o, &mut s)
-        .unwrap_err();
-    assert!(matches!(e, Error::Length { name: "std_dev", .. }));
-    let e = trig_transform_u(&[1.0, 2.0], &[1.0], TrigKind::Dct6, Norm::Backward, &mut o, &mut [0.0])
-        .unwrap_err();
-    assert!(matches!(e, Error::Length { name: "std_out", .. }));
+    let e = trig_transform_u(
+        &[1.0, 2.0],
+        &[-1.0],
+        TrigKind::Dct6,
+        Norm::Backward,
+        &mut o,
+        &mut s,
+    )
+    .unwrap_err();
+    assert!(matches!(
+        e,
+        Error::InvalidInput {
+            name: "std_dev",
+            ..
+        }
+    ));
+    let e = trig_transform_u(
+        &[1.0, 2.0],
+        &[1.0; 3],
+        TrigKind::Dct6,
+        Norm::Backward,
+        &mut o,
+        &mut s,
+    )
+    .unwrap_err();
+    assert!(matches!(
+        e,
+        Error::Length {
+            name: "std_dev",
+            ..
+        }
+    ));
+    let e = trig_transform_u(
+        &[1.0, 2.0],
+        &[1.0],
+        TrigKind::Dct6,
+        Norm::Backward,
+        &mut o,
+        &mut [0.0],
+    )
+    .unwrap_err();
+    assert!(matches!(
+        e,
+        Error::Length {
+            name: "std_out",
+            ..
+        }
+    ));
 }
 
 #[test]
@@ -170,10 +217,7 @@ fn hartley_definition_inverse_energy() {
         }
         let mut o = vec![0.0; n];
         hartley(&x, Norm::Ortho, &mut o).unwrap();
-        let (ex, eo): (f64, f64) = (
-            x.iter().map(|v| v * v).sum(),
-            o.iter().map(|v| v * v).sum(),
-        );
+        let (ex, eo): (f64, f64) = (x.iter().map(|v| v * v).sum(), o.iter().map(|v| v * v).sum());
         assert!((ex - eo).abs() <= 1e-10 * ex);
     }
     let (mut o, mut s) = ([0.0; 2], [0.0; 2]);
@@ -202,17 +246,28 @@ fn walsh_hadamard_rows_inverse_energy() {
             }
             let mut o = vec![0.0; n];
             walsh_hadamard(&x, order, Norm::Ortho, &mut o).unwrap();
-            let (ex, eo): (f64, f64) = (
-                x.iter().map(|v| v * v).sum(),
-                o.iter().map(|v| v * v).sum(),
-            );
+            let (ex, eo): (f64, f64) =
+                (x.iter().map(|v| v * v).sum(), o.iter().map(|v| v * v).sum());
             assert!((ex - eo).abs() <= 1e-10 * ex.max(1.0));
         }
     }
-    let e = walsh_hadamard(&[1.0; 3], WalshOrder::Natural, Norm::Backward, &mut [0.0; 3])
-        .unwrap_err();
+    let e = walsh_hadamard(
+        &[1.0; 3],
+        WalshOrder::Natural,
+        Norm::Backward,
+        &mut [0.0; 3],
+    )
+    .unwrap_err();
     assert!(matches!(e, Error::InvalidInput { name: "x", .. }));
-    assert!(walsh_hadamard(&[1.0; 4], WalshOrder::Natural, Norm::Backward, &mut [0.0; 2]).is_err());
+    assert!(
+        walsh_hadamard(
+            &[1.0; 4],
+            WalshOrder::Natural,
+            Norm::Backward,
+            &mut [0.0; 2]
+        )
+        .is_err()
+    );
     assert!(walsh_hadamard::<f64>(&[], WalshOrder::Natural, Norm::Backward, &mut []).is_err());
 }
 

@@ -30,10 +30,6 @@ pub use complex::Complex;
 pub use cosine::{
     RealKind, inverse_real_transform, real_scratch_len, real_transform, real_transform_u,
 };
-pub use trig::{
-    TrigKind, WalshOrder, hartley, hartley_u, imdct, inverse_hartley, inverse_trig_transform,
-    inverse_walsh_hadamard, mdct, trig_transform, trig_transform_u, walsh_hadamard,
-};
 pub use dft::{Direction, Norm, dft_direct, dft_direct_u};
 pub use error::Error;
 pub use float::Float;
@@ -43,4 +39,8 @@ pub use mixed::{
     transform_axes_scratch_len, transform_axes_u,
 };
 pub use realn::{irfftn, irfftn_scratch_len, irfftn_u, rfftn, rfftn_scratch_len, rfftn_u};
+pub use trig::{
+    TrigKind, WalshOrder, hartley, hartley_u, imdct, inverse_hartley, inverse_trig_transform,
+    inverse_walsh_hadamard, mdct, trig_transform, trig_transform_u, walsh_hadamard,
+};
 pub use uncertainty::{ComplexVariance, Polar, polar};
