@@ -66,6 +66,14 @@ if have Rscript && have R && Rscript -e 'quit(status = !requireNamespace("testth
 else
   echo "SKIPPED: Rscript, R or testthat is not installed"
 fi
+step "Java package: javac -Xlint:all -Werror, tests, javadoc -Xdoclint:all"
+if have javac && have java && have javadoc; then
+  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+  bash java/test.sh
+else
+  echo "STOP: javac, java and javadoc (JDK 22 or later) are required for the Java package; install a JDK" >&2
+  exit 1
+fi
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
 step "shell lint v1"
