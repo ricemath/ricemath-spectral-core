@@ -3,6 +3,7 @@
 ## Unreleased
 
 - COBOL copybooks and direct C calls in `cobol/`, with both float widths, uncertainty calls, fixture tests, a user page, and a required GnuCOBOL gate step.
+- Java package `com.ricemath.spectralcore` in `java/` over the C library, with replay tests and a user page.
 
 - Prebuilt C library archives for Linux, macOS and Windows (x86_64 and aarch64) from `.github/workflows/c-release.yml`. A `v*` or `c-v*` tag publishes them with `SHA256SUMS.txt`. See `docs/c-api.md`.
 

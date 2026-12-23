@@ -49,6 +49,8 @@ assert_eq!(out[0].re, 3.0);
 
 `python/` is the package `pyrmathspectralcore` over the C library (ctypes, no dependency). See `python/README.md`.
 
+`java/` is the package `com.ricemath.spectralcore` over the C library (Foreign Function and Memory API, no dependency). See `java/README.md`.
+
 ## Limits
 
 `rustfft`, `realfft` and `rustdct` already serve plain fast FFT in Rust, and this library does not try to be faster. It is for the DCT and DST of types I to IV, real transforms, N-d and mixed axes, batches of unequal length, numpy conventions, the same bits everywhere, and uncertainties. No threads, no dependency on `ndarray`: data is a slice with a shape. No backend for `scipy.fft` in 0.1.
