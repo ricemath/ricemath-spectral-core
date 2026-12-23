@@ -90,6 +90,23 @@ Each row is a family: add `_f32` for `float`. Inputs come first, then outputs, t
 
 The arguments of each function are in the header, in the order of the Rust signature, with a length after each slice. The real transforms use the unnormalised form of `scipy.fft`.
 
+## Fixture results file
+
+The program `wasm/examples/fixture_results.rs` runs each row of `tests/fixtures/values.tsv` with the Rust core. It prints one line for each row. Run it from the repository root:
+
+`cargo run --offline --locked --quiet -p ricemath-spectral-core-wasm --example fixture_results`
+
+Fields are separated by tabs. A line has eight fields: `R`, type, function number, `name:case`, arguments, results, status, detail.
+
+- Type: `f64`, `f32`, or `text` for a function with text or integers only.
+- Function number: the position of the function name in the sorted list of function names of the fixture file, from 0.
+- `name:case`: the fixture file has no case names, so the case is the line number of the row.
+- Arguments and results are lists with commas. A floating-point number is its bits as 16 (`f64`) or 8 (`f32`) hexadecimal digits. An integer is `i` and its decimal digits. A text is `t` and its UTF-8 bytes as hexadecimal digits. A complex number is two numbers. A slice is `n`, its length, then its elements. An empty list is `-`.
+- Status: the C status number. 0 is success.
+- Detail: the name of the detail field that the C function sets, or `-`.
+
+The last line is `END` and a tab and the number of `R` lines. The program ends with a failure status when a result does not agree with its fixture value.
+
 ## Example
 
 The gate builds this program, runs it and compares the output with the block that follows.
