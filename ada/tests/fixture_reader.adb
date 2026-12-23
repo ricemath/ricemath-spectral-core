@@ -112,7 +112,8 @@ package body Fixture_Reader is
    end Field;
 
    function Make_Inf return Long_Float is
-      Big : constant Long_Float := Long_Float'Last;
+      Big : Long_Float := Long_Float'Last;
+      pragma Volatile (Big);
    begin
       return Big * 2.0;
    end Make_Inf;
