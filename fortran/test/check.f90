@@ -38,6 +38,7 @@ program check
   call test_uncertainty()
   call test_other()
   call test_errors()
+  call test_new_transforms()
   call test_single_precision()
   if (failures > 0) then
     print '(a,i0,a)', 'FAILED: ', failures, ' check(s)'
