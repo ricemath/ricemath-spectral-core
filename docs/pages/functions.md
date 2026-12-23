@@ -441,6 +441,14 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **In R:** `walsh_hadamard`, `inverse_walsh_hadamard`; see `r/README.md`.
 
+**In Fortran:** `rfftn`, `irfftn`, `hartley`, `inverse_hartley`, `mdct`, `imdct`, `walsh_hadamard`, `inverse_walsh_hadamard`, and `RM_DCT5` to `RM_DST8` for `real_transform`; see `fortran/README.md`.
+
+**In COBOL:** the paragraphs `rm-rfftn`, `rm-irfftn`, `rm-hartley`, `rm-mdct`, `rm-walsh-hadamard` and their `-u`, `-f32` and inverse forms, and `rm-dct5` to `rm-dst8`; see `cobol/README.md`.
+
+**In Java:** `rfftn`, `irfftn`, `hartley`, `inverseHartley`, `mdct`, `imdct`, `walshHadamard`, `inverseWalshHadamard` and the `U` forms, and `Kind.DCT5` to `Kind.DST8`; see `java/README.md`.
+
+**In Ada:** no function of the new transforms yet; the crate has the Fourier, axes and Walsh order types only. See `ada/`.
+
 ### fftn_scratch_len
 
 **In plain words:** Tells how long the `scratch` slice must be for [fftn](#fftn) and [fftn_u](#fftn_u).

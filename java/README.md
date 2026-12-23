@@ -102,6 +102,14 @@ Choices are enums of `SpectralCore`: `Direction` (`FORWARD`, `INVERSE`), `Norm` 
 | `realTransform` | `Kind` `DCT5` to `DCT8`, `DST5` to `DST8` | the types V to VIII, besides types I to IV. |
 | `nextFastLen` | `n` | the next length that is a product of 2, 3 and 5 |
 
+Examples that `NewTransformsTest` checks:
+
+- `walshHadamard(new double[] {1, 0, 0, 0}, Order.NATURAL, Norm.BACKWARD)` gives `{1, 1, 1, 1}`.
+- `hartley(new double[] {1, 0, 0, 0}, Norm.BACKWARD)` gives `{1, 1, 1, 1}`.
+- `rfftn(new double[] {1, 2, 3, 4}, new int[] {2, 2}, new int[] {0, 1}, Norm.BACKWARD)` gives the pairs `(10, 0), (-2, 0), (-4, 0), (0, 0)`.
+
+A bad input throws `SpectralException`. `Kind.INVALID_INPUT` names a length that is not a power of two for `walshHadamard`, an axis outside the shape, or a negative standard uncertainty. `Kind.LENGTH` names a wrong `window` length for `mdct` or a shape that does not fit `x`.
+
 The real transforms use the unnormalised form of `scipy.fft`.
 
 ### Functions with no Java method
