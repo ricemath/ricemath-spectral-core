@@ -305,6 +305,8 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 
 **How it fits:** [inverse_real_transform](#inverse_real_transform) undoes it. [real_transform_u](#real_transform_u) adds uncertainties. [transform_axes](#transform_axes) applies it to one axis of an array. It runs one [fft](#fft) inside.
 
+**In Go:** `RealTransform with types V to VIII`; see `docs/go.md`.
+
 ### inverse_real_transform
 
 **In plain words:** Undoes [real_transform](#real_transform): it gives back the samples from the coefficients. Use the same `kind` and `norm` as for the forward call.
@@ -367,6 +369,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **How it fits:** [inverse_hartley](#inverse_hartley) undoes it: it is the same sum with the scale of the other direction. [hartley_u](#hartley_u) adds uncertainties (inputs `std_dev`, `std_out` as for [trig_transform_u](#trig_transform_u)).
 
+**In Go:** `Hartley, InverseHartley, HartleyU`; see `docs/go.md`.
+
 ### mdct
 
 **In plain words:** Computes the modified discrete cosine transform of a block of `2N` samples. It gives `N` coefficients.
@@ -378,6 +382,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 **It fails when:** `x` has zero or an odd length, `window` has another length than `x`, `out` does not have length `N`, or a value is not finite.
 
 **How it fits:** [imdct](#imdct) gives a block of `2N` samples from `N` coefficients: `y[n] = 2/N * window[n] * sum_k X[k] * cos(...)`. Add the blocks with an overlap of `N` samples. If the window obeys `w[n]^2 + w[n+N]^2 = 1` (Princen-Bradley, for example a sine window), the sum gives back the signal in the parts where two blocks meet.
+
+**In Go:** `Mdct` and `Imdct`; see `docs/go.md`.
 
 ### walsh_hadamard
 
@@ -392,6 +398,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 **How it fits:** [inverse_walsh_hadamard](#inverse_walsh_hadamard) undoes it for the same `order` and `norm`.
 
 ## Arrays, frequencies and shifts
+
+**In Go:** `WalshHadamard` and `InverseWalshHadamard`; see `docs/go.md`.
 
 ### fftn_scratch_len
 
@@ -485,6 +493,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **How it fits:** [irfftn](#irfftn) goes back. [rfft](#rfft) is the case of one axis. [rfftn_u](#rfftn_u) adds uncertainties.
 
+**In Go:** `Rfftn, RfftnU`; see `docs/go.md`.
+
 ### rfftn_u
 
 **In plain words:** Does the work of [rfftn](#rfftn) and also gives the variance of each result. Use it when the real array has measurement errors.
@@ -514,6 +524,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 **Method:** The inverse [fft](#fft) along each other axis, then the inverse on each line of the real axis.
 
 **How it fits:** [rfftn](#rfftn) is the forward function. [irfft](#irfft) is the case of one axis. [irfftn_u](#irfftn_u) adds uncertainties.
+
+**In Go:** `Irfftn, IrfftnU`; see `docs/go.md`.
 
 ### irfftn_u
 

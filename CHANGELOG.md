@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The new transforms (`Rfftn`, `Irfftn`, types V to VIII, Hartley, MDCT, Walsh-Hadamard, with `_u` forms where Rust has them) are in the Go module, with fixture tests and examples in `docs/go.md`.
 - The new transforms (`rfftn`, `irfftn`, types V to VIII, Hartley, MDCT, Walsh-Hadamard) are in the C library, the wasm package and the Python package.
 - NuGet package `RiceMath.SpectralCore` with the C library for six platforms, and the workflow `nuget.yml`. See `csharp/README.md`.
 
