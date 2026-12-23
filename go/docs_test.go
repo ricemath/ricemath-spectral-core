@@ -1,6 +1,7 @@
 package spectralcore
 
 import (
+	"io/fs"
 	"os"
 	"reflect"
 	"regexp"
@@ -12,7 +13,7 @@ import (
 // readText reads a file of the repository and fails the test when it cannot.
 func readText(t *testing.T, path string) []string {
 	t.Helper()
-	data, err := os.ReadFile(path) //nolint:gosec // the path is a fixed file of this repository
+	data, err := fs.ReadFile(os.DirFS(".."), path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,8 +37,8 @@ func fencedBlock(lines []string, from int, lang string) ([]string, int) {
 }
 
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	doc := readText(t, "../docs/go.md")
-	src := readText(t, "example_test.go")
+	doc := readText(t, "docs/go.md")
+	src := readText(t, "go/example_test.go")
 	// The code parts between the marks must appear in a go block.
 	var goText []string
 	for from := 0; ; {
@@ -112,7 +113,7 @@ func markedOutputs(src []string) []string {
 var goNamePattern = regexp.MustCompile(`\.([A-Za-z0-9_]+)(\[.*\])?$`)
 
 func TestDocsGoNamesEveryFunction(t *testing.T) {
-	doc := strings.Join(readText(t, "../docs/go.md"), "\n")
+	doc := strings.Join(readText(t, "docs/go.md"), "\n")
 	if len(goFunctions) != 28 {
 		t.Fatalf("%d Go functions, want 28", len(goFunctions))
 	}
