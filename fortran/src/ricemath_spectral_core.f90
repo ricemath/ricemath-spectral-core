@@ -291,7 +291,7 @@ contains
     real(dp), intent(in), optional :: std_dev(:)
     real(dp), intent(out), optional :: variance(:, :)
     character(*), intent(out), optional :: msg
-    type(rm_detail) :: d
+    type(rm_detail) :: d(1)
     type(rm_variance64), allocatable :: v(:)
     complex(dp), allocatable :: scratch(:)
     integer(c_size_t) :: sh(size(shape)), ax(size(axes))
@@ -313,7 +313,7 @@ contains
       rc = rm_spectralcore_rfftn(x, size(x, kind=c_size_t), sh, size(sh, kind=c_size_t), ax, &
         size(ax, kind=c_size_t), no, out, size(out, kind=c_size_t), scratch, size(scratch, kind=c_size_t), d)
     end if
-    call report(rc, d, stat, msg)
+    call report(rc, d(1), stat, msg)
   end subroutine rfftn
 
   ! Inverse of rfftn. shape is the shape of the real result out.
@@ -326,7 +326,7 @@ contains
     complex(dp), intent(in), optional :: std_dev(:)
     real(dp), intent(out), optional :: out_std_dev(:)
     character(*), intent(out), optional :: msg
-    type(rm_detail) :: d
+    type(rm_detail) :: d(1)
     complex(dp), allocatable :: scratch(:)
     integer(c_size_t) :: sh(size(shape)), ax(size(axes))
     integer(c_int32_t) :: rc, no
@@ -347,7 +347,7 @@ contains
       rc = rm_spectralcore_irfftn(x, size(x, kind=c_size_t), sh, size(sh, kind=c_size_t), ax, &
         size(ax, kind=c_size_t), no, out, size(out, kind=c_size_t), scratch, size(scratch, kind=c_size_t), d)
     end if
-    call report(rc, d, stat, msg)
+    call report(rc, d(1), stat, msg)
   end subroutine irfftn
 
   ! Hartley transform: sum of x(j) times (cos + sin) of 2 pi j k / n.
@@ -359,7 +359,7 @@ contains
     real(dp), intent(in), optional :: std_dev(:)
     real(dp), intent(out), optional :: out_std_dev(:)
     character(*), intent(out), optional :: msg
-    type(rm_detail) :: d
+    type(rm_detail) :: d(1)
     integer(c_int32_t) :: rc, no
     no = RM_NORM_BACKWARD
     if (present(norm)) no = norm
@@ -374,7 +374,7 @@ contains
     else
       rc = rm_spectralcore_hartley(x, size(x, kind=c_size_t), no, out, size(out, kind=c_size_t), d)
     end if
-    call report(rc, d, stat, msg)
+    call report(rc, d(1), stat, msg)
   end subroutine hartley
 
   subroutine inverse_hartley(x, out, stat, norm, msg)
@@ -383,12 +383,12 @@ contains
     integer, intent(out) :: stat
     integer, intent(in), optional :: norm
     character(*), intent(out), optional :: msg
-    type(rm_detail) :: d
+    type(rm_detail) :: d(1)
     integer(c_int32_t) :: rc, no
     no = RM_NORM_BACKWARD
     if (present(norm)) no = norm
     rc = rm_spectralcore_inverse_hartley(x, size(x, kind=c_size_t), no, out, size(out, kind=c_size_t), d)
-    call report(rc, d, stat, msg)
+    call report(rc, d(1), stat, msg)
   end subroutine inverse_hartley
 
   ! MDCT: 2n samples and 2n window values give n coefficients.
@@ -397,11 +397,11 @@ contains
     real(dp), intent(out) :: out(:)
     integer, intent(out) :: stat
     character(*), intent(out), optional :: msg
-    type(rm_detail) :: d
+    type(rm_detail) :: d(1)
     integer(c_int32_t) :: rc
     rc = rm_spectralcore_mdct(x, size(x, kind=c_size_t), window, size(window, kind=c_size_t), out, &
       size(out, kind=c_size_t), d)
-    call report(rc, d, stat, msg)
+    call report(rc, d(1), stat, msg)
   end subroutine mdct
 
   ! Inverse MDCT: n coefficients give 2n windowed samples.
@@ -410,11 +410,11 @@ contains
     real(dp), intent(out) :: out(:)
     integer, intent(out) :: stat
     character(*), intent(out), optional :: msg
-    type(rm_detail) :: d
+    type(rm_detail) :: d(1)
     integer(c_int32_t) :: rc
     rc = rm_spectralcore_imdct(x, size(x, kind=c_size_t), window, size(window, kind=c_size_t), out, &
       size(out, kind=c_size_t), d)
-    call report(rc, d, stat, msg)
+    call report(rc, d(1), stat, msg)
   end subroutine imdct
 
   ! Walsh-Hadamard transform. The length is a power of two. order is RM_WALSH_NATURAL or RM_WALSH_SEQUENCY.
@@ -424,13 +424,13 @@ contains
     integer, intent(out) :: stat
     integer, intent(in), optional :: order, norm
     character(*), intent(out), optional :: msg
-    type(rm_detail) :: d
+    type(rm_detail) :: d(1)
     integer(c_int32_t) :: rc, od, no
     od = RM_WALSH_NATURAL; no = RM_NORM_BACKWARD
     if (present(order)) od = order
     if (present(norm)) no = norm
     rc = rm_spectralcore_walsh_hadamard(x, size(x, kind=c_size_t), od, no, out, size(out, kind=c_size_t), d)
-    call report(rc, d, stat, msg)
+    call report(rc, d(1), stat, msg)
   end subroutine walsh_hadamard
 
   subroutine inverse_walsh_hadamard(x, out, stat, order, norm, msg)
@@ -439,13 +439,13 @@ contains
     integer, intent(out) :: stat
     integer, intent(in), optional :: order, norm
     character(*), intent(out), optional :: msg
-    type(rm_detail) :: d
+    type(rm_detail) :: d(1)
     integer(c_int32_t) :: rc, od, no
     od = RM_WALSH_NATURAL; no = RM_NORM_BACKWARD
     if (present(order)) od = order
     if (present(norm)) no = norm
     rc = rm_spectralcore_inverse_walsh_hadamard(x, size(x, kind=c_size_t), od, no, out, size(out, kind=c_size_t), d)
-    call report(rc, d, stat, msg)
+    call report(rc, d(1), stat, msg)
   end subroutine inverse_walsh_hadamard
 
   ! A different transform on each axis. kinds has one item for each axis:
