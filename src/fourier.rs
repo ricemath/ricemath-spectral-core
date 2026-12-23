@@ -4,15 +4,15 @@
 //! caller gives the scratch buffer: its length is [`fft_scratch_len`] for every function here.
 
 use crate::dft::{check_std_dev, factor};
-use crate::kernel::{Source, bluestein, bluestein_len, fill_roots, is_smooth, smooth};
+use crate::kernel::{Source, bluestein, bluestein_len, is_smooth, smooth};
 use crate::{Complex, ComplexVariance, Direction, Error, Float, Norm};
 
 /// Items of scratch that the transform of length `n` needs besides the `n` items of a result.
 fn work_len(n: usize) -> usize {
     if is_smooth(n) {
-        n
+        0
     } else {
-        bluestein_len(n).map_or(usize::MAX, |m| m.saturating_mul(4))
+        bluestein_len(n).map_or(usize::MAX, |m| m.saturating_mul(3))
     }
 }
 
@@ -27,7 +27,7 @@ fn work_len(n: usize) -> usize {
 /// # Examples
 /// ```
 /// use ricemath_spectral_core::fft_scratch_len;
-/// assert_eq!(fft_scratch_len(8), 16);
+/// assert_eq!(fft_scratch_len(8), 8);
 /// assert!(fft_scratch_len(7) > 7);
 /// ```
 #[must_use]
@@ -142,14 +142,7 @@ fn transform<T: Float>(
     scratch: &mut [Complex<T>],
 ) -> Result<(), Error> {
     if is_smooth(n) {
-        let found = scratch.len();
-        let table = scratch.get_mut(..n).ok_or(Error::Length {
-            name: "scratch",
-            expected: n,
-            found,
-        })?;
-        fill_roots(table, direction);
-        smooth(src, n, out, table);
+        smooth(src, n, direction, out);
         Ok(())
     } else {
         bluestein(src, n, direction, out, scratch)

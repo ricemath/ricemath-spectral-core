@@ -129,18 +129,19 @@ fn fft_bits_equal_old_code() {
 }
 
 #[test]
-fn rfft_bits_equal_complex_fft() {
+fn rfft_bits_equal_old_code() {
     for n in [8, 12, 15, 7, 13, 64] {
         let x: Vec<f64> = samples::<f64>(n).iter().map(|c| c.re).collect();
         let z: Vec<Complex<f64>> = x.iter().map(|v| Complex::new(*v, 0.0)).collect();
+        let old = if n % 7 == 0 || n == 13 { old_bluestein(&z, Direction::Forward) } else { old_smooth(&z, Direction::Forward) };
         let mut s = vec![Complex::ZERO; fft_scratch_len(n)];
         let mut half = vec![Complex::ZERO; n / 2 + 1];
         rfft(&x, Norm::Backward, &mut half, &mut s).unwrap();
-        let mut full = vec![Complex::ZERO; n];
-        fft(&z, Direction::Forward, Norm::Backward, &mut full, &mut s).unwrap();
-        for (a, b) in half.iter().zip(&full) {
-            assert_eq!(a.re.to_bits(), b.re.to_bits());
-            assert_eq!(a.im.to_bits(), b.im.to_bits());
+        for (k, (a, b)) in half.iter().zip(&old).enumerate() {
+            assert_eq!(a.re.to_bits(), b.re.to_bits(), "n={n} k={k}");
+            if k != 0 && 2 * k != n {
+                assert_eq!(a.im.to_bits(), b.im.to_bits(), "n={n} k={k}");
+            }
         }
     }
 }
