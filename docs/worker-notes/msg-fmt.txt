@@ -1,0 +1,3 @@
+SPECTRALCORE-ADA-4-FOURIER-AND-AXES: format fourier_suite.adb with gnatformat
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

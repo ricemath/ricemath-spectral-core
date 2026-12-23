@@ -25,7 +25,8 @@ package body Fourier_Suite is
 
    --  A repeatable value from -2 to 2 in steps of 1/64, as noise (seed, i).
    function Noise (Seed : Natural; I : Natural) return Long_Float is
-      V : U64 := U64 (Seed) * 6364136223846793005 + U64 (I) * 1442695040888963407;
+      V : U64 :=
+        U64 (Seed) * 6364136223846793005 + U64 (I) * 1442695040888963407;
    begin
       V := V xor (V / 2**29);
       V := V * 6364136223846793005;
@@ -33,7 +34,8 @@ package body Fourier_Suite is
       return (Long_Float (V / 2**56) - 128.0) / 64.0;
    end Noise;
 
-   function Text (V : Fixture_Reader.Field_Vectors.Vector; I : Positive) return String
+   function Text
+     (V : Fixture_Reader.Field_Vectors.Vector; I : Positive) return String
    is (Ada.Strings.Unbounded.To_String (V (I)));
 
    function Dir_Of (Name : String) return Direction
@@ -50,15 +52,15 @@ package body Fourier_Suite is
    function Name_Of (E : Error) return String
    is (case E.Kind is
          when Invalid_Input => Image (E.Name),
-         when Length => Image (E.Length_Name),
-         when Overflow => Image (E.Function_Name),
-         when others => "");
+         when Length        => Image (E.Length_Name),
+         when Overflow      => Image (E.Function_Name),
+         when others        => "");
 
    generic
       type Real is digits <>;
       Label : String;
-      Tol   : Long_Float;  --  the bound of the comparisons with direct sums
-      Big   : Long_Float;  --  the same bound for the large lengths
+      Tol : Long_Float;  --  the bound of the comparisons with direct sums
+      Big : Long_Float;  --  the same bound for the large lengths
    package Tests is
       procedure Test_Fft_Replay (T : in out Fixture);
       procedure Test_Next_Fast_Len (T : in out Fixture);
@@ -195,7 +197,8 @@ package body Fourier_Suite is
 
       --  The transform of X with a scratch of the right length.
       function Run
-        (X : D.Complex_Array; Dir : Direction; Nrm : Norm) return D.Complex_Array
+        (X : D.Complex_Array; Dir : Direction; Nrm : Norm)
+         return D.Complex_Array
       is
          Result  : D.Complex_Array (1 .. X'Length);
          Scratch : D.Complex_Array (1 .. F.Fft_Scratch_Len (X'Length));
@@ -207,7 +210,8 @@ package body Fourier_Suite is
       end Run;
 
       function Direct
-        (X : D.Complex_Array; Dir : Direction; Nrm : Norm) return D.Complex_Array
+        (X : D.Complex_Array; Dir : Direction; Nrm : Norm)
+         return D.Complex_Array
       is
          Result : D.Complex_Array (1 .. X'Length);
          Err    : Error;
@@ -252,7 +256,9 @@ package body Fourier_Suite is
                        Complexes (Text (Args, 3));
                      Got : constant D.Complex_Array :=
                        Run
-                         (X, Dir_Of (Text (Args, 1)), Norm_Of (Text (Args, 2)));
+                         (X,
+                          Dir_Of (Text (Args, 1)),
+                          Norm_Of (Text (Args, 2)));
                   begin
                      Assert
                        (R.Compare
@@ -269,8 +275,8 @@ package body Fourier_Suite is
                      X       : constant F.Real_Array :=
                        Reals_Of (Text (Args, 1));
                      Got     : D.Complex_Array (1 .. X'Length / 2 + 1);
-                     Scratch : D.Complex_Array
-                       (1 .. F.Fft_Scratch_Len (X'Length));
+                     Scratch :
+                       D.Complex_Array (1 .. F.Fft_Scratch_Len (X'Length));
                      Err     : Error;
                   begin
                      F.Rfft (X, Backward, Got, Scratch, Err);
@@ -309,7 +315,8 @@ package body Fourier_Suite is
                         begin
                            Flatv (3 * J - 2) := Fl.To_F64 (Var (J).Re * Scale);
                            Flatv (3 * J - 1) := Fl.To_F64 (Var (J).Im * Scale);
-                           Flatv (3 * J) := Fl.To_F64 (Var (J).Covariance * Scale);
+                           Flatv (3 * J) :=
+                             Fl.To_F64 (Var (J).Covariance * Scale);
                         end;
                      end loop;
                      Assert
@@ -320,7 +327,8 @@ package body Fourier_Suite is
                              (32.0, To_Float (Field (Tab, I, "scale"))))
                         = "",
                         Note);
-                     Assert (Got = Run (X, Way, Backward), Note & ": same bits");
+                     Assert
+                       (Got = Run (X, Way, Backward), Note & ": same bits");
                   end;
                   Seen := Seen + 1;
                end if;
@@ -373,9 +381,9 @@ package body Fourier_Suite is
             begin
                if Name = "fftn" then
                   declare
-                     X     : constant D.Complex_Array :=
+                     X   : constant D.Complex_Array :=
                        Complexes (Text (Args, 3));
-                     Got   : constant D.Complex_Array :=
+                     Got : constant D.Complex_Array :=
                        Run_N
                          (X,
                           Indexes (Text (Args, 1)),
@@ -448,8 +456,8 @@ package body Fourier_Suite is
                X : constant D.Complex_Array := Samples (N, 7);
             begin
                Assert
-                 (Diff (Run (X, Forward, Backward),
-                        Direct (X, Forward, Backward))
+                 (Diff
+                    (Run (X, Forward, Backward), Direct (X, Forward, Backward))
                   < Big,
                   Label & ": large length," & N'Image);
             end;
@@ -532,10 +540,10 @@ package body Fourier_Suite is
                      Assert
                        (abs (Fl.To_F64 (Var (J).Re - Vb (J).Re)) < Tol
                         and then abs (Fl.To_F64 (Var (J).Im - Vb (J).Im)) < Tol
-                        and then
-                          abs
-                            (Fl.To_F64 (Var (J).Covariance - Vb (J).Covariance))
-                          < Tol,
+                        and then abs (Fl.To_F64
+                                        (Var (J).Covariance
+                                         - Vb (J).Covariance))
+                                 < Tol,
                         Label & ": fft_u variance, n =" & N'Image);
                   end loop;
                end;
@@ -570,16 +578,17 @@ package body Fourier_Suite is
                Assert
                  (abs (Fl.To_F64 (Var (J).Re - Vb (J).Re)) < Tol
                   and then abs (Fl.To_F64 (Var (J).Im - Vb (J).Im)) < Tol
-                  and then
-                    abs (Fl.To_F64 (Var (J).Covariance - Vb (J).Covariance))
-                    < Tol,
+                  and then abs (Fl.To_F64
+                                  (Var (J).Covariance - Vb (J).Covariance))
+                           < Tol,
                   Label & ": rfft_u variance, n =" & N'Image);
             end loop;
             Sd := [others => 0.0];
             F.Rfft_U (X, Sd, Backward, Got, Var, Scratch, Err);
             Assert (Err.Kind = Ok, "rfft_u, zero");
-            Assert (Var = D.Variance_Array'(Var'Range => Ty.Variance_Zero),
-                    Label & ": zero std_dev gives zero variance");
+            Assert
+              (Var = D.Variance_Array'(Var'Range => Ty.Variance_Zero),
+               Label & ": zero std_dev gives zero variance");
          end Check_Rfft_U;
 
          procedure Check_Irfft_U (N : Positive) is
@@ -605,18 +614,23 @@ package body Fourier_Suite is
                      declare
                         S      : constant Cx := Sd (Sd'First + Bin);
                         Angle  : constant Long_Float :=
-                          6.283185307179586 * Long_Float ((J * Bin) mod N) / Nf;
-                        Single : constant Boolean := Bin = 0 or else 2 * Bin = N;
+                          6.283185307179586
+                          * Long_Float ((J * Bin) mod N)
+                          / Nf;
+                        Single : constant Boolean :=
+                          Bin = 0 or else 2 * Bin = N;
                         Wa     : constant Long_Float :=
                           (if Single
                            then 1.0
-                           else 2.0
+                           else
+                             2.0
                              * Ada.Numerics.Long_Elementary_Functions.Cos
                                  (Angle));
                         Wb     : constant Long_Float :=
                           (if Single
                            then 0.0
-                           else 2.0
+                           else
+                             2.0
                              * Ada.Numerics.Long_Elementary_Functions.Sin
                                  (Angle));
                         Sr     : constant Long_Float := Fl.To_F64 (S.Re);
@@ -626,17 +640,21 @@ package body Fourier_Suite is
                      end;
                   end loop;
                   Assert
-                    (abs
-                       (Fl.To_F64 (U (J + 1))
-                        - Ada.Numerics.Long_Elementary_Functions.Sqrt
-                            (Var / (Nf * Nf)))
+                    (abs (Fl.To_F64 (U (J + 1))
+                          - Ada.Numerics.Long_Elementary_Functions.Sqrt
+                              (Var / (Nf * Nf)))
                      < Tol,
                      Label & ": irfft_u std dev, n =" & N'Image);
                end;
             end loop;
             F.Irfft_U
-              (X, D.Complex_Array'[1 => Ty.Complex_Zero], Backward, Got, U,
-               Scratch, Err);
+              (X,
+               D.Complex_Array'[1 => Ty.Complex_Zero],
+               Backward,
+               Got,
+               U,
+               Scratch,
+               Err);
             Assert (Err.Kind = Ok, "irfft_u, zero");
             Assert (U = F.Real_Array'(U'Range => 0.0), "zero std_dev gives 0");
          end Check_Irfft_U;
@@ -651,11 +669,13 @@ package body Fourier_Suite is
          end loop;
       end Test_Variances;
 
-      Bad : constant array (1 .. 3) of Real := [-1.0, Fl.Not_A_Number, Fl.Infinity];
+      Bad : constant array (1 .. 3) of Real :=
+        [-1.0, Fl.Not_A_Number, Fl.Infinity];
 
       procedure Test_Fourier_Errors (T : in out Fixture) is
          pragma Unreferenced (T);
-         X       : D.Complex_Array (1 .. 7) := [others => (Re => 1.0, Im => 0.0)];
+         X       : D.Complex_Array (1 .. 7) :=
+           [others => (Re => 1.0, Im => 0.0)];
          Output  : D.Complex_Array (1 .. 7) := [others => Ty.Complex_Zero];
          Empty   : constant D.Complex_Array (1 .. 0) := [];
          Empty2  : D.Complex_Array (1 .. 0);
@@ -675,8 +695,12 @@ package body Fourier_Suite is
          F.Fft (X, Forward, Backward, Output (1 .. 6), Scratch, Err);
          Expect (Length, "out", "short out");
          F.Fft
-           (X, Forward, Backward, Output,
-            Scratch (1 .. F.Fft_Scratch_Len (7) - 1), Err);
+           (X,
+            Forward,
+            Backward,
+            Output,
+            Scratch (1 .. F.Fft_Scratch_Len (7) - 1),
+            Err);
          Expect (Length, "scratch", "short scratch");
          X (4).Im := Fl.Not_A_Number;
          F.Fft (X, Forward, Backward, Output, Scratch, Err);
@@ -685,7 +709,11 @@ package body Fourier_Suite is
          F.Rfft (Reals (7, 1), Backward, Half (1 .. 3), Scratch, Err);
          Expect (Length, "out", "short rfft out");
          F.Rfft
-           (F.Real_Array'(1 .. 7 => Fl.Infinity), Backward, Half, Scratch, Err);
+           (F.Real_Array'(1 .. 7 => Fl.Infinity),
+            Backward,
+            Half,
+            Scratch,
+            Err);
          Expect (Invalid_Input, "x", "infinite rfft x");
          F.Irfft (Half (1 .. 3), Backward, Real7, Scratch, Err);
          Expect (Length, "x", "short irfft x");
@@ -714,8 +742,13 @@ package body Fourier_Suite is
                F.Fft_U (X4, Four, Forward, Backward, Out4, Var4, Sc4, Err);
                Expect (Invalid_Input, "std_dev", "bad std_dev");
                F.Rfft_U
-                 (F.Real_Array'(1 .. 4 => 1.0), F.Real_Array'[1 => S],
-                  Backward, Ho, Hv, Sc4, Err);
+                 (F.Real_Array'(1 .. 4 => 1.0),
+                  F.Real_Array'[1 => S],
+                  Backward,
+                  Ho,
+                  Hv,
+                  Sc4,
+                  Err);
                Expect (Invalid_Input, "std_dev", "bad rfft_u std_dev");
                F.Irfft_U (Ho, One, Backward, Rr, U, Sc4, Err);
                Expect (Invalid_Input, "std_dev", "bad irfft_u std_dev");
@@ -729,8 +762,14 @@ package body Fourier_Suite is
             Sc4  : D.Complex_Array (1 .. F.Fft_Scratch_Len (4));
          begin
             F.Fft_U
-              (X4, D.Complex_Array'(1 .. 3 => Ty.Complex_Zero), Forward,
-               Backward, Out4, Var4, Sc4, Err);
+              (X4,
+               D.Complex_Array'(1 .. 3 => Ty.Complex_Zero),
+               Forward,
+               Backward,
+               Out4,
+               Var4,
+               Sc4,
+               Err);
             Expect (Length, "std_dev", "std_dev of length 3");
          end;
       end Test_Fourier_Errors;
@@ -744,12 +783,21 @@ package body Fourier_Suite is
          Freq    : F.Real_Array (1 .. 4) := [others => 0.0];
 
          procedure Call
-           (Shape, Axes : A.Index_Array; Xs : D.Complex_Array;
-            O, S : Natural; Kind : Status_Kind; Name : String) is
+           (Shape, Axes : A.Index_Array;
+            Xs          : D.Complex_Array;
+            O, S        : Natural;
+            Kind        : Status_Kind;
+            Name        : String) is
          begin
             A.Fftn
-              (Xs, Shape, Axes, Forward, Backward, Output (1 .. O),
-               Scratch (1 .. S), Err);
+              (Xs,
+               Shape,
+               Axes,
+               Forward,
+               Backward,
+               Output (1 .. O),
+               Scratch (1 .. S),
+               Err);
             Assert (Err.Kind = Kind, Label & ": kind for " & Name);
             Assert (Name_Of (Err) = Name, Label & ": name " & Name);
          end Call;
@@ -766,14 +814,17 @@ package body Fourier_Suite is
          X (4).Re := Fl.Not_A_Number;
          Call ([3, 4], [0], X, 12, 64, Invalid_Input, "x");
          A.Fftfreq (0.0, Freq, Err);
-         Assert (Err.Kind = Invalid_Input and then Name_Of (Err) = "spacing",
-                 "zero spacing");
+         Assert
+           (Err.Kind = Invalid_Input and then Name_Of (Err) = "spacing",
+            "zero spacing");
          A.Fftfreq (Fl.Not_A_Number, Freq, Err);
          Assert (Err.Kind = Invalid_Input, "NaN spacing");
          A.Fftfreq (1.0, Freq (1 .. 0), Err);
-         Assert (Err.Kind = Length and then Name_Of (Err) = "out", "empty out");
+         Assert
+           (Err.Kind = Length and then Name_Of (Err) = "out", "empty out");
          A.Rfftfreq (4, 1.0, Freq, Err);
-         Assert (Err.Kind = Length and then Name_Of (Err) = "out", "rfftfreq out");
+         Assert
+           (Err.Kind = Length and then Name_Of (Err) = "out", "rfftfreq out");
          A.Rfftfreq (0, 1.0, Freq, Err);
          Assert (Err.Kind = Length and then Name_Of (Err) = "n", "rfftfreq n");
          Shift (Odd, [4], [0], Err);
@@ -863,11 +914,11 @@ package body Fourier_Suite is
 
       --  The variance of each result by one unit sample at a time.
       procedure Direct_Variance
-        (X, Sd : D.Complex_Array;
+        (X, Sd       : D.Complex_Array;
          Shape, Axes : A.Index_Array;
-         Way : Direction;
-         Nrm : Norm;
-         Direct : in out D.Variance_Array)
+         Way         : Direction;
+         Nrm         : Norm;
+         Direct      : in out D.Variance_Array)
       is
          N : constant Natural := X'Length;
       begin
@@ -912,12 +963,21 @@ package body Fourier_Suite is
                      Var     : D.Variance_Array (1 .. N);
                      Direct  : D.Variance_Array (1 .. N) :=
                        [others => Ty.Variance_Zero];
-                     Scratch : D.Complex_Array
-                       (1 .. A.Fftn_Scratch_Len (Shape, Axes));
+                     Scratch :
+                       D.Complex_Array (1 .. A.Fftn_Scratch_Len (Shape, Axes));
                      Err     : Error;
                   begin
                      A.Fftn_U
-                       (X, Sd, Shape, Axes, Way, Nrm, Output, Var, Scratch, Err);
+                       (X,
+                        Sd,
+                        Shape,
+                        Axes,
+                        Way,
+                        Nrm,
+                        Output,
+                        Var,
+                        Scratch,
+                        Err);
                      Assert (Err.Kind = Ok, "fftn_u: " & Message (Err));
                      Assert
                        (Output = Run_N (X, Shape, Axes, Way, Nrm),
@@ -964,23 +1024,55 @@ package body Fourier_Suite is
          Check_Variance ([2, 3, 5], [2, 0], 3);
          Check_Variance ([5, 3], [0, 1], 4);
          A.Fftn_U
-           (X, [1 => Ty.Complex_Zero], Shape, Axes, Forward, Backward, Output,
-            Var, Scratch, Err);
+           (X,
+            [1 => Ty.Complex_Zero],
+            Shape,
+            Axes,
+            Forward,
+            Backward,
+            Output,
+            Var,
+            Scratch,
+            Err);
          Assert (Err.Kind = Ok, "fftn_u, zero");
          Assert
            (Var = D.Variance_Array'(Var'Range => Ty.Variance_Zero),
             Label & ": zero std_dev gives zero variance");
          A.Fftn_U
-           (X, [1 => (Re => 0.5, Im => 0.25)], Shape, Axes, Forward, Backward,
-            Output, Var, Scratch, Err);
+           (X,
+            [1 => (Re => 0.5, Im => 0.25)],
+            Shape,
+            Axes,
+            Forward,
+            Backward,
+            Output,
+            Var,
+            Scratch,
+            Err);
          Assert (Err.Kind = Ok, "fftn_u, one value");
          A.Fftn_U
-           (X, D.Complex_Array'(1 .. 12 => (Re => 0.5, Im => 0.25)), Shape,
-            Axes, Forward, Backward, Output, Var2, Scratch, Err);
+           (X,
+            D.Complex_Array'(1 .. 12 => (Re => 0.5, Im => 0.25)),
+            Shape,
+            Axes,
+            Forward,
+            Backward,
+            Output,
+            Var2,
+            Scratch,
+            Err);
          Assert (Err.Kind = Ok and then Var = Var2, "one value serves all");
          A.Fftn_U
-           (X, [1 => (Re => -1.0, Im => 0.0)], Shape, Axes, Forward, Backward,
-            Output, Var, Scratch, Err);
+           (X,
+            [1 => (Re => -1.0, Im => 0.0)],
+            Shape,
+            Axes,
+            Forward,
+            Backward,
+            Output,
+            Var,
+            Scratch,
+            Err);
          Assert
            (Err.Kind = Invalid_Input and then Name_Of (Err) = "std_dev",
             "a bad std_dev names std_dev");
@@ -997,8 +1089,10 @@ package body Fourier_Suite is
       S : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      S.Add_Test (Caller.Create ("f64 fft replay", F64.Test_Fft_Replay'Access));
-      S.Add_Test (Caller.Create ("f32 fft replay", F32.Test_Fft_Replay'Access));
+      S.Add_Test
+        (Caller.Create ("f64 fft replay", F64.Test_Fft_Replay'Access));
+      S.Add_Test
+        (Caller.Create ("f32 fft replay", F32.Test_Fft_Replay'Access));
       S.Add_Test
         (Caller.Create ("f64 next_fast_len", F64.Test_Next_Fast_Len'Access));
       S.Add_Test
@@ -1012,13 +1106,13 @@ package body Fourier_Suite is
       S.Add_Test
         (Caller.Create ("f32 direct sum", F32.Test_Direct_Sum'Access));
       S.Add_Test
-        (Caller.Create ("f64 real transforms", F64.Test_Real_Transforms'Access));
+        (Caller.Create
+           ("f64 real transforms", F64.Test_Real_Transforms'Access));
       S.Add_Test
-        (Caller.Create ("f32 real transforms", F32.Test_Real_Transforms'Access));
-      S.Add_Test
-        (Caller.Create ("f64 variances", F64.Test_Variances'Access));
-      S.Add_Test
-        (Caller.Create ("f32 variances", F32.Test_Variances'Access));
+        (Caller.Create
+           ("f32 real transforms", F32.Test_Real_Transforms'Access));
+      S.Add_Test (Caller.Create ("f64 variances", F64.Test_Variances'Access));
+      S.Add_Test (Caller.Create ("f32 variances", F32.Test_Variances'Access));
       S.Add_Test
         (Caller.Create ("f64 fourier errors", F64.Test_Fourier_Errors'Access));
       S.Add_Test
