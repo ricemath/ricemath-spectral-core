@@ -1,17 +1,17 @@
-import { call, engine, invalidInput } from './engine.ts';
+import { call, engine, invalidInput } from "./engine.ts";
 
 /** A range of cells, row by row. */
 export type Range = number[][];
 
-const DIRECTIONS = ['forward', 'inverse'] as const;
-const NORMS = ['backward', 'ortho', 'forward'] as const;
+const DIRECTIONS = ["forward", "inverse"] as const;
+const NORMS = ["backward", "ortho", "forward"] as const;
 
 function flat(name: string, r: Range): number[] {
   const out: number[] = [];
   for (const row of r) {
     for (const v of row) {
-      if (typeof v !== 'number' || !Number.isFinite(v)) {
-        invalidInput(name, 'must hold finite numbers');
+      if (typeof v !== "number" || !Number.isFinite(v)) {
+        invalidInput(name, "must hold finite numbers");
       }
       out.push(v);
     }
@@ -48,7 +48,7 @@ function pairs(values: Float64Array, width: number, extra?: Float64Array): numbe
  * @returns One row: amplitude, amplitude std dev, phase in radian, phase std dev in radian.
  */
 export function POLAR(value: Range, variance: Range): number[][] {
-  const r = call(() => engine().f64.polar(flat('value', value), flat('variance', variance)));
+  const r = call(() => engine().f64.polar(flat("value", value), flat("variance", variance)));
   return [[r.amplitude, r.amplitudeStdDev, r.phase, r.phaseStdDev]];
 }
 
@@ -61,9 +61,9 @@ export function POLAR(value: Range, variance: Range): number[][] {
  * @returns One row for each output: real part, imaginary part.
  */
 export function DFT_DIRECT(x: Range, direction: number, norm: number): number[][] {
-  const d = pick('direction', DIRECTIONS, direction);
-  const n = pick('norm', NORMS, norm);
-  const out = call(() => engine().f64.dftDirect(flat('x', x), { direction: d, norm: n }));
+  const d = pick("direction", DIRECTIONS, direction);
+  const n = pick("norm", NORMS, norm);
+  const out = call(() => engine().f64.dftDirect(flat("x", x), { direction: d, norm: n }));
   return pairs(out, 2);
 }
 
@@ -78,11 +78,11 @@ export function DFT_DIRECT(x: Range, direction: number, norm: number): number[][
  *   covariance.
  */
 export function DFT_DIRECT_U(x: Range, stdDev: Range, direction: number, norm: number): number[][] {
-  const d = pick('direction', DIRECTIONS, direction);
-  const n = pick('norm', NORMS, norm);
-  const sd = flat('stdDev', stdDev);
+  const d = pick("direction", DIRECTIONS, direction);
+  const n = pick("norm", NORMS, norm);
+  const sd = flat("stdDev", stdDev);
   const r = call(() =>
-    engine().f64.dftDirect(flat('x', x), {
+    engine().f64.dftDirect(flat("x", x), {
       direction: d,
       norm: n,
       stdDev: sd.length === 1 ? (sd[0] ?? 0) : sd,

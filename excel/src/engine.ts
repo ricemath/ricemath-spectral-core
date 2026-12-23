@@ -1,4 +1,4 @@
-import type * as Wrapper from '../../wasm/js/index.js';
+import type * as Wrapper from "../../wasm/js/index.js";
 
 /** The double-precision functions of the wasm wrapper: the loaded module. */
 export interface Engine {
@@ -6,7 +6,7 @@ export interface Engine {
 }
 
 /** The Excel error codes that the add-in gives. */
-export type ExcelErrorCode = '#NUM!' | '#N/A' | '#VALUE!';
+export type ExcelErrorCode = "#NUM!" | "#N/A" | "#VALUE!";
 
 /** Makes the error object that Excel shows. Part 3 passes `CustomFunctions.Error`. */
 export type ErrorFactory = (code: ExcelErrorCode, detail: string) => Error;
@@ -24,7 +24,7 @@ export function setEngine(e: Engine): void {
 /** Gives the loaded engine. It throws before `setEngine`. */
 export function engine(): Engine {
   if (current === undefined) {
-    throw new Error('engine is not loaded: call setEngine first');
+    throw new Error("engine is not loaded: call setEngine first");
   }
   return current;
 }
@@ -41,7 +41,7 @@ export function excelError(code: ExcelErrorCode, detail: string): Error {
 
 /** Throws `#NUM!` for an input that is not valid. The text names the input. */
 export function invalidInput(name: string, reason: string): never {
-  throw excelError('#NUM!', `${name} ${reason}`);
+  throw excelError("#NUM!", `${name} ${reason}`);
 }
 
 interface SpectralLike {
@@ -51,7 +51,7 @@ interface SpectralLike {
 }
 
 function isSpectralError(e: unknown): e is Error & SpectralLike {
-  return e instanceof Error && e.name === 'SpectralError' && 'kind' in e && 'argument' in e;
+  return e instanceof Error && e.name === "SpectralError" && "kind" in e && "argument" in e;
 }
 
 /**
@@ -65,11 +65,11 @@ export function call<T>(fn: () => T): T {
     if (!isSpectralError(e)) {
       throw e;
     }
-    const name = e.argument === '' ? 'input' : e.argument;
+    const name = e.argument === "" ? "input" : e.argument;
     const detail = `${name}: ${e.reason}`;
-    if (e.kind === 'invalid-input' || e.kind === 'no-value') {
-      throw excelError('#NUM!', detail);
+    if (e.kind === "invalid-input" || e.kind === "no-value") {
+      throw excelError("#NUM!", detail);
     }
-    throw excelError('#VALUE!', detail);
+    throw excelError("#VALUE!", detail);
   }
 }
