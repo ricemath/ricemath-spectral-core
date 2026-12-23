@@ -3,7 +3,7 @@ package Replay;
 use strict;
 use warnings;
 
-use Carp qw(croak);
+use Carp                         qw(croak);
 use Math::RiceMath::SpectralCore qw(
     fft fft_u rfft real_transform fftn transform_axes fftfreq rfftfreq next_fast_len polar
     fft_f32 fft_u_f32 rfft_f32 real_transform_f32 fftn_f32 transform_axes_f32
@@ -31,7 +31,7 @@ sub bits_to_num {
 
 sub num_to_bits {
     my ( $value, $width ) = @_;
-    return sprintf '%08x', unpack 'L<', pack 'f<', $value if $width == 32;
+    return sprintf '%08x',  unpack 'L<', pack 'f<', $value if $width == 32;
     return sprintf '%016x', unpack 'Q<', pack 'd<', $value;
 }
 
@@ -112,13 +112,15 @@ sub _texts {
 }
 
 my %NORM = ( backward => 0, ortho => 1, forward => 2 );
-my %KIND = ( dct1 => 0, dct2 => 1, dct3 => 2, dct4 => 3, dst1 => 4, dst2 => 5, dst3 => 6, dst4 => 7 );
+my %KIND
+    = ( dct1 => 0, dct2 => 1, dct3 => 2, dct4 => 3, dst1 => 4, dst2 => 5, dst3 => 6, dst4 => 7 );
 my %AXIS = ( none => 0, fft => 1 );
 
 sub _way {
     my ($name) = @_;
     return $name eq 'forward' ? 0 : 1;
 }
+
 sub _flat {
     my ($list) = @_;
     return map { @{$_} } @{$list};
@@ -131,7 +133,7 @@ my %TABLE = (
         sub  => 'fft',
         ints => [ 1, 2 ],
         run  => sub {
-            my ( $f, $c ) = @_;
+            my ( $f,   $c )    = @_;
             my ( $way, $norm ) = ( _text($c), _text($c) );
             return _flat( $f->( _complex($c), _way($way), $NORM{$norm} ) );
         },
@@ -168,7 +170,7 @@ my %TABLE = (
         sub  => 'fftn',
         ints => [ 3, 4 ],
         run  => sub {
-            my ( $f, $c ) = @_;
+            my ( $f,     $c )    = @_;
             my ( $shape, $axes ) = ( _sizes($c), _sizes($c) );
             return _flat( $f->( _complex($c), $shape, $axes, 0, 0 ) );
         },
