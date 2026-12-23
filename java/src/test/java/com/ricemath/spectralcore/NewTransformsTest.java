@@ -113,6 +113,10 @@ public final class NewTransformsTest {
         check(u.value().length == 12 && u.variance().length == 18, "rfftnU lengths");
         SpectralCore.RealU r = SpectralCore.irfftnU(half, new double[] {0.5, 0.0}, shape, axes, Norm.BACKWARD);
         check(r.value().length == 8 && r.stdDev().length == 8, "irfftnU lengths");
+        near(SpectralCore.rfftn(new double[] {1, 2, 3, 4}, new int[] {2, 2}, axes, Norm.BACKWARD),
+            new double[] {10, 0, -2, 0, -4, 0, 0, 0}, 1e-12, "rfftn example");
+        near(SpectralCore.hartley(new double[] {1, 0, 0, 0}, Norm.BACKWARD), new double[] {1, 1, 1, 1}, 1e-14,
+            "hartley example");
         float[] hf = SpectralCore.rfftn(new float[] {1f, 2f, 3f, 4f}, new int[] {4}, new int[] {0}, Norm.BACKWARD);
         check(hf.length == 6 && Math.abs(hf[0] - 10f) < 1e-5, "rfftn float");
         fails(() -> SpectralCore.rfftn(x, new int[] {3, 3}, axes, Norm.BACKWARD), SpectralException.Kind.LENGTH,
