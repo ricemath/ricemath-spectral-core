@@ -10,8 +10,8 @@ Standard library only. Run from anywhere:
 import difflib
 import re
 import sys
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 HEADER = ROOT / "capi" / "include" / "ricemath_spectral_core.h"
@@ -60,9 +60,7 @@ def parse_structs(text: str) -> dict[str, list[str]]:
     """Return {typedef name: [field names]}."""
     out = {}
     for m in re.finditer(r"typedef struct (\w+) \{(.*?)\} (\w+);", text, re.DOTALL):
-        fields = re.findall(
-            r"\b(?:double|float|int32_t)\s+(\w+)(?:\[\d+\])?;", m.group(2)
-        )
+        fields = re.findall(r"\b(?:double|float|int32_t)\s+(\w+)(?:\[\d+\])?;", m.group(2))
         out[m.group(3)] = fields
     return out
 
@@ -70,19 +68,16 @@ def parse_structs(text: str) -> dict[str, list[str]]:
 def parse_functions(text: str) -> list[tuple[str, str, list[tuple[str, str]]]]:
     """Return a list of (return type, name, [(type, name)])."""
     funcs = []
-    for m in re.finditer(
-        r"^(int32_t|size_t) (rm_spectralcore_\w+)\((.*)\);$", text, re.MULTILINE
-    ):
+    for m in re.finditer(r"^(int32_t|size_t) (rm_spectralcore_\w+)\((.*)\);$", text, re.MULTILINE):
         args = []
         for part in m.group(3).split(","):
-            part = part.strip()
-            mm = re.match(r"(.*?)(\w+)$", part)
+            mm = re.match(r"(.*?)(\w+)$", part.strip())
             args.append((mm.group(1).strip(), mm.group(2)))
         funcs.append((m.group(1), m.group(2)[len(PREFIX) :], args))
     return funcs
 
 
-def classify(ret: str, args: list, structs: dict) -> Any:
+def classify(ret: str, args: list, structs: dict) -> dict | str:
     """Return a bound description, or a string with the reason to skip."""
     ins, result = [], None
     for typ, name in args:
@@ -107,6 +102,7 @@ def classify(ret: str, args: list, structs: dict) -> Any:
 
 
 def collect(text: str) -> tuple[dict, list, dict]:
+    """Parse the header into the bound functions, the skipped ones and the structs."""
     structs = parse_structs(text)
     funcs = parse_functions(text)
     names = {f[1] for f in funcs}
@@ -138,13 +134,15 @@ def slots_of(info: dict) -> list[tuple[str, str]]:
 
 
 def spec_of(info: dict) -> str:
+    """Return the argument kinds: r real, c complex, v struct of reals."""
     out = ""
-    for _name, typ, fields in info["ins"]:
+    for _name, _typ, fields in info["ins"]:
         out += "r" if not fields else ("c" if fields == ["re", "im"] else "v")
     return out
 
 
-def out_names(info: dict, structs: dict, f32: bool) -> list[str]:
+def out_names(info: dict, structs: dict, *, f32: bool) -> list[str]:
+    """Return the names of the result fields."""
     if info["result"] in (None, "size_t"):
         return ["value"]
     base = info["result"]
@@ -156,16 +154,20 @@ def cast(typ: str, expr: str) -> str:
     return f"({typ}){expr}" if typ and typ != "double" else expr
 
 
-def adapter(name: str, info: dict, structs: dict, f32: bool) -> str:
+def adapter(name: str, info: dict, structs: dict, *, f32: bool) -> str:
+    """Return the C adapter that calls one export with a flat argument array."""
     sfx = "_f32" if f32 else ""
     scal = "float" if f32 else "double"
     wid = "32" if f32 else "64"
     lines = [
-        f"static int32_t rm_call_{name}{sfx}(const double *a, double *r, rm_spectralcore_detail *d)",
+        (
+            f"static int32_t rm_call_{name}{sfx}(const double *a, double *r, "
+            "rm_spectralcore_detail *d)"
+        ),
         "{",
     ]
     call, pos = [], 0
-    for k, (pname, typ, fields) in enumerate(info["ins"]):
+    for k, (_pname, typ, fields) in enumerate(info["ins"]):
         if fields:
             vals = ", ".join(cast(scal, f"a[{pos + j}]") for j in range(len(fields)))
             tname = typ.replace("64", wid) if f32 else typ
@@ -188,18 +190,14 @@ def adapter(name: str, info: dict, structs: dict, f32: bool) -> str:
         lines.append("    return RM_SPECTRALCORE_OK;")
     elif res == "size_t":
         lines.append("    size_t o = 0;")
-        lines.append(
-            "    const int32_t st = {}({}, &o, d);".format(fn, ", ".join(call))
-        )
+        lines.append("    const int32_t st = {}({}, &o, d);".format(fn, ", ".join(call)))
         lines.append("    r[0] = (double)o;")
         lines.append("    return st;")
     else:
         tname = res.replace("64", wid) if f32 else res
         fields = structs[tname]
         lines.append(f"    {tname} o = {{0}};")
-        lines.append(
-            "    const int32_t st = {}({}, &o, d);".format(fn, ", ".join(call))
-        )
+        lines.append("    const int32_t st = {}({}, &o, d);".format(fn, ", ".join(call)))
         for j, f in enumerate(fields):
             pre = "(double)o." if f32 else "o."
             lines.append(f"    r[{j}] = {pre}{f};")
@@ -209,14 +207,16 @@ def adapter(name: str, info: dict, structs: dict, f32: bool) -> str:
 
 
 def version() -> str:
+    """Return the version of Cargo.toml."""
     for line in (ROOT / "Cargo.toml").read_text().splitlines():
         m = re.match(r'version\s*=\s*"([^"]+)"', line)
         if m:
             return m.group(1)
-    raise SystemExit("no version in Cargo.toml")
+    message = "no version in Cargo.toml"
+    raise SystemExit(message)
 
 
-def entries(bound: dict) -> list[str]:
+def entries(bound: dict) -> Iterator[tuple[str, str, bool, dict]]:
     """Yield (table name, rust name, f32 flag, info)."""
     for name in sorted(bound):
         yield name, name, False, bound[name]
@@ -225,8 +225,12 @@ def entries(bound: dict) -> list[str]:
 
 
 def make_table(bound: dict, structs: dict) -> str:
+    """Return the gateway table header."""
     out = [
-        "/* Generated by tools/matlab/gen_mex.py from capi/include/ricemath_spectral_core.h. Do not edit. */",
+        (
+            "/* Generated by tools/matlab/gen_mex.py from "
+            "capi/include/ricemath_spectral_core.h. Do not edit. */"
+        ),
         "#ifndef RICEMATH_SPECTRALCORE_MEX_TABLE_H",
         "#define RICEMATH_SPECTRALCORE_MEX_TABLE_H",
         "",
@@ -249,10 +253,10 @@ def make_table(bound: dict, structs: dict) -> str:
     for tname, rname, f32, info in entries(bound):
         info["structs"] = structs
         slots = slots_of(info)
-        outs = out_names(info, structs, f32)
+        outs = out_names(info, structs, f32=f32)
         if len(slots) > MAX_SLOTS or len(outs) > MAX_SLOTS:
             raise SystemExit("too many slots in " + rname)
-        out.append(adapter(rname, info, structs, f32))
+        out.append(adapter(rname, info, structs, f32=f32))
         out.append(
             "static const char *const rm_in_{}[] = {{{}}};".format(
                 tname, ", ".join(f'"{s[0]}"' for s in slots)
@@ -264,9 +268,7 @@ def make_table(bound: dict, structs: dict) -> str:
             )
         )
         out.append("")
-        single = (
-            1 if (f32 and info["ret"] != "size_t" and info["result"] != "size_t") else 0
-        )
+        single = 1 if (f32 and info["ret"] != "size_t" and info["result"] != "size_t") else 0
         kinds = "".join(sl[1] for sl in slots)
         rows.append(
             f'    {{"{tname}", {single}, {len(slots)}, {len(outs)}, "{kinds}", '
@@ -276,18 +278,17 @@ def make_table(bound: dict, structs: dict) -> str:
     out += rows
     out.append("};")
     out.append("")
-    out.append(
-        "#define RM_MEX_COUNT ((int32_t)(sizeof rm_mex_table / sizeof rm_mex_table[0]))"
-    )
+    out.append("#define RM_MEX_COUNT ((int32_t)(sizeof rm_mex_table / sizeof rm_mex_table[0]))")
     out.append("")
     out.append("#endif")
     return "\n".join(out) + "\n"
 
 
 def make_wrapper(name: str, info: dict, structs: dict) -> str:
+    """Return the text of one wrapper file."""
     h1, argdoc, outdoc = DOCS[name]
     args = [a[0] for a in info["ins"]]
-    outs = out_names(info, structs, False)
+    outs = out_names(info, structs, f32=False)
     plain = info["result"] in (None, "size_t")
     spec = spec_of(info)
     lines = [
@@ -298,19 +299,15 @@ def make_wrapper(name: str, info: dict, structs: dict) -> str:
         "%",
         "%   Inputs (real arrays; a scalar is broadcast; a single input gives a single result):",
     ]
-    for a in args:
-        lines.append(f"%     {a}: {argdoc[a]}")
+    lines.extend(f"%     {a}: {argdoc[a]}" for a in args)
     lines.append("%")
     if plain:
-        lines.append(
-            "%   Output: out: {}, with the shape of the input.".format(outdoc["value"])
-        )
+        lines.append("%   Output: out: {}, with the shape of the input.".format(outdoc["value"]))
     else:
         lines.append(
             "%   Output: out: struct with the C field names, each with the shape of the input:"
         )
-        for o in outs:
-            lines.append(f"%     {o}: {outdoc[o]}")
+        lines.extend(f"%     {o}: {outdoc[o]}" for o in outs)
     lines += [
         "%",
         "%   Errors: ricemath:spectralcore:<kind name> (invalid_input, length, overflow,",
@@ -341,7 +338,8 @@ end
 """
 
 
-def generate() -> dict[str, str]:
+def generate() -> tuple[dict, dict, list]:
+    """Return the generated files, the bound functions and the skipped ones."""
     text = HEADER.read_text()
     bound, skipped, structs = collect(text)
     files = {
@@ -357,6 +355,7 @@ def generate() -> dict[str, str]:
 
 
 def main(argv: list[str]) -> int:
+    """Run the command line."""
     files, bound, skipped = generate()
     if "--list" in argv:
         print("\n".join(sorted(bound)))
@@ -371,8 +370,8 @@ def main(argv: list[str]) -> int:
                 rel = str(path.relative_to(ROOT))
                 sys.stdout.writelines(
                     difflib.unified_diff(
-                        old.splitlines(True),
-                        content.splitlines(True),
+                        old.splitlines(keepends=True),
+                        content.splitlines(keepends=True),
                         rel,
                         rel + " (generated)",
                     )
