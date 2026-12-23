@@ -4,6 +4,7 @@
 # "GATE GREEN".
 set -euo pipefail
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/rlang/bin:$PATH"
+[ -d "$HOME/.local/opt/gnatcheck/gate-bin" ] && export PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
@@ -185,6 +186,26 @@ if have_go "no Go cross builds"; then
   done
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
+
+step "Ada: required tools (gnat, gprbuild, gnatformat, gnatcheck, gnatprove, AUnit)"
+for tool in gnat gprbuild gnatformat gnatcheck gnatprove; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: $tool is required for the Ada steps and is not installed" >&2; exit 1; }
+done
+gprls -P ada/tests/ricemath_spectral_core_tests.gpr >/dev/null 2>&1 || { echo "ERROR: AUnit is required for the Ada steps and is not installed" >&2; exit 1; }
+export RICEMATH_ADA_OBJ="$PWD/target/ada"
+step "Ada: build with warnings as errors"
+gprbuild -q -P ada/ricemath_spectral_core.gpr
+step "Ada: gnatformat --check"
+(cd ada && gnatformat --check -P ricemath_spectral_core.gpr && gnatformat --check -P tests/ricemath_spectral_core_tests.gpr)
+step "Ada: gnatcheck"
+(cd ada && gnatcheck -P ricemath_spectral_core.gpr -rules -from=gnatcheck.rules)
+step "Ada: gnatprove level 2 (silver) on the SPARK units"
+(cd ada && gnatprove -P ricemath_spectral_core.gpr --level=2 -j2 --warnings=error)
+step "Ada: AUnit tests for Float and Long_Float"
+gprbuild -q -P ada/tests/ricemath_spectral_core_tests.gpr
+"$RICEMATH_ADA_OBJ/test_runner" | tee "$RICEMATH_ADA_OBJ/test.out"
+grep -q 'Failed Assertions: 0' "$RICEMATH_ADA_OBJ/test.out"
+grep -q 'Unexpected Errors: 0' "$RICEMATH_ADA_OBJ/test.out"
 step "Fortran binding: gfortran and fpm, fixtures and C results"
 if ! command -v gfortran >/dev/null 2>&1 || ! command -v fpm >/dev/null 2>&1; then
   echo "ERROR: gfortran and fpm are required (in \$HOME/.local/rlang/bin or on PATH)"
