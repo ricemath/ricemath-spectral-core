@@ -480,7 +480,7 @@ def mdct(x: Sequence[float], window: Sequence[float]) -> list[float]:
     ``window`` has the same length as ``x``. ``x`` is in any unit; the output has the same unit.
 
     >>> [round(v, 6) for v in mdct([1, 2, 3, 4], [1, 1, 1, 1])]
-    [-2.828427, -2.828427]
+    [-6.84984, -1.754904]
     """
     return _mdct("mdct", x, window, None)
 
