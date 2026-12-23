@@ -35,22 +35,24 @@ is
    function Message (E : Error) return String is
    begin
       case E.Kind is
-         when Ok =>
+         when Ok            =>
             return "";
 
          when Invalid_Input =>
             return Image (E.Name) & ": " & Image (E.Reason);
 
-         when Length =>
+         when Length        =>
             return
               Image (E.Length_Name)
-              & ": length " & Number (E.Found)
-              & ", expected " & Number (E.Expected);
+              & ": length "
+              & Number (E.Found)
+              & ", expected "
+              & Number (E.Expected);
 
-         when Overflow =>
+         when Overflow      =>
             return Image (E.Function_Name) & ": the value does not fit";
 
-         when Write =>
+         when Write         =>
             return "the writer reported an error";
       end case;
    end Message;

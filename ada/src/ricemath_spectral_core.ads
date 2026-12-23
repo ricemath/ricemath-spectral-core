@@ -1,4 +1,5 @@
 --  Spectral transforms with checked inputs; an error is a value.
+
 package Ricemath_Spectral_Core
   with SPARK_Mode => On, Pure
 is
@@ -46,8 +47,22 @@ is
    function Message (E : Error) return String;
 
    type Real_Kind is
-     (Dct1, Dct2, Dct3, Dct4, Dst1, Dst2, Dst3, Dst4,
-      Dct5, Dct6, Dct7, Dct8, Dst5, Dst6, Dst7, Dst8);
+     (Dct1,
+      Dct2,
+      Dct3,
+      Dct4,
+      Dst1,
+      Dst2,
+      Dst3,
+      Dst4,
+      Dct5,
+      Dct6,
+      Dct7,
+      Dct8,
+      Dst5,
+      Dst6,
+      Dst7,
+      Dst8);
 
    type Direction is (Forward, Inverse);
 

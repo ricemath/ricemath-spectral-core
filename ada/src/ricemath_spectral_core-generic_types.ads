@@ -1,8 +1,9 @@
 --  The public structs of the crate over a float type.
+
 generic
    type Real is digits <>;
-package Ricemath_Spectral_Core.Generic_Types
-  with SPARK_Mode => Off  --  float arithmetic in the later parts
+package Ricemath_Spectral_Core.Generic_Types with
+    SPARK_Mode => Off  --  float arithmetic in the later parts
 is
 
    type Complex is record
