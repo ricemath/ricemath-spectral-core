@@ -1,7 +1,0 @@
-SPECTRALCORE-GO-2: Go float helpers, replay helper, Complex, NewPolar, DftDirect, DftDirectU
-
-Mutation check: NewPolar returning Amplitude * (1 + 2^-40) made
-TestPolarReplaysTheFixtures fail on 12 of 12 rows with a message that starts
-with "failed rows". The change was undone. tools/gate.sh: GATE GREEN.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
