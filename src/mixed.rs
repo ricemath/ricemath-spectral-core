@@ -23,13 +23,13 @@ fn denominator(n: usize, kind: RealKind) -> usize {
 fn offsets<T: Float>(kind: RealKind) -> (T, T, usize) {
     let half = T::from_f64(0.5);
     match kind {
-        RealKind::Dct1 => (T::ZERO, T::ZERO, 0),
         RealKind::Dct2 => (half, T::ZERO, 0),
         RealKind::Dct3 => (T::ZERO, half, 0),
         RealKind::Dct4 | RealKind::Dst4 => (half, half, 0),
         RealKind::Dst1 => (T::ONE, T::ZERO, 1),
         RealKind::Dst2 => (half, T::ZERO, 1),
         RealKind::Dst3 => (T::ONE, half, 0),
+        _ => (T::ZERO, T::ZERO, 0), // type I and, unused here, types V to VIII
     }
 }
 
@@ -91,6 +91,12 @@ fn turn<T: Float>(angle: T) -> Complex<T> {
 
 /// Checks the sample count and the Fourier length of a real transform of `n` samples.
 fn check_real_length(n: usize, kind: RealKind) -> Result<(), Error> {
+    if crate::cosine::extended(kind) {
+        return Err(Error::InvalidInput {
+            name: "kinds",
+            reason: "cosine and sine types V to VIII are not supported on axes",
+        });
+    }
     let minimum = if kind == RealKind::Dct1 { 2 } else { 1 };
     if n < minimum {
         return Err(Error::Length {

@@ -337,6 +337,60 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 
 **How it fits:** [real_transform](#real_transform) gives the same values without uncertainties. [transform_axes_u](#transform_axes_u) does the same on chosen axes of an array.
 
+## More transform types
+
+The transforms below work from their defining sums. The cost is `O(n^2)` (for `walsh_hadamard`, `O(n log n)`). They need no scratch slice.
+
+### Types V to VIII
+
+[real_transform](#real_transform), [inverse_real_transform](#inverse_real_transform) and [real_transform_u](#real_transform_u) also take `kind` values `Dct5` to `Dct8` and `Dst5` to `Dst8`. They work from the defining sum, so the cost is `O(n^2)` and they need no scratch: [real_scratch_len](#real_scratch_len) gives 0 for them.
+
+**Definition:** `out[k]` is the sum over `j` of `x[j]` times `cos(2*pi*(j+a)*(k+b)/M)` (or `sin`). The offsets `(a, b)` are `(0, 0)`, `(1/2, 0)`, `(0, 1/2)`, `(1/2, 1/2)` for types V to VIII. The sine types use `j+1` where `a` is 0 and `k+1` where `b` is 0. `M` is `2n-1` for `Dct5`, `Dct6`, `Dct7` and `Dst8`, and `2n+1` for `Dct8`, `Dst5`, `Dst6` and `Dst7`.
+
+**Normalization:** `Backward` has no scale. `Forward` scales by `4/M` and `Ortho` by `2/sqrt(M)`.
+
+**Inverse:** [inverse_real_transform](#inverse_real_transform) undoes it with the same `kind` and `norm`. Types V and VIII are their own inverse and types VI and VII are the inverse of each other, each with the scale `4/M` between the two directions and a weight of one half on the first or last value of one side.
+
+**Uncertainty:** `real_transform_u` gives `std_out[k]` as the square root of the sum over `j` of `(A[k,j] * std_dev[j])^2`, where `A` is the matrix of the transform.
+
+**It fails when:** `x` is empty or has a value that is not finite (both name `x`), or `out` has another length than `x`.
+
+### hartley
+
+**In plain words:** Computes the discrete Hartley transform. It is like the Fourier transform but real.
+
+**Inputs:** `x`: real samples, at least 1, all finite. `norm`. `out`: a slice with the length of `x`.
+
+**Result:** `out[k]` is the sum over `j` of `x[j] * (cos(2*pi*j*k/n) + sin(2*pi*j*k/n))`. `Backward` does not scale, `Forward` scales by `1/n` and `Ortho` by `1/sqrt(n)`. With `Ortho` the sum of squares does not change. For `[1, 2]` the result is `[3, -1]`.
+
+**It fails when:** `x` is empty or not finite, or `out` has another length than `x`.
+
+**How it fits:** [inverse_hartley](#inverse_hartley) undoes it: it is the same sum with the scale of the other direction. [hartley_u](#hartley_u) adds uncertainties (inputs `std_dev`, `std_out` as for [trig_transform_u](#trig_transform_u)).
+
+### mdct
+
+**In plain words:** Computes the modified discrete cosine transform of a block of `2N` samples. It gives `N` coefficients.
+
+**Inputs:** `x`: `2N` finite samples, with `N` at least 1. `window`: `2N` finite values chosen by the caller. `out`: a slice of length `N`.
+
+**Result:** `out[k]` is the sum over `n` of `window[n] * x[n] * cos(pi/N * (n + 1/2 + N/2) * (k + 1/2))`.
+
+**It fails when:** `x` has zero or an odd length, `window` has another length than `x`, `out` does not have length `N`, or a value is not finite.
+
+**How it fits:** [imdct](#imdct) gives a block of `2N` samples from `N` coefficients: `y[n] = 2/N * window[n] * sum_k X[k] * cos(...)`. Add the blocks with an overlap of `N` samples. If the window obeys `w[n]^2 + w[n+N]^2 = 1` (Princen-Bradley, for example a sine window), the sum gives back the signal in the parts where two blocks meet.
+
+### walsh_hadamard
+
+**In plain words:** Computes the Walsh-Hadamard transform: sums and differences of the samples, with only plus and minus signs.
+
+**Inputs:** `x`: finite samples, with a length that is a power of two. `order`: `Natural` or `Sequency` (rows sorted by the number of sign changes). `norm`: `Backward` (no scale), `Forward` (`1/n`) or `Ortho` (`1/sqrt(n)`). `out`: a slice with the length of `x`.
+
+**Result:** In natural order `out[k]` is the sum over `j` of `(-1)^popcount(j AND k) * x[j]`. For `[1, 2, 3, 4]` the natural result is `[10, -2, -4, 0]` and the sequency result is `[10, -4, 0, -2]`.
+
+**It fails when:** `x` is empty, not finite, or its length is not a power of two (all name `x`), or `out` has another length than `x`.
+
+**How it fits:** [inverse_walsh_hadamard](#inverse_walsh_hadamard) undoes it for the same `order` and `norm`.
+
 ## Arrays, frequencies and shifts
 
 ### fftn_scratch_len
@@ -562,6 +616,8 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 **In plain words:** Applies a different transform on each axis of an array: a Fourier transform on one axis, a cosine transform on another, none on a third.
 
 **Inputs:** `x`: complex items in C order. `shape`: the length of each axis. `kinds`: one `AxisKind` for each axis. `norm`: `Backward`, `Ortho` or `Forward`. `out`: a slice with the items of the shape. `scratch`: at least [transform_axes_scratch_len](#transform_axes_scratch_len)`(shape, kinds)` items.
+
+**Types V to VIII:** `transform_axes` and `transform_axes_u` return an `InvalidInput` error for `Real` kinds of types V to VIII (`Dct5` to `Dst8`).
 
 **Result:** An array of the same shape. For a `2 × 2` array `[1, 2, 3, 4]` with `[Fourier(Forward), Real(Dct2)]` and `Backward`, `out[0]` is 20.
 
