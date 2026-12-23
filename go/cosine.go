@@ -26,11 +26,28 @@ const (
 	RealKindDst3
 	// RealKindDst4 is sine type IV.
 	RealKindDst4
+	// RealKindDct5 is cosine type V; the sum of its definition has cost n*n.
+	RealKindDct5
+	// RealKindDct6 is cosine type VI; the sum of its definition has cost n*n.
+	RealKindDct6
+	// RealKindDct7 is cosine type VII; the sum of its definition has cost n*n.
+	RealKindDct7
+	// RealKindDct8 is cosine type VIII; the sum of its definition has cost n*n.
+	RealKindDct8
+	// RealKindDst5 is sine type V; the sum of its definition has cost n*n.
+	RealKindDst5
+	// RealKindDst6 is sine type VI; the sum of its definition has cost n*n.
+	RealKindDst6
+	// RealKindDst7 is sine type VII; the sum of its definition has cost n*n.
+	RealKindDst7
+	// RealKindDst8 is sine type VIII; the sum of its definition has cost n*n.
+	RealKindDst8
 )
 
 // String gives the name of the kind, as in the fixtures: "dct1" to "dst4".
 func (k RealKind) String() string {
-	names := [...]string{"dct1", "dct2", "dct3", "dct4", "dst1", "dst2", "dst3", "dst4"}
+	names := [...]string{"dct1", "dct2", "dct3", "dct4", "dst1", "dst2", "dst3", "dst4",
+		"dct5", "dct6", "dct7", "dct8", "dst5", "dst6", "dst7", "dst8"}
 	if k < 0 || int(k) >= len(names) {
 		return "unknown"
 	}
@@ -57,6 +74,9 @@ func realDenominator(n int, kind RealKind) int {
 // complex item. The value saturates at the largest int when it does not fit.
 // It has no error: the transform functions reject a bad n.
 func RealScratchLen(n int, kind RealKind) int {
+	if extendedKind(kind) {
+		return 0
+	}
 	length := satMul(realDenominator(n, kind), 2)
 	return satAdd(satMul(length, 2), FftScratchLen(length))
 }
@@ -221,6 +241,9 @@ func realWith[T Float](
 // items; and an *OverflowError when the size does not fit. out is then
 // unchanged.
 func RealTransform[T Float](x []T, kind RealKind, norm Norm, out []T, scratch []Complex[T]) error {
+	if extendedKind(kind) {
+		return trigTransform(x, kind, norm, out)
+	}
 	if err := validateReal(x, kind, len(out), len(scratch)); err != nil {
 		return err
 	}
@@ -239,6 +262,9 @@ func RealTransform[T Float](x []T, kind RealKind, norm Norm, out []T, scratch []
 func InverseRealTransform[T Float](
 	x []T, kind RealKind, norm Norm, out []T, scratch []Complex[T],
 ) error {
+	if extendedKind(kind) {
+		return inverseTrigTransform(x, kind, norm, out)
+	}
 	inverse := map[RealKind]RealKind{
 		RealKindDct2: RealKindDct3, RealKindDct3: RealKindDct2,
 		RealKindDst2: RealKindDst3, RealKindDst3: RealKindDst2,
@@ -273,6 +299,9 @@ func InverseRealTransform[T Float](
 func RealTransformU[T Float](
 	x, stdDev []T, kind RealKind, norm Norm, out, stdOut []T, scratch []Complex[T],
 ) error {
+	if extendedKind(kind) {
+		return trigTransformU(x, stdDev, kind, norm, out, stdOut)
+	}
 	parts := func(s T) [2]T { return [2]T{s, s} }
 	if err := checkStdDev("std_dev", stdDev, len(x), parts); err != nil {
 		return err
