@@ -477,7 +477,7 @@
         },
         {
           "name": "kind",
-          "description": "0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4.",
+          "description": "0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4, 8 to 11 for DCT 5 to 8, 12 to 15 for DST 5 to 8.",
           "type": "number",
           "dimensionality": "scalar"
         },
@@ -506,7 +506,7 @@
         },
         {
           "name": "kind",
-          "description": "0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4.",
+          "description": "0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4, 8 to 11 for DCT 5 to 8, 12 to 15 for DST 5 to 8.",
           "type": "number",
           "dimensionality": "scalar"
         },
@@ -541,7 +541,7 @@
         },
         {
           "name": "kind",
-          "description": "0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4.",
+          "description": "0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4, 8 to 11 for DCT 5 to 8, 12 to 15 for DST 5 to 8.",
           "type": "number",
           "dimensionality": "scalar"
         },
@@ -694,6 +694,337 @@
         {
           "name": "direction",
           "description": "0 for forward, 1 for inverse.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "RFFTN",
+      "name": "RFFTN",
+      "description": "Fourier transform of a real array along chosen axes; the last axis keeps n/2 + 1 values.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The real samples; first axis slowest.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "The size of each axis.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "axes",
+          "description": "The axes to transform, counted from 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "RFFTN_U",
+      "name": "RFFTN_U",
+      "description": "Fourier transform of a real array along chosen axes, with the exact output variances.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The real samples; first axis slowest.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "stdDev",
+          "description": "One standard uncertainty for all samples, or one for each sample.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "The size of each axis.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "axes",
+          "description": "The axes to transform, counted from 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "IRFFTN",
+      "name": "IRFFTN",
+      "description": "Inverse of RFFTN: real samples from the half spectrum. The shape is the shape of the result.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The half spectrum as a range of pairs: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "The size of each axis of the real result.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "axes",
+          "description": "The axes to transform, counted from 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "IRFFTN_U",
+      "name": "IRFFTN_U",
+      "description": "Inverse of RFFTN with the standard uncertainty of each sample.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The half spectrum as a range of pairs: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "stdDev",
+          "description": "One standard uncertainty for all values, or one for each value of x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "The size of each axis of the real result.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "axes",
+          "description": "The axes to transform, counted from 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "HARTLEY",
+      "name": "HARTLEY",
+      "description": "Hartley transform of real samples.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The real samples.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INVERSE_HARTLEY",
+      "name": "INVERSE_HARTLEY",
+      "description": "Inverse of HARTLEY for the same norm.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The real values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "HARTLEY_U",
+      "name": "HARTLEY_U",
+      "description": "Hartley transform with the standard uncertainty of each output.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The real samples.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "stdDev",
+          "description": "One standard uncertainty for all samples, or one for each sample.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "MDCT",
+      "name": "MDCT",
+      "description": "Modified cosine transform of a block of 2N samples to N values.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The 2N real samples.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "window",
+          "description": "The 2N window values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "IMDCT",
+      "name": "IMDCT",
+      "description": "Inverse of MDCT: 2N windowed samples from N values.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The N real values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "window",
+          "description": "The 2N window values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WALSH_HADAMARD",
+      "name": "WALSH_HADAMARD",
+      "description": "Walsh-Hadamard transform of real samples; the count is a power of 2.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The real samples.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "order",
+          "description": "0 for natural order, 1 for sequency order.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INVERSE_WALSH_HADAMARD",
+      "name": "INVERSE_WALSH_HADAMARD",
+      "description": "Inverse of WALSH_HADAMARD for the same order and norm.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The real values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "order",
+          "description": "0 for natural order, 1 for sequency order.",
           "type": "number",
           "dimensionality": "scalar"
         },
