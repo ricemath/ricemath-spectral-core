@@ -29,7 +29,7 @@ func ExampleNewPolar() {
 func ExampleFftScratchLen() {
 	fmt.Printf("scratch for 8 samples: %d\n", spectralcore.FftScratchLen(8))
 	// Output:
-	// scratch for 8 samples: 0
+	// scratch for 8 samples: 16
 }
 
 // ExampleRealScratchLen shows the scratch length of a cosine transform of type II.
@@ -37,7 +37,7 @@ func ExampleRealScratchLen() {
 	n := spectralcore.RealScratchLen(8, spectralcore.RealKindDct2)
 	fmt.Printf("scratch for 8 samples: %d\n", n)
 	// Output:
-	// scratch for 8 samples: 0
+	// scratch for 8 samples: 64
 }
 
 // Example_errors shows a refused input, checked with errors.Is and read with errors.As.
