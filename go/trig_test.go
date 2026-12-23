@@ -16,7 +16,6 @@ var newKinds = []RealKind{
 	RealKindDst5, RealKindDst6, RealKindDst7, RealKindDst8,
 }
 
-
 func signalOf(n int) []float64 {
 	x := make([]float64, n)
 	for i := range x {
