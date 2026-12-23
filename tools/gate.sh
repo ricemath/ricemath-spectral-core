@@ -81,6 +81,13 @@ else
   echo "STOP: javac, java and javadoc (JDK 22 or later) are required for the Java package; install a JDK" >&2
   exit 1
 fi
+step "C# package: dotnet pack, then the replay against the package only"
+if have dotnet; then
+  cargo build --offline --locked $J --release -p ricemath-spectral-core-capi
+  bash csharp/pack-test.sh
+else
+  echo "SKIPPED: dotnet is not installed"
+fi
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
 step "shell lint v1"
@@ -250,5 +257,39 @@ mkdir -p target/xll/run target/xll/tmp
 chmod 700 target/xll/run
 XDG_RUNTIME_DIR="$PWD/target/xll/run" TMPDIR="$PWD/target/xll/tmp" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" \
   wine target/xll/harness.exe target/xll/ricemath_spectralcore.xll target/xll/fixture_results.tsv tests/fixtures
+
+# MATLAB/Octave steps (matlab/). A missing optional tool prints SKIPPED.
+step "MATLAB: generated files match the C header"
+python3 -I tools/matlab/gen_mex.py --check
+step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
+if grep -rnE 'mh:ignore_style *$|mh:ignore_style *--? *$|pragma Justify\( *[a-z_]+ *, *"[a-z_]+" *\) *;' matlab --include='*.m' --include='*.cfg' 2>/dev/null; then
+  echo "FAILED: a lint exception in matlab/ has no reason" >&2; exit 1
+fi
+for t in mh_style mh_lint mh_metric; do
+  if have "$t"; then
+    if [ "$t" = mh_metric ]; then "$t" --ci matlab; else "$t" matlab; fi
+  fi
+done
+step "MATLAB: MEX gateway C lint"
+if have mkoctfile; then
+  M_INC="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $(mkoctfile -p OCTINCLUDEDIR)"
+  M_W="-Wall -Wextra -Wpedantic -Werror"
+  # shellcheck disable=SC2086
+  gcc -std=c99 $M_W -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $M_INC -c matlab/src/mex_core.c -o /dev/null
+  # shellcheck disable=SC2086
+  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_INC; fi
+  # shellcheck disable=SC2086
+  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c; fi
+fi
+step "MATLAB: mkoctfile --mex build and Octave tests"
+if have octave && have mkoctfile; then
+  M_START=$SECONDS
+  cargo build --offline --locked $J --release -p ricemath-spectral-core-capi
+  mkdir -p target/matlab
+  CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_spectral_core_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_spectralcore_mex.mex
+  cargo run --offline --locked $J --quiet -p ricemath-spectral-core-wasm --example fixture_results > target/matlab/fixture_results.tsv
+  RICEMATH_SPECTRAL_CORE_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+  echo "MATLAB steps: $((SECONDS - M_START)) s"
+fi
 
 printf '\nGATE GREEN\n'
