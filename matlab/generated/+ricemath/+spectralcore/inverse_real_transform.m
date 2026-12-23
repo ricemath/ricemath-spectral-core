@@ -5,7 +5,7 @@ function out = inverse_real_transform(x, kind, norm)
 %
 %   Inputs (real vectors; a complex vector may be complex; the C library does the work):
 %     x: samples: a vector (complex or real as the function needs; an empty vector is allowed)
-%     kind: code of the real transform 0 to 7: DCT 1 to 4, DST 1 to 4
+%     kind: real transform code 0 to 15: DCT 1 to 4, DST 1 to 4, DCT 5 to 8, DST 5 to 8
 %     norm: 0 backward, 1 ortho, 2 forward
 %
 %   Output: out: column vector (complex when the result is complex).

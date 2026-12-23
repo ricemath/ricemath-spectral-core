@@ -91,8 +91,19 @@ export function DFT_DIRECT_U(x: Range, stdDev: Range, direction: number, norm: n
   return pairs(r.value, 2, r.variance);
 }
 
-const REAL_KINDS = ["dct1", "dct2", "dct3", "dct4", "dst1", "dst2", "dst3", "dst4"] as const;
-const AXIS_KINDS = ["none", "fft", "ifft", ...REAL_KINDS] as const;
+const CORE_KINDS = ["dct1", "dct2", "dct3", "dct4", "dst1", "dst2", "dst3", "dst4"] as const;
+const REAL_KINDS = [
+  ...CORE_KINDS,
+  "dct5",
+  "dct6",
+  "dct7",
+  "dct8",
+  "dst5",
+  "dst6",
+  "dst7",
+  "dst8",
+] as const;
+const AXIS_KINDS = ["none", "fft", "ifft", ...CORE_KINDS] as const;
 
 /** A whole number from 0 to 2^53, checked before the call. */
 function whole(name: string, v: number): number {
@@ -341,7 +352,7 @@ export function IFFTSHIFT(x: Range, shape: Range, axes: Range): number[][] {
  * Cosine or sine transform of real samples.
  * @customfunction REAL_TRANSFORM
  * @param x The real samples.
- * @param kind 0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4.
+ * @param kind 0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4, 8 to 11 for DCT 5 to 8, 12 to 15 for DST 5 to 8.
  * @param norm 0 for backward, 1 for ortho, 2 for forward scaling.
  * @returns One row for each output.
  */
@@ -354,7 +365,7 @@ export function REAL_TRANSFORM(x: Range, kind: number, norm: number): number[][]
  * Inverse of REAL_TRANSFORM of the same kind and norm.
  * @customfunction INVERSE_REAL_TRANSFORM
  * @param x The real values.
- * @param kind 0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4.
+ * @param kind 0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4, 8 to 11 for DCT 5 to 8, 12 to 15 for DST 5 to 8.
  * @param norm 0 for backward, 1 for ortho, 2 for forward scaling.
  * @returns One row for each output.
  */
@@ -368,7 +379,7 @@ export function INVERSE_REAL_TRANSFORM(x: Range, kind: number, norm: number): nu
  * @customfunction REAL_TRANSFORM_U
  * @param x The real samples.
  * @param stdDev One standard uncertainty for all samples, or one for each sample.
- * @param kind 0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4.
+ * @param kind 0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4, 8 to 11 for DCT 5 to 8, 12 to 15 for DST 5 to 8.
  * @param norm 0 for backward, 1 for ortho, 2 for forward scaling.
  * @returns One row for each output: value, standard uncertainty.
  */
@@ -477,4 +488,186 @@ export function FFT_BATCH_U(
   };
   const r = call(() => engine().f64.fftBatch(flat("x", x), o));
   return pairs(r.value, 2, r.variance);
+}
+
+const WALSH_ORDERS = ["natural", "sequency"] as const;
+
+/**
+ * Fourier transform of a real array along chosen axes; the last axis keeps n/2 + 1 values.
+ * @customfunction RFFTN
+ * @param x The real samples; first axis slowest.
+ * @param shape The size of each axis.
+ * @param axes The axes to transform, counted from 0.
+ * @param norm 0 for backward, 1 for ortho, 2 for forward scaling.
+ * @returns One row for each output of the half spectrum: real part, imaginary part.
+ */
+export function RFFTN(x: Range, shape: Range, axes: Range, norm: number): number[][] {
+  const o = {
+    shape: ints("shape", shape),
+    axes: ints("axes", axes),
+    norm: pick("norm", NORMS, norm),
+  };
+  return pairs(
+    call(() => engine().f64.rfftn(flat("x", x), o)),
+    2,
+  );
+}
+
+/**
+ * Fourier transform of a real array along chosen axes, with the exact output variances.
+ * @customfunction RFFTN_U
+ * @param x The real samples; first axis slowest.
+ * @param stdDev One standard uncertainty for all samples, or one for each sample.
+ * @param shape The size of each axis.
+ * @param axes The axes to transform, counted from 0.
+ * @param norm 0 for backward, 1 for ortho, 2 for forward scaling.
+ * @returns One row for each output: real, imaginary, variance of real, variance of imaginary,
+ *   covariance.
+ */
+export function RFFTN_U(
+  x: Range,
+  stdDev: Range,
+  shape: Range,
+  axes: Range,
+  norm: number,
+): number[][] {
+  const o = {
+    shape: ints("shape", shape),
+    axes: ints("axes", axes),
+    norm: pick("norm", NORMS, norm),
+    stdDev: stdDevOf(stdDev),
+  };
+  const r = call(() => engine().f64.rfftn(flat("x", x), o));
+  return pairs(r.value, 2, r.variance);
+}
+
+/**
+ * Inverse of RFFTN: real samples from the half spectrum. The shape is the shape of the result.
+ * @customfunction IRFFTN
+ * @param x The half spectrum as a range of pairs: real part, imaginary part.
+ * @param shape The size of each axis of the real result.
+ * @param axes The axes to transform, counted from 0.
+ * @param norm 0 for backward, 1 for ortho, 2 for forward scaling.
+ * @returns One row for each real sample.
+ */
+export function IRFFTN(x: Range, shape: Range, axes: Range, norm: number): number[][] {
+  const o = {
+    shape: ints("shape", shape),
+    axes: ints("axes", axes),
+    norm: pick("norm", NORMS, norm),
+  };
+  return column(call(() => engine().f64.irfftn(flat("x", x), o)));
+}
+
+/**
+ * Inverse of RFFTN with the standard uncertainty of each sample.
+ * @customfunction IRFFTN_U
+ * @param x The half spectrum as a range of pairs: real part, imaginary part.
+ * @param stdDev One standard uncertainty for all values, or one for each value of x.
+ * @param shape The size of each axis of the real result.
+ * @param axes The axes to transform, counted from 0.
+ * @param norm 0 for backward, 1 for ortho, 2 for forward scaling.
+ * @returns One row for each real sample: value, standard uncertainty.
+ */
+export function IRFFTN_U(
+  x: Range,
+  stdDev: Range,
+  shape: Range,
+  axes: Range,
+  norm: number,
+): number[][] {
+  const o = {
+    shape: ints("shape", shape),
+    axes: ints("axes", axes),
+    norm: pick("norm", NORMS, norm),
+    stdDev: stdDevOf(stdDev),
+  };
+  return realRows(call(() => engine().f64.irfftn(flat("x", x), o)));
+}
+
+/**
+ * Hartley transform of real samples.
+ * @customfunction HARTLEY
+ * @param x The real samples.
+ * @param norm 0 for backward, 1 for ortho, 2 for forward scaling.
+ * @returns One row for each output.
+ */
+export function HARTLEY(x: Range, norm: number): number[][] {
+  const o = { norm: pick("norm", NORMS, norm) };
+  return column(call(() => engine().f64.hartley(flat("x", x), o)));
+}
+
+/**
+ * Inverse of HARTLEY for the same norm.
+ * @customfunction INVERSE_HARTLEY
+ * @param x The real values.
+ * @param norm 0 for backward, 1 for ortho, 2 for forward scaling.
+ * @returns One row for each output.
+ */
+export function INVERSE_HARTLEY(x: Range, norm: number): number[][] {
+  const o = { norm: pick("norm", NORMS, norm) };
+  return column(call(() => engine().f64.inverseHartley(flat("x", x), o)));
+}
+
+/**
+ * Hartley transform with the standard uncertainty of each output.
+ * @customfunction HARTLEY_U
+ * @param x The real samples.
+ * @param stdDev One standard uncertainty for all samples, or one for each sample.
+ * @param norm 0 for backward, 1 for ortho, 2 for forward scaling.
+ * @returns One row for each output: value, standard uncertainty.
+ */
+export function HARTLEY_U(x: Range, stdDev: Range, norm: number): number[][] {
+  const o = { norm: pick("norm", NORMS, norm), stdDev: stdDevOf(stdDev) };
+  return realRows(call(() => engine().f64.hartley(flat("x", x), o)));
+}
+
+/**
+ * Modified cosine transform of a block of 2N samples to N values.
+ * @customfunction MDCT
+ * @param x The 2N real samples.
+ * @param window The 2N window values.
+ * @returns One row for each of the N outputs.
+ */
+export function MDCT(x: Range, window: Range): number[][] {
+  const o = { window: flat("window", window) };
+  return column(call(() => engine().f64.mdct(flat("x", x), o)));
+}
+
+/**
+ * Inverse of MDCT: 2N windowed samples from N values.
+ * @customfunction IMDCT
+ * @param x The N real values.
+ * @param window The 2N window values.
+ * @returns One row for each of the 2N outputs.
+ */
+export function IMDCT(x: Range, window: Range): number[][] {
+  const o = { window: flat("window", window) };
+  return column(call(() => engine().f64.imdct(flat("x", x), o)));
+}
+
+/**
+ * Walsh-Hadamard transform of real samples; the count is a power of 2.
+ * @customfunction WALSH_HADAMARD
+ * @param x The real samples.
+ * @param order 0 for natural order, 1 for sequency order.
+ * @param norm 0 for backward, 1 for ortho, 2 for forward scaling.
+ * @returns One row for each output.
+ */
+export function WALSH_HADAMARD(x: Range, order: number, norm: number): number[][] {
+  const o = { order: pick("order", WALSH_ORDERS, order), norm: pick("norm", NORMS, norm) };
+  return column(call(() => engine().f64.walshHadamard(flat("x", x), o)));
+}
+
+/**
+ * Inverse of WALSH_HADAMARD for the same order and norm.
+ * @customfunction INVERSE_WALSH_HADAMARD
+ * @param x The real values.
+ * @param order 0 for natural order, 1 for sequency order.
+ * @param norm 0 for backward, 1 for ortho, 2 for forward scaling.
+ * @returns One row for each output.
+ */
+export function INVERSE_WALSH_HADAMARD(x: Range, order: number, norm: number): number[][] {
+  const o = { order: pick("order", WALSH_ORDERS, order), norm: pick("norm", NORMS, norm) };
+  return column(call(() => engine().f64.inverseWalshHadamard(flat("x", x), o)));
 }

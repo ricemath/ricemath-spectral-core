@@ -646,7 +646,9 @@ static void check_export_rows(void)
         "dft_direct", "dft_direct_u", "fft", "fft_u", "rfft", "rfft_u", "irfft", "irfft_u", "real_transform",
         "inverse_real_transform", "real_transform_u", "fftn", "fftn_u", "fftfreq", "rfftfreq", "fftshift", "ifftshift",
         "transform_axes", "transform_axes_u", "fft_batch", "fft_batch_u", "polar", "fft_scratch_len",
-        "real_scratch_len", "fftn_scratch_len", "transform_axes_scratch_len", "fft_batch_scratch_len", "next_fast_len"};
+        "real_scratch_len", "fftn_scratch_len", "transform_axes_scratch_len", "fft_batch_scratch_len", "next_fast_len",
+        "rfftn", "rfftn_u", "irfftn", "irfftn_u", "hartley", "inverse_hartley", "hartley_u", "mdct", "imdct",
+        "walsh_hadamard", "inverse_walsh_hadamard"};
     for (size_t i = 0; i < sizeof exports / sizeof exports[0]; i++) {
         char proc[TXT_CAP];
         int found = 0;

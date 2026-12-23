@@ -14,7 +14,9 @@ NULL
 
 DIRECTIONS <- c("forward", "inverse")
 NORMS <- c("backward", "ortho", "forward")
-REAL_KINDS <- c("dct1", "dct2", "dct3", "dct4", "dst1", "dst2", "dst3", "dst4")
+REAL_KINDS <- c("dct1", "dct2", "dct3", "dct4", "dst1", "dst2", "dst3", "dst4",
+                "dct5", "dct6", "dct7", "dct8", "dst5", "dst6", "dst7", "dst8")
+WALSH_ORDERS <- c("natural", "sequency")
 AXIS_KINDS <- c("none", "fft", "ifft", REAL_KINDS)
 
 spectral_stop <- function(kind, name, reason) {
@@ -150,7 +152,7 @@ irfft <- function(x, norm = "backward", n = NULL, std_dev = NULL) {
 
 #' Cosine or sine transform
 #'
-#' `kind` is "dct1" to "dct4" or "dst1" to "dst4".
+#' `kind` is "dct1" to "dct8" or "dst1" to "dst8".
 #' @inheritParams rfft
 #' @param kind The kind of transform.
 #' @return The real values. With `std_dev`: a list with `value` and `std_dev`.
@@ -190,7 +192,7 @@ fftn <- function(x, shape, axes, direction = "forward", norm = "backward", std_d
 
 #' A different transform on each axis
 #'
-#' `kinds` has one name for each axis: "none", "fft", "ifft", "dct1" to "dct4" or "dst1" to "dst4".
+#' `kinds` has one name for each axis: "none", "fft", "ifft", "dct1" to "dct8" or "dst1" to "dst8".
 #' @inheritParams fftn
 #' @param kinds One name for each axis.
 #' @return Like [dft_direct()].
@@ -293,4 +295,106 @@ polar <- function(value, variance) {
   out <- unwrap(.Call(rm_c_polar, c(Re(z), Im(z)), as.numeric(variance)))[[1]]
   names(out) <- c("amplitude", "amplitude_std_dev", "phase", "phase_std_dev")
   out
+}
+
+#' Fourier transform of a real N-d array along some axes
+#'
+#' The last axis in `axes` keeps `n %/% 2 + 1` values. `x` has `prod(shape)` real samples,
+#' last axis fastest. Give `std_dev` for the variance of each output.
+#' @inheritParams fftn
+#' @param x Real samples.
+#' @param std_dev Optional standard uncertainty (real), in the unit of `x`.
+#' @return Like [dft_direct()], on the half spectrum.
+#' @examples
+#' rfftn(c(1, 2, 3, 4), c(2, 2), c(0, 1))
+#' @export
+rfftn <- function(x, shape, axes, norm = "backward", std_dev = NULL) {
+  v <- as_real(x, "x")
+  complex_result(.Call(rm_c_rfftn, v, spread(std_dev, length(v), FALSE), whole(shape, "shape"), whole(axes, "axes"),
+                       choice(norm, NORMS, "norm")))
+}
+
+#' Inverse of rfftn
+#'
+#' `shape` is the shape of the real result. Give `std_dev` (complex, like `x`) for the
+#' standard uncertainty of each output.
+#' @inheritParams rfftn
+#' @param x The half spectrum, complex.
+#' @return The real values. With `std_dev`: a list with `value` and `std_dev`.
+#' @examples
+#' irfftn(rfftn(c(1, 2, 3, 4), c(2, 2), c(0, 1)), c(2, 2), c(0, 1))
+#' @export
+irfftn <- function(x, shape, axes, norm = "backward", std_dev = NULL) {
+  z <- as_cplx(x, "x")
+  real_result(.Call(rm_c_irfftn, z, spread(std_dev, length(z), TRUE), whole(shape, "shape"), whole(axes, "axes"),
+                    choice(norm, NORMS, "norm")))
+}
+
+#' Hartley transform of real samples
+#'
+#' Each output is the sum of `x[j] * (cos(2 pi j k / n) + sin(2 pi j k / n))`.
+#' @inheritParams rfft
+#' @return The real values. With `std_dev`: a list with `value` and `std_dev`.
+#' @examples
+#' hartley(c(1, 0, 0, 0))
+#' @export
+hartley <- function(x, norm = "backward", std_dev = NULL) {
+  v <- as_real(x, "x")
+  real_result(.Call(rm_c_hartley, v, spread(std_dev, length(v), FALSE), choice(norm, NORMS, "norm"), 0L))
+}
+
+#' Inverse of hartley for the same norm
+#' @inheritParams rfft
+#' @return The real values.
+#' @examples
+#' inverse_hartley(hartley(c(1, 2, 3, 4)))
+#' @export
+inverse_hartley <- function(x, norm = "backward") {
+  v <- as_real(x, "x")
+  real_result(.Call(rm_c_hartley, v, NULL, choice(norm, NORMS, "norm"), 1L))
+}
+
+#' Modified cosine transform of a block of 2N samples to N values
+#' @param x Real samples, an even count.
+#' @param window Real window of the same length as `x`.
+#' @return A numeric vector of `length(x) / 2` values.
+#' @examples
+#' mdct(c(1, 2, 3, 4), c(1, 1, 1, 1))
+#' @export
+mdct <- function(x, window) {
+  unwrap(.Call(rm_c_mdct, as_real(x, "x"), as_real(window, "window"), 0L))[[1]]
+}
+
+#' Inverse of mdct: N values to 2N windowed samples
+#' @param x Real values, N of them.
+#' @param window Real window of `2 * length(x)` values.
+#' @return A numeric vector of `2 * length(x)` values.
+#' @examples
+#' imdct(c(1, 2), c(1, 1, 1, 1))
+#' @export
+imdct <- function(x, window) {
+  unwrap(.Call(rm_c_mdct, as_real(x, "x"), as_real(window, "window"), 1L))[[1]]
+}
+
+#' Walsh-Hadamard transform of real samples
+#'
+#' The count of samples is a power of 2. `order` is "natural" or "sequency".
+#' @inheritParams rfft
+#' @param order "natural" or "sequency".
+#' @return A numeric vector.
+#' @examples
+#' walsh_hadamard(c(1, 1, 1, 1))
+#' @export
+walsh_hadamard <- function(x, order = "natural", norm = "backward") {
+  unwrap(.Call(rm_c_walsh, as_real(x, "x"), choice(order, WALSH_ORDERS, "order"), choice(norm, NORMS, "norm"), 0L))[[1]]
+}
+
+#' Inverse of walsh_hadamard for the same order and norm
+#' @inheritParams walsh_hadamard
+#' @return A numeric vector.
+#' @examples
+#' inverse_walsh_hadamard(c(4, 0, 0, 0))
+#' @export
+inverse_walsh_hadamard <- function(x, order = "natural", norm = "backward") {
+  unwrap(.Call(rm_c_walsh, as_real(x, "x"), choice(order, WALSH_ORDERS, "order"), choice(norm, NORMS, "norm"), 1L))[[1]]
 }
