@@ -4,7 +4,10 @@ package spectralcore
 // for other lengths. This is the port of the crate-internal code of
 // src/kernel.rs.
 
-import "math/bits"
+import (
+	"math"
+	"math/bits"
+)
 
 // source gives the samples of a transform: item i is get(offset + i*stride).
 type source[T Float] struct {
@@ -23,11 +26,30 @@ func (s source[T]) at(i int) Complex[T] { return s.get(s.offset + i*s.stride) }
 
 // mulInt gives a*b for a, b >= 0, and false when the product does not fit in an int.
 func mulInt(a, b int) (int, bool) {
-	hi, lo := bits.Mul64(uint64(a), uint64(b))
-	if hi != 0 || lo > uint64(maxInt) {
+	if a < 0 || b < 0 {
 		return 0, false
 	}
-	return int(lo), true
+	hi, lo := bits.Mul64(toU64(a), toU64(b))
+	if hi != 0 || lo > math.MaxInt {
+		return 0, false
+	}
+	return toInt(lo), true
+}
+
+// toU64 is v for v >= 0, and 0 for a negative v.
+func toU64(v int) uint64 {
+	if v < 0 {
+		return 0
+	}
+	return uint64(v)
+}
+
+// toInt is v, or the largest int when v does not fit.
+func toInt(v uint64) int {
+	if v > math.MaxInt {
+		return maxInt
+	}
+	return int(v)
 }
 
 // maxInt is the largest int.
@@ -178,9 +200,9 @@ func combine[T Float](out []Complex[T], m, r int, table []Complex[T], step int) 
 
 // chirp is e^(-+i pi j^2 / n); j^2 is reduced modulo 2 n first.
 func chirp[T Float](j, n int, direction Direction) Complex[T] {
-	wide := uint64(j)
-	period := uint64(2 * n)
-	return root[T](int(wide*wide%period), 2*n, direction)
+	wide := toU64(j)
+	period := toU64(2 * n)
+	return root[T](toInt(wide*wide%period), 2*n, direction)
 }
 
 // flip is the opposite direction.

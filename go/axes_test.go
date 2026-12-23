@@ -17,8 +17,9 @@ func runN(t *testing.T, x []Complex[float64], shape, axes []int, way Direction, 
 
 func ints(t testing.TB, text string) []int {
 	t.Helper()
-	var out []int
-	for _, v := range list(t, text) {
+	items := list(t, text)
+	out := make([]int, 0, len(items))
+	for _, v := range items {
 		out = append(out, int(v))
 	}
 	return out
@@ -240,8 +241,11 @@ func TestFftnScratchLen(t *testing.T) {
 
 func TestFftnUVariancesAgreeWithTheDirectSumAndValuesHaveTheSameBits(t *testing.T) {
 	cases := []struct{ shape, axes []int }{
-		{[]int{6}, []int{0}}, {[]int{3, 4}, []int{0, 1}}, {[]int{3, 4}, []int{1}},
-		{[]int{2, 3, 5}, []int{2, 0}}, {[]int{5, 3}, []int{0, 1}},
+		{[]int{6}, []int{0}},
+		{[]int{3, 4}, []int{0, 1}},
+		{[]int{3, 4}, []int{1}},
+		{[]int{2, 3, 5}, []int{2, 0}},
+		{[]int{5, 3}, []int{0, 1}},
 	}
 	for i, c := range cases {
 		n := 1
@@ -325,8 +329,11 @@ func TestABadStdDevGivesAnErrorThatNamesStdDev(t *testing.T) {
 	out, vr := make([]Complex[float64], 12), make([]ComplexVariance[float64], 12)
 	scratch := make([]Complex[float64], FftnScratchLen(shape, axes))
 	bad := [][]Complex[float64]{
-		{NewComplex(-1.0, 0)}, {NewComplex(0, math.NaN())}, {NewComplex(math.Inf(1), 0)},
-		make([]Complex[float64], 5), {},
+		{NewComplex(-1.0, 0)},
+		{NewComplex(0, math.NaN())},
+		{NewComplex(math.Inf(1), 0)},
+		make([]Complex[float64], 5),
+		{},
 	}
 	for _, sd := range bad {
 		err := FftnU(x, sd, shape, axes, DirectionForward, NormBackward, out, vr, scratch)

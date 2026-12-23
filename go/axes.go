@@ -13,7 +13,7 @@ import "math"
 func checkLayout(shape, axes []int) (int, error) {
 	total := 1
 	for _, n := range shape {
-		if n <= 0 || uint64(n) > math.MaxUint32 {
+		if n <= 0 || int64(n) > math.MaxUint32 {
 			return 0, &InvalidInputError{Name: "shape", Reason: "each length must be from 1 to 2^32 - 1"}
 		}
 		t, ok := mulInt(total, n)
@@ -279,7 +279,7 @@ func spreadN[T Float](out []Complex[T], variance []ComplexVariance[T], shape, ax
 
 // checkFreq checks the count and the spacing of a list of frequencies.
 func checkFreq[T Float](n int, spacing T, name string) error {
-	if n == 0 || uint64(n) > math.MaxUint32 {
+	if n <= 0 || int64(n) > math.MaxUint32 {
 		return &LengthError{Name: name, Expected: 1, Found: n}
 	}
 	if !isFinite(spacing) || spacing == 0 {

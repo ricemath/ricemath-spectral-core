@@ -74,7 +74,7 @@ func nextFactor(v, n, p int) (int, bool) {
 
 // checkN checks a count of samples: from 1 to 2^32 - 1.
 func checkN(name string, n int) error {
-	if n == 0 || uint64(n) > math.MaxUint32 {
+	if n <= 0 || int64(n) > math.MaxUint32 {
 		return &LengthError{Name: name, Expected: 1, Found: n}
 	}
 	return nil
