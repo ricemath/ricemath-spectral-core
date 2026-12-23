@@ -37,7 +37,9 @@ polar(value, variance)
 \item{x}{Samples, in any unit. The output has the same unit.}
 \item{direction}{"forward" or "inverse".}
 \item{norm}{"backward", "ortho" or "forward".}
-\item{std_dev}{Optional standard uncertainty of each sample, or one for all.}
+\item{std_dev}{Optional standard uncertainty of each sample, or one for all.
+For complex samples, its real and imaginary parts give the standard uncertainties
+of the two parts. A real number gives zero uncertainty for the imaginary part.}
 \item{kind}{"dct1" to "dct4" or "dst1" to "dst4".}
 \item{kinds}{One name for each axis: "none", "fft", "ifft" or a kind.}
 \item{shape}{Length of each axis. The data is in C order.}

@@ -45,6 +45,8 @@ The condition has three fields: `kind` (`invalid-input`, `length`, `overflow`, `
 
 Give `std_dev` to any transform. It is one standard uncertainty for each sample, or one number for all samples, in the unit of the samples. The functions then return a list. For a complex result the list has `value` and `variance`. `variance` is a matrix with one row for each output and the columns `re`, `im` and `covariance`: the variance of the real part, the variance of the imaginary part and their covariance. For a real result the list has `value` and `std_dev`. The errors of two samples are independent.
 
+For complex samples, the real and imaginary parts of `std_dev` give the standard uncertainties of the two parts. A real `std_dev` gives zero uncertainty for the imaginary part. Use `1 + 1i` to give unit uncertainty to both parts.
+
 ## Arrays with several axes
 
 `x` is a flat vector in C order: the last axis changes fastest. `shape` gives the length of each axis. `axes` count from 0.

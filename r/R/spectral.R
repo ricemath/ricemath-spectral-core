@@ -91,7 +91,9 @@ real_result <- function(r) {
 #' @param x Complex or real samples.
 #' @param direction "forward" or "inverse".
 #' @param norm "backward", "ortho" or "forward".
-#' @param std_dev Optional standard uncertainty of the samples.
+#' @param std_dev Optional standard uncertainty of the samples. For complex samples,
+#'   its real and imaginary parts give the uncertainties of the two parts. A real
+#'   number gives zero uncertainty for the imaginary part.
 #' @return The values. With `std_dev`: a list with `value` and `variance`, a matrix with the
 #'   columns `re`, `im` and `covariance` (variance of the real part, of the imaginary part,
 #'   and their covariance).
