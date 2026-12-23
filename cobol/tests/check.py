@@ -202,9 +202,9 @@ for line in (ROOT / 'tests/fixtures/values.tsv').read_text().splitlines()[2:]:
         v['x_len'] = len(v['x']) // 2
     elif family in ('rfft', 'real_transform'):
         v['x_len'] = len(v['x'])
-    v['scratch_len'] = max(128, 16 * v['x_len'])
+    v['scratch_len'] = max(128, 64 * v['x_len'])
     v['scratch'] = [0.] * (2 * v['scratch_len'])
-    v['out'] = [0.] * len(want)
+    v['out'] = [0] * len(want)
     v['out_len'] = len(want) // 2 if family in ('dft', 'rfft', 'fftn', 'mixed') else len(want)
     for suffix in ('', '_f32') if family != 'next_fast_len' else ('',):
         suite.case(name + suffix, v, expected=want)
