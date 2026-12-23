@@ -295,8 +295,10 @@ contains
     call fft(x, out, stat, std_dev=sd, variance=variance)
     if (stat /= 0) call fail('fft_u status')
     ! Backward norm, forward direction: each output re variance is the sum of the input variances.
-    if (any(abs(variance(1, :) - 1.0_dp) > 1.0e-14_dp)) call fail('fft_u variance re')
-    if (any(abs(variance(2, :) - 0.0_dp) > 1.0e-14_dp)) call fail('fft_u variance im of real std_dev')
+    ! Bin 0 sums the four input variances (0.25 each) into re; every bin keeps re + im = 1.
+    if (abs(variance(1, 1) - 1.0_dp) > 1.0e-14_dp) call fail('fft_u variance re')
+    if (abs(variance(2, 1)) > 1.0e-14_dp) call fail('fft_u variance im of real std_dev')
+    if (any(abs(variance(1, :) + variance(2, :) - 1.0_dp) > 1.0e-14_dp)) call fail('fft_u variance total')
     if (abs(out(1) - 10.0_dp) > 1.0e-14_dp) call fail('fft_u value')
     call dft(x, out, stat, std_dev=sd, variance=variance)
     if (stat /= 0 .or. abs(variance(1, 1) - 1.0_dp) > 1.0e-14_dp) call fail('dft_u')
@@ -358,7 +360,7 @@ contains
     if (stat /= RM_INVALID_INPUT) call fail('fftn axis out of range')
     call real_transform(r, o, 99, stat)
     if (stat /= RM_INVALID_INPUT) call fail('bad kind')
-    call rfftfreq(4, 1.0_dp, f, stat)
+    call rfftfreq(8, 1.0_dp, f, stat)
     if (stat /= RM_LENGTH) call fail('rfftfreq length')
     call fftfreq(0.0_dp, o, stat)
     if (stat /= RM_INVALID_INPUT) call fail('zero spacing')

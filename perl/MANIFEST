@@ -1,0 +1,10 @@
+.perlcriticrc
+.perltidyrc
+MANIFEST
+Makefile.PL
+lib/Math/RiceMath/SpectralCore.pm
+t/00-dist.t
+lib/Math/RiceMath/SpectralCore/Error.pm
+lib/Math/RiceMath/SpectralCore/FFI.pm
+t/02-part2.t
+t/03-part3.t

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The new transforms (`rfftn`, `irfftn`, types V to VIII, Hartley, MDCT, Walsh-Hadamard) are in the C library, the wasm package and the Python package.
+- NuGet package `RiceMath.SpectralCore` with the C library for six platforms, and the workflow `nuget.yml`. See `csharp/README.md`.
 
 - More transforms: cosine and sine types V to VIII (new values of `RealKind`, used through `real_transform`), the Hartley transform, the MDCT with its inverse, and the Walsh-Hadamard transform in natural and sequency order, with `_u` forms. See `docs/pages/functions.md`.
 
