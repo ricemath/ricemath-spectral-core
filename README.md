@@ -49,6 +49,7 @@ A pure Go port of every function is in `go/` (package `spectralcore`, standard l
 
 - [Excel add-in](docs/excel.md)
 - [Excel XLL](docs/excel-xll.md)
+- Perl binding `Math::RiceMath::SpectralCore` in `perl/`: [docs/perl.md](docs/perl.md)
 
 ## Python package
 
