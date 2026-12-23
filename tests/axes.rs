@@ -384,3 +384,39 @@ fn a_bad_std_dev_gives_an_error_that_names_std_dev() {
     .unwrap_err();
     assert!(e.to_string().starts_with("variance"));
 }
+
+#[test]
+fn transform_axes_rejects_types_v_to_viii() {
+    use ricemath_spectral_core::{AxisKind, RealKind, transform_axes, transform_axes_u};
+    let kinds = [
+        RealKind::Dct5,
+        RealKind::Dct6,
+        RealKind::Dct7,
+        RealKind::Dct8,
+        RealKind::Dst5,
+        RealKind::Dst6,
+        RealKind::Dst7,
+        RealKind::Dst8,
+    ];
+    let x = [Complex::new(1.0, 0.0); 4];
+    let sd = [Complex::new(0.0, 0.0)];
+    for k in kinds {
+        let axis = [AxisKind::Real(k)];
+        let mut out = [Complex::ZERO; 4];
+        let mut scratch = [Complex::ZERO; 64];
+        let r = transform_axes(&x, &[4], &axis, Norm::Backward, &mut out, &mut scratch);
+        assert!(matches!(r, Err(Error::InvalidInput { .. })));
+        let mut var = [ComplexVariance::default(); 4];
+        let r = transform_axes_u(
+            &x,
+            &sd,
+            &[4],
+            &axis,
+            Norm::Backward,
+            &mut out,
+            &mut var,
+            &mut scratch,
+        );
+        assert!(matches!(r, Err(Error::InvalidInput { .. })));
+    }
+}

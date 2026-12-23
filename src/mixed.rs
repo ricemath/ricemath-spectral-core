@@ -92,6 +92,12 @@ fn turn<T: Float>(angle: T) -> Complex<T> {
 
 /// Checks the sample count and the Fourier length of a real transform of `n` samples.
 fn check_real_length(n: usize, kind: RealKind) -> Result<(), Error> {
+    if crate::cosine::extended(kind) {
+        return Err(Error::InvalidInput {
+            name: "kinds",
+            reason: "cosine and sine types V to VIII are not supported on axes",
+        });
+    }
     let minimum = if kind == RealKind::Dct1 { 2 } else { 1 };
     if n < minimum {
         return Err(Error::Length {

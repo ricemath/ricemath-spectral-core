@@ -40,7 +40,7 @@ pub use mixed::{
 };
 pub use realn::{irfftn, irfftn_scratch_len, irfftn_u, rfftn, rfftn_scratch_len, rfftn_u};
 pub use trig::{
-    WalshOrder, hartley, hartley_u, imdct, inverse_hartley,
-    inverse_walsh_hadamard, mdct, walsh_hadamard,
+    WalshOrder, hartley, hartley_u, imdct, inverse_hartley, inverse_walsh_hadamard, mdct,
+    walsh_hadamard,
 };
 pub use uncertainty::{ComplexVariance, Polar, polar};

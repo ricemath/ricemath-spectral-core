@@ -1,10 +1,33 @@
 //! Types V to VIII, Hartley, MDCT and Walsh-Hadamard: definition sums, inverses, energy and errors.
 
 use ricemath_spectral_core::{
-    Error, Norm, TrigKind, WalshOrder, hartley, hartley_u, imdct, inverse_hartley,
-    inverse_trig_transform, inverse_walsh_hadamard, mdct, trig_transform, trig_transform_u,
-    walsh_hadamard,
+    Complex, Error, Norm, RealKind as TrigKind, WalshOrder, hartley, hartley_u, imdct,
+    inverse_hartley, inverse_real_transform, inverse_walsh_hadamard, mdct, real_transform,
+    real_transform_u, walsh_hadamard,
 };
+
+fn no_scratch() -> [Complex<f64>; 0] {
+    []
+}
+
+fn trig_transform(x: &[f64], k: TrigKind, n: Norm, out: &mut [f64]) -> Result<(), Error> {
+    real_transform(x, k, n, out, &mut no_scratch())
+}
+
+fn inverse_trig_transform(x: &[f64], k: TrigKind, n: Norm, out: &mut [f64]) -> Result<(), Error> {
+    inverse_real_transform(x, k, n, out, &mut no_scratch())
+}
+
+fn trig_transform_u(
+    x: &[f64],
+    sd: &[f64],
+    k: TrigKind,
+    n: Norm,
+    out: &mut [f64],
+    so: &mut [f64],
+) -> Result<(), Error> {
+    real_transform_u(x, sd, k, n, out, so, &mut no_scratch())
+}
 
 const KINDS: [TrigKind; 8] = [
     TrigKind::Dct5,
@@ -41,6 +64,7 @@ fn definition(x: &[f64], kind: TrigKind) -> Vec<f64> {
         TrigKind::Dst6 => (2.0 * n + 1.0, 0.5, 0.0, true, 0.0, 1.0),
         TrigKind::Dst7 => (2.0 * n + 1.0, 0.0, 0.5, true, 1.0, 0.0),
         TrigKind::Dst8 => (2.0 * n - 1.0, 0.5, 0.5, true, 0.0, 0.0),
+        _ => unreachable!("only types V to VIII are defined here"),
     };
     (0..x.len())
         .map(|k| {
@@ -132,7 +156,7 @@ fn trig_uncertainty_matches_unit_responses() {
 #[test]
 fn trig_errors() {
     let mut out = [0.0; 3];
-    let e = trig_transform::<f64>(&[], TrigKind::Dct5, Norm::Backward, &mut []).unwrap_err();
+    let e = trig_transform(&[], TrigKind::Dct5, Norm::Backward, &mut []).unwrap_err();
     assert!(matches!(e, Error::Length { name: "x", .. }));
     let e = trig_transform(&[1.0, 2.0], TrigKind::Dct5, Norm::Backward, &mut out).unwrap_err();
     assert!(matches!(e, Error::Length { name: "out", .. }));
