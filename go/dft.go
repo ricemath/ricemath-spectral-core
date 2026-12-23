@@ -121,7 +121,7 @@ func DftDirect[T Float](x []Complex[T], direction Direction, norm Norm, out []Co
 		return &LengthError{Name: "out", Expected: n, Found: len(out)}
 	}
 	for _, v := range x {
-		if !(isFinite(v.Re) && isFinite(v.Im)) {
+		if !isFinite(v.Re) || !isFinite(v.Im) {
 			return &InvalidInputError{Name: "x", Reason: "must be finite"}
 		}
 	}
