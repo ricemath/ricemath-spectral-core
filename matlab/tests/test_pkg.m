@@ -12,6 +12,12 @@ end
 %!  root = fileparts(fileparts(fileparts(which('run_tests'))));
 %!endfunction
 
+%!function absolute_path(root, mex_file)
+%!  % pkg install changes the folder and drops relative path entries: add absolute ones.
+%!  addpath(fullfile(root, 'matlab', 'src'), fullfile(root, 'matlab', 'generated'), ...
+%!          fileparts(mex_file), fileparts(which('run_tests')));
+%!endfunction
+
 %!function names = tree_state(folder)
 %!  [status, names] = system(sprintf('find "%s" -type f -printf "%%p %%s %%T@\n" | sort', folder));
 %!  assert(status, 0);
@@ -36,6 +42,7 @@ end
 %! root = repo_root();
 %! mex_file = which('ricemath_spectralcore_mex');
 %! assert(~isempty(mex_file));
+%! absolute_path(root, mex_file);
 %! before = tree_state(fullfile(root, 'matlab'));
 %! work = tempname();
 %! mkdir(work);
@@ -58,6 +65,7 @@ end
 %! % The tarball holds DESCRIPTION, INDEX, both licence files and the version of Cargo.toml.
 %! root = repo_root();
 %! mex_file = which('ricemath_spectralcore_mex');
+%! absolute_path(root, mex_file);
 %! work = tempname();
 %! mkdir(work);
 %! cleanup = onCleanup(@() rmdir(work, 's'));
