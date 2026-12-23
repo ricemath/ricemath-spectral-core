@@ -26,16 +26,24 @@ __all__ = [
     "fftfreq",
     "fftn",
     "fftshift",
+    "hartley",
     "ifftshift",
+    "imdct",
+    "inverse_hartley",
     "inverse_real_transform",
+    "inverse_walsh_hadamard",
     "irfft",
+    "irfftn",
     "iter_fast_len",
     "next_fast_len",
     "polar",
+    "mdct",
     "real_transform",
     "rfft",
     "rfftfreq",
+    "rfftn",
     "transform_axes",
+    "walsh_hadamard",
 ]
 
 Variance = tuple[float, float, float]
@@ -148,7 +156,9 @@ def _real(name: str, x: Sequence[float], kind: str, norm: str, std_dev: StdDev |
 def real_transform(
     x: Sequence[float], kind: str, norm: str = "backward", *, std_dev: StdDev | None = None
 ) -> RealResult:
-    """Cosine or sine transform. ``kind`` is ``"dct1"`` to ``"dct4"`` or ``"dst1"`` to ``"dst4"``.
+    """Cosine or sine transform. ``kind`` is ``"dct1"`` to ``"dct8"`` or ``"dst1"`` to ``"dst8"``.
+
+    Types 5 to 8 use the defining sum, so their cost grows with the square of the length.
 
     ``x`` is in any unit; the output has the same unit. With ``std_dev`` (in the unit of ``x``)
     the call returns ``(value, std_dev_out)``.
@@ -366,3 +376,147 @@ def polar(value: complex, variance: Sequence[float]) -> Polar:
     )
     _n.check(status, detail)
     return Polar(out.amplitude, out.amplitude_std_dev, out.phase, out.phase_std_dev)
+
+
+def _half_count(shape: Sequence[int], axes: Sequence[int]) -> int:
+    """The number of bins of a real transform: the last of ``axes`` keeps ``n // 2 + 1``."""
+    dims = [int(v) for v in shape]
+    last = list(axes)[-1] if len(list(axes)) else None
+    if isinstance(last, int) and 0 <= last < len(dims):
+        dims[last] = dims[last] // 2 + 1
+    total = 1
+    for d in dims:
+        total *= d
+    return total
+
+
+def rfftn(
+    x: Sequence[float],
+    shape: Sequence[int],
+    axes: Sequence[int],
+    norm: str = "backward",
+    *,
+    std_dev: StdDev | None = None,
+) -> ComplexResult:
+    """Fourier transform of real samples of an N-d array in C order, along some axes.
+
+    ``x`` has ``prod(shape)`` samples in any unit; the output has the same unit. The last of
+    ``axes`` keeps ``n // 2 + 1`` bins. ``std_dev`` is in the unit of ``x``.
+
+    >>> rfftn([1, 2, 3, 4], [2, 2], [0, 1])
+    [(10+0j), (-2+0j), (-4+0j), 0j]
+    """
+    xs = _n.floats(x, "x", False)
+    sh = _n.sizes(shape, "shape")
+    ax = _n.sizes(axes, "axes")
+    out = _half_count(shape, axes)
+    mid = [sh, _n.size(len(sh)), ax, _n.size(len(ax)), _n.i32(_n.choice(_n.NORMS, norm, "norm"))]
+    scratch = int(_n.lib.rm_spectralcore_rfftn_scratch_len(sh, _n.size(len(sh)), ax, _n.size(len(ax))))
+    return _complex_result(_n.run("rfftn", xs, False, std_dev, mid, out, True, scratch), out)
+
+
+def irfftn(
+    x: Sequence[complex],
+    shape: Sequence[int],
+    axes: Sequence[int],
+    norm: str = "backward",
+    *,
+    std_dev: StdDev | None = None,
+) -> RealResult:
+    """Inverse of :func:`rfftn`. ``shape`` is the shape of the real result.
+
+    ``x`` is in any unit; the output has the same unit. With ``std_dev`` the call returns
+    ``(value, std_dev_out)``.
+
+    >>> irfftn([10, -2, -4, 0], [2, 2], [0, 1])
+    [1.0, 2.0, 3.0, 4.0]
+    """
+    xs = _n.floats(x, "x", True)
+    sh = _n.sizes(shape, "shape")
+    ax = _n.sizes(axes, "axes")
+    out = 1
+    for d in sh:
+        out *= d
+    mid = [sh, _n.size(len(sh)), ax, _n.size(len(ax)), _n.i32(_n.choice(_n.NORMS, norm, "norm"))]
+    scratch = int(_n.lib.rm_spectralcore_irfftn_scratch_len(sh, _n.size(len(sh)), ax, _n.size(len(ax))))
+    return _real_result(_n.run("irfftn", xs, True, std_dev, mid, out, False, scratch))
+
+
+def hartley(x: Sequence[float], norm: str = "backward", *, std_dev: StdDev | None = None) -> RealResult:
+    """Discrete Hartley transform: the sum of ``x[j] * (cos(2 pi j k / n) + sin(2 pi j k / n))``.
+
+    ``x`` is in any unit; the output has the same unit. With ``std_dev`` the call returns
+    ``(value, std_dev_out)``. The cost grows with the square of the length.
+
+    >>> [round(v, 6) for v in hartley([1, 2, 3, 4])]
+    [10.0, -4.0, -2.0, 0.0]
+    """
+    xs = _n.floats(x, "x", False)
+    mid = [_n.i32(_n.choice(_n.NORMS, norm, "norm"))]
+    return _real_result(_n.run("hartley", xs, False, std_dev, mid, xs[1], False, None))
+
+
+def inverse_hartley(x: Sequence[float], norm: str = "backward") -> list[float]:
+    """Inverse of :func:`hartley` for the same ``norm``.
+
+    >>> [round(v, 9) for v in inverse_hartley(hartley([1, 2, 3, 4]))]
+    [1.0, 2.0, 3.0, 4.0]
+    """
+    xs = _n.floats(x, "x", False)
+    mid = [_n.i32(_n.choice(_n.NORMS, norm, "norm"))]
+    return _n.run("inverse_hartley", xs, False, None, mid, xs[1], False, None)[0]
+
+
+def _mdct(name: str, x: Sequence[float], window: Sequence[float], out: int | None) -> list[float]:
+    xs = _n.floats(x, "x", False)
+    w = _n.floats(window, "window", False)
+    count = (xs[1] // 2) if out is None else 2 * xs[1]
+    return _n.run(name, xs, False, None, [_n.dbl(w[0]), _n.size(w[1])], count, False, None)[0]
+
+
+def mdct(x: Sequence[float], window: Sequence[float]) -> list[float]:
+    """MDCT of a block of ``2N`` samples. It gives ``N`` coefficients.
+
+    ``window`` has the same length as ``x``. ``x`` is in any unit; the output has the same unit.
+
+    >>> [round(v, 6) for v in mdct([1, 2, 3, 4], [1, 1, 1, 1])]
+    [-2.828427, -2.828427]
+    """
+    return _mdct("mdct", x, window, None)
+
+
+def imdct(x: Sequence[float], window: Sequence[float]) -> list[float]:
+    """Inverse MDCT of ``N`` coefficients. It gives a block of ``2N`` samples.
+
+    ``window`` has ``2N`` values. Add blocks that overlap by ``N`` to get the signal back.
+
+    >>> len(imdct([1, 2], [1, 1, 1, 1]))
+    4
+    """
+    return _mdct("imdct", x, window, 0)
+
+
+def walsh_hadamard(
+    x: Sequence[float], order: str = "natural", norm: str = "backward"
+) -> list[float]:
+    """Walsh-Hadamard transform. The length is a power of two. ``order`` is ``"natural"`` or ``"sequency"``.
+
+    >>> walsh_hadamard([1, 2, 3, 4])
+    [10.0, -2.0, -4.0, 0.0]
+    """
+    xs = _n.floats(x, "x", False)
+    mid = [_n.i32(_n.choice(_n.WALSH_ORDERS, order, "order")), _n.i32(_n.choice(_n.NORMS, norm, "norm"))]
+    return _n.run("walsh_hadamard", xs, False, None, mid, xs[1], False, None)[0]
+
+
+def inverse_walsh_hadamard(
+    x: Sequence[float], order: str = "natural", norm: str = "backward"
+) -> list[float]:
+    """Inverse of :func:`walsh_hadamard` for the same ``order`` and ``norm``.
+
+    >>> inverse_walsh_hadamard(walsh_hadamard([1, 2, 3, 4]))
+    [1.0, 2.0, 3.0, 4.0]
+    """
+    xs = _n.floats(x, "x", False)
+    mid = [_n.i32(_n.choice(_n.WALSH_ORDERS, order, "order")), _n.i32(_n.choice(_n.NORMS, norm, "norm"))]
+    return _n.run("inverse_walsh_hadamard", xs, False, None, mid, xs[1], False, None)[0]
