@@ -112,8 +112,10 @@ package body Fixture_Reader is
    end Field;
 
    function Make_Inf return Long_Float is
+      pragma Warnings (Off, "is not modified", Reason => "Volatile stops constant folding");
       Big : Long_Float := Long_Float'Last;
       pragma Volatile (Big);
+      pragma Warnings (On, "is not modified");
    begin
       return Big * 2.0;
    end Make_Inf;
