@@ -1,2 +1,3 @@
 Plan: fix gate failure 'ruff-baseline.toml pairs differ from ruff' (likely gen_mex.py ruff findings); run gate.
 Fixed ruff findings in gen_mex.py; running gate.
+- 2026-12-23T14:26:01Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: CHANGELOG.md, csharp/Directory.Build.props, csharp/src/Loader.cs, csharp/src/Native.cs, csharp/src/RiceMath.SpectralCore.csproj, csharp/src/SpectralCore.cs, csharp/src/SpectralCoreException.cs, csharp/tests/Program.cs, csharp/tests/RiceMath.SpectralCore.Tests.csproj, docs/pages/functions.md, docs/worker-notes/demand-2cbe7a12aacd4b3c8ac827859c203bd8.md, src/cosine.rs.
