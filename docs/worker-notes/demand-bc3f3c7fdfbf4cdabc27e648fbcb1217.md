@@ -1,1 +1,2 @@
 Plan: add try/catch two-output form to ricemath_spectralcore_call.m (no mex edit, per Limits); add test_errors.m and test_replay.m.
+- 2026-12-23T15:47:41Z launcher: no commit for 60 s; 241 s elapsed. Files changed so far: csharp/.gitignore, csharp/README.md, csharp/src/Native.cs, csharp/test.sh, docs/worker-notes/demand-bc3f3c7fdfbf4cdabc27e648fbcb1217.md, excel-xll/src/udf_list.h, excel-xll/src/xll.c, excel-xll/tests/harness.c, excel-xll/tests/replay.c, go/cgo/doc.go, go/cgo/spectralcorecgo.go, go/cgo/spectralcorecgo_test.go.
