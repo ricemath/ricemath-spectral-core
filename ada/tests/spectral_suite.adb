@@ -97,7 +97,7 @@ package body Spectral_Suite is
                     Split (Field (Tab, I, "args"), ';');
                   X    : constant D.Complex_Array :=
                     Complexes (Ada.Strings.Unbounded.To_String (Args (3)));
-                  Out_ : D.Complex_Array (X'Range);
+                  Result : D.Complex_Array (X'Range);
                   Err  : Error;
                   Note : constant String := Label & " dft row" & I'Image;
                begin
@@ -105,7 +105,7 @@ package body Spectral_Suite is
                     (X,
                      Dir_Of (Ada.Strings.Unbounded.To_String (Args (1))),
                      Norm_Of (Ada.Strings.Unbounded.To_String (Args (2))),
-                     Out_,
+                     Result,
                      Err);
                   if Field (Tab, I, "error") /= "" then
                      Assert (Err.Kind /= Ok, Note & ": error expected");
@@ -113,7 +113,7 @@ package body Spectral_Suite is
                      Assert (Err.Kind = Ok, Note & ": " & Message (Err));
                      Assert
                        (R.Compare
-                          (Flat (Out_),
+                          (Flat (Result),
                            Floats (Field (Tab, I, "value"), ','),
                            R.Scale_Limit
                              (8.0, To_Float (Field (Tab, I, "scale"))))
@@ -142,7 +142,7 @@ package body Spectral_Suite is
                     Complexes (Ada.Strings.Unbounded.To_String (Args (2)));
                   N     : constant Natural := Sd'Length;
                   X     : constant D.Complex_Array (1 .. N) := [others => One];
-                  Out_  : D.Complex_Array (1 .. N);
+                  Result  : D.Complex_Array (1 .. N);
                   Plain : D.Complex_Array (1 .. N);
                   Var   : D.Variance_Array (1 .. N);
                   Way   : constant Direction :=
@@ -152,7 +152,7 @@ package body Spectral_Suite is
                   Nr    : constant Real := Fl.From_F64 (Long_Float (N));
                   Note  : constant String := Label & " dft_u row" & I'Image;
                begin
-                  D.Dft_Direct_U (X, Sd, Way, Backward, Out_, Var, Err);
+                  D.Dft_Direct_U (X, Sd, Way, Backward, Result, Var, Err);
                   Assert (Err.Kind = Ok, Note & ": " & Message (Err));
                   for K in 1 .. N loop
                      declare
@@ -179,7 +179,7 @@ package body Spectral_Suite is
                      = "",
                      Note & ": outside the limit");
                   D.Dft_Direct (X, Way, Backward, Plain, Err);
-                  Assert (Out_ = Plain, Note & ": out equals dft_direct");
+                  Assert (Result = Plain, Note & ": out equals dft_direct");
                end;
             end if;
          end loop;

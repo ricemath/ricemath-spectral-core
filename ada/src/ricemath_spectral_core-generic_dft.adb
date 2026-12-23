@@ -6,6 +6,12 @@ package body Ricemath_Spectral_Core.Generic_Dft is
    is (Fl.From_F64 (Long_Float (I)));
 
    --  e**(-+2 pi i index / n) for index < n; the angle is at most half a turn.
+   function Unit (Index, N : Natural; Dir : Direction) return Types.Complex;
+
+   --  Checks a list of standard uncertainties: N values or one value.
+   procedure Check_Std_Dev
+     (Values : Complex_Array; N : Natural; Err : out Error);
+
    function Unit (Index, N : Natural; Dir : Direction) return Types.Complex is
       Turns : constant Real :=
         (if Index > N / 2
@@ -101,7 +107,6 @@ package body Ricemath_Spectral_Core.Generic_Dft is
       end;
    end Dft_Direct;
 
-   --  Checks a list of standard uncertainties: N values or one value.
    procedure Check_Std_Dev
      (Values : Complex_Array; N : Natural; Err : out Error)
    is
