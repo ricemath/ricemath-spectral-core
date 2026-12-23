@@ -93,7 +93,8 @@ class Suite:
             if arg not in arrays or (arg == 'x' and 'shift' not in name):
                 continue
             field, data, ctype = arrays[arg]
-            want = expected if expected is not None and arg == 'out' else list(data)
+            want = (expected.get(arg, list(data)) if isinstance(expected, dict)
+                    else expected if expected is not None and arg == 'out' else list(data))
             for i, v in enumerate(want, 1):
                 limit = (3e-5 if ctype == ct.c_float else 2e-12) * max(1, abs(v))
                 self.code += [f'if function abs({field}({i}) - {num(v)}) > {num(limit)}',
@@ -112,6 +113,7 @@ class Suite:
                   '01 detail-buffer.', '  02 detail-kind binary-long signed.',
                   '  02 detail-argument pic x(32).', '  02 detail-reason pic x(64).',
                   *self.declarations, 'procedure division.',
+                  'if length of detail-buffer not = 100', ' move 1 to return-code', ' goback', 'end-if',
                   *[line for name, size in [('c64', 16), ('c32', 8), ('variance64', 24), ('variance32', 12), ('polar64', 32), ('polar32', 16)]
                     for line in [f'if length of rm-{name} not = {size}', ' move 1 to return-code', ' goback', 'end-if']],
                   *self.code,
@@ -171,10 +173,28 @@ for _, name, _ in PROTOTYPES:
         else:
             bad['x_len'] = 0
         suite.case(name, bad, reject=True)
+        if '_u' in name:
+            bad_sd = defaults(name)
+            bad_sd['std_dev'] = [-.5, -.25]
+            suite.case(name, bad_sd, reject=True)
 
 # Replay all plain transform and frequency fixtures in both precisions.
 for line in (ROOT / 'tests/fixtures/values.tsv').read_text().splitlines()[2:]:
     family, args, error, result, _scale = line.split('\t')
+    if not error and family == 'dft_u':
+        a = args.split(';')
+        sd = [float(t) for t in a[1].split(',')]
+        n = len(sd) // 2
+        v = defaults('fft_u')
+        v.update(x=[1., 0.] * n, x_len=n, std_dev=sd, std_dev_len=n,
+                 direction=int(a[0] == 'inverse'), norm=2 if a[0] == 'inverse' else 0,
+                 out=[0.] * (2 * n), out_len=n, variance=[0.] * (3 * n), variance_len=n,
+                 scratch=[0.] * (128 * n), scratch_len=64 * n)
+        want = {'variance': [float(t) for t in result.split(',')]}
+        for fn in ('dft_direct_u', 'fft_u'):
+            for suffix in ('', '_f32'):
+                suite.case(fn + suffix, v, expected=want)
+        continue
     if error or family not in ('dft', 'rfft', 'real_transform', 'fftn', 'mixed', 'fftfreq', 'rfftfreq', 'next_fast_len'):
         continue
     a = args.split(';')
