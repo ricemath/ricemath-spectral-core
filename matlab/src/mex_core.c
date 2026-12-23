@@ -210,7 +210,7 @@ static void rm_command_buffer(int nlhs, mxArray *plhs[], int nrhs, const mxArray
         return;
     }
     for (int32_t k = 0; k < entry->nout; k++) {
-        plhs[k] = mxCreateDoubleMatrix(bufs[k].n, 1, mxREAL);
+        plhs[k] = mxCreateDoubleMatrix((mwSize)bufs[k].n, 1, mxREAL);
         if (bufs[k].n > 0) {
             (void)memcpy(mxGetPr(plhs[k]), bufs[k].p, bufs[k].n * sizeof(double));
         }
