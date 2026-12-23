@@ -330,7 +330,7 @@ pub fn mdct<T: Float>(x: &[T], window: &[T], out: &mut [T]) -> Result<(), Error>
     for (k, to) in out.iter_mut().enumerate() {
         let mut sum = T::ZERO;
         for (i, (v, w)) in x.iter().zip(window).enumerate() {
-            let t = angle::<T>(2 * (2 * i + 1) + 2 * n, 2 * k + 1, 4 * n)?;
+            let t = angle::<T>(2 * i + 1 + n, 2 * k + 1, 2 * n)?;
             sum = sum + *v * *w * t.cos();
         }
         *to = sum;
@@ -351,7 +351,7 @@ pub fn imdct<T: Float>(x: &[T], window: &[T], out: &mut [T]) -> Result<(), Error
     for (i, (to, w)) in out.iter_mut().zip(window).enumerate() {
         let mut sum = T::ZERO;
         for (k, v) in x.iter().enumerate() {
-            let t = angle::<T>(2 * (2 * i + 1) + 2 * n, 2 * k + 1, 4 * n)?;
+            let t = angle::<T>(2 * i + 1 + n, 2 * k + 1, 2 * n)?;
             sum = sum + *v * t.cos();
         }
         *to = sum * *w * scale;
@@ -364,7 +364,13 @@ fn row(s: usize, bits: u32, sequency: bool, inverse: bool) -> usize {
     if !sequency {
         return s;
     }
-    let rev = |v: usize| v.reverse_bits() >> (usize::BITS - bits.max(1)) >> usize::from(bits == 0);
+    let rev = |v: usize| {
+        if bits == 0 {
+            0
+        } else {
+            v.reverse_bits() >> (usize::BITS - bits)
+        }
+    };
     if inverse {
         let mut g = rev(s);
         let mut sh = g >> 1;
