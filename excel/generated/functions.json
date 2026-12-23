@@ -1,0 +1,713 @@
+{
+  "functions": [
+    {
+      "id": "POLAR",
+      "name": "POLAR",
+      "description": "A range of cells, row by row. */ export type Range = number[][];  const DIRECTIONS = [\"forward\", \"inverse\"] as const; const NORMS = [\"backward\", \"ortho\", \"forward\"] as const;  function flat(name: string, r: Range): number[] { const out: number[] = []; for (const row of r) { for (const v of row) { if (typeof v !== \"number\" || !Number.isFinite(v)) { invalidInput(name, \"must hold finite numbers\"); } out.push(v); } } return out; }  function pick<T extends string>(name: string, table: readonly T[], v: number): T { const item = Number.isInteger(v) ? table[v] : undefined; if (item === undefined) { return invalidInput(name, `must be a whole number from 0 to ${String(table.length - 1)}`); } return item; }  function pairs(values: Float64Array, width: number, extra?: Float64Array): number[][] { const rows: number[][] = []; for (let i = 0; i + width <= values.length; i += width) { rows.push(Array.from(values.subarray(i, i + width))); } if (extra !== undefined) { rows.forEach((row, k) => { row.push(...Array.from(extra.subarray(3 * k, 3 * k + 3))); }); } return rows; }  /** Amplitude and phase of a complex value, with their standard uncertainties.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "The value as 2 cells: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "variance",
+          "description": "3 cells: variance of the real part, variance of the imaginary part, covariance.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DFT_DIRECT",
+      "name": "DFT_DIRECT",
+      "description": "Direct discrete Fourier transform of complex samples.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The samples as a range of pairs: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "direction",
+          "description": "0 for forward, 1 for inverse.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DFT_DIRECT_U",
+      "name": "DFT_DIRECT_U",
+      "description": "Direct discrete Fourier transform with the exact output variances.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The samples as a range of pairs: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "stdDev",
+          "description": "One standard uncertainty for all samples, or one for each value of x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "direction",
+          "description": "0 for forward, 1 for inverse.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "NEXT_FAST_LEN",
+      "name": "NEXT_FAST_LEN",
+      "description": "A whole number from 0 to 2^53, checked before the call. */ function whole(name: string, v: number): number { if (typeof v !== \"number\" || !Number.isInteger(v) || v < 0 || v > Number.MAX_SAFE_INTEGER) { invalidInput(name, \"must be a whole number from 0 to 2^53\"); } return v; }  function ints(name: string, r: Range): number[] { return flat(name, r).map((v) => whole(name, v)); }  function stdDevOf(r: Range): number | number[] { const sd = flat(\"stdDev\", r); return sd.length === 1 ? (sd[0] ?? 0) : sd; }  function column(values: Float64Array): number[][] { return Array.from(values, (v) => [v]); }  function realRows(r: { value: Float64Array; stdDev: Float64Array }): number[][] { return Array.from(r.value, (v, k) => [v, r.stdDev[k] ?? 0]); }  /** The next length at least n that is a product of 2, 3 and 5.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "The length, a whole number of 1 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "FFT",
+      "name": "FFT",
+      "description": "Fast Fourier transform of complex samples of any length.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The samples as a range of pairs: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "direction",
+          "description": "0 for forward, 1 for inverse.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FFT_U",
+      "name": "FFT_U",
+      "description": "Fast Fourier transform with the exact output variances.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The samples as a range of pairs: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "stdDev",
+          "description": "One standard uncertainty for all samples, or one for each value of x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "direction",
+          "description": "0 for forward, 1 for inverse.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "RFFT",
+      "name": "RFFT",
+      "description": "Fourier transform of real samples; it gives the first n/2 + 1 outputs.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The real samples.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "RFFT_U",
+      "name": "RFFT_U",
+      "description": "Fourier transform of real samples with the exact output variances.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The real samples.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "stdDev",
+          "description": "One standard uncertainty for all samples, or one for each sample.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "IRFFT",
+      "name": "IRFFT",
+      "description": "Inverse of the real Fourier transform: real samples from the first n/2 + 1 outputs.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The spectrum as a range of pairs: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "IRFFT_U",
+      "name": "IRFFT_U",
+      "description": "Inverse of the real Fourier transform with the standard uncertainty of each sample.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The spectrum as a range of pairs: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "stdDev",
+          "description": "One standard uncertainty for all values, or one for each value of x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FFTN",
+      "name": "FFTN",
+      "description": "Fourier transform along chosen axes of an array of complex samples.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The samples as a range of pairs: real part, imaginary part; first axis slowest.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "The size of each axis.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "axes",
+          "description": "The axes to transform, counted from 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "direction",
+          "description": "0 for forward, 1 for inverse.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FFTN_U",
+      "name": "FFTN_U",
+      "description": "Fourier transform along chosen axes with the exact output variances.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The samples as a range of pairs: real part, imaginary part; first axis slowest.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "stdDev",
+          "description": "One standard uncertainty for all values, or one for each value of x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "The size of each axis.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "axes",
+          "description": "The axes to transform, counted from 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "direction",
+          "description": "0 for forward, 1 for inverse.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FFTFREQ",
+      "name": "FFTFREQ",
+      "description": "The frequencies of a Fourier transform of n samples, in cycles for each unit of spacing.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "The number of samples, a whole number of 1 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "spacing",
+          "description": "The distance between samples, more than 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "RFFTFREQ",
+      "name": "RFFTFREQ",
+      "description": "The frequencies of a real Fourier transform of n samples: n/2 + 1 values.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "The number of samples, a whole number of 1 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "spacing",
+          "description": "The distance between samples, more than 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FFTSHIFT",
+      "name": "FFTSHIFT",
+      "description": "Moves the zero frequency to the middle of each chosen axis.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The values as a range of pairs: real part, imaginary part; first axis slowest.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "The size of each axis.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "axes",
+          "description": "The axes to shift, counted from 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "IFFTSHIFT",
+      "name": "IFFTSHIFT",
+      "description": "Undoes FFTSHIFT: moves the zero frequency back to the first item of each chosen axis.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The values as a range of pairs: real part, imaginary part; first axis slowest.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "The size of each axis.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "axes",
+          "description": "The axes to shift, counted from 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "REAL_TRANSFORM",
+      "name": "REAL_TRANSFORM",
+      "description": "Cosine or sine transform of real samples.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The real samples.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "kind",
+          "description": "0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INVERSE_REAL_TRANSFORM",
+      "name": "INVERSE_REAL_TRANSFORM",
+      "description": "Inverse of REAL_TRANSFORM of the same kind and norm.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The real values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "kind",
+          "description": "0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "REAL_TRANSFORM_U",
+      "name": "REAL_TRANSFORM_U",
+      "description": "Cosine or sine transform with the standard uncertainty of each output.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The real samples.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "stdDev",
+          "description": "One standard uncertainty for all samples, or one for each sample.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "kind",
+          "description": "0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "TRANSFORM_AXES",
+      "name": "TRANSFORM_AXES",
+      "description": "A different transform along each axis of an array of complex samples.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The samples as a range of pairs: real part, imaginary part; first axis slowest.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "The size of each axis.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "kinds",
+          "description": "One kind for each axis: 0 none, 1 fft, 2 ifft, 3 to 6 DCT 1 to 4, 7 to 10 DST 1 to 4.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "TRANSFORM_AXES_U",
+      "name": "TRANSFORM_AXES_U",
+      "description": "A different transform along each axis, with the exact output variances.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The samples as a range of pairs: real part, imaginary part; first axis slowest.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "stdDev",
+          "description": "One standard uncertainty for all values, or one for each value of x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "The size of each axis.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "kinds",
+          "description": "One kind for each axis: 0 none, 1 fft, 2 ifft, 3 to 6 DCT 1 to 4, 7 to 10 DST 1 to 4.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FFT_BATCH",
+      "name": "FFT_BATCH",
+      "description": "Fourier transforms of several runs of one array of complex samples.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The samples as a range of pairs: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "offsets",
+          "description": "The start of each run, in samples, and the end of the last run.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "direction",
+          "description": "0 for forward, 1 for inverse.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FFT_BATCH_U",
+      "name": "FFT_BATCH_U",
+      "description": "Fourier transforms of several runs, with the exact output variances.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The samples as a range of pairs: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "stdDev",
+          "description": "One standard uncertainty for all values, or one for each value of x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "offsets",
+          "description": "The start of each run, in samples, and the end of the last run.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "direction",
+          "description": "0 for forward, 1 for inverse.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "norm",
+          "description": "0 for backward, 1 for ortho, 2 for forward scaling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    }
+  ]
+}
