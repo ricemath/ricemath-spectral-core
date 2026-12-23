@@ -20,7 +20,7 @@ From the source root:
 ```sh
 cargo build --offline --locked --release --manifest-path capi/Cargo.toml
 cobc -x -free -Wall -Werror -fno-gen-c-decl-static-call \
-  -A "-include $PWD/capi/include/ricemath_spectral_core.h" \
+  -A "-include $PWD/cobol/include/rm-calls.h" \
   -I cobol/copy cobol/examples/fft.cob \
   target/release/libricemath_spectral_core_capi.a -ldl -lpthread -lm \
   -o target/cobol-example

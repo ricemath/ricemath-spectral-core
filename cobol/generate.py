@@ -17,9 +17,15 @@ for name, value in re.findall(r'^#define RM_SPECTRALCORE_(\w+) (\d+)$', HEADER, 
 files['rm-constants.cpy'] = constants
 arguments = {'status': 'binary-long signed', 'size-result': size_usage}
 calls = []
+casts = ["/* C declarations and pointer casts for GnuCOBOL generated calls. */",
+         '#include "../../capi/include/ricemath_spectral_core.h"']
 for result, name, signature in re.findall(r'(int32_t|size_t) rm_spectralcore_(\w+)\(([^;]+)\);', HEADER):
     if name.startswith('polar'):
         continue  # GnuCOBOL cannot pass a C aggregate by value.
+    pieces = [part.strip().rsplit(' ', 1) for part in signature.split(',')]
+    names = [arg.lstrip('*') for _, arg in pieces]
+    cast_args = [f'({typ} *)({arg.lstrip(chr(42))})' if arg.startswith('*') else arg for typ, arg in pieces]
+    casts.append(f'#define rm_spectralcore_{name}({", ".join(names)}) rm_spectralcore_{name}({", ".join(cast_args)})')
     calls += [f'rm-{name.replace("_", "-")}.', f'    call static "rm_spectralcore_{name}" using']
     for part in signature.split(','):
         typ, arg = part.strip().rsplit(' ', 1)
@@ -48,3 +54,12 @@ for name, lines in files.items():
     else:
         path.write_text(text)
 print('COBOL copybooks match the C header')
+
+cast_path = ROOT / 'cobol/include/rm-calls.h'
+cast_text = '\n'.join(casts) + '\n'
+if '--check' in sys.argv:
+    if not cast_path.is_file() or cast_path.read_text() != cast_text:
+        raise SystemExit('COBOL C call declarations differ')
+else:
+    cast_path.parent.mkdir(parents=True, exist_ok=True)
+    cast_path.write_text(cast_text)
