@@ -103,24 +103,123 @@ def classify(ret: str, args: list, structs: dict) -> dict | str:
     return {"ins": ins, "result": result}
 
 
+BUFFERS: dict = {}
+
+# Slice element letter of a C type: C complex (two doubles), R real, Z size_t, I int32, V variance.
+SLICE_KIND = {
+    "rm_spectralcore_c64": "C",
+    "double": "R",
+    "size_t": "Z",
+    "int32_t": "I",
+    "rm_spectralcore_variance64": "V",
+}
+SCALAR_KIND = {"double": "d", "size_t": "z", "int32_t": "i"}
+# Number of doubles for one item of each slice kind.
+WIDTH = {"C": 2, "R": 1, "Z": 1, "I": 1, "V": 3}
+# Length rule of the caller buffers (C expression): the length rule of docs/c-api.md.
+OUT_LEN = {
+    "rfft": "x_len / 2 + 1",
+    "rfft_u": "x_len / 2 + 1",
+    "irfft": "out_len",
+    "irfft_u": "out_len",
+    "fftfreq": "out_len",
+    "rfftfreq": "n / 2 + 1",
+}
+# Functions where the length of the output is an argument of the wrapper.
+OUT_LEN_ARG = {"irfft", "irfft_u", "fftfreq"}
+# Scratch length rule (C expression, number of complex items).
+SCRATCH = {
+    "fft": "rm_spectralcore_fft_scratch_len(x_len)",
+    "fft_u": "rm_spectralcore_fft_scratch_len(x_len)",
+    "rfft": "rm_spectralcore_fft_scratch_len(x_len)",
+    "rfft_u": "rm_spectralcore_fft_scratch_len(x_len)",
+    "irfft": "rm_spectralcore_fft_scratch_len(out_len)",
+    "irfft_u": "rm_spectralcore_fft_scratch_len(out_len)",
+    "real_transform": "rm_spectralcore_real_scratch_len(x_len, kind)",
+    "inverse_real_transform": "rm_spectralcore_real_scratch_len(x_len, kind)",
+    "real_transform_u": "rm_spectralcore_real_scratch_len(x_len, kind)",
+    "fftn": "rm_spectralcore_fftn_scratch_len(shape, ndim, axes, axes_len)",
+    "fftn_u": "rm_spectralcore_fftn_scratch_len(shape, ndim, axes, axes_len)",
+    "transform_axes": "rm_spectralcore_transform_axes_scratch_len(shape, ndim, kinds, kinds_len)",
+    "transform_axes_u": "rm_spectralcore_transform_axes_scratch_len(shape, ndim, kinds, kinds_len)",
+    "fft_batch": "rm_spectralcore_fft_batch_scratch_len(offsets, offsets_len)",
+    "fft_batch_u": "rm_spectralcore_fft_batch_scratch_len(offsets, offsets_len)",
+}
+
+
+def parse_items(args: list) -> list | str:
+    """Return the items (slices and scalars) of an argument list, or the reason to skip."""
+    items = []
+    i = 0
+    while i < len(args):
+        typ, aname = args[i]
+        i += 1
+        if aname == "detail":
+            continue
+        if "*" not in typ:
+            if typ not in SCALAR_KIND:
+                return "type " + typ
+            items.append({"role": "scalar", "name": aname, "kind": SCALAR_KIND[typ]})
+            continue
+        base = typ.replace("const", "").replace("*", "").strip()
+        nxt = args[i] if i < len(args) else ("", "")
+        is_len = nxt[1] == aname + "_len" or (aname == "shape" and nxt[1] == "ndim")
+        if base not in SLICE_KIND or nxt[0] != "size_t" or not is_len:
+            return "pointer argument " + aname
+        role = "in" if typ.startswith("const") else "buf"
+        items.append({"role": role, "name": aname, "len": nxt[1], "kind": SLICE_KIND[base]})
+        i += 1
+    return items
+
+
+def buffer_info(name: str, ret: str, args: list) -> dict | str:
+    """Describe a function with slice arguments, or return a string with the reason to skip."""
+    items = parse_items(args)
+    if isinstance(items, str):
+        return items
+    ins = []
+    outs = []
+    for it in items:
+        if it["role"] in ("scalar", "in"):
+            ins.append(it)
+        elif it["name"] == "x":
+            it["inplace"] = True
+            ins.append(it)
+            outs.append(it)
+        elif it["name"] != "scratch":
+            outs.append(it)
+            if it["name"] == "out" and name in OUT_LEN_ARG:
+                ins.append({"role": "scalar", "name": "out_len", "kind": "z", "synthetic": True})
+    if ret == "size_t":
+        outs = [{"name": "value", "kind": "N"}]
+    return {"items": items, "ins": ins, "outs": outs, "ret": ret}
+
+
 def collect(text: str) -> tuple[dict, list, dict]:
     """Parse the header into the bound functions, the skipped ones and the structs."""
     structs = parse_structs(text)
     funcs = parse_functions(text)
     names = {f[1] for f in funcs}
     bound, skipped = {}, []
+    buffers: dict = {}
     for ret, name, args in funcs:
         if name.endswith("_f32"):
             continue
         info = classify(ret, args, structs)
         if isinstance(info, str):
-            skipped.append((name, info))
+            binfo = buffer_info(name, ret, args)
+            if isinstance(binfo, str):
+                skipped.append((name, binfo))
+            else:
+                buffers[name] = binfo
             continue
         info["f32"] = (name + "_f32") in names
         info["ret"] = ret
         info["args"] = args
         info["structs"] = structs
         bound[name] = info
+    BUFFERS.clear()
+    BUFFERS.update(buffers)
     return bound, skipped, structs
 
 
@@ -218,6 +317,253 @@ def adapter(name: str, info: dict, structs: dict, *, f32: bool) -> str:
         lines.append("    return st;")
     lines.append("}")
     return "\n".join(lines)
+
+
+CTYPE = {"d": "double", "z": "size_t", "i": "int32_t"}
+PTYPE = {
+    "C": "rm_spectralcore_c64",
+    "R": "double",
+    "Z": "size_t",
+    "I": "int32_t",
+    "V": "rm_spectralcore_variance64",
+}
+
+BUF_PREAMBLE = """typedef struct rm_arg {
+    const double *p;
+    size_t n;
+} rm_arg;
+
+typedef struct rm_buf {
+    double *p;
+    size_t n;
+} rm_buf;
+
+typedef struct rm_buf_entry {
+    const char *name;
+    int32_t nin;
+    int32_t nout;
+    const char *in_kinds;
+    const char *const *in_names;
+    const char *const *out_names;
+    int32_t (*fn)(const rm_arg *, rm_buf *, rm_spectralcore_detail *);
+} rm_buf_entry;
+
+static double *rm_alloc(size_t count, size_t width, const char *argument)
+{
+    if (count > (size_t)1073741824 / width) {
+        rm_fail("overflow", argument, "buffer is too large");
+    }
+    return (double *)mxCalloc((count * width) + 1, sizeof(double));
+}
+
+static size_t rm_complex_len(const rm_arg *arg, const char *argument)
+{
+    if (arg->n % 2 != 0) {
+        rm_fail("invalid_input", argument, "complex data needs two values for each item");
+    }
+    return arg->n / 2;
+}
+
+static double rm_scalar_d(const rm_arg *arg, const char *argument)
+{
+    if (arg->n != 1) {
+        rm_fail("invalid_input", argument, "must be a scalar");
+    }
+    return arg->p[0];
+}
+
+static size_t rm_whole(double value, const char *argument)
+{
+    if (!(value >= 0.0 && value < RM_MEX_MAX_INT) || floor(value) != value) {
+        rm_fail("invalid_input", argument, "not a whole number in the range of the argument");
+    }
+    return (size_t)value;
+}
+
+static size_t rm_scalar_z(const rm_arg *arg, const char *argument)
+{
+    return rm_whole(rm_scalar_d(arg, argument), argument);
+}
+
+static int32_t rm_to_i32(double value, const char *argument)
+{
+    if (!(value >= -2147483648.0 && value < 2147483648.0) || floor(value) != value) {
+        rm_fail("invalid_input", argument, "not a whole number in the range of the argument");
+    }
+    return (int32_t)value;
+}
+
+static int32_t rm_scalar_i(const rm_arg *arg, const char *argument)
+{
+    return rm_to_i32(rm_scalar_d(arg, argument), argument);
+}
+
+static const size_t *rm_sizes(const rm_arg *arg, const char *argument)
+{
+    size_t *list = (size_t *)mxCalloc(arg->n + 1, sizeof(size_t));
+    for (size_t i = 0; i < arg->n; i++) {
+        list[i] = rm_whole(arg->p[i], argument);
+    }
+    return list;
+}
+
+static const int32_t *rm_ints(const rm_arg *arg, const char *argument)
+{
+    int32_t *list = (int32_t *)mxCalloc(arg->n + 1, sizeof(int32_t));
+    for (size_t i = 0; i < arg->n; i++) {
+        list[i] = rm_to_i32(arg->p[i], argument);
+    }
+    return list;
+}
+"""
+
+
+def _input_lines(info: dict) -> list[str]:
+    """Return the C lines that read the arguments of one adapter."""
+    lines = []
+    for k, it in enumerate(info["ins"]):
+        nm = it["name"]
+        if it["role"] == "scalar":
+            lines.append(
+                f'    const {CTYPE[it["kind"]]} {nm} = rm_scalar_{it["kind"]}(&a[{k}], "{nm}");'
+            )
+            continue
+        kind, ln = it["kind"], it["len"]
+        if kind == "C":
+            lines.append(f'    const size_t {ln} = rm_complex_len(&a[{k}], "{nm}");')
+            if not it.get("inplace"):
+                lines.append(
+                    f"    const rm_spectralcore_c64 *{nm} = (const rm_spectralcore_c64 *)a[{k}].p;"
+                )
+            continue
+        lines.append(f"    const size_t {ln} = a[{k}].n;")
+        if kind == "R":
+            lines.append(f"    const double *{nm} = a[{k}].p;")
+        elif kind == "Z":
+            lines.append(f'    const size_t *{nm} = rm_sizes(&a[{k}], "{nm}");')
+        else:
+            lines.append(f'    const int32_t *{nm} = rm_ints(&a[{k}], "{nm}");')
+    return lines
+
+
+def _output_lines(name: str, it: dict, j: int) -> tuple[list[str], list[str]]:
+    """Return the C lines and call arguments of one output item."""
+    nm = it["name"]
+    if it.get("inplace"):
+        lines = [
+            f"    o[{j}].n = x_len * 2;",
+            f'    o[{j}].p = rm_alloc(x_len, 2, "x");',
+            f"    (void)memcpy(o[{j}].p, a[0].p, x_len * 2 * sizeof(double));",
+            f"    rm_spectralcore_c64 *const xb = (rm_spectralcore_c64 *)o[{j}].p;",
+        ]
+        return lines, ["xb", "x_len"]
+    if nm == "scratch":
+        lines = [
+            f"    const size_t scratch_len = {SCRATCH[name]};",
+            "    rm_spectralcore_c64 *const scratch =",
+            '        (rm_spectralcore_c64 *)rm_alloc(scratch_len, 2, "scratch");',
+        ]
+        return lines, ["scratch", "scratch_len"]
+    w = WIDTH[it["kind"]]
+    lines = []
+    if nm != "out":
+        lines.append(f"    const size_t {it['len']} = out_len;")
+    lines += [
+        f"    o[{j}].n = out_len * {w};",
+        f'    o[{j}].p = rm_alloc(out_len, {w}, "{nm}");',
+    ]
+    if it["kind"] == "R":
+        lines.append(f"    double *const {nm} = o[{j}].p;")
+    else:
+        pt = PTYPE[it["kind"]]
+        lines.append(f"    {pt} *const {nm} = ({pt} *)o[{j}].p;")
+    return lines, [nm, it["len"]]
+
+
+def buffer_adapter(name: str, info: dict) -> str:
+    """Return the C adapter of one function with slice arguments."""
+    lines = [
+        f"static int32_t rm_buf_{name}(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *d)",
+        "{",
+        *_input_lines(info),
+    ]
+    call = []
+    if info["ret"] == "size_t":
+        for it in info["items"]:
+            call += [it["name"]] if it["role"] == "scalar" else [it["name"], it["len"]]
+        lines += [
+            '    o[0].p = rm_alloc(1, 1, "value");',
+            "    o[0].n = 1;",
+            "    (void)d;",
+            "    o[0].p[0] = (double)rm_spectralcore_{}({});".format(name, ", ".join(call)),
+            "    return RM_SPECTRALCORE_OK;",
+            "}",
+        ]
+        return "\n".join(lines)
+    if not any(i["name"] == "out_len" for i in info["ins"]):
+        lines.append("    const size_t out_len = {};".format(OUT_LEN.get(name, "x_len")))
+    lines.append("    (void)out_len;")
+    j = 0
+    for it in info["items"]:
+        if it["role"] == "scalar":
+            call.append(it["name"])
+        elif it["role"] == "in":
+            call += [it["name"], it["len"]]
+        else:
+            more, args = _output_lines(name, it, j)
+            lines += more
+            call += args
+            if it.get("inplace") or it["name"] != "scratch":
+                j += 1
+    lines.extend(
+        (
+            "    return rm_spectralcore_{}({}, d);".format(name, ", ".join(call)),
+            "}",
+        )
+    )
+    return "\n".join(lines)
+
+
+def make_buffer_table() -> str:
+    """Return the gateway table header of the functions with slice arguments."""
+    out = [
+        (
+            "/* Generated by tools/matlab/gen_mex.py from "
+            "capi/include/ricemath_spectral_core.h. Do not edit. */"
+        ),
+        "#ifndef RICEMATH_SPECTRALCORE_MEX_BUFFERS_H",
+        "#define RICEMATH_SPECTRALCORE_MEX_BUFFERS_H",
+        "",
+        BUF_PREAMBLE,
+    ]
+    rows = []
+    for name in sorted(BUFFERS):
+        info = BUFFERS[name]
+        in_list = ", ".join(f'"{i["name"]}"' for i in info["ins"])
+        out_list = ", ".join(f'"{i["name"]}"' for i in info["outs"])
+        kinds = "".join(i["kind"] for i in info["ins"])
+        out.extend(
+            (
+                buffer_adapter(name, info),
+                f"static const char *const rm_bin_{name}[] = {{{in_list}}};",
+                f"static const char *const rm_bout_{name}[] = {{{out_list}}};",
+                "",
+            )
+        )
+        rows.append(
+            f'    {{"{name}", {len(info["ins"])}, {len(info["outs"])}, "{kinds}", '
+            f"rm_bin_{name}, rm_bout_{name}, rm_buf_{name}}},"
+        )
+    out.append("static const rm_buf_entry rm_buf_table[] = {")
+    out += rows
+    out += [
+        "};",
+        "",
+        "#define RM_BUF_COUNT ((int32_t)(sizeof rm_buf_table / sizeof rm_buf_table[0]))",
+        "",
+        "#endif",
+    ]
+    return "\n".join(out) + "\n"
 
 
 def version() -> str:
@@ -339,6 +685,86 @@ def make_wrapper(name: str, info: dict, structs: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+BUF_DOCS = {
+    "dft_direct": "Direct discrete Fourier transform of a complex vector.",
+    "dft_direct_u": "Direct discrete Fourier transform with standard uncertainties.",
+    "fft": "Fast Fourier transform of a complex vector.",
+    "fft_u": "Fast Fourier transform with standard uncertainties.",
+    "rfft": "Fourier transform of a real vector, the half spectrum.",
+    "rfft_u": "Fourier transform of a real vector with standard uncertainties.",
+    "irfft": "Inverse Fourier transform of a half spectrum to a real vector.",
+    "irfft_u": "Inverse real Fourier transform with standard uncertainties.",
+    "fftn_scratch_len": "Number of complex scratch items that fftn needs.",
+    "fftn": "Fourier transform over some axes of a complex array.",
+    "fftn_u": "Fourier transform over some axes, with standard uncertainties.",
+    "fftfreq": "Frequencies of the bins of a Fourier transform.",
+    "rfftfreq": "Frequencies of the bins of a real Fourier transform.",
+    "fftshift": "Move the zero frequency to the centre.",
+    "ifftshift": "Undo fftshift.",
+    "real_transform": "Cosine or sine transform of a real vector.",
+    "inverse_real_transform": "Inverse cosine or sine transform of a real vector.",
+    "real_transform_u": "Cosine or sine transform with standard uncertainties.",
+    "transform_axes_scratch_len": "Number of complex scratch items that transform_axes needs.",
+    "transform_axes": "Transform each axis of a complex array with its own kind.",
+    "transform_axes_u": "Transform each axis with its own kind, with standard uncertainties.",
+    "fft_batch_scratch_len": "Number of complex scratch items that fft_batch needs.",
+    "fft_batch": "Fourier transform of rows of unequal length.",
+    "fft_batch_u": "Fourier transform of rows of unequal length, with uncertainties.",
+}
+BUF_ARGDOC = {
+    "x": "samples: a vector (complex or real as the function needs; an empty vector is allowed)",
+    "std_dev": "standard uncertainty: one value, or one for each sample",
+    "direction": "0 forward, 1 inverse",
+    "norm": "0 backward, 1 ortho, 2 forward",
+    "kind": "code of the real transform 0 to 7: DCT 1 to 4, DST 1 to 4",
+    "shape": "vector of the lengths of the axes (C order)",
+    "axes": "vector of the axes to transform (zero based, as in the C library)",
+    "kinds": "vector with one code for each axis: 0 none, 1 forward, 2 inverse, 3 real",
+    "offsets": "vector of row starts, one more than the number of rows (zero based)",
+    "spacing": "sample spacing",
+    "n": "transform length (count)",
+    "out_len": "number of items of the result (count)",
+}
+BUF_OUT_KIND = {"C": "c", "R": "r", "V": "v", "N": "n"}
+
+
+def make_buffer_wrapper(name: str, info: dict) -> str:
+    """Return the text of one wrapper file of a function with slice arguments."""
+    args = [i["name"] for i in info["ins"]]
+    outs = [
+        "{}:{}".format(o["name"], BUF_OUT_KIND[o["kind"]]) for o in info["outs"]
+    ]
+    spec = "".join(i["kind"] for i in info["ins"])
+    lines = [
+        "function out = {}({})".format(name, ", ".join(args)),
+        f"% RICEMATH.SPECTRALCORE.{name.upper()}  {BUF_DOCS[name]}",
+        "%",
+        "%   out = ricemath.spectralcore.{}({})".format(name, ", ".join(args)),
+        "%",
+        "%   Inputs (real vectors; a complex vector may be complex; the C library does the work):",
+    ]
+    lines.extend(f"%     {a}: {BUF_ARGDOC[a]}" for a in args)
+    lines.append("%")
+    if len(outs) == 1:
+        lines.append("%   Output: out: column vector (complex when the result is complex).")
+    else:
+        lines.append("%   Output: out: struct with the C names of the results:")
+        lines.extend(f"%     {o.split(':')[0]}: column vector, or struct re, im, covariance"
+                     for o in outs)
+    lines += [
+        "%",
+        "%   Errors: ricemath:spectralcore:<kind name> (invalid_input, length, overflow,",
+        "%   null_pointer, internal) with the argument name and the reason of the C library.",
+        "%",
+        "% Copyright (c) 2026 Kevin J. Rice",
+        "out = ricemath_spectralcore_call('{}', '{}', '{}', {});".format(
+            name, ",".join(outs), spec, ", ".join(args)
+        ),
+        "end",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 VERSION_M = """function out = version()
 % RICEMATH.SPECTRALCORE.VERSION  Version text of the library.
 %
@@ -361,6 +787,11 @@ def generate() -> tuple[dict, dict, list]:
         OUT / "miss_hit.cfg": "enable: false\n",
         OUT / "+ricemath" / "+spectralcore" / "version.m": VERSION_M,
     }
+    files[OUT / "ricemath_spectralcore_mex_buffers.h"] = make_buffer_table()
+    for name, info in BUFFERS.items():
+        files[OUT / "+ricemath" / "+spectralcore" / (name + ".m")] = make_buffer_wrapper(
+            name, info
+        )
     for name, info in bound.items():
         files[OUT / "+ricemath" / "+spectralcore" / (name + ".m")] = make_wrapper(
             name, info, structs
@@ -372,7 +803,7 @@ def main(argv: list[str]) -> int:
     """Run the command line."""
     files, bound, skipped = generate()
     if "--list" in argv:
-        print("\n".join(sorted(bound)))
+        print("\n".join(sorted([*bound, *BUFFERS])))
     elif "--list-skipped" in argv:
         print("\n".join("{}: {}".format(*s) for s in skipped))
     elif "--check" in argv:
