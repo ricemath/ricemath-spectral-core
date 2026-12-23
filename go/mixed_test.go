@@ -395,6 +395,13 @@ var goFunctions = map[string]any{
 	"fft_batch_u":                FftBatchU[float64],
 }
 
+// pendingPorts are Rust functions of src/realn.rs, merged after this port was specified.
+// A later Go part ports them; the test requires each of them to leave this list when it does.
+var pendingPorts = map[string]bool{
+	"rfftn": true, "rfftn_u": true, "rfftn_scratch_len": true,
+	"irfftn": true, "irfftn_u": true, "irfftn_scratch_len": true,
+}
+
 // rustFunctionNames reads the function names of the pub use lines of src/lib.rs.
 func rustFunctionNames(t *testing.T) []string {
 	t.Helper()
@@ -415,9 +422,16 @@ func rustFunctionNames(t *testing.T) []string {
 }
 
 func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
-	names := rustFunctionNames(t)
-	if len(names) != 28 {
-		t.Fatalf("%d Rust functions: %v", len(names), names)
+	all := rustFunctionNames(t)
+	names := make([]string, 0, len(all))
+	for _, name := range all {
+		if pendingPorts[name] {
+			continue
+		}
+		names = append(names, name)
+	}
+	if len(names) != 28 || len(all) != len(names)+len(pendingPorts) {
+		t.Fatalf("%d Rust functions: %v", len(names), all)
 	}
 	have := make([]string, 0, len(goFunctions))
 	for name, f := range goFunctions {
