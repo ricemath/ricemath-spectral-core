@@ -1,4 +1,4 @@
-//! The NuGet workflow: pinned actions, tag-only publish, and the package metadata.
+//! The `NuGet` workflow: pinned actions, tag-only publish, and the package metadata.
 
 use std::fs;
 
