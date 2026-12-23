@@ -349,7 +349,7 @@ contains
     if (stat /= 0) call fail('hartley status')
     f = cmplx(xr, 0.0_dp, dp)
     call fft(f, full, stat)
-    if (any(abs(h - (real(full) - aimag(full))) > 1.0e-12_dp)) call fail('hartley against fft')
+    if (any(abs(h - (real(full, dp) - aimag(full))) > 1.0e-12_dp)) call fail('hartley against fft')
     call inverse_hartley(h, back, stat)
     if (stat /= 0 .or. any(abs(back - xr) > 1.0e-12_dp)) call fail('inverse_hartley round trip')
     sd = 0.1_dp
