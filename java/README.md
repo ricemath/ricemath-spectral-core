@@ -94,6 +94,12 @@ Choices are enums of `SpectralCore`: `Direction` (`FORWARD`, `INVERSE`), `Norm` 
 | `rfftfreq` | `n`, `spacing` | `n / 2 + 1` frequencies |
 | `fftshift`, `ifftshift` | complex `x`, `shape`, `axes` | a shifted copy of `x` |
 | `polar` | `re`, `im`, `varRe`, `varIm`, `covariance` | `Polar` (`PolarF` for `float`): amplitude and phase (radians) with standard uncertainties, by the first derivative. It throws for a value that is zero within its uncertainty. |
+| `rfftn`, `rfftnU` | real `x`, `shape`, `axes`, `norm` | the half spectrum as `re, im` pairs. The last of `axes` has `n / 2 + 1` bins. `rfftnU` also takes `stdDev` and gives the variances. |
+| `irfftn`, `irfftnU` | half spectrum `x`, `shape` of the real result, `axes`, `norm` | the real values. `irfftnU` gives `RealU` (`RealUF` for `float`). |
+| `hartley`, `inverseHartley`, `hartleyU` | real `x`, `norm` | the real Hartley transform, `sum x(j) (cos + sin)(2 pi j k / n)`, and its inverse. `hartleyU` gives `RealU`. |
+| `mdct`, `imdct` | `x`, `window` of `2n` values | `n` coefficients, or `2n` windowed samples for `imdct`. The window is the caller's. |
+| `walshHadamard`, `inverseWalshHadamard` | real `x` of power-of-two length, `Order`, `norm` | the Walsh-Hadamard transform in natural or sequency order. |
+| `realTransform` | `Kind` `DCT5` to `DCT8`, `DST5` to `DST8` | the types V to VIII, besides types I to IV. |
 | `nextFastLen` | `n` | the next length that is a product of 2, 3 and 5 |
 
 The real transforms use the unnormalised form of `scipy.fft`.
@@ -107,30 +113,8 @@ The C library has no callback, so no Java method needs a functional interface. T
 - `fftn_scratch_len`
 - `transform_axes_scratch_len`
 - `fft_batch_scratch_len`
-- `rfftn`: no method in this language yet
-- `rfftn_f32`: no method in this language yet
-- `rfftn_u`: no method in this language yet
-- `rfftn_u_f32`: no method in this language yet
-- `irfftn`: no method in this language yet
-- `irfftn_f32`: no method in this language yet
-- `irfftn_u`: no method in this language yet
-- `irfftn_u_f32`: no method in this language yet
-- `hartley`: no method in this language yet
-- `hartley_f32`: no method in this language yet
-- `inverse_hartley`: no method in this language yet
-- `inverse_hartley_f32`: no method in this language yet
-- `hartley_u`: no method in this language yet
-- `hartley_u_f32`: no method in this language yet
-- `mdct`: no method in this language yet
-- `mdct_f32`: no method in this language yet
-- `imdct`: no method in this language yet
-- `imdct_f32`: no method in this language yet
-- `walsh_hadamard`: no method in this language yet
-- `walsh_hadamard_f32`: no method in this language yet
-- `inverse_walsh_hadamard`: no method in this language yet
-- `inverse_walsh_hadamard_f32`: no method in this language yet
-- `rfftn_scratch_len`: no method in this language yet
-- `irfftn_scratch_len`: no method in this language yet
+- `rfftn_scratch_len`
+- `irfftn_scratch_len`
 
 ## Release notes
 
