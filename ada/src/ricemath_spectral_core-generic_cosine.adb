@@ -150,7 +150,7 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
    function Scale
      (N : Natural; K : Natural; Kind : Real_Kind; Nrm : Norm) return Real
    is
-      Length : constant Real := D.Real_Of (2 * Denominator (N, Kind));
+      Length : constant Real := 2.0 * D.Real_Of (Denominator (N, Kind));
       Endpoint : constant Boolean :=
         (case Kind is
            when Dct1 => K = 0 or else K = N - 1,
@@ -222,6 +222,8 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
    -------------------------------------------------------------------
    --  The types V to VIII, by the defining sum.
    -------------------------------------------------------------------
+
+   type Boolean_Array_4 is array (1 .. 4) of Boolean;
 
    type Spec is record
       A, B, Sa, Sb : Natural;
@@ -334,7 +336,7 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
       Sp     : constant Spec := Spec_Of (Kind);
       M      : constant Natural := (if Sp.Long then 2 * N + 1 else 2 * N - 1);
       Iw     : constant Boolean_Array_4 :=
-        (if Inverse then Halves else [others => False]);
+        (if Inverse then Halves else Boolean_Array_4'(others => False));
       Sc     : constant Real := Trig_Scale (M, Nrm, Inverse);
       Sum    : Real;
       Var    : Real;
@@ -437,7 +439,6 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
    is
       N      : constant Natural := X'Length;
       Den    : constant Natural := Denominator (N, Kind);
-      Len    : constant Natural := 2 * Den;
       S0     : constant Natural := Scratch'First;
       A, B   : Real;
       Offset : Natural;
@@ -454,10 +455,12 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
       Offsets (Kind, A, B, Offset);
       Ang := Fl.From_F64 (Pi_64) / D.Real_Of (Den);
       declare
+         Len      : constant Natural := 2 * Den;
          Input    : D.Complex_Array renames Scratch (S0 .. S0 + Len - 1);
          Spectrum : D.Complex_Array renames
            Scratch (S0 + Len .. S0 + 2 * Len - 1);
-         Work     : D.Complex_Array renames Scratch (S0 + 2 * Len .. Scratch'Last);
+         Work     : D.Complex_Array renames
+           Scratch (S0 + 2 * Len .. Scratch'Last);
       begin
          Input := [others => Types.Complex_Zero];
          for J in 0 .. N - 1 loop
@@ -528,7 +531,6 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
       Err     : out Error)
    is
       N      : constant Natural := Std_Out'Length;
-      Len    : constant Natural := 2 * Denominator (N, Kind);
       S0     : constant Natural := Scratch'First;
       A, B   : Real;
       Offset : Natural;
@@ -538,10 +540,12 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
       Offsets (Kind, A, B, Offset);
       Ang := Fl.From_F64 (Tau_64) / D.Real_Of (Denominator (N, Kind));
       declare
+         Len      : constant Natural := 2 * Denominator (N, Kind);
          Input    : D.Complex_Array renames Scratch (S0 .. S0 + Len - 1);
          Spectrum : D.Complex_Array renames
            Scratch (S0 + Len .. S0 + 2 * Len - 1);
-         Work     : D.Complex_Array renames Scratch (S0 + 2 * Len .. Scratch'Last);
+         Work     : D.Complex_Array renames
+           Scratch (S0 + 2 * Len .. Scratch'Last);
       begin
          Input := [others => Types.Complex_Zero];
          for J in 0 .. N - 1 loop
