@@ -192,7 +192,8 @@ All inputs must be finite. Length and scratch rules follow the C header.
 `norm` is `rm-norm-backward`, `rm-norm-ortho`, or `rm-norm-forward`.
 Backward scales the inverse by `1/N`. Forward scales the forward call.
 Ortho scales both by `1/sqrt(N)`.
-Real kinds are `rm-dct1` through `rm-dct4` and `rm-dst1` through `rm-dst4`.
+Real kinds are `rm-dct1` through `rm-dct8` and `rm-dst1` through `rm-dst8`.
+`order` is `rm-walsh-natural` or `rm-walsh-sequency`.
 Axis kinds are `rm-axis-none`, `rm-axis-forward`, `rm-axis-inverse`,
 or `rm-axis-real` plus a real kind. There are at most `rm-max-axes` axes.
 
@@ -434,6 +435,136 @@ Use a C adapter if you need these two functions. No adapter is supplied.
 **Inputs:** `x`, `offsets`, `direction`, `norm`, `out` and `scratch` as for fft_batch. `std_dev`: one `Complex` for each sample, or one for all. `variance`: a slice of `ComplexVariance` with the length of `x`.
 
 **Result:** `out` has the same bits as fft_batch. Each row has the result of fft_u on that row alone. For `x = [1, 2]`, `offsets = [0, 2]` and `std_dev` of 1, `variance[0].re` is 2.
+
+### rfftn_scratch_len
+
+**In plain words:** Tells how long the `scratch` slice must be for rfftn and rfftn_u.
+
+**Inputs:** `shape`, `ndim`, `axes`, `axes_len`.
+
+**Result:** The number of complex items of scratch. It equals fftn_scratch_len for the same shape and axes.
+
+**It fails when:** never; it has no error.
+
+### irfftn_scratch_len
+
+**In plain words:** Tells how long the `scratch` slice must be for irfftn and irfftn_u.
+
+**Inputs:** `shape`, `ndim`, `axes`, `axes_len`.
+
+**Result:** The number of complex items of scratch.
+
+**It fails when:** never; it has no error.
+
+### rfftn
+
+**In plain words:** Transforms a real array along chosen axes. The last of `axes` keeps `n / 2 + 1` bins.
+
+**Inputs:** `x`: real items in C order. `shape`, `axes`, `norm`. `out`: complex items of the half spectrum. `scratch`: at least rfftn_scratch_len items.
+
+**Result:** The values of fftn on the same data, for the bins up to `n / 2` on the real axis. For `[1, 2, 3, 4]` with shape `[2, 2]`, axes `[0, 1]` and `Backward`, `out` is `10, -2, -4, 0`.
+
+**It fails when:** the input is empty or not finite, or a length does not fit. The status is not zero and the detail names the argument.
+
+### rfftn_u
+
+**In plain words:** Does the work of rfftn and also gives the variance of each result.
+
+**Inputs:** As for rfftn, with `std_dev`: one real value for each sample, or one for all. `variance`: one record for each output.
+
+**Result:** `out` has the same bits as rfftn. `variance` is exact.
+
+**It fails when:** the input is empty or not finite, or a length does not fit. The status is not zero and the detail names the argument.
+
+### irfftn
+
+**In plain words:** Undoes rfftn. `shape` is the shape of the real result.
+
+**Inputs:** `x`: the half spectrum. `shape`, `axes`, `norm`. `out`: real items of the shape. `scratch`: at least irfftn_scratch_len items.
+
+**Result:** The real values. For the result of the rfftn example, `out` is `1, 2, 3, 4`.
+
+**It fails when:** the input is empty or not finite, or a length does not fit. The status is not zero and the detail names the argument.
+
+### irfftn_u
+
+**In plain words:** Does the work of irfftn and also gives the standard uncertainty of each result.
+
+**Inputs:** As for irfftn, with `std_dev`: one complex value for each input, or one for all. `out_std_dev`: real items of the shape.
+
+**Result:** `out` has the same bits as irfftn.
+
+**It fails when:** the input is empty or not finite, or a length does not fit. The status is not zero and the detail names the argument.
+
+### hartley
+
+**In plain words:** Computes the Hartley transform of real samples: the sum of `x[j]` times cos plus sin of `2 pi j k / n`.
+
+**Inputs:** `x`: real samples. `norm`. `out`: the length of `x`.
+
+**Result:** Real values. For `[1, 0, 0, 0]` with `Backward`, `out` is `1, 1, 1, 1`.
+
+**It fails when:** the input is empty or not finite, or a length does not fit. The status is not zero and the detail names the argument.
+
+### inverse_hartley
+
+**In plain words:** Undoes hartley for the same `norm`.
+
+**Inputs:** `x`, `norm`, `out` as for hartley.
+
+**Result:** The samples.
+
+**It fails when:** the input is empty or not finite, or a length does not fit. The status is not zero and the detail names the argument.
+
+### hartley_u
+
+**In plain words:** Does the work of hartley and also gives the standard uncertainty of each result.
+
+**Inputs:** As for hartley, with `std_dev`: one real value for each sample, or one for all. `out_std_dev`: the length of `x`.
+
+**Result:** `out` has the same bits as hartley. For `[1, 0, 0, 0]` and `std_dev` of 1, each `out_std_dev` is 2.
+
+**It fails when:** the input is empty or not finite, or a length does not fit. The status is not zero and the detail names the argument.
+
+### mdct
+
+**In plain words:** Computes the modified cosine transform: `2n` samples give `n` values.
+
+**Inputs:** `x`: `2n` samples. `window`: `2n` values. `out`: `n` values.
+
+**Result:** The MDCT of the windowed samples.
+
+**It fails when:** the input is empty or not finite, or a length does not fit. The status is not zero and the detail names the argument.
+
+### imdct
+
+**In plain words:** Undoes mdct up to aliasing: `n` values give `2n` windowed samples. Blocks that overlap by `n` add to the signal for a window that obeys the Princen-Bradley rule.
+
+**Inputs:** `x`: `n` values. `window`: `2n` values. `out`: `2n` values.
+
+**Result:** The windowed samples.
+
+**It fails when:** the input is empty or not finite, or a length does not fit. The status is not zero and the detail names the argument.
+
+### walsh_hadamard
+
+**In plain words:** Computes the Walsh-Hadamard transform: sums and differences of the samples.
+
+**Inputs:** `x`: real samples, with a length that is a power of two. `order`: `rm-walsh-natural` or `rm-walsh-sequency`. `norm`. `out`: the length of `x`.
+
+**Result:** Real values. For `[1, 1, 1, 1]` in natural order with `Backward`, `out` is `4, 0, 0, 0`.
+
+**It fails when:** the input is empty or not finite, or a length does not fit. The status is not zero and the detail names the argument.
+
+### inverse_walsh_hadamard
+
+**In plain words:** Undoes walsh_hadamard for the same `order` and `norm`.
+
+**Inputs:** `x`, `order`, `norm`, `out` as for walsh_hadamard.
+
+**Result:** The samples.
+
+**It fails when:** the input is empty or not finite, or a length does not fit. The status is not zero and the detail names the argument.
 
 ## Callback support
 

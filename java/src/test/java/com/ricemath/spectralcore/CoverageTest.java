@@ -18,30 +18,8 @@ public final class CoverageTest {
         Map.entry("fftn_scratch_len", "the methods size their own buffers"),
         Map.entry("transform_axes_scratch_len", "the methods size their own buffers"),
         Map.entry("fft_batch_scratch_len", "the methods size their own buffers"),
-        Map.entry("rfftn", "no method in this language yet"),
-        Map.entry("rfftn_f32", "no method in this language yet"),
-        Map.entry("rfftn_u", "no method in this language yet"),
-        Map.entry("rfftn_u_f32", "no method in this language yet"),
-        Map.entry("irfftn", "no method in this language yet"),
-        Map.entry("irfftn_f32", "no method in this language yet"),
-        Map.entry("irfftn_u", "no method in this language yet"),
-        Map.entry("irfftn_u_f32", "no method in this language yet"),
-        Map.entry("hartley", "no method in this language yet"),
-        Map.entry("hartley_f32", "no method in this language yet"),
-        Map.entry("inverse_hartley", "no method in this language yet"),
-        Map.entry("inverse_hartley_f32", "no method in this language yet"),
-        Map.entry("hartley_u", "no method in this language yet"),
-        Map.entry("hartley_u_f32", "no method in this language yet"),
-        Map.entry("mdct", "no method in this language yet"),
-        Map.entry("mdct_f32", "no method in this language yet"),
-        Map.entry("imdct", "no method in this language yet"),
-        Map.entry("imdct_f32", "no method in this language yet"),
-        Map.entry("walsh_hadamard", "no method in this language yet"),
-        Map.entry("walsh_hadamard_f32", "no method in this language yet"),
-        Map.entry("inverse_walsh_hadamard", "no method in this language yet"),
-        Map.entry("inverse_walsh_hadamard_f32", "no method in this language yet"),
-        Map.entry("rfftn_scratch_len", "no method in this language yet"),
-        Map.entry("irfftn_scratch_len", "no method in this language yet"));
+        Map.entry("rfftn_scratch_len", "the methods size their own buffers"),
+        Map.entry("irfftn_scratch_len", "the methods size their own buffers"));
 
     private CoverageTest() {
     }

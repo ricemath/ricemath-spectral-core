@@ -33,19 +33,26 @@ Each subroutine has an `integer, intent(out) :: stat`. Zero (`RM_OK`) means succ
 
 ## Functions
 
-Choices are integer constants: `direction` is `RM_FORWARD` or `RM_INVERSE`; `norm` is `RM_NORM_BACKWARD`, `RM_NORM_ORTHO` or `RM_NORM_FORWARD`; `kind` is `RM_DCT1` to `RM_DCT4` or `RM_DST1` to `RM_DST4`. The caller gives the `out` array with the right size.
+Choices are integer constants: `direction` is `RM_FORWARD` or `RM_INVERSE`; `norm` is `RM_NORM_BACKWARD`, `RM_NORM_ORTHO` or `RM_NORM_FORWARD`; `kind` is `RM_DCT1` to `RM_DCT8` or `RM_DST1` to `RM_DST8`; `order` is `RM_WALSH_NATURAL` or `RM_WALSH_SEQUENCY`. The caller gives the `out` array with the right size.
 
 - `dft(x, out, stat, direction, norm, std_dev, variance, msg)`: the direct sum, any length.
 - `fft(x, out, stat, direction, norm, std_dev, variance, msg)`: complex transform, any length.
 - `rfft(x, out, stat, norm, std_dev, variance, msg)` and `irfft(x, out, stat, norm, std_dev, out_std_dev, msg)`: real transforms.
-- `real_transform(x, out, kind, stat, norm, std_dev, out_std_dev, msg)` and `inverse_real_transform(x, out, kind, stat, norm, msg)`: DCT and DST.
+- `real_transform(x, out, kind, stat, norm, std_dev, out_std_dev, msg)` and `inverse_real_transform(x, out, kind, stat, norm, msg)`: DCT and DST of types I to VIII.
 - `fftn(x, shape, axes, out, stat, direction, norm, std_dev, variance, msg)`: N-d array in C order, some axes.
+- `rfftn(x, shape, axes, out, stat, norm, std_dev, variance, msg)`: real N-d transform. The last of `axes` keeps `n / 2 + 1` bins, so `out` holds the half spectrum. `variance` has shape `(3, size(out))`.
+- `irfftn(x, shape, axes, out, stat, norm, std_dev, out_std_dev, msg)`: the inverse. `shape` is the shape of the real result `out`.
+- `hartley(x, out, stat, norm, std_dev, out_std_dev, msg)` and `inverse_hartley(x, out, stat, norm, msg)`: the Hartley transform, the sum of `x(j)` times cos plus sin of `2 pi j k / n`.
+- `mdct(x, window, out, stat, msg)` and `imdct(x, window, out, stat, msg)`: the MDCT. `x` has `2n` samples, `window` has `2n` values and `out` has `n` values. `imdct` takes `n` values and gives `2n`.
+- `walsh_hadamard(x, out, stat, order, norm, msg)` and `inverse_walsh_hadamard(x, out, stat, order, norm, msg)`: the Walsh-Hadamard transform. The length is a power of two.
 - `transform_axes(x, shape, kinds, out, stat, norm, std_dev, variance, msg)`: a different transform on each axis (`RM_AXIS_NONE`, `RM_AXIS_FORWARD`, `RM_AXIS_INVERSE` or `RM_AXIS_REAL`).
 - `fft_batch(x, offsets, out, stat, direction, norm, std_dev, variance, msg)`: rows of unequal length.
 - `fftfreq(spacing, out, stat, msg)` and `rfftfreq(n, spacing, out, stat, msg)`: frequencies, in 1 / (unit of `spacing`).
 - `fftshift(x, shape, axes, stat, msg)` and `ifftshift(x, shape, axes, stat, msg)`: shift the array in place.
 - `next_fast_len(n, out, stat, msg)`: the next length that is a product of 2, 3 and 5.
 - `polar(value, variance, out, stat, msg)`: amplitude and phase with standard uncertainties (first derivative). It gives an error for a value that is zero within its uncertainty.
+
+Each of these gives `RM_INVALID_INPUT` or `RM_LENGTH` in `stat` for a bad input, as the other functions do. Example: `walsh_hadamard([1, 1, 1, 1], out, stat)` gives `[4, 0, 0, 0]`, and `hartley([1, 0, 0, 0], out, stat)` gives `[1, 1, 1, 1]`. The test `fortran/test/check.f90` runs these checks.
 
 Only double precision (`real(dp)`, `complex(dp)`) is wrapped.
 

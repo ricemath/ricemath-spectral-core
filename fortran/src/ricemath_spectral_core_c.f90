@@ -71,7 +71,31 @@ module ricemath_spectral_core_c
     rm_spectralcore_fftn_scratch_len, &
     rm_spectralcore_transform_axes_scratch_len, &
     rm_spectralcore_fft_batch_scratch_len, &
-    rm_spectralcore_next_fast_len
+    rm_spectralcore_next_fast_len, &
+    rm_spectralcore_rfftn, &
+    rm_spectralcore_rfftn_f32, &
+    rm_spectralcore_rfftn_u, &
+    rm_spectralcore_rfftn_u_f32, &
+    rm_spectralcore_irfftn, &
+    rm_spectralcore_irfftn_f32, &
+    rm_spectralcore_irfftn_u, &
+    rm_spectralcore_irfftn_u_f32, &
+    rm_spectralcore_hartley, &
+    rm_spectralcore_hartley_f32, &
+    rm_spectralcore_inverse_hartley, &
+    rm_spectralcore_inverse_hartley_f32, &
+    rm_spectralcore_hartley_u, &
+    rm_spectralcore_hartley_u_f32, &
+    rm_spectralcore_mdct, &
+    rm_spectralcore_mdct_f32, &
+    rm_spectralcore_imdct, &
+    rm_spectralcore_imdct_f32, &
+    rm_spectralcore_walsh_hadamard, &
+    rm_spectralcore_walsh_hadamard_f32, &
+    rm_spectralcore_inverse_walsh_hadamard, &
+    rm_spectralcore_inverse_walsh_hadamard_f32, &
+    rm_spectralcore_rfftn_scratch_len, &
+    rm_spectralcore_irfftn_scratch_len
 
   interface
     function rm_spectralcore_dft_direct(x, x_len, direction, norm, out, out_len, detail) bind(C, name="rm_spectralcore_dft_direct")
@@ -783,5 +807,345 @@ module ricemath_spectral_core_c
       integer(c_size_t), intent(inout) :: out
       type(rm_detail), intent(inout) :: detail
     end function rm_spectralcore_next_fast_len
+
+    function rm_spectralcore_rfftn(x, x_len, shape, ndim, axes, axes_len, norm, out, out_len, scratch, scratch_len, detail) bind(C, name="rm_spectralcore_rfftn")
+      import
+      integer(c_int32_t) :: rm_spectralcore_rfftn
+      real(c_double), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      integer(c_size_t), intent(in) :: shape(*)
+      integer(c_size_t), value :: ndim
+      integer(c_size_t), intent(in) :: axes(*)
+      integer(c_size_t), value :: axes_len
+      integer(c_int32_t), value :: norm
+      complex(c_double), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      complex(c_double), intent(inout) :: scratch(*)
+      integer(c_size_t), value :: scratch_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_rfftn
+
+    function rm_spectralcore_rfftn_f32(x, x_len, shape, ndim, axes, axes_len, norm, out, out_len, scratch, scratch_len, detail) bind(C, name="rm_spectralcore_rfftn_f32")
+      import
+      integer(c_int32_t) :: rm_spectralcore_rfftn_f32
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      integer(c_size_t), intent(in) :: shape(*)
+      integer(c_size_t), value :: ndim
+      integer(c_size_t), intent(in) :: axes(*)
+      integer(c_size_t), value :: axes_len
+      integer(c_int32_t), value :: norm
+      complex(c_float), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      complex(c_float), intent(inout) :: scratch(*)
+      integer(c_size_t), value :: scratch_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_rfftn_f32
+
+    function rm_spectralcore_rfftn_u(x, x_len, std_dev, std_dev_len, shape, ndim, axes, axes_len, norm, out, out_len, variance, variance_len, scratch, scratch_len, detail) bind(C, name="rm_spectralcore_rfftn_u")
+      import
+      integer(c_int32_t) :: rm_spectralcore_rfftn_u
+      real(c_double), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_double), intent(in) :: std_dev(*)
+      integer(c_size_t), value :: std_dev_len
+      integer(c_size_t), intent(in) :: shape(*)
+      integer(c_size_t), value :: ndim
+      integer(c_size_t), intent(in) :: axes(*)
+      integer(c_size_t), value :: axes_len
+      integer(c_int32_t), value :: norm
+      complex(c_double), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(rm_variance64), intent(inout) :: variance(*)
+      integer(c_size_t), value :: variance_len
+      complex(c_double), intent(inout) :: scratch(*)
+      integer(c_size_t), value :: scratch_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_rfftn_u
+
+    function rm_spectralcore_rfftn_u_f32(x, x_len, std_dev, std_dev_len, shape, ndim, axes, axes_len, norm, out, out_len, variance, variance_len, scratch, scratch_len, detail) bind(C, name="rm_spectralcore_rfftn_u_f32")
+      import
+      integer(c_int32_t) :: rm_spectralcore_rfftn_u_f32
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_float), intent(in) :: std_dev(*)
+      integer(c_size_t), value :: std_dev_len
+      integer(c_size_t), intent(in) :: shape(*)
+      integer(c_size_t), value :: ndim
+      integer(c_size_t), intent(in) :: axes(*)
+      integer(c_size_t), value :: axes_len
+      integer(c_int32_t), value :: norm
+      complex(c_float), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(rm_variance32), intent(inout) :: variance(*)
+      integer(c_size_t), value :: variance_len
+      complex(c_float), intent(inout) :: scratch(*)
+      integer(c_size_t), value :: scratch_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_rfftn_u_f32
+
+    function rm_spectralcore_irfftn(x, x_len, shape, ndim, axes, axes_len, norm, out, out_len, scratch, scratch_len, detail) bind(C, name="rm_spectralcore_irfftn")
+      import
+      integer(c_int32_t) :: rm_spectralcore_irfftn
+      complex(c_double), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      integer(c_size_t), intent(in) :: shape(*)
+      integer(c_size_t), value :: ndim
+      integer(c_size_t), intent(in) :: axes(*)
+      integer(c_size_t), value :: axes_len
+      integer(c_int32_t), value :: norm
+      real(c_double), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      complex(c_double), intent(inout) :: scratch(*)
+      integer(c_size_t), value :: scratch_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_irfftn
+
+    function rm_spectralcore_irfftn_f32(x, x_len, shape, ndim, axes, axes_len, norm, out, out_len, scratch, scratch_len, detail) bind(C, name="rm_spectralcore_irfftn_f32")
+      import
+      integer(c_int32_t) :: rm_spectralcore_irfftn_f32
+      complex(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      integer(c_size_t), intent(in) :: shape(*)
+      integer(c_size_t), value :: ndim
+      integer(c_size_t), intent(in) :: axes(*)
+      integer(c_size_t), value :: axes_len
+      integer(c_int32_t), value :: norm
+      real(c_float), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      complex(c_float), intent(inout) :: scratch(*)
+      integer(c_size_t), value :: scratch_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_irfftn_f32
+
+    function rm_spectralcore_irfftn_u(x, x_len, std_dev, std_dev_len, shape, ndim, axes, axes_len, norm, out, out_len, out_std_dev, out_std_dev_len, scratch, scratch_len, detail) bind(C, name="rm_spectralcore_irfftn_u")
+      import
+      integer(c_int32_t) :: rm_spectralcore_irfftn_u
+      complex(c_double), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      complex(c_double), intent(in) :: std_dev(*)
+      integer(c_size_t), value :: std_dev_len
+      integer(c_size_t), intent(in) :: shape(*)
+      integer(c_size_t), value :: ndim
+      integer(c_size_t), intent(in) :: axes(*)
+      integer(c_size_t), value :: axes_len
+      integer(c_int32_t), value :: norm
+      real(c_double), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      real(c_double), intent(inout) :: out_std_dev(*)
+      integer(c_size_t), value :: out_std_dev_len
+      complex(c_double), intent(inout) :: scratch(*)
+      integer(c_size_t), value :: scratch_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_irfftn_u
+
+    function rm_spectralcore_irfftn_u_f32(x, x_len, std_dev, std_dev_len, shape, ndim, axes, axes_len, norm, out, out_len, out_std_dev, out_std_dev_len, scratch, scratch_len, detail) bind(C, name="rm_spectralcore_irfftn_u_f32")
+      import
+      integer(c_int32_t) :: rm_spectralcore_irfftn_u_f32
+      complex(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      complex(c_float), intent(in) :: std_dev(*)
+      integer(c_size_t), value :: std_dev_len
+      integer(c_size_t), intent(in) :: shape(*)
+      integer(c_size_t), value :: ndim
+      integer(c_size_t), intent(in) :: axes(*)
+      integer(c_size_t), value :: axes_len
+      integer(c_int32_t), value :: norm
+      real(c_float), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      real(c_float), intent(inout) :: out_std_dev(*)
+      integer(c_size_t), value :: out_std_dev_len
+      complex(c_float), intent(inout) :: scratch(*)
+      integer(c_size_t), value :: scratch_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_irfftn_u_f32
+
+    function rm_spectralcore_hartley(x, x_len, norm, out, out_len, detail) bind(C, name="rm_spectralcore_hartley")
+      import
+      integer(c_int32_t) :: rm_spectralcore_hartley
+      real(c_double), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      integer(c_int32_t), value :: norm
+      real(c_double), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_hartley
+
+    function rm_spectralcore_hartley_f32(x, x_len, norm, out, out_len, detail) bind(C, name="rm_spectralcore_hartley_f32")
+      import
+      integer(c_int32_t) :: rm_spectralcore_hartley_f32
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      integer(c_int32_t), value :: norm
+      real(c_float), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_hartley_f32
+
+    function rm_spectralcore_inverse_hartley(x, x_len, norm, out, out_len, detail) bind(C, name="rm_spectralcore_inverse_hartley")
+      import
+      integer(c_int32_t) :: rm_spectralcore_inverse_hartley
+      real(c_double), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      integer(c_int32_t), value :: norm
+      real(c_double), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_inverse_hartley
+
+    function rm_spectralcore_inverse_hartley_f32(x, x_len, norm, out, out_len, detail) bind(C, name="rm_spectralcore_inverse_hartley_f32")
+      import
+      integer(c_int32_t) :: rm_spectralcore_inverse_hartley_f32
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      integer(c_int32_t), value :: norm
+      real(c_float), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_inverse_hartley_f32
+
+    function rm_spectralcore_hartley_u(x, x_len, std_dev, std_dev_len, norm, out, out_len, out_std_dev, out_std_dev_len, detail) bind(C, name="rm_spectralcore_hartley_u")
+      import
+      integer(c_int32_t) :: rm_spectralcore_hartley_u
+      real(c_double), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_double), intent(in) :: std_dev(*)
+      integer(c_size_t), value :: std_dev_len
+      integer(c_int32_t), value :: norm
+      real(c_double), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      real(c_double), intent(inout) :: out_std_dev(*)
+      integer(c_size_t), value :: out_std_dev_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_hartley_u
+
+    function rm_spectralcore_hartley_u_f32(x, x_len, std_dev, std_dev_len, norm, out, out_len, out_std_dev, out_std_dev_len, detail) bind(C, name="rm_spectralcore_hartley_u_f32")
+      import
+      integer(c_int32_t) :: rm_spectralcore_hartley_u_f32
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_float), intent(in) :: std_dev(*)
+      integer(c_size_t), value :: std_dev_len
+      integer(c_int32_t), value :: norm
+      real(c_float), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      real(c_float), intent(inout) :: out_std_dev(*)
+      integer(c_size_t), value :: out_std_dev_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_hartley_u_f32
+
+    function rm_spectralcore_mdct(x, x_len, window, window_len, out, out_len, detail) bind(C, name="rm_spectralcore_mdct")
+      import
+      integer(c_int32_t) :: rm_spectralcore_mdct
+      real(c_double), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_double), intent(in) :: window(*)
+      integer(c_size_t), value :: window_len
+      real(c_double), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_mdct
+
+    function rm_spectralcore_mdct_f32(x, x_len, window, window_len, out, out_len, detail) bind(C, name="rm_spectralcore_mdct_f32")
+      import
+      integer(c_int32_t) :: rm_spectralcore_mdct_f32
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_float), intent(in) :: window(*)
+      integer(c_size_t), value :: window_len
+      real(c_float), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_mdct_f32
+
+    function rm_spectralcore_imdct(x, x_len, window, window_len, out, out_len, detail) bind(C, name="rm_spectralcore_imdct")
+      import
+      integer(c_int32_t) :: rm_spectralcore_imdct
+      real(c_double), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_double), intent(in) :: window(*)
+      integer(c_size_t), value :: window_len
+      real(c_double), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_imdct
+
+    function rm_spectralcore_imdct_f32(x, x_len, window, window_len, out, out_len, detail) bind(C, name="rm_spectralcore_imdct_f32")
+      import
+      integer(c_int32_t) :: rm_spectralcore_imdct_f32
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_float), intent(in) :: window(*)
+      integer(c_size_t), value :: window_len
+      real(c_float), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_imdct_f32
+
+    function rm_spectralcore_walsh_hadamard(x, x_len, order, norm, out, out_len, detail) bind(C, name="rm_spectralcore_walsh_hadamard")
+      import
+      integer(c_int32_t) :: rm_spectralcore_walsh_hadamard
+      real(c_double), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      integer(c_int32_t), value :: order
+      integer(c_int32_t), value :: norm
+      real(c_double), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_walsh_hadamard
+
+    function rm_spectralcore_walsh_hadamard_f32(x, x_len, order, norm, out, out_len, detail) bind(C, name="rm_spectralcore_walsh_hadamard_f32")
+      import
+      integer(c_int32_t) :: rm_spectralcore_walsh_hadamard_f32
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      integer(c_int32_t), value :: order
+      integer(c_int32_t), value :: norm
+      real(c_float), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_walsh_hadamard_f32
+
+    function rm_spectralcore_inverse_walsh_hadamard(x, x_len, order, norm, out, out_len, detail) bind(C, name="rm_spectralcore_inverse_walsh_hadamard")
+      import
+      integer(c_int32_t) :: rm_spectralcore_inverse_walsh_hadamard
+      real(c_double), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      integer(c_int32_t), value :: order
+      integer(c_int32_t), value :: norm
+      real(c_double), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_inverse_walsh_hadamard
+
+    function rm_spectralcore_inverse_walsh_hadamard_f32(x, x_len, order, norm, out, out_len, detail) bind(C, name="rm_spectralcore_inverse_walsh_hadamard_f32")
+      import
+      integer(c_int32_t) :: rm_spectralcore_inverse_walsh_hadamard_f32
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      integer(c_int32_t), value :: order
+      integer(c_int32_t), value :: norm
+      real(c_float), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(rm_detail), intent(inout) :: detail(*)
+    end function rm_spectralcore_inverse_walsh_hadamard_f32
+
+    function rm_spectralcore_rfftn_scratch_len(shape, ndim, axes, axes_len) bind(C, name="rm_spectralcore_rfftn_scratch_len")
+      import
+      integer(c_size_t) :: rm_spectralcore_rfftn_scratch_len
+      integer(c_size_t), intent(in) :: shape(*)
+      integer(c_size_t), value :: ndim
+      integer(c_size_t), intent(in) :: axes(*)
+      integer(c_size_t), value :: axes_len
+    end function rm_spectralcore_rfftn_scratch_len
+
+    function rm_spectralcore_irfftn_scratch_len(shape, ndim, axes, axes_len) bind(C, name="rm_spectralcore_irfftn_scratch_len")
+      import
+      integer(c_size_t) :: rm_spectralcore_irfftn_scratch_len
+      integer(c_size_t), intent(in) :: shape(*)
+      integer(c_size_t), value :: ndim
+      integer(c_size_t), intent(in) :: axes(*)
+      integer(c_size_t), value :: axes_len
+    end function rm_spectralcore_irfftn_scratch_len
   end interface
 end module ricemath_spectral_core_c

@@ -60,11 +60,41 @@ public final class SpectralCore {
         /** Sine transform type 3. */
         DST3(6),
         /** Sine transform type 4. */
-        DST4(7);
+        DST4(7),
+        /** Cosine transform type 5. */
+        DCT5(8),
+        /** Cosine transform type 6. */
+        DCT6(9),
+        /** Cosine transform type 7. */
+        DCT7(10),
+        /** Cosine transform type 8. */
+        DCT8(11),
+        /** Sine transform type 5. */
+        DST5(12),
+        /** Sine transform type 6. */
+        DST6(13),
+        /** Sine transform type 7. */
+        DST7(14),
+        /** Sine transform type 8. */
+        DST8(15);
 
         final int code;
 
         Kind(int code) {
+            this.code = code;
+        }
+    }
+
+    /** The row order of the Walsh-Hadamard transform. */
+    public enum Order {
+        /** Natural (Hadamard) order. */
+        NATURAL(0),
+        /** Sequency (Walsh) order. */
+        SEQUENCY(1);
+
+        final int code;
+
+        Order(int code) {
             this.code = code;
         }
     }
@@ -1216,6 +1246,512 @@ public final class SpectralCore {
             java.lang.foreign.MemorySegment det = Ffi.detail(a);
             Ffi.check(Ffi.call("rm_spectralcore_next_fast_len", n, out, det), det);
             return out.get(java.lang.foreign.ValueLayout.JAVA_LONG, 0);
+        }
+    }
+
+    private static int itemCount(int[] shape) {
+        long p = 1;
+        for (int v : shape) {
+            Ffi.count(v, "shape");
+            p *= v;
+            if (p > Integer.MAX_VALUE) {
+                throw new SpectralException(SpectralException.Kind.OVERFLOW, "shape", "has too many items");
+            }
+        }
+        return (int) p;
+    }
+
+    private static int halfCount(int[] shape, int[] axes) {
+        int n = itemCount(shape);
+        if (axes.length == 0) {
+            return n;
+        }
+        int last = axes[axes.length - 1];
+        if (last < 0 || last >= shape.length || shape[last] == 0) {
+            return n;
+        }
+        return n / shape[last] * (shape[last] / 2 + 1);
+    }
+
+    /**
+     * The Fourier transform of real samples over some axes of an array in C order. The last of
+     * {@code axes} is the real axis: its length n becomes n / 2 + 1.
+     *
+     * @param x the real samples
+     * @param shape the size of each dimension, in C order
+     * @param axes the dimensions to transform
+     * @param norm the scale
+     * @return the half spectrum (re, im pairs)
+     * @throws SpectralException when the library rejects an input
+     */
+    public static double[] rfftn(double[] x, int[] shape, int[] axes, Norm norm) {
+        try (java.lang.foreign.Arena a = java.lang.foreign.Arena.ofConfined()) {
+            int n = x.length;
+            int m = halfCount(shape, axes);
+            java.lang.foreign.MemorySegment sh = Ffi.sizes(a, shape);
+            java.lang.foreign.MemorySegment ax = Ffi.sizes(a, axes);
+            java.lang.foreign.MemorySegment xs = Ffi.of(a, x);
+            java.lang.foreign.MemorySegment out = Ffi.zeros(a, 2L * m * 8);
+            long sl = Ffi.size("rm_spectralcore_rfftn_scratch_len", sh, (long) shape.length, ax, (long) axes.length);
+            java.lang.foreign.MemorySegment sc = Ffi.zeros(a, 2L * sl * 8);
+            java.lang.foreign.MemorySegment det = Ffi.detail(a);
+            Ffi.check(Ffi.call("rm_spectralcore_rfftn", xs, (long) n, sh, (long) shape.length, ax, (long) axes.length, norm.code, out, (long) m, sc, sl, det), det);
+            return Ffi.doubles(out, 2L * m);
+        }
+    }
+
+    /**
+     * The Fourier transform of real samples over some axes of an array in C order. With uncertainty.
+     *
+     * @param x the real samples
+     * @param stdDev one standard uncertainty for each sample, or one for all samples
+     * @param shape the size of each dimension, in C order
+     * @param axes the dimensions to transform
+     * @param norm the scale
+     * @return the half spectrum and its variances
+     * @throws SpectralException when the library rejects an input
+     */
+    public static ComplexU rfftnU(double[] x, double[] stdDev, int[] shape, int[] axes, Norm norm) {
+        try (java.lang.foreign.Arena a = java.lang.foreign.Arena.ofConfined()) {
+            int n = x.length;
+            int m = halfCount(shape, axes);
+            java.lang.foreign.MemorySegment sh = Ffi.sizes(a, shape);
+            java.lang.foreign.MemorySegment ax = Ffi.sizes(a, axes);
+            java.lang.foreign.MemorySegment xs = Ffi.of(a, x);
+            java.lang.foreign.MemorySegment ss = Ffi.of(a, stdDev);
+            java.lang.foreign.MemorySegment out = Ffi.zeros(a, 2L * m * 8);
+            java.lang.foreign.MemorySegment var = Ffi.zeros(a, 3L * m * 8);
+            long sl = Ffi.size("rm_spectralcore_rfftn_scratch_len", sh, (long) shape.length, ax, (long) axes.length);
+            java.lang.foreign.MemorySegment sc = Ffi.zeros(a, 2L * sl * 8);
+            java.lang.foreign.MemorySegment det = Ffi.detail(a);
+            Ffi.check(Ffi.call("rm_spectralcore_rfftn_u", xs, (long) n, ss, (long) stdDev.length, sh, (long) shape.length, ax, (long) axes.length, norm.code, out, (long) m, var, (long) m, sc, sl, det), det);
+            return new ComplexU(Ffi.doubles(out, 2L * m), Ffi.doubles(var, 3L * m));
+        }
+    }
+
+    /**
+     * The inverse of rfftn. {@code shape} is the shape of the real result.
+     *
+     * @param x the half spectrum (re, im pairs)
+     * @param shape the size of each dimension of the real result, in C order
+     * @param axes the dimensions to transform
+     * @param norm the scale
+     * @return the real values
+     * @throws SpectralException when the library rejects an input
+     */
+    public static double[] irfftn(double[] x, int[] shape, int[] axes, Norm norm) {
+        try (java.lang.foreign.Arena a = java.lang.foreign.Arena.ofConfined()) {
+            int m = Ffi.complexCount(x, "x");
+            int n = itemCount(shape);
+            java.lang.foreign.MemorySegment sh = Ffi.sizes(a, shape);
+            java.lang.foreign.MemorySegment ax = Ffi.sizes(a, axes);
+            java.lang.foreign.MemorySegment xs = Ffi.of(a, x);
+            java.lang.foreign.MemorySegment out = Ffi.zeros(a, (long) n * 8);
+            long sl = Ffi.size("rm_spectralcore_irfftn_scratch_len", sh, (long) shape.length, ax, (long) axes.length);
+            java.lang.foreign.MemorySegment sc = Ffi.zeros(a, 2L * sl * 8);
+            java.lang.foreign.MemorySegment det = Ffi.detail(a);
+            Ffi.check(Ffi.call("rm_spectralcore_irfftn", xs, (long) m, sh, (long) shape.length, ax, (long) axes.length, norm.code, out, (long) n, sc, sl, det), det);
+            return Ffi.doubles(out, n);
+        }
+    }
+
+    /**
+     * The inverse of rfftn. With uncertainty.
+     *
+     * @param x the half spectrum (re, im pairs)
+     * @param stdDev one standard uncertainty for each value, or one for all values; complex: re, im pairs
+     * @param shape the size of each dimension of the real result, in C order
+     * @param axes the dimensions to transform
+     * @param norm the scale
+     * @return the real values and their standard uncertainties
+     * @throws SpectralException when the library rejects an input
+     */
+    public static RealU irfftnU(double[] x, double[] stdDev, int[] shape, int[] axes, Norm norm) {
+        try (java.lang.foreign.Arena a = java.lang.foreign.Arena.ofConfined()) {
+            int m = Ffi.complexCount(x, "x");
+            int sn = Ffi.complexCount(stdDev, "stdDev");
+            int n = itemCount(shape);
+            java.lang.foreign.MemorySegment sh = Ffi.sizes(a, shape);
+            java.lang.foreign.MemorySegment ax = Ffi.sizes(a, axes);
+            java.lang.foreign.MemorySegment xs = Ffi.of(a, x);
+            java.lang.foreign.MemorySegment ss = Ffi.of(a, stdDev);
+            java.lang.foreign.MemorySegment out = Ffi.zeros(a, (long) n * 8);
+            java.lang.foreign.MemorySegment os = Ffi.zeros(a, (long) n * 8);
+            long sl = Ffi.size("rm_spectralcore_irfftn_scratch_len", sh, (long) shape.length, ax, (long) axes.length);
+            java.lang.foreign.MemorySegment sc = Ffi.zeros(a, 2L * sl * 8);
+            java.lang.foreign.MemorySegment det = Ffi.detail(a);
+            Ffi.check(Ffi.call("rm_spectralcore_irfftn_u", xs, (long) m, ss, (long) sn, sh, (long) shape.length, ax, (long) axes.length, norm.code, out, (long) n, os, (long) n, sc, sl, det), det);
+            return new RealU(Ffi.doubles(out, n), Ffi.doubles(os, n));
+        }
+    }
+
+    /**
+     * The discrete Hartley transform: H(k) is the sum of x(j) times cos + sin of 2 pi j k / n.
+     *
+     * @param x the real samples
+     * @param norm the scale
+     * @return the real values
+     * @throws SpectralException when the library rejects an input
+     */
+    public static double[] hartley(double[] x, Norm norm) {
+        return hartleyCall("hartley", x, norm);
+    }
+
+    /**
+     * The inverse of the discrete Hartley transform.
+     *
+     * @param x the real values
+     * @param norm the scale
+     * @return the real samples
+     * @throws SpectralException when the library rejects an input
+     */
+    public static double[] inverseHartley(double[] x, Norm norm) {
+        return hartleyCall("inverse_hartley", x, norm);
+    }
+
+    private static double[] hartleyCall(String name, double[] x, Norm norm) {
+        try (java.lang.foreign.Arena a = java.lang.foreign.Arena.ofConfined()) {
+            int n = x.length;
+            java.lang.foreign.MemorySegment xs = Ffi.of(a, x);
+            java.lang.foreign.MemorySegment out = Ffi.zeros(a, (long) n * 8);
+            java.lang.foreign.MemorySegment det = Ffi.detail(a);
+            Ffi.check(Ffi.call("rm_spectralcore_" + name + "", xs, (long) n, norm.code, out, (long) n, det), det);
+            return Ffi.doubles(out, n);
+        }
+    }
+
+    /**
+     * The discrete Hartley transform. With uncertainty.
+     *
+     * @param x the real samples
+     * @param stdDev one standard uncertainty for each sample, or one for all samples
+     * @param norm the scale
+     * @return the real values and their standard uncertainties
+     * @throws SpectralException when the library rejects an input
+     */
+    public static RealU hartleyU(double[] x, double[] stdDev, Norm norm) {
+        try (java.lang.foreign.Arena a = java.lang.foreign.Arena.ofConfined()) {
+            int n = x.length;
+            java.lang.foreign.MemorySegment xs = Ffi.of(a, x);
+            java.lang.foreign.MemorySegment ss = Ffi.of(a, stdDev);
+            java.lang.foreign.MemorySegment out = Ffi.zeros(a, (long) n * 8);
+            java.lang.foreign.MemorySegment os = Ffi.zeros(a, (long) n * 8);
+            java.lang.foreign.MemorySegment det = Ffi.detail(a);
+            Ffi.check(Ffi.call("rm_spectralcore_hartley_u", xs, (long) n, ss, (long) stdDev.length, norm.code, out, (long) n, os, (long) n, det), det);
+            return new RealU(Ffi.doubles(out, n), Ffi.doubles(os, n));
+        }
+    }
+
+    /**
+     * The modified discrete cosine transform: 2n samples give n coefficients.
+     *
+     * @param x the 2n real samples
+     * @param window the 2n window values
+     * @return the n coefficients
+     * @throws SpectralException when the library rejects an input
+     */
+    public static double[] mdct(double[] x, double[] window) {
+        return mdctCall("mdct", x, window, x.length / 2);
+    }
+
+    /**
+     * The inverse of the modified discrete cosine transform: n coefficients give 2n windowed samples.
+     *
+     * @param x the n coefficients
+     * @param window the 2n window values
+     * @return the 2n samples, ready to overlap and add
+     * @throws SpectralException when the library rejects an input
+     */
+    public static double[] imdct(double[] x, double[] window) {
+        return mdctCall("imdct", x, window, 2 * x.length);
+    }
+
+    private static double[] mdctCall(String name, double[] x, double[] window, int outCount) {
+        try (java.lang.foreign.Arena a = java.lang.foreign.Arena.ofConfined()) {
+            java.lang.foreign.MemorySegment xs = Ffi.of(a, x);
+            java.lang.foreign.MemorySegment ws = Ffi.of(a, window);
+            java.lang.foreign.MemorySegment out = Ffi.zeros(a, (long) outCount * 8);
+            java.lang.foreign.MemorySegment det = Ffi.detail(a);
+            Ffi.check(Ffi.call("rm_spectralcore_" + name + "", xs, (long) x.length, ws, (long) window.length, out, (long) outCount, det), det);
+            return Ffi.doubles(out, outCount);
+        }
+    }
+
+    /**
+     * The Walsh-Hadamard transform of a power-of-two length.
+     *
+     * @param x the real samples
+     * @param order the row order
+     * @param norm the scale
+     * @return the real values
+     * @throws SpectralException when the library rejects an input
+     */
+    public static double[] walshHadamard(double[] x, Order order, Norm norm) {
+        return walshCall("walsh_hadamard", x, order, norm);
+    }
+
+    /**
+     * The inverse of the Walsh-Hadamard transform.
+     *
+     * @param x the real values
+     * @param order the row order
+     * @param norm the scale
+     * @return the real samples
+     * @throws SpectralException when the library rejects an input
+     */
+    public static double[] inverseWalshHadamard(double[] x, Order order, Norm norm) {
+        return walshCall("inverse_walsh_hadamard", x, order, norm);
+    }
+
+    private static double[] walshCall(String name, double[] x, Order order, Norm norm) {
+        try (java.lang.foreign.Arena a = java.lang.foreign.Arena.ofConfined()) {
+            int n = x.length;
+            java.lang.foreign.MemorySegment xs = Ffi.of(a, x);
+            java.lang.foreign.MemorySegment out = Ffi.zeros(a, (long) n * 8);
+            java.lang.foreign.MemorySegment det = Ffi.detail(a);
+            Ffi.check(Ffi.call("rm_spectralcore_" + name + "", xs, (long) n, order.code, norm.code, out, (long) n, det), det);
+            return Ffi.doubles(out, n);
+        }
+    }
+
+    /**
+     * The Fourier transform of real samples over some axes of an array in C order. The last of
+     * {@code axes} is the real axis: its length n becomes n / 2 + 1.
+     *
+     * @param x the real samples
+     * @param shape the size of each dimension, in C order
+     * @param axes the dimensions to transform
+     * @param norm the scale
+     * @return the half spectrum (re, im pairs)
+     * @throws SpectralException when the library rejects an input
+     */
+    public static float[] rfftn(float[] x, int[] shape, int[] axes, Norm norm) {
+        try (java.lang.foreign.Arena a = java.lang.foreign.Arena.ofConfined()) {
+            int n = x.length;
+            int m = halfCount(shape, axes);
+            java.lang.foreign.MemorySegment sh = Ffi.sizes(a, shape);
+            java.lang.foreign.MemorySegment ax = Ffi.sizes(a, axes);
+            java.lang.foreign.MemorySegment xs = Ffi.of(a, x);
+            java.lang.foreign.MemorySegment out = Ffi.zeros(a, 2L * m * 4);
+            long sl = Ffi.size("rm_spectralcore_rfftn_scratch_len", sh, (long) shape.length, ax, (long) axes.length);
+            java.lang.foreign.MemorySegment sc = Ffi.zeros(a, 2L * sl * 4);
+            java.lang.foreign.MemorySegment det = Ffi.detail(a);
+            Ffi.check(Ffi.call("rm_spectralcore_rfftn_f32", xs, (long) n, sh, (long) shape.length, ax, (long) axes.length, norm.code, out, (long) m, sc, sl, det), det);
+            return Ffi.floats(out, 2L * m);
+        }
+    }
+
+    /**
+     * The Fourier transform of real samples over some axes of an array in C order. With uncertainty.
+     *
+     * @param x the real samples
+     * @param stdDev one standard uncertainty for each sample, or one for all samples
+     * @param shape the size of each dimension, in C order
+     * @param axes the dimensions to transform
+     * @param norm the scale
+     * @return the half spectrum and its variances
+     * @throws SpectralException when the library rejects an input
+     */
+    public static ComplexUF rfftnU(float[] x, float[] stdDev, int[] shape, int[] axes, Norm norm) {
+        try (java.lang.foreign.Arena a = java.lang.foreign.Arena.ofConfined()) {
+            int n = x.length;
+            int m = halfCount(shape, axes);
+            java.lang.foreign.MemorySegment sh = Ffi.sizes(a, shape);
+            java.lang.foreign.MemorySegment ax = Ffi.sizes(a, axes);
+            java.lang.foreign.MemorySegment xs = Ffi.of(a, x);
+            java.lang.foreign.MemorySegment ss = Ffi.of(a, stdDev);
+            java.lang.foreign.MemorySegment out = Ffi.zeros(a, 2L * m * 4);
+            java.lang.foreign.MemorySegment var = Ffi.zeros(a, 3L * m * 4);
+            long sl = Ffi.size("rm_spectralcore_rfftn_scratch_len", sh, (long) shape.length, ax, (long) axes.length);
+            java.lang.foreign.MemorySegment sc = Ffi.zeros(a, 2L * sl * 4);
+            java.lang.foreign.MemorySegment det = Ffi.detail(a);
+            Ffi.check(Ffi.call("rm_spectralcore_rfftn_u_f32", xs, (long) n, ss, (long) stdDev.length, sh, (long) shape.length, ax, (long) axes.length, norm.code, out, (long) m, var, (long) m, sc, sl, det), det);
+            return new ComplexUF(Ffi.floats(out, 2L * m), Ffi.floats(var, 3L * m));
+        }
+    }
+
+    /**
+     * The inverse of rfftn. {@code shape} is the shape of the real result.
+     *
+     * @param x the half spectrum (re, im pairs)
+     * @param shape the size of each dimension of the real result, in C order
+     * @param axes the dimensions to transform
+     * @param norm the scale
+     * @return the real values
+     * @throws SpectralException when the library rejects an input
+     */
+    public static float[] irfftn(float[] x, int[] shape, int[] axes, Norm norm) {
+        try (java.lang.foreign.Arena a = java.lang.foreign.Arena.ofConfined()) {
+            int m = Ffi.complexCount(x, "x");
+            int n = itemCount(shape);
+            java.lang.foreign.MemorySegment sh = Ffi.sizes(a, shape);
+            java.lang.foreign.MemorySegment ax = Ffi.sizes(a, axes);
+            java.lang.foreign.MemorySegment xs = Ffi.of(a, x);
+            java.lang.foreign.MemorySegment out = Ffi.zeros(a, (long) n * 4);
+            long sl = Ffi.size("rm_spectralcore_irfftn_scratch_len", sh, (long) shape.length, ax, (long) axes.length);
+            java.lang.foreign.MemorySegment sc = Ffi.zeros(a, 2L * sl * 4);
+            java.lang.foreign.MemorySegment det = Ffi.detail(a);
+            Ffi.check(Ffi.call("rm_spectralcore_irfftn_f32", xs, (long) m, sh, (long) shape.length, ax, (long) axes.length, norm.code, out, (long) n, sc, sl, det), det);
+            return Ffi.floats(out, n);
+        }
+    }
+
+    /**
+     * The inverse of rfftn. With uncertainty.
+     *
+     * @param x the half spectrum (re, im pairs)
+     * @param stdDev one standard uncertainty for each value, or one for all values; complex: re, im pairs
+     * @param shape the size of each dimension of the real result, in C order
+     * @param axes the dimensions to transform
+     * @param norm the scale
+     * @return the real values and their standard uncertainties
+     * @throws SpectralException when the library rejects an input
+     */
+    public static RealUF irfftnU(float[] x, float[] stdDev, int[] shape, int[] axes, Norm norm) {
+        try (java.lang.foreign.Arena a = java.lang.foreign.Arena.ofConfined()) {
+            int m = Ffi.complexCount(x, "x");
+            int sn = Ffi.complexCount(stdDev, "stdDev");
+            int n = itemCount(shape);
+            java.lang.foreign.MemorySegment sh = Ffi.sizes(a, shape);
+            java.lang.foreign.MemorySegment ax = Ffi.sizes(a, axes);
+            java.lang.foreign.MemorySegment xs = Ffi.of(a, x);
+            java.lang.foreign.MemorySegment ss = Ffi.of(a, stdDev);
+            java.lang.foreign.MemorySegment out = Ffi.zeros(a, (long) n * 4);
+            java.lang.foreign.MemorySegment os = Ffi.zeros(a, (long) n * 4);
+            long sl = Ffi.size("rm_spectralcore_irfftn_scratch_len", sh, (long) shape.length, ax, (long) axes.length);
+            java.lang.foreign.MemorySegment sc = Ffi.zeros(a, 2L * sl * 4);
+            java.lang.foreign.MemorySegment det = Ffi.detail(a);
+            Ffi.check(Ffi.call("rm_spectralcore_irfftn_u_f32", xs, (long) m, ss, (long) sn, sh, (long) shape.length, ax, (long) axes.length, norm.code, out, (long) n, os, (long) n, sc, sl, det), det);
+            return new RealUF(Ffi.floats(out, n), Ffi.floats(os, n));
+        }
+    }
+
+    /**
+     * The discrete Hartley transform: H(k) is the sum of x(j) times cos + sin of 2 pi j k / n.
+     *
+     * @param x the real samples
+     * @param norm the scale
+     * @return the real values
+     * @throws SpectralException when the library rejects an input
+     */
+    public static float[] hartley(float[] x, Norm norm) {
+        return hartleyCall("hartley", x, norm);
+    }
+
+    /**
+     * The inverse of the discrete Hartley transform.
+     *
+     * @param x the real values
+     * @param norm the scale
+     * @return the real samples
+     * @throws SpectralException when the library rejects an input
+     */
+    public static float[] inverseHartley(float[] x, Norm norm) {
+        return hartleyCall("inverse_hartley", x, norm);
+    }
+
+    private static float[] hartleyCall(String name, float[] x, Norm norm) {
+        try (java.lang.foreign.Arena a = java.lang.foreign.Arena.ofConfined()) {
+            int n = x.length;
+            java.lang.foreign.MemorySegment xs = Ffi.of(a, x);
+            java.lang.foreign.MemorySegment out = Ffi.zeros(a, (long) n * 4);
+            java.lang.foreign.MemorySegment det = Ffi.detail(a);
+            Ffi.check(Ffi.call("rm_spectralcore_" + name + "_f32", xs, (long) n, norm.code, out, (long) n, det), det);
+            return Ffi.floats(out, n);
+        }
+    }
+
+    /**
+     * The discrete Hartley transform. With uncertainty.
+     *
+     * @param x the real samples
+     * @param stdDev one standard uncertainty for each sample, or one for all samples
+     * @param norm the scale
+     * @return the real values and their standard uncertainties
+     * @throws SpectralException when the library rejects an input
+     */
+    public static RealUF hartleyU(float[] x, float[] stdDev, Norm norm) {
+        try (java.lang.foreign.Arena a = java.lang.foreign.Arena.ofConfined()) {
+            int n = x.length;
+            java.lang.foreign.MemorySegment xs = Ffi.of(a, x);
+            java.lang.foreign.MemorySegment ss = Ffi.of(a, stdDev);
+            java.lang.foreign.MemorySegment out = Ffi.zeros(a, (long) n * 4);
+            java.lang.foreign.MemorySegment os = Ffi.zeros(a, (long) n * 4);
+            java.lang.foreign.MemorySegment det = Ffi.detail(a);
+            Ffi.check(Ffi.call("rm_spectralcore_hartley_u_f32", xs, (long) n, ss, (long) stdDev.length, norm.code, out, (long) n, os, (long) n, det), det);
+            return new RealUF(Ffi.floats(out, n), Ffi.floats(os, n));
+        }
+    }
+
+    /**
+     * The modified discrete cosine transform: 2n samples give n coefficients.
+     *
+     * @param x the 2n real samples
+     * @param window the 2n window values
+     * @return the n coefficients
+     * @throws SpectralException when the library rejects an input
+     */
+    public static float[] mdct(float[] x, float[] window) {
+        return mdctCall("mdct", x, window, x.length / 2);
+    }
+
+    /**
+     * The inverse of the modified discrete cosine transform: n coefficients give 2n windowed samples.
+     *
+     * @param x the n coefficients
+     * @param window the 2n window values
+     * @return the 2n samples, ready to overlap and add
+     * @throws SpectralException when the library rejects an input
+     */
+    public static float[] imdct(float[] x, float[] window) {
+        return mdctCall("imdct", x, window, 2 * x.length);
+    }
+
+    private static float[] mdctCall(String name, float[] x, float[] window, int outCount) {
+        try (java.lang.foreign.Arena a = java.lang.foreign.Arena.ofConfined()) {
+            java.lang.foreign.MemorySegment xs = Ffi.of(a, x);
+            java.lang.foreign.MemorySegment ws = Ffi.of(a, window);
+            java.lang.foreign.MemorySegment out = Ffi.zeros(a, (long) outCount * 4);
+            java.lang.foreign.MemorySegment det = Ffi.detail(a);
+            Ffi.check(Ffi.call("rm_spectralcore_" + name + "_f32", xs, (long) x.length, ws, (long) window.length, out, (long) outCount, det), det);
+            return Ffi.floats(out, outCount);
+        }
+    }
+
+    /**
+     * The Walsh-Hadamard transform of a power-of-two length.
+     *
+     * @param x the real samples
+     * @param order the row order
+     * @param norm the scale
+     * @return the real values
+     * @throws SpectralException when the library rejects an input
+     */
+    public static float[] walshHadamard(float[] x, Order order, Norm norm) {
+        return walshCall("walsh_hadamard", x, order, norm);
+    }
+
+    /**
+     * The inverse of the Walsh-Hadamard transform.
+     *
+     * @param x the real values
+     * @param order the row order
+     * @param norm the scale
+     * @return the real samples
+     * @throws SpectralException when the library rejects an input
+     */
+    public static float[] inverseWalshHadamard(float[] x, Order order, Norm norm) {
+        return walshCall("inverse_walsh_hadamard", x, order, norm);
+    }
+
+    private static float[] walshCall(String name, float[] x, Order order, Norm norm) {
+        try (java.lang.foreign.Arena a = java.lang.foreign.Arena.ofConfined()) {
+            int n = x.length;
+            java.lang.foreign.MemorySegment xs = Ffi.of(a, x);
+            java.lang.foreign.MemorySegment out = Ffi.zeros(a, (long) n * 4);
+            java.lang.foreign.MemorySegment det = Ffi.detail(a);
+            Ffi.check(Ffi.call("rm_spectralcore_" + name + "_f32", xs, (long) n, order.code, norm.code, out, (long) n, det), det);
+            return Ffi.floats(out, n);
         }
     }
 }
