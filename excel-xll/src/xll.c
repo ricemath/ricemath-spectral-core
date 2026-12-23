@@ -580,7 +580,7 @@ static XLOPER12 *size_result(size_t r)
     return r == 0U ? set_err(xlerrNum) : set_num((double)r);
 }
 
-static XLOPER12 *shape_nfl(XLOPER12 *n, next_fn fn)
+static XLOPER12 *shape_nfl(const XLOPER12 *n, next_fn fn)
 {
     size_t v = 0U;
     if (read_whole(n, &v) != ST_OK) {
@@ -592,7 +592,7 @@ static XLOPER12 *shape_nfl(XLOPER12 *n, next_fn fn)
     return status == RM_SPECTRALCORE_OK ? set_num((double)r) : fail_status(status);
 }
 
-static XLOPER12 *shape_rsl(XLOPER12 *n, const XLOPER12 *kind, len2_fn fn)
+static XLOPER12 *shape_rsl(const XLOPER12 *n, const XLOPER12 *kind, len2_fn fn)
 {
     size_t v = 0U;
     int32_t k = 0;
@@ -999,7 +999,7 @@ static XLOPER12 *shape_realu(XLOPER12 *x, XLOPER12 *std_dev, const XLOPER12 *kin
 }
 
 /* The length n (1 to MAX_N) and the spacing of a frequency list. */
-static int read_freq_args(XLOPER12 *n, const XLOPER12 *spacing, size_t *len, double *d)
+static int read_freq_args(const XLOPER12 *n, const XLOPER12 *spacing, size_t *len, double *d)
 {
     int st = read_whole(n, len);
     if (st == ST_OK) {
@@ -1011,7 +1011,7 @@ static int read_freq_args(XLOPER12 *n, const XLOPER12 *spacing, size_t *len, dou
     return st;
 }
 
-static XLOPER12 *shape_freq(XLOPER12 *n, const XLOPER12 *spacing, freq_fn fn)
+static XLOPER12 *shape_freq(const XLOPER12 *n, const XLOPER12 *spacing, freq_fn fn)
 {
     size_t len = 0U;
     double d = 0.0;
@@ -1023,7 +1023,7 @@ static XLOPER12 *shape_freq(XLOPER12 *n, const XLOPER12 *spacing, freq_fn fn)
     return done_real(fn(d, g_ro, len, &detail), len);
 }
 
-static XLOPER12 *shape_rfreq(XLOPER12 *n, const XLOPER12 *spacing, rfreq_fn fn)
+static XLOPER12 *shape_rfreq(const XLOPER12 *n, const XLOPER12 *spacing, rfreq_fn fn)
 {
     size_t len = 0U;
     double d = 0.0;

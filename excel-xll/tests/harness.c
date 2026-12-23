@@ -500,7 +500,7 @@ static void test_cosine(HMODULE dll)
     rm_spectralcore_detail d;
     double ro[4];
     double ro2[4];
-    double sd[4] = {k_sd, k_sd, k_sd, k_sd};
+    const double sd[4] = {k_sd, k_sd, k_sd, k_sd};
     udf3 f3 = NULL;
     udf4 f4 = NULL;
     if (bind_symbol(dll, "xll_real_transform", (void *)&f3) != 0) {
