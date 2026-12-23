@@ -1,4 +1,14 @@
 //! Types V to VIII, Hartley, MDCT and Walsh-Hadamard: definition sums, inverses, energy and errors.
+#![allow(
+    clippy::cast_precision_loss,
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::float_cmp,
+    clippy::many_single_char_names,
+    clippy::similar_names,
+    clippy::cast_possible_truncation,
+    reason = "test code with small fixed sizes"
+)]
 
 use ricemath_spectral_core::{
     Error, Norm, TrigKind, WalshOrder, hartley, hartley_u, imdct, inverse_hartley,
@@ -43,7 +53,7 @@ fn definition(x: &[f64], kind: TrigKind) -> Vec<f64> {
             x.iter()
                 .enumerate()
                 .map(|(j, v)| {
-                    let t = std::f64::consts::TAU * (j as f64 + a + sa) * (k as f64 + b + sb) / m;
+                    let t = core::f64::consts::TAU * (j as f64 + a + sa) * (k as f64 + b + sb) / m;
                     v * if sine { t.sin() } else { t.cos() }
                 })
                 .sum()
@@ -202,7 +212,7 @@ fn hartley_definition_inverse_energy() {
                 x.iter()
                     .enumerate()
                     .map(|(j, v)| {
-                        let t = std::f64::consts::TAU * (j * k) as f64 / n as f64;
+                        let t = core::f64::consts::TAU * (j * k) as f64 / n as f64;
                         v * (t.cos() + t.sin())
                     })
                     .sum()
@@ -275,7 +285,7 @@ fn walsh_hadamard_rows_inverse_energy() {
 fn mdct_matches_definition_and_overlap_add_restores() {
     let n = 8;
     let window: Vec<f64> = (0..2 * n)
-        .map(|i| (std::f64::consts::PI * (i as f64 + 0.5) / (2 * n) as f64).sin())
+        .map(|i| (core::f64::consts::PI * (i as f64 + 0.5) / (2 * n) as f64).sin())
         .collect();
     let total = 5 * n;
     let sig = signal(total);
@@ -291,7 +301,7 @@ fn mdct_matches_definition_and_overlap_add_restores() {
                         .map(|i| {
                             window[i]
                                 * block[i]
-                                * (std::f64::consts::PI / n as f64
+                                * (core::f64::consts::PI / n as f64
                                     * (i as f64 + 0.5 + n as f64 / 2.0)
                                     * (k as f64 + 0.5))
                                     .cos()
