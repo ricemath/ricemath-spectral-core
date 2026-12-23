@@ -36,7 +36,8 @@ package body Replay is
            & Number (Expected'Length);
       end if;
       for I in Expected'Range loop
-         if not Close (Got (Got'First + I - Expected'First), Expected (I), Limit)
+         if not Close
+                  (Got (Got'First + I - Expected'First), Expected (I), Limit)
          then
             return "value " & Number (I) & " is outside the limit";
          end if;

@@ -44,7 +44,8 @@ package body Spectral_Suite is
       package Ty is new Ricemath_Spectral_Core.Generic_Types (Real);
       package Fl is new Ricemath_Spectral_Core.Generic_Float (Real);
       package D is new Ricemath_Spectral_Core.Generic_Dft (Real, Ty, Fl);
-      package U is new Ricemath_Spectral_Core.Generic_Uncertainty (Real, Ty, Fl);
+      package U is new
+        Ricemath_Spectral_Core.Generic_Uncertainty (Real, Ty, Fl);
       package R is new Replay (Real);
 
       use type D.Complex_Array;
@@ -74,8 +75,8 @@ package body Spectral_Suite is
          return F;
       end Flat;
 
-      function Rows (Table : Fixture_Reader.Table; Name : String)
-        return Natural
+      function Rows
+        (Table : Fixture_Reader.Table; Name : String) return Natural
       is
          Count : Natural := 0;
       begin
@@ -97,13 +98,13 @@ package body Spectral_Suite is
          for I in 1 .. Natural (Tab.Rows.Length) loop
             if Field (Tab, I, "function") = "dft" then
                declare
-                  Args : constant Field_Vectors.Vector :=
+                  Args   : constant Field_Vectors.Vector :=
                     Split (Field (Tab, I, "args"), ';');
-                  X    : constant D.Complex_Array :=
+                  X      : constant D.Complex_Array :=
                     Complexes (Ada.Strings.Unbounded.To_String (Args (3)));
                   Result : D.Complex_Array (X'Range);
-                  Err  : Error;
-                  Note : constant String := Label & " dft row" & I'Image;
+                  Err    : Error;
+                  Note   : constant String := Label & " dft row" & I'Image;
                begin
                   D.Dft_Direct
                     (X,
@@ -140,21 +141,22 @@ package body Spectral_Suite is
          for I in 1 .. Natural (Tab.Rows.Length) loop
             if Field (Tab, I, "function") = "dft_u" then
                declare
-                  Args  : constant Field_Vectors.Vector :=
+                  Args   : constant Field_Vectors.Vector :=
                     Split (Field (Tab, I, "args"), ';');
-                  Sd    : constant D.Complex_Array :=
+                  Sd     : constant D.Complex_Array :=
                     Complexes (Ada.Strings.Unbounded.To_String (Args (2)));
-                  N     : constant Natural := Sd'Length;
-                  X     : constant D.Complex_Array (1 .. N) := [others => One];
-                  Result  : D.Complex_Array (1 .. N);
-                  Plain : D.Complex_Array (1 .. N);
-                  Var   : D.Variance_Array (1 .. N);
-                  Way   : constant Direction :=
+                  N      : constant Natural := Sd'Length;
+                  X      : constant D.Complex_Array (1 .. N) :=
+                    [others => One];
+                  Result : D.Complex_Array (1 .. N);
+                  Plain  : D.Complex_Array (1 .. N);
+                  Var    : D.Variance_Array (1 .. N);
+                  Way    : constant Direction :=
                     Dir_Of (Ada.Strings.Unbounded.To_String (Args (1)));
-                  Err   : Error;
-                  Got   : Float_Array (1 .. 3 * N);
-                  Nr    : constant Real := Fl.From_F64 (Long_Float (N));
-                  Note  : constant String := Label & " dft_u row" & I'Image;
+                  Err    : Error;
+                  Got    : Float_Array (1 .. 3 * N);
+                  Nr     : constant Real := Fl.From_F64 (Long_Float (N));
+                  Note   : constant String := Label & " dft_u row" & I'Image;
                begin
                   D.Dft_Direct_U (X, Sd, Way, Backward, Result, Var, Err);
                   Assert (Err.Kind = Ok, Note & ": " & Message (Err));
@@ -224,9 +226,7 @@ package body Spectral_Suite is
                      for K in G'Range loop
                         Assert
                           (R.Close
-                             (G (K),
-                              E (K),
-                              R.Rel_Limit (Polar_Factor, E (K))),
+                             (G (K), E (K), R.Rel_Limit (Polar_Factor, E (K))),
                            Note & ": value" & K'Image);
                      end loop;
                   end;
@@ -257,8 +257,7 @@ package body Spectral_Suite is
             Err);
          Assert (Err.Kind = Invalid_Input, "nan x");
          declare
-            Bad : constant array (1 .. 3) of Real :=
-              [-1.0, Nan, Fl.Infinity];
+            Bad : constant array (1 .. 3) of Real := [-1.0, Nan, Fl.Infinity];
          begin
             for S of Bad loop
                D.Dft_Direct_U
@@ -287,7 +286,8 @@ package body Spectral_Suite is
               (Two, Long3 (1 .. 1), Forward, Backward, Out2, Var2, Err);
             Assert (Err.Kind = Ok, "one std_dev for all");
             Assert
-              (Var2 (1) = Ty.Variance_Zero and then Var2 (2) = Ty.Variance_Zero,
+              (Var2 (1) = Ty.Variance_Zero
+               and then Var2 (2) = Ty.Variance_Zero,
                "zero variance");
          end;
          D.Dft_Direct_U
@@ -359,7 +359,8 @@ package body Spectral_Suite is
       S : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      S.Add_Test (Caller.Create ("f64 dft replay", F64.Test_Dft_Replay'Access));
+      S.Add_Test
+        (Caller.Create ("f64 dft replay", F64.Test_Dft_Replay'Access));
       S.Add_Test
         (Caller.Create ("f64 dft_u replay", F64.Test_Dft_U_Replay'Access));
       S.Add_Test
@@ -369,7 +370,8 @@ package body Spectral_Suite is
       S.Add_Test
         (Caller.Create ("f64 polar errors", F64.Test_Polar_Errors'Access));
       S.Add_Test (Caller.Create ("f64 examples", F64.Test_Examples'Access));
-      S.Add_Test (Caller.Create ("f32 dft replay", F32.Test_Dft_Replay'Access));
+      S.Add_Test
+        (Caller.Create ("f32 dft replay", F32.Test_Dft_Replay'Access));
       S.Add_Test
         (Caller.Create ("f32 dft_u replay", F32.Test_Dft_U_Replay'Access));
       S.Add_Test
