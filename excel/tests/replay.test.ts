@@ -245,8 +245,9 @@ await test("every fixture row of a bound function is replayed with equal bits", 
   }
   console.log(`replayed ${String(replayed)} rows; not bound: ${JSON.stringify([...unbound])}`);
   assert.ok(replayed > 0, "an empty replay fails");
-  assert.equal(replayed, 261);
-  assert.equal(unbound.size, 0);
+  // The rows of next_fast_len hold text, not numbers: the next test replays them.
+  assert.equal(replayed, 199);
+  assert.deepEqual([...unbound], [["next_fast_len", 62]]);
 });
 
 await test("next_fast_len rows give equal text", (): void => {
