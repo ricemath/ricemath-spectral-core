@@ -1,0 +1,1 @@
+- Plan: port Dct5-8/Dst5-8 into go/cosine.go routing, new go/trig.go (hartley, mdct, wht), go/realn.go (rfftn/irfftn), tests, docs, changelog. Rust has _u only for rfftn, irfftn, hartley, real_transform.
