@@ -52,6 +52,13 @@ if rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown;
 else
   echo "SKIPPED: rust target wasm32-unknown-unknown is not installed on this host"
 fi
+step "COBOL binding: GnuCOBOL 3 or later, copybooks, fixtures and C results"
+if ! command -v cobc >/dev/null 2>&1; then
+  echo "ERROR: cobc (GnuCOBOL 3 or later) is required"
+  exit 1
+fi
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+bash cobol/test.sh
 step "Python package: build the C library, lint, run the tests"
 if have python3; then
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
@@ -93,6 +100,83 @@ if rustup target list --installed 2>/dev/null | grep -qx thumbv7em-none-eabihf; 
   cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
 else
   echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
+fi
+
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"; PATH="$JS_TOOLS/node_modules/.bin:$PATH"
+need() { command -v "$1" >/dev/null 2>&1 || { echo "STOP: $1 is required for the Excel add-in; install it under $JS_TOOLS" >&2; exit 1; }; }
+step "Excel: functions.json matches the JSDoc"
+if [ -f excel/tools/addin.mjs ]; then need node; node excel/tools/addin.mjs functions-json --check; else echo "SKIPPED: excel/tools/addin.mjs does not exist"; fi
+step "Excel: tsc --strict --noEmit"
+need tsc
+tsc -p excel/tsconfig.json --noEmit
+if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
+  tsc --noEmit --target es2022 --module nodenext --moduleResolution nodenext --strict --erasableSyntaxOnly --allowImportingTsExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --skipLibCheck --types node --typeRoots "$JS_TOOLS/node_modules/@types" $(find excel/tests -name '*.ts' | sort)
+fi
+step "Excel: eslint (typescript-eslint strict) and prettier --check"
+need eslint
+need prettier
+[ -d "$JS_TOOLS/node_modules/typescript-eslint" ] || { echo "STOP: typescript-eslint is required; install it under $JS_TOOLS" >&2; exit 1; }
+eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+prettier --config excel/package.json --check excel
+if grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -vE 'eslint-disable-next-line [@a-z/-]+ -- .+'; then
+  echo "FAIL: an eslint-disable comment needs a rule and ' -- <reason>'" >&2
+  exit 1
+fi
+step "Excel: manifest check"
+if [ -f excel/manifest.xml ]; then need node; node excel/tools/addin.mjs check-manifest; else echo "SKIPPED: excel/manifest.xml does not exist"; fi
+step "Excel: custom functions under Node over the wasm module"
+need node
+if [ -f target/wasm32-unknown-unknown/release/ricemath_spectral_core_wasm.wasm ]; then
+  RICEMATH_SPECTRAL_CORE_WASM="$PWD/target/wasm32-unknown-unknown/release/ricemath_spectral_core_wasm.wasm" node --experimental-strip-types --test excel/tests/*.test.ts
+else
+  echo "STOP: the wasm file of the wasm step is missing; the Excel tests need it" >&2
+  exit 1
+fi
+step "Excel: add-in build"
+if [ -f excel/tools/addin.mjs ]; then need tsc; node excel/tools/addin.mjs build target/excel/dist; else echo "SKIPPED: excel/tools/addin.mjs does not exist"; fi
+
+export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
+export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
+have_go() { command -v go >/dev/null 2>&1 || { echo "SKIPPED: go is not installed; $*"; return 1; }; }
+
+step "Go: build, vet, standard library only (go/)"
+if have_go "no Go build or vet"; then
+  test ! -e go/go.sum
+  ! grep -q '^require' go/go.mod
+  (cd go && go build ./... && go vet ./...)
+fi
+step "Go: gofumpt -l and goimports -l print nothing"
+if have_go "no Go format check"; then
+  for tool in gofumpt goimports; do
+    if command -v "$tool" >/dev/null 2>&1; then
+      out=$("$tool" -l go)
+      if [ -n "$out" ]; then echo "$tool: these files need formatting:" >&2; echo "$out" >&2; exit 1; fi
+    else
+      echo "SKIPPED: $tool is not installed"
+    fi
+  done
+fi
+step "Go: staticcheck and golangci-lint"
+if have_go "no Go lint"; then
+  if command -v staticcheck >/dev/null 2>&1; then (cd go && staticcheck ./...); else echo "SKIPPED: staticcheck is not installed"; fi
+  if command -v golangci-lint >/dev/null 2>&1; then (cd go && golangci-lint run ./...); else echo "SKIPPED: golangci-lint is not installed"; fi
+fi
+step "Go: tests with the race detector, benchmarks once"
+if have_go "no Go tests"; then
+  if command -v cc >/dev/null 2>&1; then
+    (cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
+  else
+    echo "SKIPPED: cc is not installed; Go race detector and cgo package"
+    (cd go && CGO_ENABLED=0 go test -count=1 ./... && CGO_ENABLED=0 go test -run '^$' -bench . -benchtime 1x ./...)
+  fi
+fi
+step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
+if have_go "no Go cross builds"; then
+  for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
+    goos=$(dirname "$pair"); goarch=$(basename "$pair")
+    (cd go && CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build ./...)
+  done
+  (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
 
 printf '\nGATE GREEN\n'
