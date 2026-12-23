@@ -28,8 +28,11 @@ public final class SpectralException extends RuntimeException {
         }
     }
 
+    /** The kind of the error. */
     private final Kind kind;
+    /** The name of the argument. */
     private final String argument;
+    /** The short reason. */
     private final String reason;
 
     /**

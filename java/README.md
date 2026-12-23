@@ -1,1 +1,103 @@
-# Java
+<!-- user-page -->
+# ricemath-spectral-core for Java
+
+Fourier, cosine and sine transforms for Java, with exact output uncertainties. It follows the numpy conventions. It calls the C library of `ricemath-spectral-core` with the Foreign Function and Memory API (`java.lang.foreign`). It has no JNI code and no other package. Java 22 or later. Licence: MIT OR Apache-2.0. This package is not published yet.
+
+## Install
+
+1. Build the C library: `cargo build --release --manifest-path capi/Cargo.toml`. It makes `target/release/libricemath_spectral_core_capi.so` (`.dylib` on macOS, `ricemath_spectral_core_capi.dll` on Windows).
+2. Compile the package: `javac --release 22 -d classes $(find java/src/main/java -name '*.java')`.
+3. Run your program with `--enable-native-access=ALL-UNNAMED`.
+
+The library is found in this order: the system property `ricemath.spectral-core.lib` (the path of the file), the environment variable `RICEMATH_SPECTRAL_CORE_LIB`, a library packed in the jar, the system library path. When none works, the error message names the property and the file name to use.
+
+## Example
+
+```java
+import com.ricemath.spectralcore.SpectralCore;
+import com.ricemath.spectralcore.SpectralCore.Direction;
+import com.ricemath.spectralcore.SpectralCore.Norm;
+
+public class Example {
+    public static void main(String[] args) {
+        double[] x = {1, 0, 2, 0, 3, 0, 4, 0};   // four complex samples: re, im, re, im, ...
+        SpectralCore.ComplexU r = SpectralCore.fftU(x, new double[] {0.5, 0.5}, Direction.FORWARD, Norm.BACKWARD);
+        for (int i = 0; i < 4; i++) {
+            System.out.printf("y[%d] = %.3f%+.3fi, variance %.3f %.3f %.3f%n", i, r.value()[2 * i],
+                r.value()[2 * i + 1], r.variance()[3 * i], r.variance()[3 * i + 1], r.variance()[3 * i + 2]);
+        }
+    }
+}
+```
+
+Output:
+
+```text
+y[0] = 10.000+0.000i, variance 1.000 1.000 0.000
+y[1] = -2.000+2.000i, variance 1.000 1.000 0.000
+y[2] = -2.000+0.000i, variance 1.000 1.000 0.000
+y[3] = -2.000-2.000i, variance 1.000 1.000 0.000
+```
+
+## Arrays and uncertainty
+
+A complex array holds `re, im` one after the other, so it has an even length. Use `double[]` for 64-bit numbers and `float[]` for 32-bit numbers. Every method has both forms, except `nextFastLen`. A multi-dimensional array is one array in C order, with a `shape`.
+
+A method with `U` at the end takes `stdDev`: one standard uncertainty for each sample, or one for all samples, in the unit of the samples. A complex sample has one value for the real part and one for the imaginary part. The errors of two samples are independent. The result is a record: `ComplexU` has `value` and `variance` (for each value: variance of the real part, of the imaginary part, covariance). `RealU` has `value` and `stdDev`. The 32-bit forms are `ComplexUF` and `RealUF`. For a linear transform these numbers are exact. The `value` part has the same bits as the call without `U`.
+
+## Errors
+
+A bad input throws `SpectralException`. It is unchecked. It has `kind()` (`INVALID_INPUT`, `LENGTH`, `OVERFLOW`, `NULL_POINTER` or `INTERNAL`), `argument()` (the name of the argument) and `reason()`. The program does not stop.
+
+```java
+try {
+    SpectralCore.fftU(x, new double[] {-1.0, -1.0}, Direction.FORWARD, Norm.BACKWARD);
+} catch (SpectralException e) {
+    System.out.println(e.kind() + " " + e.argument() + " " + e.reason());
+}
+```
+
+Output: `INVALID_INPUT std_dev must be finite and not negative` (the kind, then the argument `std_dev`, then the reason).
+
+## Functions
+
+Choices are enums of `SpectralCore`: `Direction` (`FORWARD`, `INVERSE`), `Norm` (`BACKWARD`, `ORTHO`, `FORWARD`), `Kind` (`DCT1` to `DCT4`, `DST1` to `DST4`) and `Axis` (`NONE`, `FFT`, `IFFT`, or a `Kind` name). All methods are `static` and safe to call from several threads. Samples are in any unit; the result has the same unit.
+
+| Method | Inputs | Result |
+|---|---|---|
+| `dftDirect`, `dftDirectU` | complex `x`, `direction`, `norm` | the direct sum, any length: complex array of the same length |
+| `fft`, `fftU` | complex `x`, `direction`, `norm` | the fast transform, any length: complex array of the same length |
+| `rfft`, `rfftU` | real `x`, `norm` | `n / 2 + 1` complex values |
+| `irfft`, `irfftU` | `n / 2 + 1` complex values, `norm`, `n` | `n` real values |
+| `realTransform`, `realTransformU` | real `x`, `kind`, `norm` | cosine or sine transform: real array of the same length |
+| `inverseRealTransform` | real `x`, `kind`, `norm` | the inverse cosine or sine transform |
+| `fftn`, `fftnU` | complex `x`, `shape`, `axes`, `direction`, `norm` | transform over some axes: complex array of the same shape |
+| `transformAxes`, `transformAxesU` | complex `x`, `shape`, `Axis[] kinds`, `norm` | a different transform on each axis |
+| `fftBatch`, `fftBatchU` | complex `x`, `offsets`, `direction`, `norm` | rows of unequal length; row i is the complex values `offsets[i]` to `offsets[i + 1]` |
+| `fftfreq` | `n`, `spacing` | `n` frequencies in 1 / (unit of `spacing`) |
+| `rfftfreq` | `n`, `spacing` | `n / 2 + 1` frequencies |
+| `fftshift`, `ifftshift` | complex `x`, `shape`, `axes` | a shifted copy of `x` |
+| `polar` | `re`, `im`, `varRe`, `varIm`, `covariance` | `Polar` (`PolarF` for `float`): amplitude and phase (radians) with standard uncertainties, by the first derivative. It throws for a value that is zero within its uncertainty. |
+| `nextFastLen` | `n` | the next length that is a product of 2, 3 and 5 |
+
+The real transforms use the unnormalised form of `scipy.fft`.
+
+### Functions with no Java method
+
+The C library has no callback, so no Java method needs a functional interface. These C functions have no Java method. Each method sizes its own buffers, so the caller needs no scratch size:
+
+- `fft_scratch_len`
+- `real_scratch_len`
+- `fftn_scratch_len`
+- `transform_axes_scratch_len`
+- `fft_batch_scratch_len`
+
+## Release notes
+
+Not published yet. The first release has every function of the C library.
+
+## Source
+
+https://github.com/ricemath/ricemath-spectral-core/tree/main/java
+
+<!-- user-page -->
