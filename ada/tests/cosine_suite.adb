@@ -54,13 +54,6 @@ package body Cosine_Suite is
      (V : Fixture_Reader.Field_Vectors.Vector; I : Positive) return String
    is (Ada.Strings.Unbounded.To_String (V (I)));
 
-   function Norm_Of (Name : String) return Norm
-   is (if Name = "backward"
-       then Backward
-       elsif Name = "ortho"
-       then Ortho
-       else Norm'(Forward));
-
    --  The name that an error carries.
    function Name_Of (E : Error) return String
    is (case E.Kind is
@@ -815,6 +808,8 @@ package body Cosine_Suite is
          Out_V  : D.Complex_Array (1 .. 6);
          Sc     : D.Complex_Array
            (1 .. M.Transform_Axes_Scratch_Len ([2, 3], Two));
+         Bad    : constant D.Complex_Array (1 .. 6) :=
+           [others => (Re => Fl.Not_A_Number, Im => 0.0)];
          Err    : Error;
 
          procedure Call
@@ -852,9 +847,7 @@ package body Cosine_Suite is
          Call (X, [0, 3], Two, 6, Sc'Length, Invalid_Input, "shape");
          Call (X (1 .. 5), [2, 3], Two, 6, Sc'Length, Length, "x");
          Call (X, [2, 3], Two, 6, 1, Length, "scratch");
-         Call
-           ([others => (Re => Fl.Not_A_Number, Im => 0.0)],
-            [2, 3], Two, 6, Sc'Length, Invalid_Input, "x");
+         Call (Bad, [2, 3], Two, 6, Sc'Length, Invalid_Input, "x");
          Call
            (X, [6, 1], [(Class => No_Transform),
                         (Class => Real_Transform, Kind => Dct1)],
