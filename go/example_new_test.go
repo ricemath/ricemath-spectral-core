@@ -16,7 +16,7 @@ func ExampleRfftnScratchLen() {
 	// docs:end
 
 	// Output:
-	// 0
+	// 16
 }
 
 // ExampleIrfftnScratchLen shows the scratch length of Irfftn for a 2 by 4 array.
@@ -26,7 +26,7 @@ func ExampleIrfftnScratchLen() {
 	// docs:end
 
 	// Output:
-	// 0
+	// 22
 }
 
 // ExampleRfftn finds the half spectrum of a 2 by 4 array.
@@ -44,7 +44,13 @@ func ExampleRfftn() {
 	// docs:end
 
 	// Output:
-	// 0
+	// 36.0000+0.0000i
+	// -4.0000+4.0000i
+	// -4.0000+0.0000i
+	// -16.0000+0.0000i
+	// 0.0000+0.0000i
+	// 0.0000+0.0000i
+	// <nil>
 }
 
 // ExampleRfftnU finds the half spectrum of a 2 by 4 array and its variance.
@@ -61,7 +67,8 @@ func ExampleRfftnU() {
 	// docs:end
 
 	// Output:
-	// 0
+	// 2.0000 0.0000 1.0000
+	// <nil>
 }
 
 // ExampleIrfftn goes back from the half spectrum of a 2 by 4 array.
@@ -79,7 +86,8 @@ func ExampleIrfftn() {
 	// docs:end
 
 	// Output:
-	// 0
+	// [1.0000 2.0000 3.0000 4.0000 5.0000 6.0000 7.0000 8.0000]
+	// <nil>
 }
 
 // ExampleIrfftnU goes back from the half spectrum and gives the uncertainty of each sample.
@@ -98,7 +106,8 @@ func ExampleIrfftnU() {
 	// docs:end
 
 	// Output:
-	// 0
+	// [0.2165 0.2165 0.2165 0.2165 0.2165 0.2165 0.2165 0.2165]
+	// <nil>
 }
 
 // ExampleRealTransform_dct5 computes a cosine transform of type V.
@@ -112,7 +121,8 @@ func ExampleRealTransform_dct5() {
 	// docs:end
 
 	// Output:
-	// 0
+	// [10.0000 -2.0245 0.3460 0.1784]
+	// <nil>
 }
 
 // ExampleHartley computes the Hartley transform of four samples.
@@ -125,7 +135,8 @@ func ExampleHartley() {
 	// docs:end
 
 	// Output:
-	// 0
+	// [10.0000 -4.0000 -2.0000 0.0000]
+	// <nil>
 }
 
 // ExampleInverseHartley goes back from the Hartley transform.
@@ -140,7 +151,8 @@ func ExampleInverseHartley() {
 	// docs:end
 
 	// Output:
-	// 0
+	// [1.0000 2.0000 3.0000 4.0000]
+	// <nil>
 }
 
 // ExampleHartleyU computes the Hartley transform and the uncertainty of each coefficient.
@@ -153,7 +165,8 @@ func ExampleHartleyU() {
 	// docs:end
 
 	// Output:
-	// 0
+	// [1.0000 1.0000 1.0000 1.0000]
+	// <nil>
 }
 
 // ExampleMdct computes the MDCT of a block of four samples with a sine window.
@@ -168,7 +181,8 @@ func ExampleMdct() {
 	// docs:end
 
 	// Output:
-	// 0
+	// [-4.5355 -0.2929]
+	// <nil>
 }
 
 // ExampleImdct turns two coefficients into a block of four samples.
@@ -182,7 +196,8 @@ func ExampleImdct() {
 	// docs:end
 
 	// Output:
-	// 0
+	// [0.5000 -1.2071 -0.5000 -0.2071]
+	// <nil>
 }
 
 // ExampleWalshHadamard computes the Walsh-Hadamard transform of four samples.
@@ -194,7 +209,7 @@ func ExampleWalshHadamard() {
 	// docs:end
 
 	// Output:
-	// 0
+	// [10 -2 -4 0] <nil>
 }
 
 // ExampleInverseWalshHadamard goes back from the Walsh-Hadamard transform in sequency order.
@@ -208,5 +223,5 @@ func ExampleInverseWalshHadamard() {
 	// docs:end
 
 	// Output:
-	// 0
+	// [10 -4 0 -2] [1 2 3 4] <nil>
 }
