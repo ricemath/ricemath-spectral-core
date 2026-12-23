@@ -6,4 +6,5 @@ __pycache__/
 .DS_Store
 *.swp
 .codegraph/
+java/native-staging/
 .ruff_cache/

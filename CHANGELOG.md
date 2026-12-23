@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Java package `com.ricemath.spectralcore` in `java/` over the C library, with replay tests and a user page.
+- Java jar with the C library for each platform (`java/pom.xml`, `.github/workflows/maven.yml`): one dependency, no C library to install. A `v*` tag publishes to Maven Central.
 
 - Prebuilt C library archives for Linux, macOS and Windows (x86_64 and aarch64) from `.github/workflows/c-release.yml`. A `v*` or `c-v*` tag publishes them with `SHA256SUMS.txt`. See `docs/c-api.md`.
 
