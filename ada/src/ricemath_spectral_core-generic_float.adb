@@ -79,8 +79,6 @@ is
          return X;
       elsif X > Limit then
          return Infinity;
-      elsif X < -Limit - 40.0 then
-         return 0.0;
       end if;
       return Fns.Exp (X);
    end Exp;
