@@ -1,2 +1,0 @@
-Plan: tools/gen_capi.py is now in scope; verify generator output is stable, find the gate failure (Node assert, expected true), fix, run fast checks.
-Checked: gen_capi.py --check passes and a run leaves no diff; node --check wasm/js/index.js passes. tools/check_pages.py does not exist. Full gate and wasm build need approval here, so not run. The Excel list fix (7b13d10) is on the branch and addresses the earlier gate failure.
