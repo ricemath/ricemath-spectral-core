@@ -26,6 +26,7 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
    end Fft_Scratch_Len;
 
    --  The smallest product of 2 and an item of the table not below N.
+   function Double (B, N : Wide) return Wide;
    function Double (B, N : Wide) return Wide is
       V : Wide := B;
    begin
@@ -82,6 +83,7 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
    end Next_Fast_Len;
 
    --  Checks a count of samples: at least 1.
+   procedure Check_N (Name : String; N : Natural; Err : in out Error);
    procedure Check_N (Name : String; N : Natural; Err : in out Error) is
    begin
       if Err.Kind = Ok and then N = 0 then
@@ -90,6 +92,8 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
    end Check_N;
 
    procedure Check_Exact
+     (Name : String; Expected, Found : Natural; Err : in out Error);
+   procedure Check_Exact
      (Name : String; Expected, Found : Natural; Err : in out Error) is
    begin
       if Err.Kind = Ok and then Expected /= Found then
@@ -97,6 +101,7 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
       end if;
    end Check_Exact;
 
+   procedure Check_Scratch (N, Found : Natural; Err : in out Error);
    procedure Check_Scratch (N, Found : Natural; Err : in out Error) is
       Expected : constant Natural := Fft_Scratch_Len (N);
    begin
@@ -105,6 +110,7 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
       end if;
    end Check_Scratch;
 
+   procedure Check_Finite_C (X : D.Complex_Array; Err : in out Error);
    procedure Check_Finite_C (X : D.Complex_Array; Err : in out Error) is
    begin
       if Err.Kind /= Ok then
@@ -118,6 +124,7 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
       end loop;
    end Check_Finite_C;
 
+   procedure Check_Finite_R (X : Real_Array; Err : in out Error);
    procedure Check_Finite_R (X : Real_Array; Err : in out Error) is
    begin
       if Err.Kind /= Ok then
@@ -132,6 +139,8 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
    end Check_Finite_R;
 
    --  Checks a list of real standard uncertainties: N values or one.
+   procedure Check_Std_Dev_R
+     (Values : Real_Array; N : Natural; Err : in out Error);
    procedure Check_Std_Dev_R
      (Values : Real_Array; N : Natural; Err : in out Error) is
    begin
@@ -152,6 +161,9 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
 
    procedure Check_Std_Dev_C
      (Values : D.Complex_Array; N : Natural; Err : in out Error)
+;
+   procedure Check_Std_Dev_C
+     (Values : D.Complex_Array; N : Natural; Err : in out Error)
    is
       Found : Error;
    begin
@@ -162,6 +174,14 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
    end Check_Std_Dev_C;
 
    --  The transform, not scaled, of the samples of Get into Output.
+   procedure Transform
+     (Get     : not null access function (I : Natural) return Types.Complex;
+      N       : Positive;
+      Dir     : Direction;
+      Output  : in out D.Complex_Array;
+      Scratch : in out D.Complex_Array;
+      Err     : out Error)
+;
    procedure Transform
      (Get     : not null access function (I : Natural) return Types.Complex;
       N       : Positive;
@@ -194,6 +214,7 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
    end Transform;
 
    --  Multiplies each item by a real factor.
+   procedure Scale (Values : in out D.Complex_Array; C : Real);
    procedure Scale (Values : in out D.Complex_Array; C : Real) is
       Factor : constant Types.Complex := (Re => C, Im => 0.0);
    begin
@@ -205,6 +226,12 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
    --  The variances of the bins of a transform of samples with independent
    --  errors. Total is the sum of the variances of both parts over all
    --  samples; Spectrum is the transform of the differences.
+   procedure Spread
+     (Total    : Real;
+      Spectrum : D.Complex_Array;
+      C        : Real;
+      Variance : in out D.Variance_Array)
+;
    procedure Spread
      (Total    : Real;
       Spectrum : D.Complex_Array;
@@ -234,6 +261,9 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
    end Spread;
 
    --  The variances of both parts of sample J: one item for all or one each.
+   procedure Parts
+     (Std_Dev : D.Complex_Array; J : Natural; P, Q : out Real)
+;
    procedure Parts
      (Std_Dev : D.Complex_Array; J : Natural; P, Q : out Real)
    is
@@ -286,6 +316,7 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
       N     : constant Natural := X'Length;
       Total : Real := 0.0;
 
+      function Diff (I : Natural) return Types.Complex;
       function Diff (I : Natural) return Types.Complex is
          P, Q : Real;
       begin
@@ -423,6 +454,7 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
       N : constant Natural := Output'Length;
 
       --  Bin I of the whole spectrum, from the bins 0 .. N / 2.
+      function Whole (I : Natural) return Types.Complex;
       function Whole (I : Natural) return Types.Complex is
          Flip : constant Boolean := 2 * I > N;
          Idx  : constant Natural := (if Flip then N - I else I);
@@ -478,6 +510,7 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
       function Inner (J : Natural) return Boolean
       is (J > 0 and then 2 * J < N);
 
+      function Diff (J : Natural) return Types.Complex;
       function Diff (J : Natural) return Types.Complex is
          P, Q : Real;
       begin
