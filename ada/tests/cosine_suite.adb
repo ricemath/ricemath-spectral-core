@@ -201,8 +201,7 @@ package body Cosine_Suite is
            (Class => Real_Transform, Kind => Dst3),
            (Class => Real_Transform, Kind => Dst4)]);
 
-      procedure Expect
-        (E : Error; Want : Status_Kind; Name, Note : String) is
+      procedure Expect (E : Error; Want : Status_Kind; Name, Note : String) is
       begin
          Assert
            (E.Kind = Want and then Name_Of (E) = Name,
@@ -229,9 +228,10 @@ package body Cosine_Suite is
          Kinds : M.Kind_Array;
          Nrm   : Norm) return D.Complex_Array
       is
-         Result  : D.Complex_Array (1 .. X'Length) := [others => Ty.Complex_Zero];
-         Scratch : D.Complex_Array
-           (1 .. M.Transform_Axes_Scratch_Len (Shape, Kinds));
+         Result  : D.Complex_Array (1 .. X'Length) :=
+           [others => Ty.Complex_Zero];
+         Scratch :
+           D.Complex_Array (1 .. M.Transform_Axes_Scratch_Len (Shape, Kinds));
          Err     : Error;
       begin
          M.Transform_Axes (X, Shape, Kinds, Nrm, Result, Scratch, Err);
@@ -320,13 +320,14 @@ package body Cosine_Suite is
          Tolerance : Long_Float;
          Energy    : Boolean)
       is
-         X    : F.Real_Array (1 .. N);
-         Back : F.Real_Array (1 .. N) := [others => 0.0];
-         Note : constant String :=
+         X                    : F.Real_Array (1 .. N);
+         Back                 : F.Real_Array (1 .. N) := [others => 0.0];
+         Note                 : constant String :=
            Label & " " & Real_Kind'Image (Kind) & Count_Text (N);
-         Err  : Error;
-         Scratch : D.Complex_Array (1 .. C.Real_Scratch_Len (N, Kind));
-         Out_V   : F.Real_Array (1 .. N) := [others => 0.0];
+         Err                  : Error;
+         Scratch              :
+           D.Complex_Array (1 .. C.Real_Scratch_Len (N, Kind));
+         Out_V                : F.Real_Array (1 .. N) := [others => 0.0];
          Energy_X, Energy_Out : Long_Float := 0.0;
       begin
          for J in X'Range loop
@@ -340,8 +341,8 @@ package body Cosine_Suite is
             Assert
               (abs (Fl.To_F64 (X (J)) - Fl.To_F64 (Back (J))) < Tolerance,
                Note & " round trip");
-            Energy_X := Energy_X + Fl.To_F64 (X (J)) ** 2;
-            Energy_Out := Energy_Out + Fl.To_F64 (Out_V (J)) ** 2;
+            Energy_X := Energy_X + Fl.To_F64 (X (J))**2;
+            Energy_Out := Energy_Out + Fl.To_F64 (Out_V (J))**2;
          end loop;
          if Energy and then Nrm = Ortho then
             Assert
@@ -371,39 +372,39 @@ package body Cosine_Suite is
       function Coefficient
         (N, J, K : Natural; Kind : Real_Kind; Nrm : Norm) return Long_Float
       is
-         Nf    : constant Long_Float := Long_Float (N);
-         Jf    : constant Long_Float := Long_Float (J);
-         Kf    : constant Long_Float := Long_Float (K);
-         Sine  : constant Boolean := Kind in Dst1 | Dst2 | Dst3 | Dst4;
-         Ao    : constant Long_Float :=
+         Nf      : constant Long_Float := Long_Float (N);
+         Jf      : constant Long_Float := Long_Float (J);
+         Kf      : constant Long_Float := Long_Float (K);
+         Sine    : constant Boolean := Kind in Dst1 | Dst2 | Dst3 | Dst4;
+         Ao      : constant Long_Float :=
            (case Kind is
               when Dct1 | Dct3 => Jf,
               when Dst1 | Dst3 => Jf + 1.0,
-              when others => Jf + 0.5);
-         Bo    : constant Long_Float :=
+              when others      => Jf + 0.5);
+         Bo      : constant Long_Float :=
            (case Kind is
               when Dct1 | Dct2 => Kf,
               when Dst1 | Dst2 => Kf + 1.0,
-              when others => Kf + 0.5);
-         Den   : constant Long_Float :=
+              when others      => Kf + 0.5);
+         Den     : constant Long_Float :=
            (case Kind is
-              when Dct1 => Nf - 1.0,
-              when Dst1 => Nf + 1.0,
+              when Dct1   => Nf - 1.0,
+              when Dst1   => Nf + 1.0,
               when others => Nf);
-         Angle : constant Long_Float := Ada.Numerics.Pi * Ao * Bo / Den;
-         V     : Long_Float :=
+         Angle   : constant Long_Float := Ada.Numerics.Pi * Ao * Bo / Den;
+         V       : Long_Float :=
            2.0 * (if Sine then Lf.Sin (Angle) else Lf.Cos (Angle));
          In_End  : constant Boolean :=
            (case Kind is
-              when Dct1 => J = 0 or else J = N - 1,
-              when Dct3 => J = 0,
-              when Dst3 => J = N - 1,
+              when Dct1   => J = 0 or else J = N - 1,
+              when Dct3   => J = 0,
+              when Dst3   => J = N - 1,
               when others => False);
          Out_End : constant Boolean :=
            (case Kind is
-              when Dct1 => K = 0 or else K = N - 1,
-              when Dct2 => K = 0,
-              when Dst2 => K = N - 1,
+              when Dct1   => K = 0 or else K = N - 1,
+              when Dct2   => K = 0,
+              when Dst2   => K = N - 1,
               when others => False);
       begin
          if In_End then
@@ -423,13 +424,15 @@ package body Cosine_Suite is
       procedure Check_Uncertainty
         (N : Natural; Kind : Real_Kind; Nrm : Norm; Broadcast : Boolean)
       is
-         Count   : constant Natural := (if Broadcast then 1 else N);
-         X       : F.Real_Array (1 .. N);
-         S       : F.Real_Array (1 .. Count);
-         Scratch : D.Complex_Array (1 .. C.Real_Scratch_Len (N, Kind));
+         Count                  : constant Natural :=
+           (if Broadcast then 1 else N);
+         X                      : F.Real_Array (1 .. N);
+         S                      : F.Real_Array (1 .. Count);
+         Scratch                :
+           D.Complex_Array (1 .. C.Real_Scratch_Len (N, Kind));
          Output, Plain, Std_Out : F.Real_Array (1 .. N) := [others => 0.0];
-         Err     : Error;
-         Abs_Sum : Long_Float := 0.0;
+         Err                    : Error;
+         Abs_Sum                : Long_Float := 0.0;
       begin
          for J in X'Range loop
             X (J) := Fl.From_F64 (Long_Float (J - 1) - 2.0);
@@ -446,19 +449,17 @@ package body Cosine_Suite is
             declare
                Want  : Long_Float := 0.0;
                Value : Long_Float := 0.0;
-               Got   : constant Long_Float :=
-                 Fl.To_F64 (Std_Out (K + 1)) ** 2;
+               Got   : constant Long_Float := Fl.To_F64 (Std_Out (K + 1))**2;
             begin
                for J in 0 .. N - 1 loop
                   Want :=
                     Want
                     + (Coefficient (N, J, K, Kind, Nrm)
                        * Fl.To_F64 (S (if Broadcast then 1 else J + 1)))
-                      ** 2;
+                      **2;
                   Value :=
                     Value
-                    + Coefficient (N, J, K, Kind, Nrm)
-                      * Fl.To_F64 (X (J + 1));
+                    + Coefficient (N, J, K, Kind, Nrm) * Fl.To_F64 (X (J + 1));
                end loop;
                Assert
                  (abs (Got - Want) < 256.0 * Eps * Long_Float'Max (Want, 1.0),
@@ -498,15 +499,14 @@ package body Cosine_Suite is
          Err     : Error;
       begin
          C.Real_Transform_U
-           ([1.0, 2.0],
-            S,
-            Kind,
-            Backward,
-            Output,
-            Std_Out,
-            Scratch,
-            Err);
-         Expect (Err, (if S'Length = 0 or else S'Length = 3 then Length else Invalid_Input), "std_dev", "bad std_dev");
+           ([1.0, 2.0], S, Kind, Backward, Output, Std_Out, Scratch, Err);
+         Expect
+           (Err,
+            (if S'Length = 0 or else S'Length = 3
+             then Length
+             else Invalid_Input),
+            "std_dev",
+            "bad std_dev");
          Assert (Output = F.Real_Array'(9.0, 9.0), "out unchanged");
          Assert (Std_Out = F.Real_Array'(9.0, 9.0), "std_out unchanged");
       end Check_Bad_Std_Dev;
@@ -608,7 +608,8 @@ package body Cosine_Suite is
                      end if;
                      Assert (Valid = (Err.Kind = Ok), Label & " bounds");
                      Assert
-                       (Valid or else Output = F.Real_Array'(1 .. Count => 9.0),
+                       (Valid
+                        or else Output = F.Real_Array'(1 .. Count => 9.0),
                         Label & " out unchanged");
                   end loop;
                   Output := [others => 9.0];
@@ -643,9 +644,9 @@ package body Cosine_Suite is
 
       procedure Test_Extended (T : in out Fixture) is
          pragma Unreferenced (T);
-         Empty : constant F.Real_Array (1 .. 0) := [];
-         Err   : Error;
-         Scr   : D.Complex_Array (1 .. 0);
+         Empty         : constant F.Real_Array (1 .. 0) := [];
+         Err           : Error;
+         Scr           : D.Complex_Array (1 .. 0);
          Short_Lengths : constant array (1 .. 5) of Natural :=
            [1, 2, 5, 6, 11];
       begin
@@ -667,7 +668,12 @@ package body Cosine_Suite is
                C.Real_Transform (X, Kind, Backward, Output (1 .. 2), Scr, Err);
                Expect (Err, Length, "out", "short out");
                C.Real_Transform
-                 ([1.0, Fl.Not_A_Number, 0.0], Kind, Backward, Output, Scr, Err);
+                 ([1.0, Fl.Not_A_Number, 0.0],
+                  Kind,
+                  Backward,
+                  Output,
+                  Scr,
+                  Err);
                Expect (Err, Invalid_Input, "x", "NaN in x");
                C.Real_Transform_U
                  (X, [1.0, 2.0], Kind, Backward, Output, Std_Out, Scr, Err);
@@ -676,10 +682,16 @@ package body Cosine_Suite is
                  (X, [-1.0], Kind, Backward, Output, Std_Out, Scr, Err);
                Expect (Err, Invalid_Input, "std_dev", "negative std_dev");
                C.Real_Transform_U
-                 (X, [1.0], Kind, Backward, Output, Std_Out (1 .. 2), Scr, Err);
+                 (X,
+                  [1.0],
+                  Kind,
+                  Backward,
+                  Output,
+                  Std_Out (1 .. 2),
+                  Scr,
+                  Err);
                Expect (Err, Length, "std_out", "short std_out");
-               Assert
-                 (Output = F.Real_Array'(9.0, 9.0, 9.0), "out unchanged");
+               Assert (Output = F.Real_Array'(9.0, 9.0, 9.0), "out unchanged");
                C.Real_Transform (X, Kind, Ortho, Plain, Scr, Err);
                C.Real_Transform_U
                  (X, [0.0], Kind, Ortho, Output, Std_Out, Scr, Err);
@@ -700,24 +712,32 @@ package body Cosine_Suite is
       begin
          for Kind of Plain_Kinds loop
             declare
-               Got  : constant D.Complex_Array :=
+               Got : constant D.Complex_Array :=
                  Run_Mixed
                    (X, [5], [(Class => Real_Transform, Kind => Kind)], Ortho);
-               Re   : F.Real_Array (1 .. 5);
-               Im   : F.Real_Array (1 .. 5);
+               Re  : F.Real_Array (1 .. 5);
+               Im  : F.Real_Array (1 .. 5);
             begin
                for J in X'Range loop
                   Re (J) := X (J).Re;
                   Im (J) := X (J).Im;
                end loop;
                Assert
-                 (F.Real_Array'(Got (1).Re, Got (2).Re, Got (3).Re,
-                                Got (4).Re, Got (5).Re)
+                 (F.Real_Array'
+                    (Got (1).Re,
+                     Got (2).Re,
+                     Got (3).Re,
+                     Got (4).Re,
+                     Got (5).Re)
                   = Run_Real (Re, Kind, Ortho),
                   Label & " real part " & Real_Kind'Image (Kind));
                Assert
-                 (F.Real_Array'(Got (1).Im, Got (2).Im, Got (3).Im,
-                                Got (4).Im, Got (5).Im)
+                 (F.Real_Array'
+                    (Got (1).Im,
+                     Got (2).Im,
+                     Got (3).Im,
+                     Got (4).Im,
+                     Got (5).Im)
                   = Run_Real (Im, Kind, Ortho),
                   Label & " imaginary part " & Real_Kind'Image (Kind));
             end;
@@ -763,19 +783,26 @@ package body Cosine_Suite is
                   Assert (Out_A = Out_B, Label & " u keeps the bits");
                   for I in Lengths'Range loop
                      declare
-                        Lo : constant Natural := Offsets (I) + 1;
-                        Hi : constant Natural := Offsets (I + 1);
+                        Lo  : constant Natural := Offsets (I) + 1;
+                        Hi  : constant Natural := Offsets (I + 1);
                         One : D.Complex_Array (Lo .. Hi);
                         V1  : D.Variance_Array (Lo .. Hi);
-                        S1  : D.Complex_Array
-                          (1 .. F.Fft_Scratch_Len (Lengths (I)));
+                        S1  :
+                          D.Complex_Array
+                            (1 .. F.Fft_Scratch_Len (Lengths (I)));
                      begin
                         if Hi >= Lo then
                            F.Fft (X (Lo .. Hi), Dir, Nrm, One, S1, Err);
                            Assert (One = Out_A (Lo .. Hi), Label & " row");
                            F.Fft_U
-                             (X (Lo .. Hi), Sd (Lo .. Hi), Dir, Nrm, One, V1,
-                              S1, Err);
+                             (X (Lo .. Hi),
+                              Sd (Lo .. Hi),
+                              Dir,
+                              Nrm,
+                              One,
+                              V1,
+                              S1,
+                              Err);
                            Assert
                              (V1 = Var (Lo .. Hi), Label & " row variance");
                         end if;
@@ -800,17 +827,16 @@ package body Cosine_Suite is
 
       procedure Test_Mixed_Errors (T : in out Fixture) is
          pragma Unreferenced (T);
-         X      : constant D.Complex_Array := Samples (6, 5);
-         Fou    : constant M.Kind_Array :=
-           [(Class => Fourier, Dir => Forward)];
-         Two    : constant M.Kind_Array :=
+         X     : constant D.Complex_Array := Samples (6, 5);
+         Fou   : constant M.Kind_Array := [(Class => Fourier, Dir => Forward)];
+         Two   : constant M.Kind_Array :=
            [(Class => No_Transform), (Class => Fourier, Dir => Forward)];
-         Out_V  : D.Complex_Array (1 .. 6);
-         Sc     : D.Complex_Array
-           (1 .. M.Transform_Axes_Scratch_Len ([2, 3], Two));
-         Bad    : constant D.Complex_Array (1 .. 6) :=
+         Out_V : D.Complex_Array (1 .. 6);
+         Sc    :
+           D.Complex_Array (1 .. M.Transform_Axes_Scratch_Len ([2, 3], Two));
+         Bad   : constant D.Complex_Array (1 .. 6) :=
            [others => (Re => Fl.Not_A_Number, Im => 0.0)];
-         Err    : Error;
+         Err   : Error;
 
          procedure Call
            (Xs    : D.Complex_Array;
@@ -822,8 +848,13 @@ package body Cosine_Suite is
             Name  : String) is
          begin
             M.Transform_Axes
-              (Xs, Shape, Kinds, Backward, Out_V (1 .. Count),
-               Sc (1 .. Avail), Err);
+              (Xs,
+               Shape,
+               Kinds,
+               Backward,
+               Out_V (1 .. Count),
+               Sc (1 .. Avail),
+               Err);
             Expect (Err, Want, Name, "transform_axes " & Name);
          end Call;
 
@@ -836,8 +867,13 @@ package body Cosine_Suite is
             Scratch : D.Complex_Array (1 .. 8);
          begin
             M.Fft_Batch
-              (X, Offsets, Forward, Backward, Out_V (1 .. Count),
-               Scratch (1 .. Avail), Err);
+              (X,
+               Offsets,
+               Forward,
+               Backward,
+               Out_V (1 .. Count),
+               Scratch (1 .. Avail),
+               Err);
             Assert
               (Err.Kind /= Ok and then Name_Of (Err) = Name,
                Label & " batch " & Name & ": " & Message (Err));
@@ -849,13 +885,22 @@ package body Cosine_Suite is
          Call (X, [2, 3], Two, 6, 1, Length, "scratch");
          Call (Bad, [2, 3], Two, 6, Sc'Length, Invalid_Input, "x");
          Call
-           (X, [6, 1], [(Class => No_Transform),
-                        (Class => Real_Transform, Kind => Dct1)],
-            6, Sc'Length, Length, "shape");
+           (X,
+            [6, 1],
+            [(Class => No_Transform), (Class => Real_Transform, Kind => Dct1)],
+            6,
+            Sc'Length,
+            Length,
+            "shape");
          Call (X, [2, 3], Two, 5, Sc'Length, Length, "out");
          Call
-           (X, [6], [(Class => Real_Transform, Kind => Dct5)], 6, Sc'Length,
-            Invalid_Input, "kinds");
+           (X,
+            [6],
+            [(Class => Real_Transform, Kind => Dct5)],
+            6,
+            Sc'Length,
+            Invalid_Input,
+            "kinds");
          Batch ([1, 6], 6, 8, "offsets");
          Batch ([0, 5], 6, 8, "offsets");
          Batch ([0, 4, 3, 6], 6, 8, "offsets");
@@ -878,8 +923,8 @@ package body Cosine_Suite is
          Kinds : constant M.Kind_Array :=
            [(Class => Fourier, Dir => Forward),
             (Class => Real_Transform, Kind => Dct2)];
-         Sc    : D.Complex_Array
-           (1 .. M.Transform_Axes_Scratch_Len ([2, 3], Kinds));
+         Sc    :
+           D.Complex_Array (1 .. M.Transform_Axes_Scratch_Len ([2, 3], Kinds));
          Out_V : D.Complex_Array (1 .. 6);
          Var   : D.Variance_Array (1 .. 6);
          Err   : Error;
@@ -920,25 +965,25 @@ package body Cosine_Suite is
             Sd    : constant D.Complex_Array := Spread (Total, 55 + Seed);
             Out_V : D.Complex_Array (1 .. Total);
             Var   : D.Variance_Array (1 .. Total);
-            Sc    : D.Complex_Array
-              (1 .. M.Transform_Axes_Scratch_Len (Shape, Kinds));
+            Sc    :
+              D.Complex_Array
+                (1 .. M.Transform_Axes_Scratch_Len (Shape, Kinds));
             Want  : array (1 .. Total, 1 .. 3) of Long_Float :=
               [others => [others => 0.0]];
             Err   : Error;
             Limit : constant Long_Float := 4096.0 * Eps;
          begin
-            M.Transform_Axes_U
-              (X, Sd, Shape, Kinds, Nrm, Out_V, Var, Sc, Err);
+            M.Transform_Axes_U (X, Sd, Shape, Kinds, Nrm, Out_V, Var, Sc, Err);
             Assert (Err.Kind = Ok, Label & " axes u: " & Message (Err));
             Assert
               (Out_V = Run_Mixed (X, Shape, Kinds, Nrm),
                Label & " values keep their bits");
             for J in 1 .. Total loop
                declare
-                  E   : D.Complex_Array (1 .. Total) :=
+                  E : D.Complex_Array (1 .. Total) :=
                     [others => Ty.Complex_Zero];
-                  P   : constant Long_Float := Fl.To_F64 (Sd (J).Re) ** 2;
-                  Q   : constant Long_Float := Fl.To_F64 (Sd (J).Im) ** 2;
+                  P : constant Long_Float := Fl.To_F64 (Sd (J).Re)**2;
+                  Q : constant Long_Float := Fl.To_F64 (Sd (J).Im)**2;
                begin
                   E (J) := (Re => 1.0, Im => 0.0);
                   declare
@@ -950,8 +995,10 @@ package body Cosine_Suite is
                            Cr : constant Long_Float := Fl.To_F64 (Col (I).Re);
                            Ci : constant Long_Float := Fl.To_F64 (Col (I).Im);
                         begin
-                           Want (I, 1) := Want (I, 1) + Cr * Cr * P + Ci * Ci * Q;
-                           Want (I, 2) := Want (I, 2) + Ci * Ci * P + Cr * Cr * Q;
+                           Want (I, 1) :=
+                             Want (I, 1) + Cr * Cr * P + Ci * Ci * Q;
+                           Want (I, 2) :=
+                             Want (I, 2) + Ci * Ci * P + Cr * Cr * Q;
                            Want (I, 3) := Want (I, 3) + Cr * Ci * (P - Q);
                         end;
                      end loop;
@@ -961,21 +1008,29 @@ package body Cosine_Suite is
             for I in 1 .. Total loop
                declare
                   Big : constant Long_Float :=
-                    Long_Float'Max (Long_Float'Max (Want (I, 1), Want (I, 2)),
-                                    1.0E-300);
+                    Long_Float'Max
+                      (Long_Float'Max (Want (I, 1), Want (I, 2)), 1.0E-300);
                begin
                   Assert
                     (abs (Fl.To_F64 (Var (I).Re) - Want (I, 1)) <= Limit * Big
                      and then abs (Fl.To_F64 (Var (I).Im) - Want (I, 2))
                               <= Limit * Big
-                     and then abs (Fl.To_F64 (Var (I).Covariance) - Want (I, 3))
+                     and then abs (Fl.To_F64 (Var (I).Covariance)
+                                   - Want (I, 3))
                               <= Limit * Big,
                      Label & " variance is the direct sum");
                end;
             end loop;
             M.Transform_Axes_U
-              (X, [(Re => 0.0, Im => 0.0)], Shape, Kinds, Nrm, Out_V, Var,
-               Sc, Err);
+              (X,
+               [(Re => 0.0, Im => 0.0)],
+               Shape,
+               Kinds,
+               Nrm,
+               Out_V,
+               Var,
+               Sc,
+               Err);
             Assert (Err.Kind = Ok, Label & " zero std_dev");
             Assert
               (Var = D.Variance_Array'(1 .. Total => Ty.Variance_Zero),
@@ -985,13 +1040,13 @@ package body Cosine_Suite is
 
       procedure Test_Axes_Variances (T : in out Fixture) is
          pragma Unreferenced (T);
-         Kinds  : constant M.Kind_Array := All_Axis_Kinds;
+         Kinds : constant M.Kind_Array := All_Axis_Kinds;
 
          function Shape_Of (I : Positive) return A.Index_Array
          is (case I is
-               when 1 => [3, 4],
-               when 2 => [4, 3],
-               when 3 => [2, 3, 4],
+               when 1      => [3, 4],
+               when 2      => [4, 3],
+               when 3      => [2, 3, 4],
                when others => [5, 1]);
       begin
          Check_Std_Dev_Names;
@@ -1003,8 +1058,7 @@ package body Cosine_Suite is
                     [Kinds (Kinds'First + Mi),
                      Kinds (Kinds'First + (Mi * 3 + I - 1) mod 10),
                      Kinds (Kinds'First + (Mi + 5) mod 10)];
-                  Ks    : constant M.Kind_Array :=
-                    Pick (1 .. Shape'Length);
+                  Ks    : constant M.Kind_Array := Pick (1 .. Shape'Length);
                   Skip  : Boolean := False;
                begin
                   for Ax in Shape'Range loop
