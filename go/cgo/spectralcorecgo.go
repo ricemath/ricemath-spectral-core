@@ -11,6 +11,7 @@ import "C"
 
 import (
 	"fmt"
+	"math"
 	"unsafe"
 
 	spectralcore "github.com/ricemath/ricemath-spectral-core/go"
@@ -417,6 +418,9 @@ func NextFastLen(n int) (int, error) {
 	var res C.size_t
 	if err := check(C.rm_spectralcore_next_fast_len(C.size_t(n), &res, &d), &d); err != nil {
 		return 0, err
+	}
+	if uint64(res) > math.MaxInt {
+		return 0, &spectralcore.OverflowError{Function: "next_fast_len"}
 	}
 	return int(res), nil
 }
