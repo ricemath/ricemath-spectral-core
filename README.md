@@ -45,6 +45,8 @@ assert_eq!(out[0].re, 3.0);
 
 `wasm/` is the package `@ricemath/spectral-core` for JavaScript and TypeScript. See `wasm/js/README.md`.
 
+A pure Go port of every function is in `go/` (package `spectralcore`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+
 - [Excel add-in](docs/excel.md)
 
 ## Python package
