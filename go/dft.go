@@ -55,7 +55,7 @@ func realOf[T Float](i int) T {
 	if i < 0 || uint64(i) > math.MaxUint32 {
 		i = math.MaxUint32
 	}
-	return fromF64[T](float64(uint32(i))) //nolint:gosec // i is in the range of uint32 here
+	return fromF64[T](float64(i))
 }
 
 // unit is e^(-+2 pi i index / n) for index < n; the angle is at most half a turn.
