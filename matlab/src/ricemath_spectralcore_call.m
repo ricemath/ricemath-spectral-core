@@ -1,14 +1,53 @@
-function out = ricemath_spectralcore_call(name, outnames, spec, varargin)
+function [out, err] = ricemath_spectralcore_call(name, outnames, spec, varargin)
     % RICEMATH_SPECTRALCORE_CALL  Call one C function of the library through the MEX gateway.
     %
     %   out = ricemath_spectralcore_call(name, outnames, spec, arg1, ...)
+    %   [out, err] = ricemath_spectralcore_call(name, outnames, spec, arg1, ...)
     %
     %   name: Rust name of the function; a single input selects the _f32 export when it exists.
     %   outnames: cell of the C field names of a struct result, or {} for a plain array.
     %   spec: one letter for each argument: r real array, c complex array, v variance struct.
+    %   With one output a C status throws ricemath:spectralcore:<kind name>. With two outputs it
+    %   never throws for a C status: out is [] and err is a struct with status, kind_name,
+    %   message and the set fields of the detail (argument, reason); on success err is [].
     %   The function does no numeric work: it splits arguments into real slots for the gateway.
     %
     % Copyright (c) 2026 Kevin J. Rice
+    err = [];
+    if nargout < 2
+        out = dispatch(name, outnames, spec, varargin);
+        return
+    end
+    try
+        out = dispatch(name, outnames, spec, varargin);
+    catch caught
+        prefix = 'ricemath:spectralcore:';
+        if ~strncmp(caught.identifier, prefix, numel(prefix))
+            rethrow(caught);
+        end
+        out = [];
+        err = error_struct(caught.identifier(numel(prefix) + 1:end), caught.message);
+    end
+end
+
+function err = error_struct(kind_name, message)
+    % Build the error struct from the kind name and the text of the C library.
+    kinds = {'ok', 'invalid_input', 'length', 'overflow', 'null_pointer', 'internal'};
+    status = find(strcmp(kinds, kind_name)) - 1;
+    if isempty(status)
+        status = 5;
+    end
+    err = struct('status', status, 'kind_name', kind_name, 'message', message);
+    cut = strfind(message, ': ');
+    if ~isempty(cut)
+        err.argument = message(1:cut(1) - 1);
+        err.reason = message(cut(1) + 2:end);
+    end
+end
+
+function out = dispatch(name, outnames, spec, varargin_in)
+    % Run the call with the argument cell of the caller.
+    varargin = varargin_in;
     if ischar(outnames)
         out = call_buffer(name, outnames, spec, varargin);
         return
