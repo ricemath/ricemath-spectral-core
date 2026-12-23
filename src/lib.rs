@@ -6,7 +6,7 @@
 //!
 //! - Fourier transforms of any length: [`fft`], [`rfft`], [`irfft`] and [`next_fast_len`]. The plain definition is [`dft_direct`].
 //! - Cosine and sine transforms of types I to IV: [`real_transform`] and [`inverse_real_transform`], with [`RealKind`].
-//! - Arrays with several axes: [`fftn`], [`transform_axes`] and [`fft_batch`]. Frequency lists and shifts: [`fftfreq`], [`rfftfreq`], [`fftshift`] and [`ifftshift`].
+//! - Arrays with several axes: [`fftn`], [`rfftn`], [`irfftn`], [`transform_axes`] and [`fft_batch`]. Frequency lists and shifts: [`fftfreq`], [`rfftfreq`], [`fftshift`] and [`ifftshift`].
 //! - Uncertainties: the `_u` forms, such as [`fft_u`], and [`polar`] for amplitude and phase.
 //! - Each buffer comes from the caller. The functions `fft_scratch_len`, `real_scratch_len` and the other `_scratch_len` functions give the size of the `scratch` slice.
 #![no_std]
@@ -21,6 +21,7 @@ mod float;
 mod fourier;
 mod kernel;
 mod mixed;
+mod realn;
 mod uncertainty;
 
 pub use axes::{fftfreq, fftn, fftn_scratch_len, fftn_u, fftshift, ifftshift, rfftfreq};
@@ -36,4 +37,5 @@ pub use mixed::{
     AxisKind, fft_batch, fft_batch_scratch_len, fft_batch_u, transform_axes,
     transform_axes_scratch_len, transform_axes_u,
 };
+pub use realn::{irfftn, irfftn_scratch_len, irfftn_u, rfftn, rfftn_scratch_len, rfftn_u};
 pub use uncertainty::{ComplexVariance, Polar, polar};
