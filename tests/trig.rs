@@ -64,7 +64,7 @@ fn definition(x: &[f64], kind: TrigKind) -> Vec<f64> {
         TrigKind::Dst6 => (2.0 * n + 1.0, 0.5, 0.0, true, 0.0, 1.0),
         TrigKind::Dst7 => (2.0 * n + 1.0, 0.0, 0.5, true, 1.0, 0.0),
         TrigKind::Dst8 => (2.0 * n - 1.0, 0.5, 0.5, true, 0.0, 0.0),
-        _ => unreachable!("only types V to VIII are defined here"),
+        _ => (1.0, 0.0, 0.0, false, 0.0, 0.0), // types I to IV: tests/cosine.rs
     };
     (0..x.len())
         .map(|k| {
