@@ -1,1 +1,2 @@
 Fix gen_mex.py KeyError irfftn: skip rfftn/irfftn buffer wrappers, add docs/out-len for hartley/mdct/walsh.
+- 2026-12-23T16:31:33Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: AGENTS.md, README.md, ada/alire.toml, ada/gnatcheck.rules, ada/ricemath_spectral_core.gpr, ada/src/ricemath_spectral_core-generic_types.ads, ada/src/ricemath_spectral_core.adb, ada/src/ricemath_spectral_core.ads, ada/tests/core_suite.adb, ada/tests/core_suite.ads, ada/tests/ricemath_spectral_core_tests.gpr, ada/tests/test_runner.adb.
