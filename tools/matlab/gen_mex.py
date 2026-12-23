@@ -72,6 +72,8 @@ def parse_functions(text: str) -> list[tuple[str, str, list[tuple[str, str]]]]:
         args = []
         for part in m.group(3).split(","):
             mm = re.match(r"(.*?)(\w+)$", part.strip())
+            if mm is None:
+                raise SystemExit("cannot parse argument: " + part)
             args.append((mm.group(1).strip(), mm.group(2)))
         funcs.append((m.group(1), m.group(2)[len(PREFIX) :], args))
     return funcs
@@ -185,19 +187,31 @@ def adapter(name: str, info: dict, structs: dict, *, f32: bool) -> str:
     res = info["result"]
     fn = PREFIX + name + sfx
     if info["ret"] == "size_t":
-        lines.append("    r[0] = (double){}({});".format(fn, ", ".join(call)))
-        lines.append("    (void)d;")
-        lines.append("    return RM_SPECTRALCORE_OK;")
+        lines.extend(
+            (
+                "    r[0] = (double){}({});".format(fn, ", ".join(call)),
+                "    (void)d;",
+                "    return RM_SPECTRALCORE_OK;",
+            )
+        )
     elif res == "size_t":
-        lines.append("    size_t o = 0;")
-        lines.append("    const int32_t st = {}({}, &o, d);".format(fn, ", ".join(call)))
-        lines.append("    r[0] = (double)o;")
-        lines.append("    return st;")
+        lines.extend(
+            (
+                "    size_t o = 0;",
+                "    const int32_t st = {}({}, &o, d);".format(fn, ", ".join(call)),
+                "    r[0] = (double)o;",
+                "    return st;",
+            )
+        )
     else:
         tname = res.replace("64", wid) if f32 else res
         fields = structs[tname]
-        lines.append(f"    {tname} o = {{0}};")
-        lines.append("    const int32_t st = {}({}, &o, d);".format(fn, ", ".join(call)))
+        lines.extend(
+            (
+                f"    {tname} o = {{0}};",
+                "    const int32_t st = {}({}, &o, d);".format(fn, ", ".join(call)),
+            )
+        )
         for j, f in enumerate(fields):
             pre = "(double)o." if f32 else "o."
             lines.append(f"    r[{j}] = {pre}{f};")
@@ -256,18 +270,16 @@ def make_table(bound: dict, structs: dict) -> str:
         outs = out_names(info, structs, f32=f32)
         if len(slots) > MAX_SLOTS or len(outs) > MAX_SLOTS:
             raise SystemExit("too many slots in " + rname)
-        out.append(adapter(rname, info, structs, f32=f32))
-        out.append(
-            "static const char *const rm_in_{}[] = {{{}}};".format(
-                tname, ", ".join(f'"{s[0]}"' for s in slots)
+        in_list = ", ".join(f'"{s[0]}"' for s in slots)
+        out_list = ", ".join(f'"{o}"' for o in outs)
+        out.extend(
+            (
+                adapter(rname, info, structs, f32=f32),
+                f"static const char *const rm_in_{tname}[] = {{{in_list}}};",
+                f"static const char *const rm_out_{tname}[] = {{{out_list}}};",
+                "",
             )
         )
-        out.append(
-            "static const char *const rm_out_{}[] = {{{}}};".format(
-                tname, ", ".join(f'"{o}"' for o in outs)
-            )
-        )
-        out.append("")
         single = 1 if (f32 and info["ret"] != "size_t" and info["result"] != "size_t") else 0
         kinds = "".join(sl[1] for sl in slots)
         rows.append(
@@ -276,11 +288,15 @@ def make_table(bound: dict, structs: dict) -> str:
         )
     out.append("static const rm_mex_entry rm_mex_table[] = {")
     out += rows
-    out.append("};")
-    out.append("")
-    out.append("#define RM_MEX_COUNT ((int32_t)(sizeof rm_mex_table / sizeof rm_mex_table[0]))")
-    out.append("")
-    out.append("#endif")
+    out.extend(
+        (
+            "};",
+            "",
+            "#define RM_MEX_COUNT ((int32_t)(sizeof rm_mex_table / sizeof rm_mex_table[0]))",
+            "",
+            "#endif",
+        )
+    )
     return "\n".join(out) + "\n"
 
 
@@ -316,12 +332,10 @@ def make_wrapper(name: str, info: dict, structs: dict) -> str:
         "% Copyright (c) 2026 Kevin J. Rice",
     ]
     names = "{}" if plain else "{{{}}}".format(", ".join(f"'{o}'" for o in outs))
-    lines.append(
-        "out = ricemath_spectralcore_call('{}', {}, '{}', {});".format(
-            name, names, spec, ", ".join(args)
-        )
+    call = "out = ricemath_spectralcore_call('{}', {}, '{}', {});".format(
+        name, names, spec, ", ".join(args)
     )
-    lines.append("end")
+    lines.extend((call, "end"))
     return "\n".join(lines) + "\n"
 
 
