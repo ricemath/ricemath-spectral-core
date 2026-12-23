@@ -81,6 +81,13 @@ else
   echo "STOP: javac, java and javadoc (JDK 22 or later) are required for the Java package; install a JDK" >&2
   exit 1
 fi
+step "C# package: dotnet pack, then the replay against the package only"
+if have dotnet; then
+  cargo build --offline --locked $J --release -p ricemath-spectral-core-capi
+  bash csharp/pack-test.sh
+else
+  echo "SKIPPED: dotnet is not installed"
+fi
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
 step "shell lint v1"
