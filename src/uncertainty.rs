@@ -37,6 +37,8 @@ pub struct Polar<T> {
     pub phase_std_dev: T,
 }
 
+/// Turns a complex result and its variance into an amplitude and a phase, each with a standard uncertainty. Use it after a `_u` function, to read a bin as a size and an angle.
+///
 /// The amplitude and the phase of `value` with their standard uncertainties, by the first
 /// derivative.
 ///
@@ -44,6 +46,10 @@ pub struct Polar<T> {
 /// [`Error::InvalidInput`] when `value` or `variance` is not finite, when a variance is
 /// negative, and when `value` is zero within its uncertainty: its squared amplitude is not above
 /// the largest variance in any direction, so the phase has no meaning.
+///
+/// # How it fits
+///
+/// Take `value` from the `out` slice and `variance` from the `variance` slice of one bin, for example of [`fft_u`](crate::fft_u) or [`dft_direct_u`](crate::dft_direct_u). The method is the [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty) to first order, in [polar form](https://en.wikipedia.org/wiki/Polar_coordinate_system).
 ///
 /// # Examples
 /// ```
