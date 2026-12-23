@@ -6,6 +6,10 @@ if ! command -v cobc >/dev/null 2>&1; then
   echo "ERROR: cobc (GnuCOBOL 3 or later) is required"
   exit 1
 fi
+# A conda gcc on PATH cannot see libcob.h; the system gcc can.
+if [ -z "${COB_CC:-}" ] && [ -x /usr/bin/gcc ]; then
+  export COB_CC=/usr/bin/gcc
+fi
 version=$(cobc -V | head -n 1)
 if [[ ! "$version" =~ GnuCOBOL\)\ ([3-9]|[1-9][0-9]+)\. ]]; then
   echo "ERROR: GnuCOBOL 3 or later is required: $version"
