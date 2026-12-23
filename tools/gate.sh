@@ -57,7 +57,7 @@ if have python3; then
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
   if have ruff; then ruff check python; fi
   if have mypy; then mypy --config-file python/pyproject.toml python/pyrmathspectralcore; fi
-  bash tools/python_tests.sh
+  bash python/test.sh
 fi
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi

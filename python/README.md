@@ -52,3 +52,9 @@ Names and keyword names are the Rust names. Choices are strings: `direction` is 
 - `polar(value, variance)`: amplitude and phase with standard uncertainties (first derivative). It raises an error for a value that is zero within its uncertainty.
 
 Only `float64` is wrapped. The functions are safe to call from several threads.
+
+## Tests
+
+Build the C library with `cargo build --offline --locked --release --manifest-path capi/Cargo.toml`.
+Run `bash python/test.sh` from the repository root. The tests replay the fixtures and call from four threads.
+Run `bash tools/gate.sh` for all checks. No check installs a package from the network.

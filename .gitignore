@@ -7,8 +7,3 @@ __pycache__/
 *.swp
 .codegraph/
 .ruff_cache/
-python/pyrmathspectralcore/_lib/
-python/build/
-python/dist/
-*.egg-info/
-__pycache__/
