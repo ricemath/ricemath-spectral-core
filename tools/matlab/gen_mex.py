@@ -147,44 +147,46 @@ SCRATCH = {
 }
 
 
-def buffer_info(name: str, ret: str, args: list) -> dict | str:
-    """Describe a function with slice arguments, or return a string with the reason to skip."""
-    items = []  # wrapper inputs and caller buffers, in the order of the header
+def parse_items(args: list) -> list | str:
+    """Return the items (slices and scalars) of an argument list, or the reason to skip."""
+    items = []
     i = 0
     while i < len(args):
         typ, aname = args[i]
-        if aname == "detail":
-            i += 1
-            continue
-        if "*" in typ:
-            base = typ.replace("const", "").replace("*", "").strip()
-            nxt = args[i + 1] if i + 1 < len(args) else ("", "")
-            if base not in SLICE_KIND or not (nxt[0] == "size_t" and (
-                nxt[1] == aname + "_len" or (aname == "shape" and nxt[1] == "ndim"))):
-                return "pointer argument " + aname
-            const = typ.startswith("const")
-            items.append({"role": "in" if const else "buf", "name": aname, "len": nxt[1],
-                          "kind": SLICE_KIND[base]})
-            i += 2
-            continue
-        if typ not in SCALAR_KIND:
-            return "type " + typ
-        items.append({"role": "scalar", "name": aname, "kind": SCALAR_KIND[typ]})
         i += 1
+        if aname == "detail":
+            continue
+        if "*" not in typ:
+            if typ not in SCALAR_KIND:
+                return "type " + typ
+            items.append({"role": "scalar", "name": aname, "kind": SCALAR_KIND[typ]})
+            continue
+        base = typ.replace("const", "").replace("*", "").strip()
+        nxt = args[i] if i < len(args) else ("", "")
+        is_len = nxt[1] == aname + "_len" or (aname == "shape" and nxt[1] == "ndim")
+        if base not in SLICE_KIND or nxt[0] != "size_t" or not is_len:
+            return "pointer argument " + aname
+        role = "in" if typ.startswith("const") else "buf"
+        items.append({"role": role, "name": aname, "len": nxt[1], "kind": SLICE_KIND[base]})
+        i += 1
+    return items
+
+
+def buffer_info(name: str, ret: str, args: list) -> dict | str:
+    """Describe a function with slice arguments, or return a string with the reason to skip."""
+    items = parse_items(args)
+    if isinstance(items, str):
+        return items
     ins = []
     outs = []
     for it in items:
-        if it["role"] == "scalar":
-            ins.append(it)
-        elif it["role"] == "in":
+        if it["role"] in ("scalar", "in"):
             ins.append(it)
         elif it["name"] == "x":
             it["inplace"] = True
             ins.append(it)
             outs.append(it)
-        elif it["name"] == "scratch":
-            it["scratch"] = True
-        else:
+        elif it["name"] != "scratch":
             outs.append(it)
             if it["name"] == "out" and name in OUT_LEN_ARG:
                 ins.append({"role": "scalar", "name": "out_len", "kind": "z", "synthetic": True})
@@ -480,7 +482,7 @@ def buffer_adapter(name: str, info: dict) -> str:
             j += 1
         elif nm == "scratch":
             lines += [
-                "    const size_t scratch_len = {};".format(SCRATCH[name]),
+                f"    const size_t scratch_len = {SCRATCH[name]};",
                 "    rm_spectralcore_c64 *const scratch =",
                 '        (rm_spectralcore_c64 *)rm_alloc(scratch_len, 2, "scratch");',
             ]
@@ -730,7 +732,8 @@ def make_buffer_wrapper(name: str, info: dict) -> str:
         lines.append("%   Output: out: column vector (complex when the result is complex).")
     else:
         lines.append("%   Output: out: struct with the C names of the results:")
-        lines.extend(f"%     {o.split(':')[0]}: column vector, or struct re, im, covariance" for o in outs)
+        lines.extend(f"%     {o.split(':')[0]}: column vector, or struct re, im, covariance"
+                     for o in outs)
     lines += [
         "%",
         "%   Errors: ricemath:spectralcore:<kind name> (invalid_input, length, overflow,",
