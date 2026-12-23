@@ -95,10 +95,17 @@ All functions are in the package `ricemath.spectralcore`. Call them as `ricemath
 | [`fftn_scratch_len`](#fftn_scratch_len) | `rm_spectralcore_fftn_scratch_len` | `ricemath.spectralcore.fftn_scratch_len(shape, axes)` |
 | [`fftn_u`](#fftn_u) | `rm_spectralcore_fftn_u` | `ricemath.spectralcore.fftn_u(x, std_dev, shape, axes, direction, norm)` |
 | [`fftshift`](#fftshift) | `rm_spectralcore_fftshift` | `ricemath.spectralcore.fftshift(x, shape, axes)` |
+| [`hartley`](#hartley) | `rm_spectralcore_hartley` | `ricemath.spectralcore.hartley(x, norm)` |
+| [`hartley_u`](#hartley_u) | `rm_spectralcore_hartley_u` | `ricemath.spectralcore.hartley_u(x, std_dev, norm)` |
 | [`ifftshift`](#ifftshift) | `rm_spectralcore_ifftshift` | `ricemath.spectralcore.ifftshift(x, shape, axes)` |
+| [`imdct`](#imdct) | `rm_spectralcore_imdct` | `ricemath.spectralcore.imdct(x, window)` |
+| [`inverse_hartley`](#inverse_hartley) | `rm_spectralcore_inverse_hartley` | `ricemath.spectralcore.inverse_hartley(x, norm)` |
 | [`inverse_real_transform`](#inverse_real_transform) | `rm_spectralcore_inverse_real_transform` | `ricemath.spectralcore.inverse_real_transform(x, kind, norm)` |
+| [`inverse_walsh_hadamard`](#inverse_walsh_hadamard) | `rm_spectralcore_inverse_walsh_hadamard` | `ricemath.spectralcore.inverse_walsh_hadamard(x, order, norm)` |
 | [`irfft`](#irfft) | `rm_spectralcore_irfft` | `ricemath.spectralcore.irfft(x, norm, out_len)` |
 | [`irfft_u`](#irfft_u) | `rm_spectralcore_irfft_u` | `ricemath.spectralcore.irfft_u(x, std_dev, norm, out_len)` |
+| [`irfftn_scratch_len`](#irfftn_scratch_len) | `rm_spectralcore_irfftn_scratch_len` | `ricemath.spectralcore.irfftn_scratch_len(shape, axes)` |
+| [`mdct`](#mdct) | `rm_spectralcore_mdct` | `ricemath.spectralcore.mdct(x, window)` |
 | [`next_fast_len`](#next_fast_len) | `rm_spectralcore_next_fast_len` | `ricemath.spectralcore.next_fast_len(n)` |
 | [`polar`](#polar) | `rm_spectralcore_polar` | `ricemath.spectralcore.polar(value, variance)` |
 | [`real_scratch_len`](#real_scratch_len) | `rm_spectralcore_real_scratch_len` | `ricemath.spectralcore.real_scratch_len(n, kind)` |
@@ -107,9 +114,11 @@ All functions are in the package `ricemath.spectralcore`. Call them as `ricemath
 | [`rfft`](#rfft) | `rm_spectralcore_rfft` | `ricemath.spectralcore.rfft(x, norm)` |
 | [`rfft_u`](#rfft_u) | `rm_spectralcore_rfft_u` | `ricemath.spectralcore.rfft_u(x, std_dev, norm)` |
 | [`rfftfreq`](#rfftfreq) | `rm_spectralcore_rfftfreq` | `ricemath.spectralcore.rfftfreq(n, spacing)` |
+| [`rfftn_scratch_len`](#rfftn_scratch_len) | `rm_spectralcore_rfftn_scratch_len` | `ricemath.spectralcore.rfftn_scratch_len(shape, axes)` |
 | [`transform_axes`](#transform_axes) | `rm_spectralcore_transform_axes` | `ricemath.spectralcore.transform_axes(x, shape, kinds, norm)` |
 | [`transform_axes_scratch_len`](#transform_axes_scratch_len) | `rm_spectralcore_transform_axes_scratch_len` | `ricemath.spectralcore.transform_axes_scratch_len(shape, kinds)` |
 | [`transform_axes_u`](#transform_axes_u) | `rm_spectralcore_transform_axes_u` | `ricemath.spectralcore.transform_axes_u(x, std_dev, shape, kinds, norm)` |
+| [`walsh_hadamard`](#walsh_hadamard) | `rm_spectralcore_walsh_hadamard` | `ricemath.spectralcore.walsh_hadamard(x, order, norm)` |
 
 ### `dft_direct`
 
@@ -582,6 +591,65 @@ disp(out.')
 
 **Method:** A roll of each line to the right by `n / 2` places, done with three reversals.
 
+### `hartley`
+
+**In plain words:** Computes the Hartley transform of real samples. The result is real and has the same length.
+
+**Call:** `ricemath.spectralcore.hartley(x, norm)` (C export `rm_spectralcore_hartley`; a single input calls `rm_spectralcore_hartley_f32` when the export exists).
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `x` | real vector | none | samples: a vector (an empty vector is allowed) | Finite values; the C library checks them. |
+| `norm` | integer code | none | 0 backward, 1 ortho, 2 forward | As in the meaning: 0 backward, 1 ortho, 2 forward. |
+
+**Result:** out: column vector of real values, as long as `x`.
+
+**Errors:**
+
+| Exception | Cause | Fix |
+| --- | --- | --- |
+| `ricemath:spectralcore:invalid_input`, `:length`, `:overflow` | The input has a bad value or length. | Change the input that the message names. |
+
+**Example:**
+
+```matlab
+out = ricemath.spectralcore.hartley([1; 2; 3; 4], 0);
+```
+
+**Method:** The Hartley transform is the real part minus the imaginary part of the Fourier transform, `H[k] = sum x[n] (cos + sin)(2 pi n k / N)`.
+
+### `hartley_u`
+
+**In plain words:** Computes the Hartley transform and carries the standard uncertainties of the samples to the result.
+
+**Call:** `ricemath.spectralcore.hartley_u(x, std_dev, norm)` (C export `rm_spectralcore_hartley_u`; a single input calls `rm_spectralcore_hartley_u_f32` when the export exists).
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `x` | real vector | none | samples: a vector (an empty vector is allowed) | Finite values; the C library checks them. |
+| `std_dev` | real vector | as `x` | standard uncertainty: one value, or one for each sample | Finite and not negative. |
+| `norm` | integer code | none | 0 backward, 1 ortho, 2 forward | As in the meaning: 0 backward, 1 ortho, 2 forward. |
+
+**Result:** out: struct with the fields of the C names: the real values and their standard uncertainties.
+
+**Errors:**
+
+| Exception | Cause | Fix |
+| --- | --- | --- |
+| `ricemath:spectralcore:invalid_input`, `:length`, `:overflow` | The input has a bad value or length, or `std_dev` has a bad length. | Change the input that the message names. |
+
+**Example:**
+
+```matlab
+out = ricemath.spectralcore.hartley_u([1; 2; 3; 4], 0.1, 0);
+```
+
+**Method:** The transform is linear, so the uncertainties go through the same matrix as the values.
+
 ### `ifftshift`
 
 **In plain words:** Undoes fftshift: it moves the zero frequency back to the first item of each chosen axis, in place.
@@ -617,6 +685,64 @@ disp(out.')
 
 **Method:** A roll of each line to the right by `n - n / 2` places, which is the other direction.
 
+### `imdct`
+
+**In plain words:** Computes the inverse modified discrete cosine transform: it gives a block of 2N windowed samples from N coefficients.
+
+**Call:** `ricemath.spectralcore.imdct(x, window)` (C export `rm_spectralcore_imdct`; a single input calls `rm_spectralcore_imdct_f32` when the export exists).
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `x` | real vector | none | N coefficients: a vector (an empty vector is allowed) | Finite values; the C library checks them. |
+| `window` | real vector | none | window of 2N weights (a vector as long as the 2N-sample block) | Finite values; the length is 2N. |
+
+**Result:** out: column vector of 2N real values.
+
+**Errors:**
+
+| Exception | Cause | Fix |
+| --- | --- | --- |
+| `ricemath:spectralcore:invalid_input`, `:length`, `:overflow` | `window` is not 2N long, or a value is not finite. | Change the input that the message names. |
+
+**Example:**
+
+```matlab
+out = ricemath.spectralcore.imdct([1; 2], ones(4, 1));
+```
+
+**Method:** The transform of the block with the window applied; the blocks overlap and add to rebuild a signal.
+
+### `inverse_hartley`
+
+**In plain words:** Undoes hartley: it gives back the samples from the Hartley coefficients. Use the same `norm` as for the forward call.
+
+**Call:** `ricemath.spectralcore.inverse_hartley(x, norm)` (C export `rm_spectralcore_inverse_hartley`; a single input calls `rm_spectralcore_inverse_hartley_f32` when the export exists).
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `x` | real vector | none | samples: a vector (an empty vector is allowed) | Finite values; the C library checks them. |
+| `norm` | integer code | none | 0 backward, 1 ortho, 2 forward | As in the meaning: 0 backward, 1 ortho, 2 forward. |
+
+**Result:** out: column vector of real values, as long as `x`.
+
+**Errors:**
+
+| Exception | Cause | Fix |
+| --- | --- | --- |
+| `ricemath:spectralcore:invalid_input`, `:length`, `:overflow` | The same as hartley. | Change the input that the message names. |
+
+**Example:**
+
+```matlab
+out = ricemath.spectralcore.inverse_hartley([1; 2; 3; 4], 0);
+```
+
+**Method:** The matching transform with the scale exchanged.
+
 ### `inverse_real_transform`
 
 **In plain words:** Undoes real_transform: it gives back the samples from the coefficients. Use the same `kind` and `norm` as for the forward call.
@@ -648,6 +774,36 @@ disp(out.')
 
 ```text
    2.5000e+00  -6.6667e-01   2.9606e-16  -1.6667e-01
+```
+
+**Method:** The matching transform with the scale exchanged.
+
+### `inverse_walsh_hadamard`
+
+**In plain words:** Undoes walsh_hadamard: it gives back the samples. Use the same `order` and `norm` as for the forward call.
+
+**Call:** `ricemath.spectralcore.inverse_walsh_hadamard(x, order, norm)` (C export `rm_spectralcore_inverse_walsh_hadamard`; a single input calls `rm_spectralcore_inverse_walsh_hadamard_f32` when the export exists).
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `x` | real vector | none | samples: a vector (the length is a power of two; an empty vector is allowed) | Finite values; the C library checks them. |
+| `order` | integer code | none | code of the Walsh-Hadamard order | A code that the C library knows. |
+| `norm` | integer code | none | 0 backward, 1 ortho, 2 forward | As in the meaning: 0 backward, 1 ortho, 2 forward. |
+
+**Result:** out: column vector of real values, as long as `x`.
+
+**Errors:**
+
+| Exception | Cause | Fix |
+| --- | --- | --- |
+| `ricemath:spectralcore:invalid_input`, `:length`, `:overflow` | The length is not a power of two, or the order is not known. | Change the input that the message names. |
+
+**Example:**
+
+```matlab
+out = ricemath.spectralcore.inverse_walsh_hadamard([1; 1], 0, 0);
 ```
 
 **Method:** The matching transform with the scale exchanged.
@@ -722,6 +878,64 @@ disp(r.out.')
 ```
 
 **Method:** The rule of fft_u for the inverse transform of the whole spectrum.
+
+### `irfftn_scratch_len`
+
+**In plain words:** Tells how long the `scratch` slice must be for irfftn.
+
+**Call:** `ricemath.spectralcore.irfftn_scratch_len(shape, axes)` (C export `rm_spectralcore_irfftn_scratch_len`; a single input calls `rm_spectralcore_irfftn_scratch_len_f32` when the export exists).
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `shape` | vector of counts or indices | C order | vector of the lengths of the axes | Finite values; the C library checks them. |
+| `axes` | vector of counts or indices | none | vector of the axes to transform (zero based, as in the C library) | As in the meaning: zero based. |
+
+**Result:** out: number of complex scratch items (count).
+
+**Errors:**
+
+| Exception | Cause | Fix |
+| --- | --- | --- |
+| `ricemath:spectralcore:invalid_input`, `:length`, `:overflow` | The shape or the axes are not valid. | Change the input that the message names. |
+
+**Example:**
+
+```matlab
+out = ricemath.spectralcore.irfftn_scratch_len([4 4], [0 1]);
+```
+
+**Method:** The count that the C library needs for the real inverse transform over these axes.
+
+### `mdct`
+
+**In plain words:** Computes the modified discrete cosine transform of a block of 2N samples: it gives N coefficients.
+
+**Call:** `ricemath.spectralcore.mdct(x, window)` (C export `rm_spectralcore_mdct`; a single input calls `rm_spectralcore_mdct_f32` when the export exists).
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `x` | real vector | none | 2N samples: a vector (an empty vector is allowed) | Finite values; the C library checks them. |
+| `window` | real vector | none | window of 2N weights (a vector as long as the 2N-sample block) | Finite values; the length is 2N. |
+
+**Result:** out: column vector of N real values.
+
+**Errors:**
+
+| Exception | Cause | Fix |
+| --- | --- | --- |
+| `ricemath:spectralcore:invalid_input`, `:length`, `:overflow` | `window` is not 2N long, or a value is not finite. | Change the input that the message names. |
+
+**Example:**
+
+```matlab
+out = ricemath.spectralcore.mdct([1; 2; 3; 4], ones(4, 1));
+```
+
+**Method:** The block is multiplied by the window and folded to N values, then a type 4 cosine transform is applied.
 
 ### `next_fast_len`
 
@@ -999,6 +1213,35 @@ disp(out.')
 
 **Method:** The list of the bin numbers, divided by `n × spacing`.
 
+### `rfftn_scratch_len`
+
+**In plain words:** Tells how long the `scratch` slice must be for rfftn.
+
+**Call:** `ricemath.spectralcore.rfftn_scratch_len(shape, axes)` (C export `rm_spectralcore_rfftn_scratch_len`; a single input calls `rm_spectralcore_rfftn_scratch_len_f32` when the export exists).
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `shape` | vector of counts or indices | C order | vector of the lengths of the axes | Finite values; the C library checks them. |
+| `axes` | vector of counts or indices | none | vector of the axes to transform (zero based, as in the C library) | As in the meaning: zero based. |
+
+**Result:** out: number of complex scratch items (count).
+
+**Errors:**
+
+| Exception | Cause | Fix |
+| --- | --- | --- |
+| `ricemath:spectralcore:invalid_input`, `:length`, `:overflow` | The shape or the axes are not valid. | Change the input that the message names. |
+
+**Example:**
+
+```matlab
+out = ricemath.spectralcore.rfftn_scratch_len([4 4], [0 1]);
+```
+
+**Method:** The count that the C library needs for the real forward transform over these axes.
+
 ### `transform_axes`
 
 **In plain words:** See the function list.
@@ -1139,3 +1382,33 @@ Use `help ricemath.spectralcore.fft` in MATLAB or Octave for the text of one fun
 https://justanyone.com
 
 <!-- user-page -->
+
+### `walsh_hadamard`
+
+**In plain words:** Computes the Walsh-Hadamard transform of real samples. The length is a power of two. The result is real.
+
+**Call:** `ricemath.spectralcore.walsh_hadamard(x, order, norm)` (C export `rm_spectralcore_walsh_hadamard`; a single input calls `rm_spectralcore_walsh_hadamard_f32` when the export exists).
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `x` | real vector | none | samples: a vector (the length is a power of two; an empty vector is allowed) | Finite values; the C library checks them. |
+| `order` | integer code | none | code of the Walsh-Hadamard order | A code that the C library knows. |
+| `norm` | integer code | none | 0 backward, 1 ortho, 2 forward | As in the meaning: 0 backward, 1 ortho, 2 forward. |
+
+**Result:** out: column vector of real values, as long as `x`.
+
+**Errors:**
+
+| Exception | Cause | Fix |
+| --- | --- | --- |
+| `ricemath:spectralcore:invalid_input`, `:length`, `:overflow` | The length is not a power of two, or the order is not known. | Change the input that the message names. |
+
+**Example:**
+
+```matlab
+out = ricemath.spectralcore.walsh_hadamard([1; 1; 1; 1], 0, 0);
+```
+
+**Method:** A butterfly of sums and differences on log2(N) levels.
