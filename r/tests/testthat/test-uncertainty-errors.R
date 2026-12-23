@@ -23,8 +23,12 @@ test_that("the complex _u forms keep the values and add a variance matrix", {
 })
 
 test_that("the variance of a sum of independent errors is exact", {
-  u <- fft(c(1, 1, 1, 1), std_dev = 1)
-  expect_equal(u$variance[, "re"] + u$variance[, "im"], rep(8, 4))
+  for (s in c(1 + 0i, 0 + 1i, 1 + 1i)) {
+    u <- fft(c(1, 1, 1, 1), std_dev = s)
+    total <- 4 * (Re(s)^2 + Im(s)^2)
+    expect_equal(u$variance[, "re"] + u$variance[, "im"], rep(total, 4))
+  }
+  expect_equal(fft(c(1, 1, 1, 1), std_dev = 1), fft(c(1, 1, 1, 1), std_dev = 1 + 0i))
 })
 
 test_that("the real _u forms return a value and a std_dev", {
@@ -67,7 +71,12 @@ test_that("many rejected calls do not stop or leak the process", {
   expect_equal(fft(c(1, 2)), c(3 + 0i, -1 + 0i))
 })
 
-test_that("empty input works", {
-  expect_length(fft(numeric(0)), 0)
-  expect_length(rfft(numeric(0)), 0)
+test_that("empty Fourier input gives a length error and later calls work", {
+  # Given empty samples, when the C transform rejects them, then R keeps the length error.
+  for (s in list(NULL, numeric(0))) {
+    rejects(fft(numeric(0), std_dev = s), "x", "length")
+    rejects(rfft(numeric(0), std_dev = s), "x", "length")
+  }
+  expect_equal(fft(c(1, 2)), c(3 + 0i, -1 + 0i))
+  expect_equal(rfft(c(1, 2)), c(3 + 0i, -1 + 0i))
 })
