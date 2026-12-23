@@ -114,14 +114,6 @@ contains
     end do
   end function split
 
-  integer function code(name)
-    character(*), intent(in) :: name
-    select case (trim(name))
-    case ('forward', 'backward', 'dct1', 'dft'); code = merge(0, 0, .true.)
-    case default; code = -1
-    end select
-  end function code
-
   integer function kind_code(name)
     character(*), intent(in) :: name
     select case (trim(name))
@@ -355,10 +347,38 @@ contains
     if (stat /= RM_INVALID_INPUT .or. index(msg, 'norm') == 0) call fail('bad norm')
     call fft(x, out, stat, direction=7)
     if (stat /= RM_INVALID_INPUT) call fail('bad direction')
-    call fft(x, out, stat, std_dev=cmplx(-1.0_dp, 0.0_dp, dp) * [1, 1, 1, 1], variance=f(1:1) .ne. 0 .or. .true.)
+    block
+      real(dp) :: var(3, 4)
+      call fft(x, out, stat, std_dev=cmplx(-1.0_dp, 0.0_dp, dp) * [1, 1, 1, 1], variance=var, msg=msg)
+      if (stat /= RM_INVALID_INPUT .or. index(msg, 'std_dev') == 0) call fail('negative std_dev: ' // trim(msg))
+    end block
+    call fftn(x, [3], [0], out, stat, msg=msg)
+    if (stat /= RM_LENGTH) call fail('fftn shape mismatch')
+    call fftn(x, [4], [5], out, stat)
+    if (stat /= RM_INVALID_INPUT) call fail('fftn axis out of range')
+    call real_transform(r, o, 99, stat)
+    if (stat /= RM_INVALID_INPUT) call fail('bad kind')
+    call rfftfreq(4, 1.0_dp, f, stat)
+    if (stat /= RM_LENGTH) call fail('rfftfreq length')
+    call fftfreq(0.0_dp, o, stat)
+    if (stat /= RM_INVALID_INPUT) call fail('zero spacing')
+    call next_fast_len(huge(n), n, stat)
+    call polar((0.0_dp, 0.0_dp), [0.0_dp, 0.0_dp, 0.0_dp], o, stat)
+    if (stat /= RM_INVALID_INPUT) call fail('polar of zero')
+    call fft_batch(x, [0, 9], out, stat)
+    if (stat == 0) call fail('bad offsets')
+    r = 0.0_dp
   end subroutine test_errors
 
+  ! The single-precision C function is reachable through the raw module.
   subroutine test_single_precision()
+    complex(c_float_complex) :: x(4), out(4), scratch(8)
+    type(rm_detail) :: d
+    integer(c_int32_t) :: rc
+    x = [(1, 0), (2, 0), (3, 0), (4, 0)]
+    rc = rm_spectralcore_fft_f32(x, 4_c_size_t, 0_c_int32_t, 0_c_int32_t, out, 4_c_size_t, scratch, &
+      rm_spectralcore_fft_scratch_len(4_c_size_t), d)
+    if (rc /= 0 .or. abs(real(out(1)) - 10.0) > 1.0e-5) call fail('fft_f32')
   end subroutine test_single_precision
 
 end program check
