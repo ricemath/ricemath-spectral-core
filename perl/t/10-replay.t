@@ -32,7 +32,7 @@ note 'END count: ' . ( $data->{end} // 'missing' );
 note 'differences: ' . scalar @diff;
 note $_ for @diff[ 0 .. ( @diff > 10 ? 9 : $#diff ) ];
 
-is( \@diff, [], 'every R line has the same status, bits and detail field' );
+is( \@diff,       [],           'every R line has the same status, bits and detail field' );
 is( scalar @rows, $data->{end}, 'the R count equals END' );
 
 my %names;
