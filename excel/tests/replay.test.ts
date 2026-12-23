@@ -143,7 +143,7 @@ const VARIANTS: Record<string, Variant[]> = {
   ],
   mixed: [
     {
-      run: (a) => {
+      run: (a): number[] => {
         const kinds = (a[1] ?? "").split(",").map((k) => AXIS.indexOf(k));
         return fns
           .TRANSFORM_AXES(pairsOf(list(a[2] ?? "")), column(list(a[0] ?? "")), column(kinds), 0)
@@ -177,11 +177,11 @@ const VARIANTS: Record<string, Variant[]> = {
   rfftfreq: [freqVariant(fns.RFFTFREQ, wrapper.rfftfreq)],
   polar: [
     {
-      run: (a) => {
+      run: (a): number[] => {
         const v = a.map(Number);
         return fns.POLAR([[v[0] ?? 0, v[1] ?? 0]], [[v[2] ?? 0, v[3] ?? 0, v[4] ?? 0]])[0] ?? [];
       },
-      ref: (a) => {
+      ref: (a): number[] => {
         const v = a.map(Number);
         const p = wrapper.polar([v[0] ?? 0, v[1] ?? 0], [v[2] ?? 0, v[3] ?? 0, v[4] ?? 0]);
         return [p.amplitude, p.amplitudeStdDev, p.phase, p.phaseStdDev];
