@@ -176,7 +176,7 @@ def parse_items(args: list) -> list | str:
 
 def buffer_info(name: str, ret: str, args: list) -> dict | str:
     """Describe a function with slice arguments, or return a string with the reason to skip."""
-    if name.split("_u")[0] in ("rfftn", "irfftn"):
+    if name in {"rfftn", "irfftn", "rfftn_u", "irfftn_u"}:
         return "output length depends on shape and axes"
     items = parse_items(args)
     if isinstance(items, str):
