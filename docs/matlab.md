@@ -104,7 +104,9 @@ All functions are in the package `ricemath.spectralcore`. Call them as `ricemath
 | [`inverse_walsh_hadamard`](#inverse_walsh_hadamard) | `rm_spectralcore_inverse_walsh_hadamard` | `ricemath.spectralcore.inverse_walsh_hadamard(x, order, norm)` |
 | [`irfft`](#irfft) | `rm_spectralcore_irfft` | `ricemath.spectralcore.irfft(x, norm, out_len)` |
 | [`irfft_u`](#irfft_u) | `rm_spectralcore_irfft_u` | `ricemath.spectralcore.irfft_u(x, std_dev, norm, out_len)` |
+| [`irfftn`](#irfftn) | `rm_spectralcore_irfftn` | `ricemath.spectralcore.irfftn(x, shape, axes, norm)` |
 | [`irfftn_scratch_len`](#irfftn_scratch_len) | `rm_spectralcore_irfftn_scratch_len` | `ricemath.spectralcore.irfftn_scratch_len(shape, axes)` |
+| [`irfftn_u`](#irfftn_u) | `rm_spectralcore_irfftn_u` | `ricemath.spectralcore.irfftn_u(x, std_dev, shape, axes, norm)` |
 | [`mdct`](#mdct) | `rm_spectralcore_mdct` | `ricemath.spectralcore.mdct(x, window)` |
 | [`next_fast_len`](#next_fast_len) | `rm_spectralcore_next_fast_len` | `ricemath.spectralcore.next_fast_len(n)` |
 | [`polar`](#polar) | `rm_spectralcore_polar` | `ricemath.spectralcore.polar(value, variance)` |
@@ -114,15 +116,15 @@ All functions are in the package `ricemath.spectralcore`. Call them as `ricemath
 | [`rfft`](#rfft) | `rm_spectralcore_rfft` | `ricemath.spectralcore.rfft(x, norm)` |
 | [`rfft_u`](#rfft_u) | `rm_spectralcore_rfft_u` | `ricemath.spectralcore.rfft_u(x, std_dev, norm)` |
 | [`rfftfreq`](#rfftfreq) | `rm_spectralcore_rfftfreq` | `ricemath.spectralcore.rfftfreq(n, spacing)` |
+| [`rfftn`](#rfftn) | `rm_spectralcore_rfftn` | `ricemath.spectralcore.rfftn(x, shape, axes, norm)` |
 | [`rfftn_scratch_len`](#rfftn_scratch_len) | `rm_spectralcore_rfftn_scratch_len` | `ricemath.spectralcore.rfftn_scratch_len(shape, axes)` |
+| [`rfftn_u`](#rfftn_u) | `rm_spectralcore_rfftn_u` | `ricemath.spectralcore.rfftn_u(x, std_dev, shape, axes, norm)` |
 | [`transform_axes`](#transform_axes) | `rm_spectralcore_transform_axes` | `ricemath.spectralcore.transform_axes(x, shape, kinds, norm)` |
 | [`transform_axes_scratch_len`](#transform_axes_scratch_len) | `rm_spectralcore_transform_axes_scratch_len` | `ricemath.spectralcore.transform_axes_scratch_len(shape, kinds)` |
 | [`transform_axes_u`](#transform_axes_u) | `rm_spectralcore_transform_axes_u` | `ricemath.spectralcore.transform_axes_u(x, std_dev, shape, kinds, norm)` |
 | [`walsh_hadamard`](#walsh_hadamard) | `rm_spectralcore_walsh_hadamard` | `ricemath.spectralcore.walsh_hadamard(x, order, norm)` |
 
 ### Functions with no MATLAB call
-
-`rfftn`, `rfftn_u`, `irfftn` and `irfftn_u` have no MATLAB call. The size of their result depends on `shape` and `axes`, and the MEX gateway needs a fixed rule for the size of each output. The generator lists them with `python3 -I tools/matlab/gen_mex.py --list-skipped`. `rfftn_scratch_len` and `irfftn_scratch_len` are bound. For a real array, call `fftn` on the data and keep the half spectrum.
 
 ### `dft_direct`
 
@@ -883,6 +885,36 @@ disp(r.out.')
 
 **Method:** The rule of fft_u for the inverse transform of the whole spectrum.
 
+### `irfftn`
+
+**In plain words:** Computes the inverse of rfftn: it turns a half spectrum back into a real array over some axes.
+
+**Call:** `ricemath.spectralcore.irfftn(x, shape, axes, norm)` (C export `rm_spectralcore_irfftn`).
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `x` | vector | none | half spectrum, items in C order | Finite values; the C library checks them. |
+| `shape` | integer vector | none | length of each axis, in C order | Each from 1 to 2^32 - 1; the product is the item count. |
+| `axes` | integer vector | none | axes to transform, zero based; the last one is the real axis | At least one, no axis two times. |
+| `norm` | integer code | none | 0 backward, 1 ortho, 2 forward | 0, 1 or 2. |
+
+**Result:** the real array in C order, one column vector. For the half spectrum of `[1; 2; 3; 4]` it gives back `1, 2, 3, 4`.
+
+**Errors:**
+
+| Exception | Cause | Fix |
+| --- | --- | --- |
+| `ricemath:spectralcore:invalid_input`, `:length`, `:overflow` | The shape, the axes or the length of `x` are not valid. | Change the input that the message names. |
+
+**Example:**
+
+```matlab
+h = ricemath.spectralcore.rfftn([1; 2; 3; 4], [2 2], [0 1], 0);
+r = ricemath.spectralcore.irfftn(h, [2 2], [0 1], 0);
+```
+
 ### `irfftn_scratch_len`
 
 **In plain words:** Tells how long the `scratch` slice must be for irfftn.
@@ -911,6 +943,37 @@ out = ricemath.spectralcore.irfftn_scratch_len([4 4], [0 1]);
 ```
 
 **Method:** The count that the C library needs for the real inverse transform over these axes.
+
+### `irfftn_u`
+
+**In plain words:** Does the work of irfftn and also gives the standard uncertainty of each result.
+
+**Call:** `ricemath.spectralcore.irfftn_u(x, std_dev, shape, axes, norm)` (C export `rm_spectralcore_irfftn_u`).
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `x` | vector | none | half spectrum, items in C order | Finite values; the C library checks them. |
+| `std_dev` | real vector | none | standard uncertainty: one value, or one for each sample | Finite, not negative. |
+| `shape` | integer vector | none | length of each axis, in C order | Each from 1 to 2^32 - 1; the product is the item count. |
+| `axes` | integer vector | none | axes to transform, zero based; the last one is the real axis | At least one, no axis two times. |
+| `norm` | integer code | none | 0 backward, 1 ortho, 2 forward | 0, 1 or 2. |
+
+**Result:** struct with `out` as for irfftn and `out_std_dev`, one value for each item of the real array.
+
+**Errors:**
+
+| Exception | Cause | Fix |
+| --- | --- | --- |
+| `ricemath:spectralcore:invalid_input`, `:length`, `:overflow` | The shape, the axes or the length of `x` are not valid. | Change the input that the message names. |
+
+**Example:**
+
+```matlab
+h = ricemath.spectralcore.rfftn([1; 2; 3; 4], [2 2], [0 1], 0);
+r = ricemath.spectralcore.irfftn_u(h, 0.1, [2 2], [0 1], 0);
+```
 
 ### `mdct`
 
@@ -1217,6 +1280,35 @@ disp(out.')
 
 **Method:** The list of the bin numbers, divided by `n × spacing`.
 
+### `rfftn`
+
+**In plain words:** Computes the Fourier transform of a real array over some axes and gives the half spectrum.
+
+**Call:** `ricemath.spectralcore.rfftn(x, shape, axes, norm)` (C export `rm_spectralcore_rfftn`).
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `x` | vector | none | real items in C order | Finite values; the C library checks them. |
+| `shape` | integer vector | none | length of each axis, in C order | Each from 1 to 2^32 - 1; the product is the item count. |
+| `axes` | integer vector | none | axes to transform, zero based; the last one is the real axis | At least one, no axis two times. |
+| `norm` | integer code | none | 0 backward, 1 ortho, 2 forward | 0, 1 or 2. |
+
+**Result:** the half spectrum, one column vector of complex values. For `x = [1; 2; 3; 4]`, `shape = [2 2]` and `axes = [0 1]` the real parts are `10, -2, -4, 0`.
+
+**Errors:**
+
+| Exception | Cause | Fix |
+| --- | --- | --- |
+| `ricemath:spectralcore:invalid_input`, `:length`, `:overflow` | The shape, the axes or the length of `x` are not valid. | Change the input that the message names. |
+
+**Example:**
+
+```matlab
+h = ricemath.spectralcore.rfftn([1; 2; 3; 4], [2 2], [0 1], 0);
+```
+
 ### `rfftn_scratch_len`
 
 **In plain words:** Tells how long the `scratch` slice must be for rfftn.
@@ -1245,6 +1337,36 @@ out = ricemath.spectralcore.rfftn_scratch_len([4 4], [0 1]);
 ```
 
 **Method:** The count that the C library needs for the real forward transform over these axes.
+
+### `rfftn_u`
+
+**In plain words:** Does the work of rfftn and also gives the variance of each result.
+
+**Call:** `ricemath.spectralcore.rfftn_u(x, std_dev, shape, axes, norm)` (C export `rm_spectralcore_rfftn_u`).
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `x` | vector | none | real items in C order | Finite values; the C library checks them. |
+| `std_dev` | real vector | none | standard uncertainty: one value, or one for each sample | Finite, not negative. |
+| `shape` | integer vector | none | length of each axis, in C order | Each from 1 to 2^32 - 1; the product is the item count. |
+| `axes` | integer vector | none | axes to transform, zero based; the last one is the real axis | At least one, no axis two times. |
+| `norm` | integer code | none | 0 backward, 1 ortho, 2 forward | 0, 1 or 2. |
+
+**Result:** struct with `out` as for rfftn and `variance`, one value for each item of the half spectrum.
+
+**Errors:**
+
+| Exception | Cause | Fix |
+| --- | --- | --- |
+| `ricemath:spectralcore:invalid_input`, `:length`, `:overflow` | The shape, the axes or the length of `x` are not valid. | Change the input that the message names. |
+
+**Example:**
+
+```matlab
+r = ricemath.spectralcore.rfftn_u([1; 2; 3; 4], 0.1, [2 2], [0 1], 0);
+```
 
 ### `transform_axes`
 
