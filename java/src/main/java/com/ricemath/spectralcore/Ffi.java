@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -100,8 +101,52 @@ final class Ffi {
     private Ffi() {
     }
 
+    /** The platform name of this process: operating system, a dash and the architecture, such as linux-x86_64. */
+    static String platform() {
+        return platformOf(System.getProperty("os.name"), System.getProperty("os.arch"));
+    }
+
+    /** The platform name for an operating system name and an architecture name of the Java runtime. */
+    static String platformOf(String osName, String osArch) {
+        String os = osName.toLowerCase(Locale.ROOT);
+        if (os.startsWith("mac") || os.startsWith("darwin")) {
+            os = "macos";
+        } else if (os.startsWith("windows")) {
+            os = "windows";
+        } else if (os.startsWith("linux")) {
+            os = "linux";
+        } else {
+            os = os.replace(' ', '-');
+        }
+        String arch = osArch.toLowerCase(Locale.ROOT);
+        if (arch.equals("amd64") || arch.equals("x86_64")) {
+            arch = "x86_64";
+        } else if (arch.equals("arm64") || arch.equals("aarch64")) {
+            arch = "aarch64";
+        }
+        return os + "-" + arch;
+    }
+
+    /** The library file name of a platform. */
+    static String fileNameOf(String platform) {
+        if (platform.startsWith("windows-")) {
+            return BASE + ".dll";
+        }
+        if (platform.startsWith("macos-")) {
+            return "lib" + BASE + ".dylib";
+        }
+        return "lib" + BASE + ".so";
+    }
+
+    /** The error text for a platform that the jar does not hold. */
+    static String missingPlatformMessage(String platform) {
+        return "The jar holds no C library for the platform " + platform + ". Set the system property "
+            + PROPERTY + " or the environment variable " + ENVIRONMENT + " to a library file "
+            + fileNameOf(platform) + " that you built for this platform.";
+    }
+
     private static String fileName() {
-        return System.mapLibraryName(BASE);
+        return fileNameOf(platform());
     }
 
     @SuppressWarnings("restricted")
@@ -114,21 +159,28 @@ final class Ffi {
         if (env != null && !env.isEmpty()) {
             return SymbolLookup.libraryLookup(Path.of(env), Arena.global());
         }
-        String resource = "/native/" + System.getProperty("os.name").toLowerCase().replace(' ', '-') + "-"
-            + System.getProperty("os.arch") + "/" + fileName();
+        String platform = platform();
+        String resource = "/native/" + platform + "/" + fileNameOf(platform);
         try (InputStream in = Ffi.class.getResourceAsStream(resource)) {
-            if (in != null) {
-                Path dir = Files.createTempDirectory("ricemath-spectral-core");
-                Path file = dir.resolve(fileName());
-                Files.copy(in, file);
-                file.toFile().deleteOnExit();
-                dir.toFile().deleteOnExit();
-                return SymbolLookup.libraryLookup(file, Arena.global());
+            if (in == null) {
+                throw new UnsatisfiedLinkError(missingPlatformMessage(platform));
             }
+            Path dir = Files.createTempDirectory("ricemath-spectral-core");
+            Path file = dir.resolve(fileNameOf(platform));
+            file.toFile().deleteOnExit();
+            dir.toFile().deleteOnExit();
+            Files.copy(in, file);
+            SymbolLookup lookup = SymbolLookup.libraryLookup(file, Arena.global());
+            try {
+                Files.deleteIfExists(file);
+            } catch (IOException e) {
+                // A loaded file cannot be removed on Windows: the exit hook removes it.
+            }
+            return lookup;
         } catch (IOException e) {
-            throw new UnsatisfiedLinkError("Cannot unpack " + resource + ": " + e.getMessage());
+            throw new UnsatisfiedLinkError("Cannot unpack " + resource + ": " + e.getMessage()
+                + ". Set the system property " + PROPERTY + ".");
         }
-        return SymbolLookup.libraryLookup(fileName(), Arena.global());
     }
 
     private static MemoryLayout layoutOf(char c) {
@@ -151,7 +203,7 @@ final class Ffi {
         SymbolLookup lookup;
         try {
             lookup = find();
-        } catch (IllegalArgumentException | UnsatisfiedLinkError | IllegalStateException e) {
+        } catch (IllegalArgumentException | IllegalStateException e) {
             throw new UnsatisfiedLinkError("Cannot load the library " + fileName() + ". Set the system property "
                 + PROPERTY + " or the environment variable " + ENVIRONMENT + " to the file " + fileName()
                 + ". Cause: " + e.getMessage());

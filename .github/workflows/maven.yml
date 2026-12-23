@@ -1,0 +1,167 @@
+name: Maven jar
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LIB_CAPI_PACKAGE: ricemath-spectral-core-capi
+  LIB_CAPI_FILE: ricemath_spectral_core_capi
+  CARGO_BUILD_JOBS: '2'
+  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  CARGO_TERM_COLOR: never
+
+concurrency:
+  group: maven-${{ github.ref }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            platform: linux-x86_64
+            file: libricemath_spectral_core_capi.so
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            platform: linux-aarch64
+            file: libricemath_spectral_core_capi.so
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            platform: macos-x86_64
+            file: libricemath_spectral_core_capi.dylib
+          - target: aarch64-apple-darwin
+            os: macos-15
+            platform: macos-aarch64
+            file: libricemath_spectral_core_capi.dylib
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            platform: windows-x86_64
+            file: ricemath_spectral_core_capi.dll
+          - target: aarch64-pc-windows-msvc
+            os: windows-11-arm
+            platform: windows-aarch64
+            file: ricemath_spectral_core_capi.dll
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Fetch locked dependencies before the offline build
+        run: cargo fetch --locked --target "${{ matrix.target }}"
+      - name: Build the C library
+        run: cargo build --offline --locked --release --target "${{ matrix.target }}" -p "$LIB_CAPI_PACKAGE"
+      - name: Stage the library under its platform name
+        run: |
+          mkdir -p "stage/native/${{ matrix.platform }}"
+          cp "target/${{ matrix.target }}/release/${{ matrix.file }}" "stage/native/${{ matrix.platform }}/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.platform }}
+          path: stage/native
+          if-no-files-found: error
+
+  jar:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: java/native-staging/native
+      - name: Check the version and the six platforms
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
+          pom=$(sed -n 's#^  <version>\(.*\)</version>#\1#p' java/pom.xml | head -1)
+          test "$version" = "$pom"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then test "${GITHUB_REF_NAME#v}" = "$version"; fi
+          for p in linux-x86_64 linux-aarch64 macos-x86_64 macos-aarch64 windows-x86_64 windows-aarch64; do
+            test -n "$(ls java/native-staging/native/$p)"
+          done
+      - name: Build the jar
+        run: |
+          mkdir -p dist
+          jar --create --file dist/ricemath-spectral-core.jar -C java/native-staging .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-staging
+          path: java/native-staging
+          if-no-files-found: error
+
+  replay:
+    needs: jar
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-15, windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: native-staging
+          path: java/native-staging
+      - name: Compile, pack the jar and replay from the jar with no library property
+        run: |
+          mkdir -p out/classes out/test
+          javac --release 22 -d out/classes $(find java/src/main/java -name '*.java')
+          jar --create --file out/lib.jar -C out/classes . -C java/native-staging .
+          javac --release 22 -cp out/lib.jar -d out/test $(find java/src/test/java -name '*.java')
+          java --enable-native-access=ALL-UNNAMED -cp "out/lib.jar${PATH_SEPARATOR:-:}out/test" com.ricemath.spectralcore.ReplayTest tests/fixtures/values.tsv
+        env:
+          PATH_SEPARATOR: ${{ runner.os == 'Windows' && ';' || ':' }}
+
+  publish:
+    needs: replay
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    environment: maven-central
+    env:
+      MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+      MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+      MAVEN_GPG_PRIVATE_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+      MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: native-staging
+          path: java/native-staging
+      - name: Stop when the secrets are not set
+        run: |
+          for v in MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD MAVEN_GPG_PRIVATE_KEY MAVEN_GPG_PASSPHRASE; do
+            if [ -z "${!v}" ]; then echo "ERROR: the secret $v is not set in the environment maven-central. Nothing is published." >&2; exit 1; fi
+          done
+      - name: Stop when the version is already on Maven Central
+        id: exists
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://repo1.maven.org/maven2/com/ricemath/ricemath-spectral-core/${version}/ricemath-spectral-core-${version}.pom")
+          if [ "$code" = 200 ]; then echo "Version $version is already on Maven Central. Nothing to do."; echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Sign and publish
+        if: steps.exists.outputs.skip != 'true'
+        run: |
+          mkdir -p ~/.m2
+          printf '<settings><servers><server><id>central</id><username>%s</username><password>%s</password></server></servers></settings>' "$MAVEN_CENTRAL_USERNAME" "$MAVEN_CENTRAL_PASSWORD" > ~/.m2/settings.xml
+          echo "$MAVEN_GPG_PRIVATE_KEY" | gpg --batch --import
+          mvn -B -f java/pom.xml -Dgpg.passphrase="$MAVEN_GPG_PASSPHRASE" -Dgpg.pinentry.mode=loopback deploy
