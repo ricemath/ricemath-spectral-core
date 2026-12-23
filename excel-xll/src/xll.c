@@ -101,6 +101,12 @@ static XLOPER12 *fail_status(int32_t status)
 
 /* ---- arguments ---- */
 
+/* True for a number that is not infinite and not NaN (v - v is 0 only then). */
+static int is_finite(double v)
+{
+    return (v - v) == 0.0;
+}
+
 static int read_multi(const XLOPER12 *m, double *dst, size_t cap, size_t *count)
 {
     if (m->val.array.rows <= 0 || m->val.array.columns <= 0 || m->val.array.lparray == NULL) {
@@ -116,7 +122,7 @@ static int read_multi(const XLOPER12 *m, double *dst, size_t cap, size_t *count)
         if (type == xltypeErr) {
             return ST_VALUE;
         }
-        if (type != xltypeNum || !isfinite(c->val.num)) {
+        if (type != xltypeNum || !is_finite(c->val.num)) {
             return ST_NUM;
         }
         dst[i] = c->val.num;
@@ -137,7 +143,7 @@ static int read_coerced(XLOPER12 *in, double *dst, size_t cap, size_t *count)
     const uint32_t type = tmp.xltype & (uint32_t)xltypeMask;
     if (type == xltypeMulti) {
         st = read_multi(&tmp, dst, cap, count);
-    } else if (type == xltypeNum && cap > 0U && isfinite(tmp.val.num)) {
+    } else if (type == xltypeNum && cap > 0U && is_finite(tmp.val.num)) {
         dst[0] = tmp.val.num;
         *count = 1U;
         st = ST_OK;
@@ -154,7 +160,7 @@ static int read_numbers(XLOPER12 *in, double *dst, size_t cap, size_t *count)
     }
     const uint32_t type = in->xltype & (uint32_t)xltypeMask;
     if (type == xltypeNum) {
-        if (!isfinite(in->val.num)) {
+        if (!is_finite(in->val.num)) {
             return ST_NUM;
         }
         dst[0] = in->val.num;

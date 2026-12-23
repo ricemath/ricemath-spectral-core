@@ -135,11 +135,15 @@ typedef XLOPER12 *(*udf2)(XLOPER12 *, XLOPER12 *);
 typedef XLOPER12 *(*udf3)(XLOPER12 *, XLOPER12 *, XLOPER12 *);
 typedef XLOPER12 *(*udf4)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *);
 
-static FARPROC symbol(HMODULE dll, const char *name)
+/* Looks up an export and stores the function pointer in *dst (a memcpy keeps ISO C happy). */
+static int bind_symbol(HMODULE dll, const char *name, void *dst)
 {
     const FARPROC p = GetProcAddress(dll, name);
     check(p != NULL, name);
-    return p;
+    if (p != NULL) {
+        (void)memcpy(dst, &p, sizeof p);
+    }
+    return p != NULL;
 }
 
 /* ---- registration ---- */
@@ -179,8 +183,8 @@ static void check_registration(void)
 
 static void test_polar(HMODULE dll)
 {
-    const udf2 f = (udf2)(void *)symbol(dll, "xll_polar");
-    if (f == NULL) {
+    udf2 f = NULL;
+    if (bind_symbol(dll, "xll_polar", &f) == 0) {
         return;
     }
     XLOPER12 vc[2];
@@ -214,8 +218,8 @@ static void test_polar(HMODULE dll)
 
 static void test_dft(HMODULE dll)
 {
-    const udf3 f = (udf3)(void *)symbol(dll, "xll_dft_direct");
-    if (f == NULL) {
+    udf3 f = NULL;
+    if (bind_symbol(dll, "xll_dft_direct", &f) == 0) {
         return;
     }
     enum { N = 4 };
@@ -254,8 +258,8 @@ static void test_dft(HMODULE dll)
 
 static void test_dft_u(HMODULE dll)
 {
-    const udf4 f = (udf4)(void *)symbol(dll, "xll_dft_direct_u");
-    if (f == NULL) {
+    udf4 f = NULL;
+    if (bind_symbol(dll, "xll_dft_direct_u", &f) == 0) {
         return;
     }
     enum { N = 4 };
@@ -298,8 +302,8 @@ static void test_dft_u(HMODULE dll)
 
 static void test_scratch_len(HMODULE dll)
 {
-    const udf1 f = (udf1)(void *)symbol(dll, "xll_fft_scratch_len");
-    if (f == NULL) {
+    udf1 f = NULL;
+    if (bind_symbol(dll, "xll_fft_scratch_len", &f) == 0) {
         return;
     }
     XLOPER12 n;
@@ -345,8 +349,8 @@ int main(int argc, char **argv)
         return 1;
     }
     typedef int (*open_fn)(void);
-    const open_fn open_xll = (open_fn)(void *)symbol(dll, "xlAutoOpen");
-    if (open_xll != NULL) {
+    open_fn open_xll = NULL;
+    if (bind_symbol(dll, "xlAutoOpen", &open_xll) != 0) {
         check(open_xll() == 1, "xlAutoOpen returns 1");
     }
     check(g_free_calls >= 1, "xlFree called for the library name");
