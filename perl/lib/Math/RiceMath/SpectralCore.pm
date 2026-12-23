@@ -39,7 +39,7 @@ my %BITS = ( 64 => { pack => 'd', size => 8 }, 32 => { pack => 'f', size => 4 } 
 sub _throw {
     my ( $status, $detail ) = @_;
     my $class = 'Math::RiceMath::SpectralCore::Error::' . ( $ERROR_CLASS{$status} // 'Internal' );
-    my %text = map { $_ => scalar $detail->$_ } qw(argument reason);
+    my %text  = map { $_ => scalar $detail->$_ } qw(argument reason);
     s/\0.*//xms for values %text;
     return $class->throw(
         status => $status,
@@ -52,7 +52,7 @@ sub _throw {
 sub _pack_in {
     my ( $bits, $width, $data, $name ) = @_;
     my @flat;
-    $data = [$data] if defined $data and !ref $data;
+    $data = [$data]                         if defined $data and !ref $data;
     croak "$name: array reference expected" if ref $data ne 'ARRAY';
     for my $item ( @{$data} ) {
         if ( $width == 1 ) { push @flat, $item; next }
@@ -97,14 +97,14 @@ sub _out_array {
 my %HANDLER = (
     c => sub {
         my ( $s, $name, $value ) = @_;
-        my ( $p, $len, $count ) = _in_array( $s, 2, $value, $name );
+        my ( $p, $len,  $count ) = _in_array( $s, 2, $value, $name );
         $s->{nx} //= $count;
         $s->{cplx} = 1;
         return ( $p, $len );
     },
     r => sub {
         my ( $s, $name, $value ) = @_;
-        my ( $p, $len, $count ) = _in_array( $s, 1, $value, $name );
+        my ( $p, $len,  $count ) = _in_array( $s, 1, $value, $name );
         $s->{nx} //= $count;
         return ( $p, $len );
     },
@@ -138,9 +138,7 @@ my %HANDLER = (
     },
 );
 
-my %CTYPES = (
-    i => ['sint32'],
-);
+my %CTYPES = ( i => ['sint32'], );
 
 sub _ctypes {
     my ($type) = @_;
@@ -149,7 +147,7 @@ sub _ctypes {
 
 sub _make_array {
     my ( $cname, $tokens, $bits ) = @_;
-    my @tok = map { [ split /:/xms ] } @{$tokens};
+    my @tok   = map { [ split /:/xms ] } @{$tokens};
     my @types = ( ( map { _ctypes( $_->[1] ) } @tok ), 'rec_Detail*' );
     my $func;
     return sub {
@@ -179,7 +177,8 @@ sub _make_polar {
             [ "rec_C$bits", "rec_Variance$bits", "rec_Polar$bits*", 'rec_Detail*' ], 'sint32' );
         croak 'value: [re, im] expected' if ref $value ne 'ARRAY' or @{$value} != 2;
         croak 'variance: [re, im, covariance] expected'
-            if ref $variance ne 'ARRAY' or @{$variance} != 3;
+            if ref $variance ne 'ARRAY'
+            or @{$variance} != 3;
         my $c = sprintf( $class, 'C' )->new( re => $value->[0], im => $value->[1] );
         my $v = sprintf( $class, 'Variance' )->new(
             re         => $variance->[0],
@@ -219,9 +218,9 @@ sub _make_next_fast_len {
 
 # One list of ( public name, maker ); the _f32 twin of each name is made in the same loop.
 my @PUBLIC = (
-    [ 'polar',          sub { _make_polar(@_) },           'polar' ],
-    [ 'fft_scratch_len', sub { _make_scratch_len( $_[0] ) }, 'fft_scratch_len' ],
-    [ 'next_fast_len',  sub { _make_next_fast_len( $_[0] ) }, 'next_fast_len' ],
+    [ 'polar',           sub { _make_polar(@_) },              'polar' ],
+    [ 'fft_scratch_len', sub { _make_scratch_len( $_[0] ) },   'fft_scratch_len' ],
+    [ 'next_fast_len',   sub { _make_next_fast_len( $_[0] ) }, 'next_fast_len' ],
 );
 
 sub _install {
@@ -235,14 +234,14 @@ sub _install {
 
 for my $row (@ARRAY_TABLE) {
     my ( $name, @tokens ) = @{$row};
-    _install( $name,          _make_array( "rm_spectralcore_$name",     \@tokens, 64 ) );
-    _install( "${name}_f32",  _make_array( "rm_spectralcore_${name}_f32", \@tokens, 32 ) );
+    _install( $name,         _make_array( "rm_spectralcore_$name",       \@tokens, 64 ) );
+    _install( "${name}_f32", _make_array( "rm_spectralcore_${name}_f32", \@tokens, 32 ) );
 }
 
 for my $row (@PUBLIC) {
     my ( $name, $maker, $base ) = @{$row};
     if ( $name eq 'polar' ) {
-        _install( $name,         _make_polar( "rm_spectralcore_$base",     64 ) );
+        _install( $name,         _make_polar( "rm_spectralcore_$base",       64 ) );
         _install( "${name}_f32", _make_polar( "rm_spectralcore_${base}_f32", 32 ) );
     }
     else {

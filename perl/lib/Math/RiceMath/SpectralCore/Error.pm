@@ -10,7 +10,7 @@ use overload
 
 our $VERSION = '0.0.0';
 
-my @FIELDS = qw(status kind kind_name field reason position message);
+my @FIELDS    = qw(status kind kind_name field reason position message);
 my %KIND_NAME = (
     1 => 'invalid_input',
     2 => 'length',
