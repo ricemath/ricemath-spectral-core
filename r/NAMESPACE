@@ -2,4 +2,3 @@ useDynLib(ricemathspectralcore, rm_c_fft, rm_c_rfft, rm_c_irfft, rm_c_real, rm_c
 export(dft_direct, fft, rfft, irfft, real_transform, inverse_real_transform)
 export(fftn, transform_axes, fft_batch, fftfreq, rfftfreq, fftshift, ifftshift)
 export(next_fast_len, polar)
-export(spectral_error_kinds)
