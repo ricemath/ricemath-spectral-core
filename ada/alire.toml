@@ -1,0 +1,5 @@
+name = "ricemath_spectral_core"
+description = "Spectral transforms with checked inputs and errors as values"
+version = "0.0.0"
+licenses = "MIT OR Apache-2.0"
+project-files = ["ricemath_spectral_core.gpr"]
