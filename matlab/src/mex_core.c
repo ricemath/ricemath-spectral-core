@@ -53,7 +53,7 @@ static const rm_mex_entry *rm_find(const char *name)
     return NULL;
 }
 
-static double rm_item(const mxArray *array, mwSize index)
+static double rm_item(const mxArray *array, size_t index)
 {
     if (mxIsSingle(array)) {
         return (double)((const float *)mxGetData(array))[index];
@@ -89,12 +89,12 @@ static void rm_command_functions(mxArray *plhs[])
 }
 
 static const mxArray *rm_shape_source(const rm_mex_entry *entry, const mxArray *const *slots,
-                                      mwSize *count)
+                                      size_t *count)
 {
     const mxArray *shape = slots[0];
     *count = 1;
     for (int32_t s = 0; s < entry->nin; s++) {
-        const mwSize n = mxGetNumberOfElements(slots[s]);
+        const size_t n = mxGetNumberOfElements(slots[s]);
         if (n != 1) {
             if (*count != 1 && n != *count) {
                 rm_fail("invalid_input", entry->in_names[s], "size does not match the other arguments");
@@ -106,7 +106,7 @@ static const mxArray *rm_shape_source(const rm_mex_entry *entry, const mxArray *
     return shape;
 }
 
-static void rm_store(mxArray *array, int32_t single_out, mwSize index, double value)
+static void rm_store(mxArray *array, int32_t single_out, size_t index, double value)
 {
     if (single_out != 0) {
         ((float *)mxGetData(array))[index] = (float)value;
@@ -139,18 +139,18 @@ static void rm_command_call(int nlhs, mxArray *plhs[], int nrhs, const mxArray *
     for (int32_t s = 0; s < entry->nin; s++) {
         rm_check_slot(slots[s], entry->in_names[s]);
     }
-    mwSize count = 1;
+    size_t count = 1;
     const mxArray *shape = rm_shape_source(entry, slots, &count);
     const mxClassID cls = (entry->single_out != 0) ? mxSINGLE_CLASS : mxDOUBLE_CLASS;
     for (int32_t k = 0; k < entry->nout; k++) {
         plhs[k] = mxCreateNumericArray(mxGetNumberOfDimensions(shape), mxGetDimensions(shape), cls,
                                        mxREAL);
     }
-    for (mwSize i = 0; i < count; i++) {
+    for (size_t i = 0; i < count; i++) {
         double in[RM_MEX_MAX_SLOTS];
         double out[RM_MEX_MAX_SLOTS];
         for (int32_t s = 0; s < entry->nin; s++) {
-            const mwSize n = mxGetNumberOfElements(slots[s]);
+            const size_t n = mxGetNumberOfElements(slots[s]);
             in[s] = rm_item(slots[s], (n == 1) ? 0 : i);
             rm_check_value(in[s], entry->in_kinds[s], entry->in_names[s]);
         }
