@@ -323,6 +323,7 @@ static void test_scratch_len(HMODULE dll)
 }
 
 #include "replay.c" // NOLINT(bugprone-suspicious-include): the replay is one unit with this harness
+#include "docs.c"   // NOLINT(bugprone-suspicious-include): the document check is one unit with this harness
 
 /* ---- the UDFs of part 2: the C bits for one valid input each ---- */
 
@@ -700,6 +701,7 @@ int main(int argc, char **argv)
     test_axes(dll);
     test_mixed(dll);
     check_export_rows();
+    run_docs(dll);
     if (argc >= 3) {
         run_replay(dll, argv[2]);
     } else {
