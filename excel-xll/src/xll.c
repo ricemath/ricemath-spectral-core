@@ -1093,8 +1093,20 @@ static XLOPER12 *shape_rfreq(const XLOPER12 *n, const XLOPER12 *spacing, rfreq_f
     {                                                                                               \
         return expr;                                                                                \
     }
-#define XLL_DEF_NFL(n) XLL_FN1(n, shape_nfl(a, rm_spectralcore_##n))
-#define XLL_DEF_RSL(n) XLL_FN2(n, shape_rsl(a, b, rm_spectralcore_##n))
+#define XLL_FN1C(name, expr)                                                                        \
+    XLL_EXPORT XLOPER12 *xll_##name(const XLOPER12 *a);                                             \
+    XLL_EXPORT XLOPER12 *xll_##name(const XLOPER12 *a)                                              \
+    {                                                                                               \
+        return expr;                                                                                \
+    }
+#define XLL_FN2C(name, expr)                                                                        \
+    XLL_EXPORT XLOPER12 *xll_##name(const XLOPER12 *a, const XLOPER12 *b);                          \
+    XLL_EXPORT XLOPER12 *xll_##name(const XLOPER12 *a, const XLOPER12 *b)                           \
+    {                                                                                               \
+        return expr;                                                                                \
+    }
+#define XLL_DEF_NFL(n) XLL_FN1C(n, shape_nfl(a, rm_spectralcore_##n))
+#define XLL_DEF_RSL(n) XLL_FN2C(n, shape_rsl(a, b, rm_spectralcore_##n))
 #define XLL_DEF_SAL(n) XLL_FN2(n, shape_sal(a, b, rm_spectralcore_##n))
 #define XLL_DEF_KSL(n) XLL_FN2(n, shape_ksl(a, b, rm_spectralcore_##n))
 #define XLL_DEF_OFL(n) XLL_FN1(n, shape_ofl(a, rm_spectralcore_##n))
@@ -1113,8 +1125,8 @@ static XLOPER12 *shape_rfreq(const XLOPER12 *n, const XLOPER12 *spacing, rfreq_f
 #define XLL_DEF_IRFFTU(n) XLL_FN3(n, shape_irfftu(a, b, c, rm_spectralcore_##n))
 #define XLL_DEF_REAL(n) XLL_FN3(n, shape_real(a, b, c, rm_spectralcore_##n))
 #define XLL_DEF_REALU(n) XLL_FN4(n, shape_realu(a, b, c, d, rm_spectralcore_##n))
-#define XLL_DEF_FREQ(n) XLL_FN2(n, shape_freq(a, b, rm_spectralcore_##n))
-#define XLL_DEF_RFREQ(n) XLL_FN2(n, shape_rfreq(a, b, rm_spectralcore_##n))
+#define XLL_DEF_FREQ(n) XLL_FN2C(n, shape_freq(a, b, rm_spectralcore_##n))
+#define XLL_DEF_RFREQ(n) XLL_FN2C(n, shape_rfreq(a, b, rm_spectralcore_##n))
 
 #define RM_UDF(name, id, shape, args, help) XLL_DEF_##shape(name)
 #include "udf_list.h"
