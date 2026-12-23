@@ -60,8 +60,8 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
 
    procedure Check_Finite
      (Name : String; X : F.Real_Array; Err : in out Error);
-   procedure Check_Finite
-     (Name : String; X : F.Real_Array; Err : in out Error) is
+   procedure Check_Finite (Name : String; X : F.Real_Array; Err : in out Error)
+   is
    begin
       if Err.Kind /= Ok then
          return;
@@ -83,10 +83,10 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
    function Denominator (N : Natural; Kind : Real_Kind) return Natural is
    begin
       case Kind is
-         when Dct1 =>
+         when Dct1   =>
             return (if N > 0 then N - 1 else 0);
 
-         when Dst1 =>
+         when Dst1   =>
             return Saturate (Wide (N) + 1);
 
          when others =>
@@ -101,29 +101,29 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
       B := 0.0;
       Offset := 0;
       case Kind is
-         when Dct2 =>
+         when Dct2        =>
             A := Half;
 
-         when Dct3 =>
+         when Dct3        =>
             B := Half;
 
          when Dct4 | Dst4 =>
             A := Half;
             B := Half;
 
-         when Dst1 =>
+         when Dst1        =>
             A := 1.0;
             Offset := 1;
 
-         when Dst2 =>
+         when Dst2        =>
             A := Half;
             Offset := 1;
 
-         when Dst3 =>
+         when Dst3        =>
             A := 1.0;
             B := Half;
 
-         when others =>
+         when others      =>
             null;  --  type I and, unused here, the types V to VIII
       end case;
    end Offsets;
@@ -133,9 +133,9 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
    is
       Endpoint : constant Boolean :=
         (case Kind is
-           when Dct1 => J = 0 or else J = N - 1,
-           when Dct3 => J = 0,
-           when Dst3 => J = N - 1,
+           when Dct1   => J = 0 or else J = N - 1,
+           when Dct3   => J = 0,
+           when Dst3   => J = N - 1,
            when others => False);
    begin
       if not Endpoint then
@@ -150,22 +150,22 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
    function Scale
      (N : Natural; K : Natural; Kind : Real_Kind; Nrm : Norm) return Real
    is
-      Length : constant Real := 2.0 * D.Real_Of (Denominator (N, Kind));
+      Length   : constant Real := 2.0 * D.Real_Of (Denominator (N, Kind));
       Endpoint : constant Boolean :=
         (case Kind is
-           when Dct1 => K = 0 or else K = N - 1,
-           when Dct2 => K = 0,
-           when Dst2 => K = N - 1,
+           when Dct1   => K = 0 or else K = N - 1,
+           when Dct2   => K = 0,
+           when Dst2   => K = N - 1,
            when others => False);
    begin
       case Nrm is
          when Backward =>
             return 1.0;
 
-         when Forward =>
+         when Forward  =>
             return 1.0 / Length;
 
-         when Ortho =>
+         when Ortho    =>
             return
               1.0
               / (Fl.Sqrt (Length)
@@ -187,23 +187,22 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
          return 0;
       end if;
       Len := Wide (Denominator (N, Kind)) * 2;
-      return
-        Saturate (Len * 2 + Wide (F.Fft_Scratch_Len (Saturate (Len))));
+      return Saturate (Len * 2 + Wide (F.Fft_Scratch_Len (Saturate (Len))));
    end Real_Scratch_Len;
 
    --  Checks all inputs of a transform of the types I to IV.
    procedure Validate
-     (X        : F.Real_Array;
-      Kind     : Real_Kind;
-      Out_Len  : Natural;
-      Scr_Len  : Natural;
-      Err      : out Error);
+     (X       : F.Real_Array;
+      Kind    : Real_Kind;
+      Out_Len : Natural;
+      Scr_Len : Natural;
+      Err     : out Error);
    procedure Validate
-     (X        : F.Real_Array;
-      Kind     : Real_Kind;
-      Out_Len  : Natural;
-      Scr_Len  : Natural;
-      Err      : out Error)
+     (X       : F.Real_Array;
+      Kind    : Real_Kind;
+      Out_Len : Natural;
+      Scr_Len : Natural;
+      Err     : out Error)
    is
       Minimum  : constant Natural := (if Kind = Dct1 then 2 else 1);
       Length   : constant Wide := Wide (Denominator (X'Length, Kind)) * 2;
@@ -255,38 +254,33 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
 
    function Spec_Of (Kind : Real_Kind) return Spec
    is (case Kind is
-         when Dct5 =>
+         when Dct5   =>
            Make (0, 0, 0, 0, False, False, Dct5, [True, False, True, False]),
-         when Dct6 =>
+         when Dct6   =>
            Make (1, 0, 0, 0, False, False, Dct7, [True, False, False, True]),
-         when Dct7 =>
+         when Dct7   =>
            Make (0, 1, 0, 0, False, False, Dct6, [False, True, True, False]),
-         when Dct8 =>
+         when Dct8   =>
            Make (1, 1, 0, 0, False, True, Dct8, [others => False]),
-         when Dst5 =>
-           Make (0, 0, 1, 1, True, True, Dst5, [others => False]),
-         when Dst6 =>
-           Make (1, 0, 0, 1, True, True, Dst7, [others => False]),
-         when Dst7 =>
-           Make (0, 1, 1, 0, True, True, Dst6, [others => False]),
-         when Dst8 =>
+         when Dst5   => Make (0, 0, 1, 1, True, True, Dst5, [others => False]),
+         when Dst6   => Make (1, 0, 0, 1, True, True, Dst7, [others => False]),
+         when Dst7   => Make (0, 1, 1, 0, True, True, Dst6, [others => False]),
+         when Dst8   =>
            Make (1, 1, 0, 0, True, False, Dst8, [False, True, False, True]),
          when others =>
            Make (0, 0, 0, 0, False, False, Kind, [others => False]));
 
    --  pi r / (2 m) for the doubled-index product r = u v mod 4 m.
-   procedure Angle
-     (U, V, M : Natural; Result : out Real; Err : in out Error);
-   procedure Angle
-     (U, V, M : Natural; Result : out Real; Err : in out Error) is
+   procedure Angle (U, V, M : Natural; Result : out Real; Err : in out Error);
+   procedure Angle (U, V, M : Natural; Result : out Real; Err : in out Error)
+   is
    begin
       Result := 0.0;
       if Err.Kind /= Ok then
          return;
       end if;
       if U > 0 and then Wide (V) > Wide'Last / Wide (U) then
-         Err :=
-           (Kind => Overflow, Function_Name => To_Text ("trig"));
+         Err := (Kind => Overflow, Function_Name => To_Text ("trig"));
          return;
       end if;
       Result :=
@@ -298,8 +292,7 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
    --  The scale of one direction; the product of both is 4 / m.
    function Trig_Scale
      (M : Natural; Nrm : Norm; Inverse : Boolean) return Real;
-   function Trig_Scale
-     (M : Natural; Nrm : Norm; Inverse : Boolean) return Real
+   function Trig_Scale (M : Natural; Nrm : Norm; Inverse : Boolean) return Real
    is
       F4 : constant Real := Fl.From_F64 (4.0) / Real (Wide (M));
    begin
@@ -307,28 +300,26 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
          when Backward =>
             return (if Inverse then F4 else 1.0);
 
-         when Forward =>
+         when Forward  =>
             return (if Inverse then 1.0 else F4);
 
-         when Ortho =>
+         when Ortho    =>
             return Fl.Sqrt (F4);
       end case;
    end Trig_Scale;
 
    --  The weight of index I of N: a half at each marked end point.
-   function Edge
-     (N, I : Natural; First, Last : Boolean) return Real;
-   function Edge
-     (N, I : Natural; First, Last : Boolean) return Real
-   is
+   function Edge (N, I : Natural; First, Last : Boolean) return Real;
+   function Edge (N, I : Natural; First, Last : Boolean) return Real is
       H : constant Natural :=
         (if I = 0 and then First then 1 else 0)
         + (if I + 1 = N and then Last then 1 else 0);
    begin
-      return (case H is
-                when 0 => 1.0,
-                when 1 => Fl.From_F64 (0.5),
-                when others => Fl.From_F64 (0.25));
+      return
+        (case H is
+           when 0      => 1.0,
+           when 1      => Fl.From_F64 (0.5),
+           when others => Fl.From_F64 (0.25));
    end Edge;
 
    procedure Trig_Core
@@ -455,8 +446,15 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
       Trig_Run (X, Kind, Nrm, False, Output, Err);
       if Err.Kind = Ok then
          Trig_Core
-           (X, Std_Dev, True, Kind, Nrm, False,
-            [others => False], Std_Out, Err);
+           (X,
+            Std_Dev,
+            True,
+            Kind,
+            Nrm,
+            False,
+            [others => False],
+            Std_Out,
+            Err);
       end if;
    end Trig_Run_U;
 
@@ -501,8 +499,7 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
          for J in 0 .. N - 1 loop
             Input (S0 + J) :=
               D.Mul
-                ((Re => X (X'First + J) * Weight (N, J, Kind, Nrm),
-                  Im => 0.0),
+                ((Re => X (X'First + J) * Weight (N, J, Kind, Nrm), Im => 0.0),
                  Turn (Ang * D.Real_Of (J) * B));
          end loop;
          F.Fft (Input, Forward, Backward, Spectrum, Work, Err);
@@ -538,16 +535,16 @@ package body Ricemath_Spectral_Core.Generic_Cosine is
    is
       Inverse : constant Real_Kind :=
         (case Kind is
-           when Dct2 => Dct3,
-           when Dct3 => Dct2,
-           when Dst2 => Dst3,
-           when Dst3 => Dst2,
+           when Dct2   => Dct3,
+           when Dct3   => Dct2,
+           when Dst2   => Dst3,
+           when Dst3   => Dst2,
            when others => Kind);
       Swapped : constant Norm :=
         (case Nrm is
            when Backward => Forward,
-           when Forward => Backward,
-           when Ortho => Ortho);
+           when Forward  => Backward,
+           when Ortho    => Ortho);
    begin
       if Is_Extended (Kind) then
          Trig_Run (X, Kind, Nrm, True, Output, Err);

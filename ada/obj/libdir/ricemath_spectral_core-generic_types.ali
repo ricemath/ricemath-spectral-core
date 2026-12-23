@@ -1,0 +1,49 @@
+V "GNAT Lib v14"
+A -O1
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -gnata
+A -gnatVa
+A -gnatVF
+A -ffp-contract=off
+A -gnaty
+A -mtune=generic
+A -march=x86-64
+P ZX
+
+RN
+RV NO_FLOATING_POINT
+RV NO_IMPLEMENTATION_PRAGMAS
+
+U ricemath_spectral_core.generic_types%s  ricemath_spectral_core-generic_types.ads  1ffb57ea NE OO PK GE
+W ricemath_spectral_core%s  ricemath_spectral_core.adb  ricemath_spectral_core.ali
+
+D ricemath_spectral_core.ads  20261223212122 5a5241ef ricemath_spectral_core%s
+D ricemath_spectral_core-generic_types.ads  20261223212123 45a91605 ricemath_spectral_core.generic_types%s
+D system.ads		20250523110204 14286b0f system%s
+G a e
+X 1 ricemath_spectral_core.ads
+3K9*Ricemath_Spectral_Core 89e27 2|5r9 35r5
+X 2 ricemath_spectral_core-generic_types.ads
+4F9 Real 10r12 11r12 17r20 18r20 19r20 26r27 27r27 28r27 29r27 32r34
+5k32*Generic_Types 1|3k9 2|4z9 35l28 35e41
+9R9*Complex 12e14 14r28 32r47
+10*7 Re{4F9} 14m40 33m8
+11*7 Im{4F9} 14m51 33m18
+14r4*Complex_Zero{9R9}
+16R9*Complex_Variance 20e14 22r29
+17*7 Re{4F9} 23m7
+18*7 Im{4F9} 23m18
+19*7 Covariance{4F9} 23m29
+22r4*Variance_Zero{16R9}
+25R9*Polar 30e14
+26*7 Amplitude{4F9}
+27*7 Amplitude_Std_Dev{4F9}
+28*7 Phase{4F9}
+29*7 Phase_Std_Dev{4F9}
+32V13*To_Complex{9R9} 32>25 32>29
+32*25 Re{4F9} 33r14
+32*29 Im{4F9} 33r24
+
