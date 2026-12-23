@@ -82,6 +82,14 @@ else
   echo "STOP: javac, java and javadoc (JDK 22 or later) are required for the Java package; install a JDK" >&2
   exit 1
 fi
+step "C# package: dotnet build, dotnet format, console tests"
+if have dotnet; then
+  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+  bash csharp/test.sh
+else
+  echo "STOP: dotnet (.NET SDK 10 or later) is required for the C# package; install the SDK" >&2
+  exit 1
+fi
 step "C# package: dotnet pack, then the replay against the package only"
 if have dotnet; then
   cargo build --offline --locked $J --release -p ricemath-spectral-core-capi

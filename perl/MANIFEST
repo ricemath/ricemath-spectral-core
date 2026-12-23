@@ -8,3 +8,5 @@ lib/Math/RiceMath/SpectralCore/Error.pm
 lib/Math/RiceMath/SpectralCore/FFI.pm
 t/02-part2.t
 t/03-part3.t
+t/10-replay.t
+t/lib/Replay.pm
