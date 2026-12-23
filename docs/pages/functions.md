@@ -339,37 +339,21 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 
 ## More transform types
 
-These functions work from their defining sums. The cost is `O(n^2)` (for `walsh_hadamard`, `O(n log n)`). They need no scratch slice.
+The transforms below work from their defining sums. The cost is `O(n^2)` (for `walsh_hadamard`, `O(n log n)`). They need no scratch slice.
 
-### trig_transform
+### Types V to VIII
 
-**In plain words:** Computes a cosine or sine transform of type V, VI, VII or VIII of real samples. The result is real.
+[real_transform](#real_transform), [inverse_real_transform](#inverse_real_transform) and [real_transform_u](#real_transform_u) also take `kind` values `Dct5` to `Dct8` and `Dst5` to `Dst8`. They work from the defining sum, so the cost is `O(n^2)` and they need no scratch: [real_scratch_len](#real_scratch_len) gives 0 for them.
 
-**Inputs:** `x`: real samples, at least 1, all finite. `kind`: one of `Dct5` to `Dct8`, `Dst5` to `Dst8`. `norm`: `Backward`, `Ortho` or `Forward`. `out`: a slice with the length of `x`.
+**Definition:** `out[k]` is the sum over `j` of `x[j]` times `cos(2*pi*(j+a)*(k+b)/M)` (or `sin`). The offsets `(a, b)` are `(0, 0)`, `(1/2, 0)`, `(0, 1/2)`, `(1/2, 1/2)` for types V to VIII. The sine types use `j+1` where `a` is 0 and `k+1` where `b` is 0. `M` is `2n-1` for `Dct5`, `Dct6`, `Dct7` and `Dst8`, and `2n+1` for `Dct8`, `Dst5`, `Dst6` and `Dst7`.
 
-**Result:** `out[k]` is the sum over `j` of `x[j]` times `cos(2*pi*(j+a)*(k+b)/M)` (or `sin`). With `Backward` there is no scale. `Forward` scales by `4/M` and `Ortho` by `2/sqrt(M)`. The offsets `(a, b)` are `(0, 0)`, `(1/2, 0)`, `(0, 1/2)`, `(1/2, 1/2)` for types V to VIII. The sine types use `j+1` where `a` is 0 and `k+1` where `b` is 0. `M` is `2n-1` for `Dct5`, `Dct6`, `Dct7` and `Dst8`, and `2n+1` for `Dct8`, `Dst5`, `Dst6` and `Dst7`.
+**Normalization:** `Backward` has no scale. `Forward` scales by `4/M` and `Ortho` by `2/sqrt(M)`.
+
+**Inverse:** [inverse_real_transform](#inverse_real_transform) undoes it with the same `kind` and `norm`. Types V and VIII are their own inverse and types VI and VII are the inverse of each other, each with the scale `4/M` between the two directions and a weight of one half on the first or last value of one side.
+
+**Uncertainty:** `real_transform_u` gives `std_out[k]` as the square root of the sum over `j` of `(A[k,j] * std_dev[j])^2`, where `A` is the matrix of the transform.
 
 **It fails when:** `x` is empty or has a value that is not finite (both name `x`), or `out` has another length than `x`.
-
-**How it fits:** [inverse_trig_transform](#inverse_trig_transform) undoes it and [trig_transform_u](#trig_transform_u) adds uncertainties. The older types are in [real_transform](#real_transform).
-
-### inverse_trig_transform
-
-**In plain words:** Undoes [trig_transform](#trig_transform). Use the same `kind` and `norm`.
-
-**Inputs and errors:** The same as [trig_transform](#trig_transform); `x` holds the coefficients.
-
-**Result:** The samples. Types V and VIII are their own inverse and types VI and VII are the inverse of each other, each with the scale `4/M` between the two directions and a weight of one half on the first or last value of one side.
-
-### trig_transform_u
-
-**In plain words:** Does the work of [trig_transform](#trig_transform) and also gives the standard uncertainty of each result.
-
-**Inputs:** As for [trig_transform](#trig_transform), and `std_dev`: one value for each sample, or one for all, finite and not negative. `std_out`: a slice with the length of `x`.
-
-**Result:** `std_out[k]` is the square root of the sum over `j` of `(A[k,j] * std_dev[j])^2`, where `A` is the matrix of the transform.
-
-**It fails when:** [trig_transform](#trig_transform) fails, `std_dev` has an invalid value or length, or `std_out` has another length than `x`.
 
 ### hartley
 
@@ -632,6 +616,8 @@ These functions work from their defining sums. The cost is `O(n^2)` (for `walsh_
 **In plain words:** Applies a different transform on each axis of an array: a Fourier transform on one axis, a cosine transform on another, none on a third.
 
 **Inputs:** `x`: complex items in C order. `shape`: the length of each axis. `kinds`: one `AxisKind` for each axis. `norm`: `Backward`, `Ortho` or `Forward`. `out`: a slice with the items of the shape. `scratch`: at least [transform_axes_scratch_len](#transform_axes_scratch_len)`(shape, kinds)` items.
+
+**Types V to VIII:** `transform_axes` and `transform_axes_u` return an `InvalidInput` error for `Real` kinds of types V to VIII (`Dct5` to `Dst8`).
 
 **Result:** An array of the same shape. For a `2 × 2` array `[1, 2, 3, 4]` with `[Fourier(Forward), Real(Dct2)]` and `Backward`, `out[0]` is 20.
 

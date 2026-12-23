@@ -23,14 +23,13 @@ fn denominator(n: usize, kind: RealKind) -> usize {
 fn offsets<T: Float>(kind: RealKind) -> (T, T, usize) {
     let half = T::from_f64(0.5);
     match kind {
-        RealKind::Dct1 => (T::ZERO, T::ZERO, 0),
         RealKind::Dct2 => (half, T::ZERO, 0),
         RealKind::Dct3 => (T::ZERO, half, 0),
         RealKind::Dct4 | RealKind::Dst4 => (half, half, 0),
         RealKind::Dst1 => (T::ONE, T::ZERO, 1),
         RealKind::Dst2 => (half, T::ZERO, 1),
         RealKind::Dst3 => (T::ONE, half, 0),
-        _ => (T::ZERO, T::ZERO, 0),
+        _ => (T::ZERO, T::ZERO, 0), // type I and, unused here, types V to VIII
     }
 }
 

@@ -406,7 +406,7 @@ fn transform_axes_rejects_types_v_to_viii() {
         let mut scratch = [Complex::ZERO; 64];
         let r = transform_axes(&x, &[4], &axis, Norm::Backward, &mut out, &mut scratch);
         assert!(matches!(r, Err(Error::InvalidInput { .. })));
-        let mut var = [ComplexVariance::default(); 4];
+        let mut var = [ComplexVariance::ZERO; 4];
         let r = transform_axes_u(
             &x,
             &sd,
