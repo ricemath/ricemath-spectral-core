@@ -45,6 +45,11 @@ internal static unsafe partial class Native
 {
     internal const string Library = "ricemath_spectral_core_capi";
 
+    static Native()
+    {
+        Loader.Install();
+    }
+
     [LibraryImport(Library, EntryPoint = "rm_spectralcore_dft_direct")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     internal static partial int DftDirect(double* x, nuint xLen, int direction, int norm, double* result, nuint outLen, Detail* detail);
