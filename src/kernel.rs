@@ -70,12 +70,34 @@ pub(crate) fn bluestein_len(n: usize) -> Option<usize> {
         .checked_next_power_of_two()
 }
 
+/// Fills `table` with the `n` roots `root(i, n, direction)`. `table` has length `n`.
+pub(crate) fn fill_roots<T: Float>(table: &mut [Complex<T>], direction: Direction) {
+    let n = table.len();
+    for (i, slot) in table.iter_mut().enumerate() {
+        *slot = root(i, n, direction);
+    }
+}
+
 /// The transform, not scaled, of a length with factors 2, 3 and 5. `out` has length `n`.
+/// `table` holds `fill_roots` of length `n` for the same direction. The value of
+/// `root(i, k, direction)` for a divisor `k` of `n` is the table item `i * n / k`: the same
+/// fraction gives the same bits.
 pub(crate) fn smooth<T: Float>(
     src: &Source<'_, T>,
     n: usize,
-    direction: Direction,
     out: &mut [Complex<T>],
+    table: &[Complex<T>],
+) {
+    smooth_level(src, n, out, table, 1);
+}
+
+/// One level of [`smooth`]; `step` is the table length divided by `n`.
+fn smooth_level<T: Float>(
+    src: &Source<'_, T>,
+    n: usize,
+    out: &mut [Complex<T>],
+    table: &[Complex<T>],
+    step: usize,
 ) {
     let r = radix(n);
     if r == 1 {
@@ -91,24 +113,24 @@ pub(crate) fn smooth<T: Float>(
             offset: src.offset + j * src.stride,
             stride: src.stride * r,
         };
-        smooth(&sub, m, direction, part);
+        smooth_level(&sub, m, part, table, step * r);
     }
-    combine(out, m, r, direction);
+    combine(out, m, r, table, step);
 }
 
 /// The butterflies that join `r` transforms of length `m`.
-fn combine<T: Float>(out: &mut [Complex<T>], m: usize, r: usize, direction: Direction) {
-    let n = m * r;
+fn combine<T: Float>(out: &mut [Complex<T>], m: usize, r: usize, table: &[Complex<T>], step: usize) {
+    let at = |index: usize| table.get(index).copied().unwrap_or(Complex::ZERO);
     for k in 0..m {
         let mut t = [Complex::ZERO; 5];
         for (j, slot) in t.iter_mut().enumerate().take(r) {
             let v = out.get(j * m + k).copied().unwrap_or(Complex::ZERO);
-            *slot = v * root((j * k) % n, n, direction);
+            *slot = v * at(j * k * step);
         }
         for q in 0..r {
             let mut sum = Complex::ZERO;
             for (j, v) in t.iter().enumerate().take(r) {
-                sum = sum + *v * root((j * q) % r, r, direction);
+                sum = sum + *v * at(((j * q) % r) * m * step);
             }
             if let Some(o) = out.get_mut(q * m + k) {
                 *o = sum;
@@ -133,7 +155,7 @@ fn flip(direction: Direction) -> Direction {
     }
 }
 
-/// The transform, not scaled, of any length by Bluestein's method. `work` has `3 m` items, with
+/// The transform, not scaled, of any length by Bluestein's method. `work` has `4 m` items, with
 /// `m` from [`bluestein_len`].
 pub(crate) fn bluestein<T: Float>(
     src: &Source<'_, T>,
@@ -144,13 +166,14 @@ pub(crate) fn bluestein<T: Float>(
 ) -> Result<(), Error> {
     let short = Error::Length {
         name: "scratch",
-        expected: bluestein_len(n).map_or(usize::MAX, |m| m.saturating_mul(3)),
+        expected: bluestein_len(n).map_or(usize::MAX, |m| m.saturating_mul(4)),
         found: work.len(),
     };
     let m = bluestein_len(n).ok_or(short)?;
     let (p, rest) = work.split_at_mut_checked(m).ok_or(short)?;
-    let (q, r) = rest.split_at_mut_checked(m).ok_or(short)?;
-    let r = r.get_mut(..m).ok_or(short)?;
+    let (q, rest) = rest.split_at_mut_checked(m).ok_or(short)?;
+    let (r, table) = rest.split_at_mut_checked(m).ok_or(short)?;
+    let table = table.get_mut(..m).ok_or(short)?;
     for (j, v) in p.iter_mut().enumerate() {
         *v = if j < n {
             src.at(j) * chirp(j, n, direction)
@@ -159,7 +182,8 @@ pub(crate) fn bluestein<T: Float>(
         };
     }
     let get = |i: usize| p.get(i).copied().unwrap_or(Complex::ZERO);
-    smooth(&Source::new(&get), m, direction, q);
+    fill_roots(table, direction);
+    smooth(&Source::new(&get), m, q, table);
     p.fill(Complex::ZERO);
     for j in 0..n {
         let c = chirp::<T>(j, n, direction);
@@ -172,12 +196,13 @@ pub(crate) fn bluestein<T: Float>(
         }
     }
     let get = |i: usize| p.get(i).copied().unwrap_or(Complex::ZERO);
-    smooth(&Source::new(&get), m, direction, r);
+    smooth(&Source::new(&get), m, r, table);
     for (a, b) in q.iter_mut().zip(r.iter()) {
         *a = *a * *b;
     }
     let get = |i: usize| q.get(i).copied().unwrap_or(Complex::ZERO);
-    smooth(&Source::new(&get), m, flip(direction), p);
+    fill_roots(table, flip(direction));
+    smooth(&Source::new(&get), m, p, table);
     let scale = Complex::new(T::ONE / real(m), T::ZERO);
     for (k, (to, v)) in out.iter_mut().zip(p.iter()).enumerate() {
         *to = *v * scale * chirp(k, n, direction);
