@@ -69,6 +69,7 @@ package body Core_Suite is
       S.Add_Test (Caller.Create ("Version", Test_Version'Access));
       S.Add_Test (Caller.Create ("Error texts", Test_Texts'Access));
       S.Add_Test (Caller.Create ("Constants", Test_Constants'Access));
+      S.Add_Test (Spectral_Suite.Suite);
       return S;
    end Suite;
 
