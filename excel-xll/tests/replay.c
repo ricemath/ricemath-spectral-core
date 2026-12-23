@@ -305,6 +305,14 @@ static int too_big(const replay_ctx *c, size_t n)
     return 0;
 }
 
+static double norm_number(const char *name)
+{
+    if (strcmp(name, "backward") == 0) {
+        return 0.0;
+    }
+    return strcmp(name, "ortho") == 0 ? 1.0 : 2.0;
+}
+
 static void replay_dft(const replay_ctx *c)
 {
     char way[16];
@@ -329,7 +337,7 @@ static void replay_dft(const replay_ctx *c)
         return;
     }
     num_cell(&g_rarg[1], strcmp(way, "forward") == 0 ? 0.0 : 1.0);
-    num_cell(&g_rarg[2], strcmp(norm, "backward") == 0 ? 0.0 : (strcmp(norm, "ortho") == 0 ? 1.0 : 2.0));
+    num_cell(&g_rarg[2], norm_number(norm));
     finish_row(c, f(&g_rarg[0], &g_rarg[1], &g_rarg[2]), g_rexp, nres);
 }
 
@@ -438,6 +446,26 @@ static void replay_real(const replay_ctx *c)
     finish_row(c, f(&g_rarg[0], &g_rarg[1], &g_rarg[2]), g_rexp, nres);
 }
 
+/* The axis kind names of a mixed row: n, the count, then one text for each axis. */
+static int take_kind_names(const replay_ctx *c, size_t *pos, double *dst, size_t *count)
+{
+    char name[16];
+    size_t cnt = 0U;
+    if (*pos >= c->nargs || g_rargs[*pos][0] != 'n' || !parse_int(g_rargs[*pos], &cnt) || cnt > 32U ||
+        *pos + 1U + cnt > c->nargs) {
+        return 0;
+    }
+    for (size_t i = 0; i < cnt; i++) {
+        if (!parse_text(g_rargs[*pos + 1U + i], name, sizeof name) || axis_index(name) < 0) {
+            return 0;
+        }
+        dst[i] = (double)axis_index(name);
+    }
+    *pos += 1U + cnt;
+    *count = cnt;
+    return 1;
+}
+
 /* fftn (axes are whole numbers) and the mixed transform (axes are kind names). */
 static void replay_axes(const replay_ctx *c, int mixed)
 {
@@ -451,16 +479,7 @@ static void replay_axes(const replay_ctx *c, int mixed)
     if (ok && mixed == 0) {
         ok = take_sizes(g_rargs, c->nargs, &pos, axes, &na) && na <= 32U;
     } else if (ok) {
-        char name[16];
-        size_t cnt = 0U;
-        ok = pos < c->nargs && parse_int(g_rargs[pos], &cnt) && g_rargs[pos][0] == 'n' && cnt <= 32U &&
-             pos + 1U + cnt <= c->nargs;
-        for (size_t i = 0; ok && i < cnt; i++) {
-            ok = parse_text(g_rargs[pos + 1U + i], name, sizeof name) && axis_index(name) >= 0;
-            axes[i] = ok ? (double)axis_index(name) : 0.0;
-        }
-        pos += 1U + cnt;
-        na = cnt;
+        ok = take_kind_names(c, &pos, axes, &na);
     }
     if (!ok || !complex_arg(c, &pos, &g_rarg[0], g_rcells[0], &n)) {
         report(c->stats, c->label, "cannot read arguments");
@@ -600,7 +619,7 @@ static void run_replay(HMODULE dll, const char *path)
         c.dll = dll;
         c.stats = &st;
         c.label = fields[3];
-        c.status = atoi(fields[6]);
+        c.status = (int)strtol(fields[6], NULL, 10);
         c.nargs = split_at(fields[4], ',', g_rargs, REPLAY_TOK_CAP);
         c.nres = split_at(fields[5], ',', g_rres, REPLAY_TOK_CAP);
         char *colon = strchr(fields[3], ':');
