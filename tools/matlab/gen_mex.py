@@ -515,8 +515,12 @@ def buffer_adapter(name: str, info: dict) -> str:
             call += args
             if it.get("inplace") or it["name"] != "scratch":
                 j += 1
-    lines.append("    return rm_spectralcore_{}({}, d);".format(name, ", ".join(call)))
-    lines.append("}")
+    lines.extend(
+        (
+            "    return rm_spectralcore_{}({}, d);".format(name, ", ".join(call)),
+            "}",
+        )
+    )
     return "\n".join(lines)
 
 
