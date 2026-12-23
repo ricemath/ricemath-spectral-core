@@ -80,7 +80,7 @@ class Suite:
                 f.argtypes.append(ctype)
                 setup.append(f'move {num(value) if ctype in (ct.c_double, ct.c_float) else value} to {dest}')
         status = f(*actual)
-        assert (status != 0) if reject else (status == 0 or result == 'size_t'), (name, status)
+        assert (status != 0) if reject else (status == 0 or result == 'size_t'), (name, status, values["x_len"], values["out_len"], bytes(buf))
         self.code += [f'*> Case {self.count}: {name}', *setup, f'perform rm-{name.replace("_", "-")}',
                       f'if rm-{"size-result" if result == "size_t" else "status"} not = {status}',
                       f' display "FAIL {name}: status"', ' move 1 to return-code', ' goback', 'end-if']
