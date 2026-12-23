@@ -5,7 +5,7 @@ function out = fftn_u(x, std_dev, shape, axes, direction, norm)
 %
 %   Inputs (real vectors; a complex vector may be complex; the C library does the work):
 %     x: samples: a vector (complex or real as the function needs; an empty vector is allowed)
-%     std_dev: standard uncertainty: one value, or one for each sample (a complex value gives the real and the imaginary part)
+%     std_dev: standard uncertainty: one value, or one for each sample
 %     shape: vector of the lengths of the axes (C order)
 %     axes: vector of the axes to transform (zero based, as in the C library)
 %     direction: 0 forward, 1 inverse

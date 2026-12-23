@@ -43,6 +43,8 @@ static void rm_fail_status(int32_t status, const rm_spectralcore_detail *detail)
     rm_fail(kind, detail->argument, detail->reason);
 }
 
+#include "ricemath_spectralcore_mex_buffers.h"
+
 static const rm_mex_entry *rm_find(const char *name)
 {
     for (int32_t i = 0; i < RM_MEX_COUNT; i++) {
@@ -167,11 +169,59 @@ static void rm_command_call(int nlhs, mxArray *plhs[], int nrhs, const mxArray *
     }
 }
 
+static void rm_command_buffer(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    char name[RM_MEX_NAME_LEN];
+    if (nrhs < 2 || !mxIsChar(prhs[1]) || mxGetString(prhs[1], name, sizeof name) != 0) {
+        rm_fail("invalid_input", "name", "must be a function name");
+        return;
+    }
+    const rm_buf_entry *entry = NULL;
+    for (int32_t i = 0; i < RM_BUF_COUNT; i++) {
+        if (strcmp(rm_buf_table[i].name, name) == 0) {
+            entry = &rm_buf_table[i];
+        }
+    }
+    if (entry == NULL) {
+        rm_fail("invalid_input", name, "unknown function");
+        return;
+    }
+    if (nrhs != 2 + entry->nin || nlhs > entry->nout) {
+        rm_fail("invalid_input", name, "wrong number of arguments or outputs");
+        return;
+    }
+    rm_arg args[RM_MEX_MAX_SLOTS];
+    rm_buf bufs[RM_MEX_MAX_SLOTS];
+    (void)memset(bufs, 0, sizeof bufs);
+    for (int32_t s = 0; s < entry->nin; s++) {
+        const mxArray *array = prhs[2 + s];
+        if (!mxIsDouble(array) || mxIsComplex(array) || mxIsSparse(array)) {
+            rm_fail("invalid_input", entry->in_names[s], "must be a real double array");
+            return;
+        }
+        args[s].p = (const double *)mxGetData(array);
+        args[s].n = mxGetNumberOfElements(array);
+    }
+    rm_spectralcore_detail detail;
+    (void)memset(&detail, 0, sizeof detail);
+    const int32_t status = entry->fn(args, bufs, &detail);
+    if (status != RM_SPECTRALCORE_OK) {
+        rm_fail_status(status, &detail);
+        return;
+    }
+    for (int32_t k = 0; k < entry->nout; k++) {
+        plhs[k] = mxCreateDoubleMatrix(bufs[k].n, 1, mxREAL);
+        if (bufs[k].n > 0) {
+            (void)memcpy(mxGetPr(plhs[k]), bufs[k].p, bufs[k].n * sizeof(double));
+        }
+    }
+}
+
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char command[RM_MEX_NAME_LEN];
     if (nrhs < 1 || !mxIsChar(prhs[0]) || mxGetString(prhs[0], command, sizeof command) != 0) {
-        rm_fail("invalid_input", "command", "must be version, functions or call");
+        rm_fail("invalid_input", "command", "must be version, functions, call or buffer");
         return;
     }
     if (strcmp(command, "version") == 0) {
@@ -180,7 +230,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         rm_command_functions(plhs);
     } else if (strcmp(command, "call") == 0) {
         rm_command_call(nlhs, plhs, nrhs, prhs);
+    } else if (strcmp(command, "buffer") == 0) {
+        rm_command_buffer(nlhs, plhs, nrhs, prhs);
     } else {
-        rm_fail("invalid_input", "command", "must be version, functions or call");
+        rm_fail("invalid_input", "command", "must be version, functions, call or buffer");
     }
 }

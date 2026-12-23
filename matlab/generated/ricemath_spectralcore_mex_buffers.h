@@ -97,6 +97,7 @@ static int32_t rm_buf_dft_direct(const rm_arg *a, rm_buf *o, rm_spectralcore_det
     const int32_t direction = rm_scalar_i(&a[1], "direction");
     const int32_t norm = rm_scalar_i(&a[2], "norm");
     const size_t out_len = x_len;
+    (void)out_len;
     o[0].n = out_len * 2;
     o[0].p = rm_alloc(out_len, 2, "out");
     rm_spectralcore_c64 *const out = (rm_spectralcore_c64 *)o[0].p;
@@ -114,6 +115,7 @@ static int32_t rm_buf_dft_direct_u(const rm_arg *a, rm_buf *o, rm_spectralcore_d
     const int32_t direction = rm_scalar_i(&a[2], "direction");
     const int32_t norm = rm_scalar_i(&a[3], "norm");
     const size_t out_len = x_len;
+    (void)out_len;
     o[0].n = out_len * 2;
     o[0].p = rm_alloc(out_len, 2, "out");
     rm_spectralcore_c64 *const out = (rm_spectralcore_c64 *)o[0].p;
@@ -133,6 +135,7 @@ static int32_t rm_buf_fft(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *d)
     const int32_t direction = rm_scalar_i(&a[1], "direction");
     const int32_t norm = rm_scalar_i(&a[2], "norm");
     const size_t out_len = x_len;
+    (void)out_len;
     o[0].n = out_len * 2;
     o[0].p = rm_alloc(out_len, 2, "out");
     rm_spectralcore_c64 *const out = (rm_spectralcore_c64 *)o[0].p;
@@ -153,6 +156,7 @@ static int32_t rm_buf_fft_batch(const rm_arg *a, rm_buf *o, rm_spectralcore_deta
     const int32_t direction = rm_scalar_i(&a[2], "direction");
     const int32_t norm = rm_scalar_i(&a[3], "norm");
     const size_t out_len = x_len;
+    (void)out_len;
     o[0].n = out_len * 2;
     o[0].p = rm_alloc(out_len, 2, "out");
     rm_spectralcore_c64 *const out = (rm_spectralcore_c64 *)o[0].p;
@@ -188,6 +192,7 @@ static int32_t rm_buf_fft_batch_u(const rm_arg *a, rm_buf *o, rm_spectralcore_de
     const int32_t direction = rm_scalar_i(&a[3], "direction");
     const int32_t norm = rm_scalar_i(&a[4], "norm");
     const size_t out_len = x_len;
+    (void)out_len;
     o[0].n = out_len * 2;
     o[0].p = rm_alloc(out_len, 2, "out");
     rm_spectralcore_c64 *const out = (rm_spectralcore_c64 *)o[0].p;
@@ -212,6 +217,7 @@ static int32_t rm_buf_fft_u(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *
     const int32_t direction = rm_scalar_i(&a[2], "direction");
     const int32_t norm = rm_scalar_i(&a[3], "norm");
     const size_t out_len = x_len;
+    (void)out_len;
     o[0].n = out_len * 2;
     o[0].p = rm_alloc(out_len, 2, "out");
     rm_spectralcore_c64 *const out = (rm_spectralcore_c64 *)o[0].p;
@@ -231,6 +237,7 @@ static int32_t rm_buf_fftfreq(const rm_arg *a, rm_buf *o, rm_spectralcore_detail
 {
     const double spacing = rm_scalar_d(&a[0], "spacing");
     const size_t out_len = rm_scalar_z(&a[1], "out_len");
+    (void)out_len;
     o[0].n = out_len * 1;
     o[0].p = rm_alloc(out_len, 1, "out");
     double *const out = o[0].p;
@@ -250,6 +257,7 @@ static int32_t rm_buf_fftn(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *d
     const int32_t direction = rm_scalar_i(&a[3], "direction");
     const int32_t norm = rm_scalar_i(&a[4], "norm");
     const size_t out_len = x_len;
+    (void)out_len;
     o[0].n = out_len * 2;
     o[0].p = rm_alloc(out_len, 2, "out");
     rm_spectralcore_c64 *const out = (rm_spectralcore_c64 *)o[0].p;
@@ -289,6 +297,7 @@ static int32_t rm_buf_fftn_u(const rm_arg *a, rm_buf *o, rm_spectralcore_detail 
     const int32_t direction = rm_scalar_i(&a[4], "direction");
     const int32_t norm = rm_scalar_i(&a[5], "norm");
     const size_t out_len = x_len;
+    (void)out_len;
     o[0].n = out_len * 2;
     o[0].p = rm_alloc(out_len, 2, "out");
     rm_spectralcore_c64 *const out = (rm_spectralcore_c64 *)o[0].p;
@@ -312,6 +321,7 @@ static int32_t rm_buf_fftshift(const rm_arg *a, rm_buf *o, rm_spectralcore_detai
     const size_t axes_len = a[2].n;
     const size_t *axes = rm_sizes(&a[2], "axes");
     const size_t out_len = x_len;
+    (void)out_len;
     o[0].n = x_len * 2;
     o[0].p = rm_alloc(x_len, 2, "x");
     (void)memcpy(o[0].p, a[0].p, x_len * 2 * sizeof(double));
@@ -329,6 +339,7 @@ static int32_t rm_buf_ifftshift(const rm_arg *a, rm_buf *o, rm_spectralcore_deta
     const size_t axes_len = a[2].n;
     const size_t *axes = rm_sizes(&a[2], "axes");
     const size_t out_len = x_len;
+    (void)out_len;
     o[0].n = x_len * 2;
     o[0].p = rm_alloc(x_len, 2, "x");
     (void)memcpy(o[0].p, a[0].p, x_len * 2 * sizeof(double));
@@ -345,6 +356,7 @@ static int32_t rm_buf_inverse_real_transform(const rm_arg *a, rm_buf *o, rm_spec
     const int32_t kind = rm_scalar_i(&a[1], "kind");
     const int32_t norm = rm_scalar_i(&a[2], "norm");
     const size_t out_len = x_len;
+    (void)out_len;
     o[0].n = out_len * 1;
     o[0].p = rm_alloc(out_len, 1, "out");
     double *const out = o[0].p;
@@ -362,6 +374,7 @@ static int32_t rm_buf_irfft(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *
     const rm_spectralcore_c64 *x = (const rm_spectralcore_c64 *)a[0].p;
     const int32_t norm = rm_scalar_i(&a[1], "norm");
     const size_t out_len = rm_scalar_z(&a[2], "out_len");
+    (void)out_len;
     o[0].n = out_len * 1;
     o[0].p = rm_alloc(out_len, 1, "out");
     double *const out = o[0].p;
@@ -381,6 +394,7 @@ static int32_t rm_buf_irfft_u(const rm_arg *a, rm_buf *o, rm_spectralcore_detail
     const rm_spectralcore_c64 *std_dev = (const rm_spectralcore_c64 *)a[1].p;
     const int32_t norm = rm_scalar_i(&a[2], "norm");
     const size_t out_len = rm_scalar_z(&a[3], "out_len");
+    (void)out_len;
     o[0].n = out_len * 1;
     o[0].p = rm_alloc(out_len, 1, "out");
     double *const out = o[0].p;
@@ -403,6 +417,7 @@ static int32_t rm_buf_real_transform(const rm_arg *a, rm_buf *o, rm_spectralcore
     const int32_t kind = rm_scalar_i(&a[1], "kind");
     const int32_t norm = rm_scalar_i(&a[2], "norm");
     const size_t out_len = x_len;
+    (void)out_len;
     o[0].n = out_len * 1;
     o[0].p = rm_alloc(out_len, 1, "out");
     double *const out = o[0].p;
@@ -423,6 +438,7 @@ static int32_t rm_buf_real_transform_u(const rm_arg *a, rm_buf *o, rm_spectralco
     const int32_t kind = rm_scalar_i(&a[2], "kind");
     const int32_t norm = rm_scalar_i(&a[3], "norm");
     const size_t out_len = x_len;
+    (void)out_len;
     o[0].n = out_len * 1;
     o[0].p = rm_alloc(out_len, 1, "out");
     double *const out = o[0].p;
@@ -444,6 +460,7 @@ static int32_t rm_buf_rfft(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *d
     const double *x = a[0].p;
     const int32_t norm = rm_scalar_i(&a[1], "norm");
     const size_t out_len = x_len / 2 + 1;
+    (void)out_len;
     o[0].n = out_len * 2;
     o[0].p = rm_alloc(out_len, 2, "out");
     rm_spectralcore_c64 *const out = (rm_spectralcore_c64 *)o[0].p;
@@ -463,6 +480,7 @@ static int32_t rm_buf_rfft_u(const rm_arg *a, rm_buf *o, rm_spectralcore_detail 
     const double *std_dev = a[1].p;
     const int32_t norm = rm_scalar_i(&a[2], "norm");
     const size_t out_len = x_len / 2 + 1;
+    (void)out_len;
     o[0].n = out_len * 2;
     o[0].p = rm_alloc(out_len, 2, "out");
     rm_spectralcore_c64 *const out = (rm_spectralcore_c64 *)o[0].p;
@@ -483,6 +501,7 @@ static int32_t rm_buf_rfftfreq(const rm_arg *a, rm_buf *o, rm_spectralcore_detai
     const size_t n = rm_scalar_z(&a[0], "n");
     const double spacing = rm_scalar_d(&a[1], "spacing");
     const size_t out_len = n / 2 + 1;
+    (void)out_len;
     o[0].n = out_len * 1;
     o[0].p = rm_alloc(out_len, 1, "out");
     double *const out = o[0].p;
@@ -501,6 +520,7 @@ static int32_t rm_buf_transform_axes(const rm_arg *a, rm_buf *o, rm_spectralcore
     const int32_t *kinds = rm_ints(&a[2], "kinds");
     const int32_t norm = rm_scalar_i(&a[3], "norm");
     const size_t out_len = x_len;
+    (void)out_len;
     o[0].n = out_len * 2;
     o[0].p = rm_alloc(out_len, 2, "out");
     rm_spectralcore_c64 *const out = (rm_spectralcore_c64 *)o[0].p;
@@ -539,6 +559,7 @@ static int32_t rm_buf_transform_axes_u(const rm_arg *a, rm_buf *o, rm_spectralco
     const int32_t *kinds = rm_ints(&a[3], "kinds");
     const int32_t norm = rm_scalar_i(&a[4], "norm");
     const size_t out_len = x_len;
+    (void)out_len;
     o[0].n = out_len * 2;
     o[0].p = rm_alloc(out_len, 2, "out");
     rm_spectralcore_c64 *const out = (rm_spectralcore_c64 *)o[0].p;

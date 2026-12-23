@@ -9,6 +9,10 @@ function out = ricemath_spectralcore_call(name, outnames, spec, varargin)
     %   The function does no numeric work: it splits arguments into real slots for the gateway.
     %
     % Copyright (c) 2026 Kevin J. Rice
+    if ischar(outnames)
+        out = call_buffer(name, outnames, spec, varargin);
+        return
+    end
     if numel(spec) ~= numel(varargin)
         error('ricemath:spectralcore:invalid_input', '%s: wrong number of arguments', name);
     end
@@ -66,5 +70,47 @@ function value = to_real(arg, name)
         value = arg;
     else
         error('ricemath:spectralcore:invalid_input', '%s: arguments must be numeric', name);
+    end
+end
+
+function out = call_buffer(name, outspec, spec, args)
+    % Call a function with slice arguments: the gateway takes real column vectors.
+    if numel(spec) ~= numel(args)
+        error('ricemath:spectralcore:invalid_input', '%s: wrong number of arguments', name);
+    end
+    slots = cell(1, numel(args));
+    for k = 1:numel(args)
+        arg = args{k};
+        if ~isnumeric(arg) && ~islogical(arg)
+            error('ricemath:spectralcore:invalid_input', '%s: arguments must be numeric', name);
+        end
+        if any(spec(k) == 'dzi')
+            slots{k} = double(arg);
+        elseif spec(k) == 'C'
+            arg = double(arg(:));
+            slots{k} = reshape([real(arg).'; imag(arg).'], [], 1);
+        else
+            slots{k} = double(arg(:));
+        end
+    end
+    parts = strsplit(outspec, ',');
+    results = cell(1, numel(parts));
+    [results{:}] = ricemath_spectralcore_mex('buffer', name, slots{:});
+    out = struct();
+    for k = 1:numel(parts)
+        field = strsplit(parts{k}, ':');
+        v = results{k};
+        switch field{2}
+            case 'c'
+                v = complex(v(1:2:end), v(2:2:end));
+            case 'v'
+                v = struct('re', v(1:3:end), 'im', v(2:3:end), 'covariance', v(3:3:end));
+            case 'n'
+                v = v(1);
+        end
+        out.(field{1}) = v;
+    end
+    if numel(parts) == 1
+        out = out.(field{1});
     end
 end

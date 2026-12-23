@@ -5,7 +5,7 @@ function out = dft_direct_u(x, std_dev, direction, norm)
 %
 %   Inputs (real vectors; a complex vector may be complex; the C library does the work):
 %     x: samples: a vector (complex or real as the function needs; an empty vector is allowed)
-%     std_dev: standard uncertainty: one value, or one for each sample (a complex value gives the real and the imaginary part)
+%     std_dev: standard uncertainty: one value, or one for each sample
 %     direction: 0 forward, 1 inverse
 %     norm: 0 backward, 1 ortho, 2 forward
 %

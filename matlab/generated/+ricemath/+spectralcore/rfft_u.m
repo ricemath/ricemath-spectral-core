@@ -5,7 +5,7 @@ function out = rfft_u(x, std_dev, norm)
 %
 %   Inputs (real vectors; a complex vector may be complex; the C library does the work):
 %     x: samples: a vector (complex or real as the function needs; an empty vector is allowed)
-%     std_dev: standard uncertainty: one value, or one for each sample (a complex value gives the real and the imaginary part)
+%     std_dev: standard uncertainty: one value, or one for each sample
 %     norm: 0 backward, 1 ortho, 2 forward
 %
 %   Output: out: struct with the C names of the results:

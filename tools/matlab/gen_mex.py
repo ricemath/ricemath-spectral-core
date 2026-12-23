@@ -460,6 +460,7 @@ def buffer_adapter(name: str, info: dict) -> str:
         return "\n".join(lines)
     if not any(i["name"] == "out_len" for i in info["ins"]):
         lines.append("    const size_t out_len = {};".format(OUT_LEN.get(name, "x_len")))
+    lines.append("    (void)out_len;")
     call = []
     j = 0
     for it in info["items"]:
@@ -693,8 +694,7 @@ BUF_DOCS = {
 }
 BUF_ARGDOC = {
     "x": "samples: a vector (complex or real as the function needs; an empty vector is allowed)",
-    "std_dev": "standard uncertainty: one value, or one for each sample (a complex value gives "
-    "the real and the imaginary part)",
+    "std_dev": "standard uncertainty: one value, or one for each sample",
     "direction": "0 forward, 1 inverse",
     "norm": "0 backward, 1 ortho, 2 forward",
     "kind": "code of the real transform 0 to 7: DCT 1 to 4, DST 1 to 4",
