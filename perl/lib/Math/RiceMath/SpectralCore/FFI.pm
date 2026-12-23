@@ -16,7 +16,7 @@ my $ffi;
 
 sub library_candidates {
     my $dir = File::Basename::dirname( File::Spec->rel2abs(__FILE__) );
-    my $root = File::Spec->catdir( $dir, ( File::Spec->updir ) x 6 );
+    my $root = File::Spec->catdir( $dir, ( File::Spec->updir ) x 5 );
     my $ext = $^O eq 'darwin' ? 'dylib' : 'so';
     my $built =
         File::Spec->catfile( $root, 'target', 'release', "libricemath_spectral_core_capi.$ext" );
@@ -65,7 +65,7 @@ sub new_detail {
 ## no critic (Modules::ProhibitMultiplePackages) -- the record classes belong to the loader
 package Math::RiceMath::SpectralCore::FFI::Detail;
 use FFI::Platypus::Record;
-record_layout_1( int32 => 'kind', 'string(32)' => 'argument', 'string(64)' => 'reason' );
+record_layout_1( sint32 => 'kind', 'string(32)' => 'argument', 'string(64)' => 'reason' );
 
 package Math::RiceMath::SpectralCore::FFI::C64;
 use FFI::Platypus::Record;
