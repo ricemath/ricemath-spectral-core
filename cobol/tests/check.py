@@ -4,6 +4,7 @@ import ctypes as ct
 import re
 import subprocess
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 HEADER = (ROOT / 'capi/include/ricemath_spectral_core.h').read_text()
@@ -19,6 +20,19 @@ def params(text):
 
 def num(value):
     return format(float(value), '.17E')
+
+
+def scalar_type(base):
+    """Return the ctypes type and COBOL usage for a C base type."""
+    single = base in ('float', 'rm_spectralcore_c32', 'rm_spectralcore_variance32')
+    ctype = ct.c_float if single else ct.c_double
+    usage = 'comp-1' if single else 'comp-2'
+    if base == 'size_t':
+        wide = ct.sizeof(ct.c_size_t) == 8
+        return ct.c_size_t, 'binary-double unsigned' if wide else 'binary-long unsigned'
+    if base == 'int32_t':
+        return ct.c_int32, 'binary-long signed'
+    return ctype, usage
 
 
 class Suite:
@@ -38,6 +52,7 @@ class Suite:
         f.restype = ct.c_size_t if result == 'size_t' else ct.c_int32
         actual = []
         arrays = {}
+        buf = ct.create_string_buffer(100)
         setup = []
         f.argtypes = []
         for typ, raw in params(signature):
@@ -50,15 +65,8 @@ class Suite:
                 f.argtypes.append(ct.c_void_p)
                 setup.append('set rm-detail to address of detail-buffer')
                 continue
-            single = base in ('float', 'rm_spectralcore_c32', 'rm_spectralcore_variance32')
-            ctype = ct.c_float if single else ct.c_double
-            usage = 'comp-1' if single else 'comp-2'
-            if base == 'size_t':
-                ctype, usage = ct.c_size_t, 'binary-long unsigned'
-                if ct.sizeof(ct.c_size_t) == 8:
-                    usage = 'binary-double unsigned'
-            elif base == 'int32_t':
-                ctype, usage = ct.c_int32, 'binary-long signed'
+            ctype, usage = scalar_type(base)
+            single = ctype is ct.c_float
             dest = 'rm-' + arg.replace('_', '-')
             if arg == 'spacing' and single:
                 dest += '32'
@@ -89,6 +97,11 @@ class Suite:
             if reject:
                 self.code += ['if detail-reason(1:1) = low-value', ' display "FAIL empty error"',
                               ' move 1 to return-code', ' goback', 'end-if']
+        self.expect(name, arrays, expected)
+        self.covered.add(name)
+
+    def expect(self, name, arrays, expected):
+        """Emit COBOL comparisons of output arrays with the wanted values."""
         for arg in ('out', 'variance', 'out_std_dev', 'x'):
             if arg not in arrays or (arg == 'x' and 'shift' not in name):
                 continue
@@ -100,7 +113,6 @@ class Suite:
                 self.code += [f'if function abs({field}({i}) - {num(v)}) > {num(limit)}',
                               f' display "FAIL {name} {arg}({i})"',
                               ' move 1 to return-code', ' goback', 'end-if']
-        self.covered.add(name)
 
     def run(self):
         missing = {p[1] for p in PROTOTYPES if not p[1].startswith('polar')} - self.covered
@@ -115,8 +127,8 @@ class Suite:
                   ' ==rm-reason== by ==detail-reason==.', '01 measured-size binary-long.',
                   *self.declarations, 'procedure division.',
                   'move length of detail-buffer to measured-size', 'if measured-size not = 100', ' move 1 to return-code', ' goback', 'end-if',
-                  *[line for name, size in [('c64', 16), ('c32', 8), ('variance64', 24), ('variance32', 12), ('polar64', 32), ('polar32', 16)]
-                    for line in [f'move length of rm-{name} to measured-size', f'if measured-size not = {size}', ' move 1 to return-code', ' goback', 'end-if']],
+                  *[line for name, size in (('c64', 16), ('c32', 8), ('variance64', 24), ('variance32', 12), ('polar64', 32), ('polar32', 16))
+                    for line in (f'move length of rm-{name} to measured-size', f'if measured-size not = {size}', ' move 1 to return-code', ' goback', 'end-if')],
                   *self.code,
                   f'display "COBOL PASS: {self.count} cases, {len(self.covered)} exports"',
                   'move 0 to return-code', 'goback.', 'copy "rm-calls.cpy".']
@@ -133,14 +145,14 @@ class Suite:
 def defaults(name):
     """Small nontrivial arrays cover each pointer, scalar, and precision."""
     n = 4
-    v = dict(x=[1., 0., 2., 0., 3., 0., 4., 0.], x_len=n,
-             std_dev=[.5, .25], std_dev_len=1, direction=0, norm=0,
-             out=[0.] * 8, out_len=n, variance=[0.] * 12, variance_len=n,
-             out_std_dev=[0.] * 4, out_std_dev_len=n,
-             scratch=[0.] * 256, scratch_len=128,
-             shape=[2, 2], ndim=2, axes=[0, 1], axes_len=2,
-             kinds=[1, 6], kinds_len=2, offsets=[0, 1, 4], offsets_len=3,
-             n=n, kind=1, spacing=.5)
+    v: dict[str, Any] = {'x': [1., 0., 2., 0., 3., 0., 4., 0.], 'x_len': n,
+             'std_dev': [.5, .25], 'std_dev_len': 1, 'direction': 0, 'norm': 0,
+             'out': [0.] * 8, 'out_len': n, 'variance': [0.] * 12, 'variance_len': n,
+             'out_std_dev': [0.] * 4, 'out_std_dev_len': n,
+             'scratch': [0.] * 256, 'scratch_len': 128,
+             'shape': [2, 2], 'ndim': 2, 'axes': [0, 1], 'axes_len': 2,
+             'kinds': [1, 6], 'kinds_len': 2, 'offsets': [0, 1, 4], 'offsets_len': 3,
+             'n': n, 'kind': 1, 'spacing': .5}
     if name.startswith(('real_transform', 'inverse_real_transform', 'rfft')):
         v.update(x=[1., 2., 3., 4.], std_dev=[.5])
     if name.startswith(('real_transform', 'inverse_real_transform', 'irfft', 'fftfreq', 'rfftfreq')):

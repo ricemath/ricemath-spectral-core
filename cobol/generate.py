@@ -11,9 +11,8 @@ BOOKS = ROOT / 'cobol/copy'
 BANNER = '*> From capi/include/ricemath_spectral_core.h. See cobol/generate.py.\n'
 size_usage = 'binary-double unsigned' if ctypes.sizeof(ctypes.c_size_t) == 8 else 'binary-long unsigned'
 files = {}
-constants = []
-for name, value in re.findall(r'^#define RM_SPECTRALCORE_(\w+) (\d+)$', HEADER, re.M):
-    constants.append(f'78 rm-{name.lower().replace("_", "-")} value {value}.')
+constants = [f'78 rm-{name.lower().replace("_", "-")} value {value}.'
+             for name, value in re.findall(r'^#define RM_SPECTRALCORE_(\w+) (\d+)$', HEADER, re.MULTILINE)]
 files['rm-constants.cpy'] = constants
 arguments = {'status': 'binary-long signed', 'size-result': size_usage}
 calls = []
