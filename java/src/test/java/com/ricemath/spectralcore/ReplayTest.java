@@ -116,8 +116,15 @@ public final class ReplayTest {
                 case "dft_u" -> {
                     double[] sd = nums(a[1]);
                     double[] zeros = new double[sd.length];
-                    near(SpectralCore.dftDirectU(zeros, sd, dir(a[0]), Norm.BACKWARD).variance(), want, 64, scale,
-                        "dft_direct_u");
+                    double[] got = SpectralCore.dftDirectU(zeros, sd, dir(a[0]), Norm.BACKWARD).variance();
+                    if (dir(a[0]) == Direction.INVERSE) {
+                        // The rows have no factor; the inverse has 1 / n, so its square goes back out.
+                        double n = sd.length / 2.0;
+                        for (int i = 0; i < got.length; i++) {
+                            got[i] *= n * n;
+                        }
+                    }
+                    near(got, want, 16, scale, "dft_direct_u");
                 }
                 case "fftfreq" -> near(SpectralCore.fftfreq(Integer.parseInt(a[0]), Double.parseDouble(a[1])), want,
                     0, 1.0, "fftfreq");
