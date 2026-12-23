@@ -42,7 +42,7 @@ def pairs(v: list[float]) -> list[complex]:
     return [complex(v[i], v[i + 1]) for i in range(0, len(v), 2)]
 
 
-class Replay(unittest.TestCase):  # noqa
+class Replay(unittest.TestCase):
     """Given the fixtures, when Python replays them, then the results match the Rust limits."""
 
     def near(self, got: list[float], want: list[float], eps: float, scale: float) -> None:
@@ -120,7 +120,7 @@ class Replay(unittest.TestCase):  # noqa
         self.assertEqual(len(results), 4)
 
 
-class Coverage(unittest.TestCase):  # noqa
+class Coverage(unittest.TestCase):
     """Given each function of the C library, then a Python function has hints and a docstring."""
 
     def test_coverage(self) -> None:
@@ -160,7 +160,7 @@ class Coverage(unittest.TestCase):  # noqa
         self.assertEqual(got, sorted(set(w for w in want if w < 1100)))
 
 
-class Errors(unittest.TestCase):  # noqa
+class Errors(unittest.TestCase):
     """Given an input that Rust rejects, then the exception has kind, name and reason."""
 
     def rejects(self, f: object, name: str, kind: str = "invalid-input") -> sc.SpectralError:
@@ -197,7 +197,7 @@ class Errors(unittest.TestCase):  # noqa
             self.rejects(lambda: sc.fft([1, 2], std_dev=[-1.0, 1.0]), "std_dev")
 
 
-class Uncertainty(unittest.TestCase):  # noqa
+class Uncertainty(unittest.TestCase):
     """Given std_dev values, then value bits equal the plain call and a bad std_dev is named."""
 
     X = [0.5, -1.25, 2.0, 0.75, -3.0, 1.0, 0.125, 4.0, 2.5, -0.5]
@@ -268,7 +268,7 @@ class Uncertainty(unittest.TestCase):  # noqa
         self.assertAlmostEqual(p.phase, math.atan2(4, 3))
 
 
-class Frequencies(unittest.TestCase):  # noqa
+class Frequencies(unittest.TestCase):
     def test_shift_round_trip(self) -> None:
         x = [complex(i, -i) for i in range(6)]
         s = sc.fftshift(x, [2, 3], [0, 1])
