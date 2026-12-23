@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The replay of csharp/tests, built against the NuGet package from a local folder. No project reference. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>RiceMath.SpectralCore.Replay</AssemblyName>
+    <RootNamespace>RiceMath.SpectralCore.Tests</RootNamespace>
+    <PackageFolder Condition="'$(PackageFolder)' == ''">$(MSBuildThisFileDirectory)../../target/csharp/pack</PackageFolder>
+    <RestoreSources>$(PackageFolder)</RestoreSources>
+    <RestorePackagesPath>$(MSBuildThisFileDirectory)../../target/csharp/packages</RestorePackagesPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../tests/Program.cs" />
+    <PackageReference Include="RiceMath.SpectralCore" Version="$(PackageVersion)" />
+  </ItemGroup>
+</Project>
