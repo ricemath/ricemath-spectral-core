@@ -45,6 +45,8 @@ assert_eq!(out[0].re, 3.0);
 
 `wasm/` is the package `@ricemath/spectral-core` for JavaScript and TypeScript. See `wasm/js/README.md`.
 
+- [Excel add-in](docs/excel.md)
+
 ## Python package
 
 `python/` is the package `pyrmathspectralcore` over the C library (ctypes, no dependency). See `python/README.md`.
