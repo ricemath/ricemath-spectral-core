@@ -48,6 +48,7 @@ assert_eq!(out[0].re, 3.0);
 A pure Go port of every function is in `go/` (package `spectralcore`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
 
 - [Excel add-in](docs/excel.md)
+- Perl binding `Math::RiceMath::SpectralCore` in `perl/`: [docs/perl.md](docs/perl.md)
 
 ## Python package
 

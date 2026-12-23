@@ -43,7 +43,7 @@ for my $i ( 0 .. $#got_lines ) {
     is( $exp_lines[$i], $got_lines[$i], 'output line ' . ( $i + 1 ) . " equals the document" );
 }
 
-my ($after) = $doc =~ /\n\#\# \s Example\n(.*)/xms;
+my ($after) = $doc              =~ /\n\#\# \s Example\n(.*)/xms;
 my ($block) = ( $after // q{} ) =~ /```perl\n(.*?)```/xms;
 is( $block, $code, 'the perl block of the Example section equals the script' );
 
@@ -51,3 +51,5 @@ my @missing = grep { $doc !~ /\b\Q$_\E\b/xms } @Math::RiceMath::SpectralCore::EX
 is( \@missing, [], 'the document names every name of EXPORT_OK' );
 
 done_testing;
+
+1;

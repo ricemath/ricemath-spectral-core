@@ -5,9 +5,9 @@ use warnings;
 use Carp qw(croak);
 
 use Test2::V0;
-use File::Spec            ();
-use File::Temp            ();
-use FindBin               ();
+use File::Spec ();
+use File::Temp ();
+use FindBin    ();
 
 my $make = $ENV{MAKE} // 'make';
 my $have = system("$make -v >/dev/null 2>&1") == 0;
@@ -25,18 +25,20 @@ sub step {
     croak 'fork failed' if !defined $pid;
     if ( !$pid ) {
         chdir $dir or exit 255;
-        open STDOUT, '>', File::Spec->devnull or exit 255;
-        open STDERR, '>&', \*STDOUT           or exit 255;
+        open STDOUT, '>',  File::Spec->devnull or exit 255;
+        open STDERR, '>&', \*STDOUT            or exit 255;
         exec @cmd or exit 255;
     }
     waitpid $pid, 0;
     return $? >> 8;
 }
 
-is( step( $^X, 'Makefile.PL' ), 0, 'perl Makefile.PL works' );
-is( step( $make, 'distcheck' ), 0, 'make distcheck works' );
-is( step( $make, 'dist' ),      0, 'make dist works' );
+is( step( $^X,   'Makefile.PL' ), 0, 'perl Makefile.PL works' );
+is( step( $make, 'distcheck' ),   0, 'make distcheck works' );
+is( step( $make, 'dist' ),        0, 'make dist works' );
 my @tar = glob File::Spec->catfile( $dir, '*.tar.gz' );
 is( scalar @tar, 1, 'one dist tarball' );
 
 done_testing;
+
+1;
