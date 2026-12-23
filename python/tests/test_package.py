@@ -99,7 +99,7 @@ class Replay(unittest.TestCase):
         def work() -> None:
             try:
                 results.append(self.replay())
-            except BaseException as e:  # noqa: BLE001
+            except Exception as e:
                 errors.append(e)
 
         threads = [threading.Thread(target=work) for _ in range(4)]
