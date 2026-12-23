@@ -157,3 +157,101 @@ end
 %!      error('test_replay:unknown', 'no wrapper for the function %s', fn);
 %!  end
 %!endfunction
+
+%!function [status, detail, bits] = replay_row(fn, t)
+%!  % Status, detail field and result bits of one row; a C status is caught, not hidden.
+%!  kinds = {'ok', 'invalid_input', 'length', 'overflow', 'null_pointer', 'internal'};
+%!  status = 0;
+%!  detail = '-';
+%!  bits = {};
+%!  try
+%!    bits = call_row(fn, t);
+%!  catch caught
+%!    prefix = 'ricemath:spectralcore:';
+%!    if ~strncmp(caught.identifier, prefix, numel(prefix))
+%!      rethrow(caught);
+%!    end
+%!    status = find(strcmp(kinds, caught.identifier(numel(prefix) + 1:end))) - 1;
+%!    cut = strfind(caught.message, ': ');
+%!    detail = caught.message(1:cut(1) - 1);
+%!  end
+%!endfunction
+
+%!function [diffs, count, declared] = replay_all()
+%!  % Replay every R line; diffs holds one text for each difference.
+%!  lines = replay_lines();
+%!  diffs = {};
+%!  count = 0;
+%!  declared = -1;
+%!  for k = 1:numel(lines)
+%!    f = strsplit(lines{k}, "\t", 'CollapseDelimiters', false);
+%!    if strcmp(f{1}, 'END')
+%!      declared = str2double(f{2});
+%!      continue
+%!    end
+%!    count = count + 1;
+%!    label = strsplit(f{4}, ':');
+%!    t = split_items(f{5});
+%!    [status, detail, bits] = replay_row(label{1}, t);
+%!    want = split_items(f{6});
+%!    ok = status == str2double(f{7}) && strcmp(detail, f{8}) && isequal(bits, want);
+%!    if ~ok
+%!      diffs{end + 1} = sprintf('line %s, function %s: status %d (want %s), detail %s (want %s), %d results (want %d)', ...
+%!                               label{2}, label{1}, status, f{7}, detail, f{8}, numel(bits), numel(want));
+%!    end
+%!  end
+%!endfunction
+
+%!test
+%! % Every R line gives the same status, result bits and detail field; the count equals END.
+%! tic;
+%! [diffs, count, declared] = replay_all();
+%! printf('replayed %d lines of %d declared, %d differences, %.1f s\n', count, declared, numel(diffs), toc);
+%! for k = 1:min(10, numel(diffs))
+%!   printf('  %s\n', diffs{k});
+%! end
+%! assert(count, declared);
+%! assert(count > 0);
+%! assert(numel(diffs), 0);
+
+%!test
+%! % The variable RICEMATH_SPECTRAL_CORE_RESULTS unset: the test fails and the message names it.
+%! old = getenv('RICEMATH_SPECTRAL_CORE_RESULTS');
+%! unsetenv('RICEMATH_SPECTRAL_CORE_RESULTS');
+%! message = '';
+%! try
+%!   replay_lines();
+%! catch caught
+%!   message = caught.message;
+%! end
+%! setenv('RICEMATH_SPECTRAL_CORE_RESULTS', old);
+%! assert(~isempty(strfind(message, 'RICEMATH_SPECTRAL_CORE_RESULTS')));
+
+%!test
+%! % A - field is none, not a hex number: the detail of a success is -, and the list of a - is empty.
+%! assert(split_items('-'), {});
+%! [status, detail, bits] = replay_row('next_fast_len', {'i7'});
+%! assert(status, 0);
+%! assert(detail, '-');
+%! assert(bits, {'i7'});
+
+%!test
+%! % Every function with a fixture row has a replay line; the wrappers without one are listed.
+%! % The list is exact: the test fails when it changes.
+%! lines = replay_lines();
+%! seen = {};
+%! for k = 1:numel(lines)
+%!   f = strsplit(lines{k}, "\t", 'CollapseDelimiters', false);
+%!   if strcmp(f{1}, 'R')
+%!     name = strsplit(f{4}, ':'){1};
+%!     seen{end + 1} = name;
+%!   end
+%! end
+%! % The fixture names dft, dft_u and mixed are the wrappers fft, fft_u and transform_axes.
+%! seen = unique(strrep(strrep(seen, 'mixed', 'transform_axes'), 'dft', 'fft'));
+%! assert(seen, {'fft', 'fft_u', 'fftfreq', 'fftn', 'next_fast_len', 'polar', 'real_transform', 'rfft', 'rfftfreq', 'transform_axes'});
+%! folder = fileparts(which('ricemath_spectralcore_call'));
+%! files = dir(fullfile(fileparts(folder), 'generated', '+ricemath', '+spectralcore', '*.m'));
+%! bound = sort(cellfun(@(n) n(1:end - 2), {files.name}, 'UniformOutput', false));
+%! missing = setdiff(bound, seen);
+%! assert(missing, {'fft_batch', 'fft_batch_scratch_len', 'fft_batch_u', 'fft_scratch_len', 'fftn_scratch_len', 'fftn_u', 'fftshift', 'ifftshift', 'inverse_real_transform', 'irfft', 'irfft_u', 'real_scratch_len', 'real_transform_u', 'rfft_u', 'transform_axes_scratch_len', 'transform_axes_u', 'version'});
