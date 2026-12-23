@@ -25,7 +25,7 @@ func mixedNoise(n int, seed uint64) []float64 {
 	return out
 }
 
-func samples(n int, seed uint64) []Complex[float64] {
+func mixedSamples(n int, seed uint64) []Complex[float64] {
 	v := mixedNoise(2*n, seed)
 	out := make([]Complex[float64], n)
 	for i := range out {
@@ -34,8 +34,8 @@ func samples(n int, seed uint64) []Complex[float64] {
 	return out
 }
 
-func absSamples(n int, seed uint64) []Complex[float64] {
-	out := samples(n, seed)
+func mixedAbsSamples(n int, seed uint64) []Complex[float64] {
+	out := mixedSamples(n, seed)
 	for i, c := range out {
 		out[i] = NewComplex(math.Abs(c.Re), math.Abs(c.Im))
 	}
@@ -112,7 +112,7 @@ func TestAxisKindConstructors(t *testing.T) {
 }
 
 func TestAxisKindCosineAxisIsTheRealTransformOfEachPart(t *testing.T) {
-	x := samples(5, 3)
+	x := mixedSamples(5, 3)
 	for _, kind := range allAxisKinds(t) {
 		if kind.Kind != AxisKindReal {
 			continue
@@ -141,7 +141,7 @@ func TestAxisKindCosineAxisIsTheRealTransformOfEachPart(t *testing.T) {
 }
 
 func TestAxisKindNoneAxesOnlyCopy(t *testing.T) {
-	x := samples(6, 4)
+	x := mixedSamples(6, 4)
 	got := runAxes(t, x, []int{2, 3}, []AxisKind{NoAxis(), NoAxis()}, NormBackward)
 	if !reflect.DeepEqual(got, x) {
 		t.Fatal("none axes changed the data")
@@ -151,7 +151,7 @@ func TestAxisKindNoneAxesOnlyCopy(t *testing.T) {
 	}
 }
 
-func rowsOf(lengths []int) []int {
+func mixedRowsOf(lengths []int) []int {
 	offsets := []int{0}
 	for _, l := range lengths {
 		offsets = append(offsets, offsets[len(offsets)-1]+l)
@@ -162,9 +162,9 @@ func rowsOf(lengths []int) []int {
 func TestFftBatchEachRowHasTheBitsOfFftOnThatRow(t *testing.T) {
 	sets := [][]int{{}, {0}, {5}, {3, 0, 8, 1, 0}, {16, 7, 9, 12, 2}, {1009, 6}}
 	for s, lengths := range sets {
-		offsets := rowsOf(lengths)
+		offsets := mixedRowsOf(lengths)
 		total := offsets[len(offsets)-1]
-		x, sd := samples(total, 70+uint64(s)), absSamples(total, 90+uint64(s))
+		x, sd := mixedSamples(total, 70+uint64(s)), mixedAbsSamples(total, 90+uint64(s))
 		for _, way := range []Direction{DirectionForward, DirectionInverse} {
 			for _, norm := range allNorms {
 				checkBatch(t, x, sd, offsets, way, norm)
@@ -223,7 +223,7 @@ func TestFftBatchScratchLen(t *testing.T) {
 }
 
 func TestAxisKindBadInputGivesAnErrorThatNamesTheArgument(t *testing.T) {
-	x := samples(6, 5)
+	x := mixedSamples(6, 5)
 	f := []AxisKind{FourierAxis(DirectionForward)}
 	two := []AxisKind{NoAxis(), FourierAxis(DirectionForward)}
 	out := make([]Complex[float64], 6)
@@ -261,11 +261,11 @@ func batchErrors(t *testing.T, x []Complex[float64]) {
 	wantName(t, FftBatch(x, []int{0, 6}, DirectionForward, NormBackward, o[:5], s), "out")
 	nanX := append([]Complex[float64](nil), x...)
 	nanX[2].Im = inf[float64]()
-	wantName(t, FftBatch(nanX, []int{0, 6}, DirectionForward, NormBackward, o, s), "x")
+	wantName(t, FftBatch(nanX, []int{0, 6}, DirectionForward, NormBackward, o, make([]Complex[float64], FftScratchLen(6))), "x")
 }
 
 func TestAxisKindStdDevErrorsNameStdDev(t *testing.T) {
-	x := samples(6, 6)
+	x := mixedSamples(6, 6)
 	kinds := []AxisKind{FourierAxis(DirectionForward), RealAxis(RealKindDct2)}
 	sc := make([]Complex[float64], TransformAxesScratchLen([]int{2, 3}, kinds))
 	out, variance := make([]Complex[float64], 6), make([]ComplexVariance[float64], 6)
@@ -314,7 +314,7 @@ func dct1Short(shape []int, kinds []AxisKind) bool {
 
 func checkVariance(t *testing.T, shape []int, ks []AxisKind, norm Norm, total int, m uint64) {
 	t.Helper()
-	x, sd := samples(total, 11+m), absSamples(total, 55+m)
+	x, sd := mixedSamples(total, 11+m), mixedAbsSamples(total, 55+m)
 	out := make([]Complex[float64], total)
 	variance := make([]ComplexVariance[float64], total)
 	sc := make([]Complex[float64], TransformAxesScratchLen(shape, ks))
