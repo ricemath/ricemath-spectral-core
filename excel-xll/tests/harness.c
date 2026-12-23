@@ -2,6 +2,7 @@
  * Console harness for the XLL. It plays the part of Excel: it exports MdCallBack12, loads the
  * XLL, runs xlAutoOpen and calls each function through GetProcAddress.
  * Usage: harness.exe <xll> [<fixture results file> [<fixture folder>]]
+ * The results file is replayed through the UDFs (replay.c).
  */
 #include <math.h>
 #include <stdint.h>
@@ -321,6 +322,344 @@ static void test_scratch_len(HMODULE dll)
     check(is_err(f(&n), xlerrNum), "fft_scratch_len: above 2^53 is #NUM!");
 }
 
+#include "replay.c" // NOLINT(bugprone-suspicious-include): the replay is one unit with this harness
+
+/* ---- the UDFs of part 2: the C bits for one valid input each ---- */
+
+static const double k_xs[8] = {1.0, 0.5, -2.0, 0.25, 3.0, -1.0, 0.0, 2.0};
+static const double k_re[4] = {1.0, -2.0, 0.5, 3.0};
+static const double k_shape[2] = {2.0, 2.0};
+static const double k_axes[2] = {0.0, 1.0};
+static const double k_kinds[2] = {1.0, 4.0};
+static const double k_offs[3] = {0.0, 1.0, 4.0};
+static const double k_dn[2] = {0.0, 1.0};
+static const double k_sd = 0.125;
+
+static XLOPER12 g_cells2[8][16];
+static XLOPER12 g_opers[8];
+
+/* Argument slot k as a range of rows x cols numbers. */
+static XLOPER12 *rng(int k, const double *v, int rows, int cols)
+{
+    multi_of(&g_opers[k], g_cells2[k], v, rows, cols);
+    return &g_opers[k];
+}
+
+/* Argument slot k as a number. */
+static XLOPER12 *num(int k, double v)
+{
+    num_cell(&g_opers[k], v);
+    return &g_opers[k];
+}
+
+static int multi_is(const XLOPER12 *r, int rows, int cols)
+{
+    return r != NULL && r->xltype == xltypeMulti && r->val.array.rows == rows && r->val.array.columns == cols;
+}
+
+static int cx_same(const XLOPER12 *r, const rm_spectralcore_c64 *want, size_t n)
+{
+    int ok = multi_is(r, (int)n, 2);
+    for (size_t i = 0; ok && i < n; i++) {
+        ok = bits_equal(r->val.array.lparray[2U * i].val.num, want[i].re) &&
+             bits_equal(r->val.array.lparray[(2U * i) + 1U].val.num, want[i].im);
+    }
+    return ok;
+}
+
+static int cxv_same(const XLOPER12 *r, const rm_spectralcore_c64 *want, const rm_spectralcore_variance64 *var, size_t n)
+{
+    int ok = multi_is(r, (int)n, 5);
+    for (size_t i = 0; ok && i < n; i++) {
+        const XLOPER12 *a = &r->val.array.lparray[5U * i];
+        ok = bits_equal(a[0].val.num, want[i].re) && bits_equal(a[1].val.num, want[i].im) &&
+             bits_equal(a[2].val.num, var[i].re) && bits_equal(a[3].val.num, var[i].im) &&
+             bits_equal(a[4].val.num, var[i].covariance);
+    }
+    return ok;
+}
+
+static int real_same(const XLOPER12 *r, const double *want, size_t n)
+{
+    int ok = multi_is(r, (int)n, 1);
+    for (size_t i = 0; ok && i < n; i++) {
+        ok = bits_equal(r->val.array.lparray[i].val.num, want[i]);
+    }
+    return ok;
+}
+
+static int real2_same(const XLOPER12 *r, const double *a, const double *b, size_t n)
+{
+    int ok = multi_is(r, (int)n, 2);
+    for (size_t i = 0; ok && i < n; i++) {
+        ok = bits_equal(r->val.array.lparray[2U * i].val.num, a[i]) &&
+             bits_equal(r->val.array.lparray[(2U * i) + 1U].val.num, b[i]);
+    }
+    return ok;
+}
+
+static int num_same(const XLOPER12 *r, double want)
+{
+    return r != NULL && r->xltype == xltypeNum && bits_equal(r->val.num, want);
+}
+
+static void test_scratch_udfs(HMODULE dll)
+{
+    udf1 f1 = NULL;
+    udf2 f2 = NULL;
+    const size_t sh[2] = {2U, 2U};
+    const size_t ax[2] = {0U, 1U};
+    const int32_t kd[2] = {1, 4};
+    const size_t of[3] = {0U, 1U, 4U};
+    if (bind_symbol(dll, "xll_fftn_scratch_len", (void *)&f2) != 0) {
+        check(num_same(f2(rng(0, k_shape, 1, 2), rng(1, k_axes, 1, 2)), (double)rm_spectralcore_fftn_scratch_len(sh, 2U, ax, 2U)),
+              "fftn_scratch_len: value of the C function");
+    }
+    if (bind_symbol(dll, "xll_real_scratch_len", (void *)&f2) != 0) {
+        check(num_same(f2(num(0, 4.0), num(1, 1.0)), (double)rm_spectralcore_real_scratch_len(4U, 1)),
+              "real_scratch_len: value of the C function");
+    }
+    if (bind_symbol(dll, "xll_transform_axes_scratch_len", (void *)&f2) != 0) {
+        check(num_same(f2(rng(0, k_shape, 1, 2), rng(1, k_kinds, 1, 2)),
+                       (double)rm_spectralcore_transform_axes_scratch_len(sh, 2U, kd, 2U)),
+              "transform_axes_scratch_len: value of the C function");
+    }
+    if (bind_symbol(dll, "xll_fft_batch_scratch_len", (void *)&f1) != 0) {
+        check(num_same(f1(rng(0, k_offs, 1, 3)), (double)rm_spectralcore_fft_batch_scratch_len(of, 3U)),
+              "fft_batch_scratch_len: value of the C function");
+    }
+    if (bind_symbol(dll, "xll_next_fast_len", (void *)&f1) != 0) {
+        size_t want = 0U;
+        rm_spectralcore_detail d;
+        check(rm_spectralcore_next_fast_len(13U, &want, &d) == RM_SPECTRALCORE_OK, "C next_fast_len");
+        check(num_same(f1(num(0, 13.0)), (double)want), "next_fast_len: value of the C function");
+        check(is_err(f1(num(0, 9007199254740994.0)), xlerrNum), "next_fast_len: above 2^53 is #NUM!");
+    }
+}
+
+static void test_fourier(HMODULE dll)
+{
+    rm_spectralcore_c64 in[4];
+    rm_spectralcore_c64 std[4];
+    rm_spectralcore_c64 out[4];
+    rm_spectralcore_c64 scr[256];
+    rm_spectralcore_variance64 var[4];
+    rm_spectralcore_detail d;
+    double ro[4];
+    double ro2[4];
+    for (size_t i = 0; i < 4U; i++) {
+        in[i].re = k_xs[2U * i];
+        in[i].im = k_xs[(2U * i) + 1U];
+        std[i].re = k_sd;
+        std[i].im = k_sd;
+    }
+    udf3 f3 = NULL;
+    udf4 f4 = NULL;
+    if (bind_symbol(dll, "xll_fft", (void *)&f3) != 0) {
+        check(rm_spectralcore_fft(in, 4U, 0, 1, out, 4U, scr, 256U, &d) == RM_SPECTRALCORE_OK, "C fft");
+        check(cx_same(f3(rng(0, k_xs, 4, 2), num(1, 0.0), num(2, 1.0)), out, 4U), "fft: bits of the C function");
+        check(is_err(f3(rng(0, k_xs, 4, 2), num(1, 7.0), num(2, 1.0)), xlerrNum), "fft: direction 7 is #NUM!");
+    }
+    if (bind_symbol(dll, "xll_fft_u", (void *)&f4) != 0) {
+        check(rm_spectralcore_fft_u(in, 4U, std, 4U, 1, 2, out, 4U, var, 4U, scr, 256U, &d) == RM_SPECTRALCORE_OK,
+              "C fft_u");
+        check(cxv_same(f4(rng(0, k_xs, 4, 2), num(1, k_sd), num(2, 1.0), num(3, 2.0)), out, var, 4U),
+              "fft_u: bits of the C function");
+        check(is_err(f4(rng(0, k_xs, 4, 2), num(1, -1.0), num(2, 1.0), num(3, 2.0)), xlerrNum),
+              "fft_u: negative std dev is #NUM!");
+    }
+    udf2 f2 = NULL;
+    if (bind_symbol(dll, "xll_rfft", (void *)&f2) != 0) {
+        check(rm_spectralcore_rfft(k_re, 4U, 0, out, 3U, scr, 256U, &d) == RM_SPECTRALCORE_OK, "C rfft");
+        check(cx_same(f2(rng(0, k_re, 4, 1), num(1, 0.0)), out, 3U), "rfft: bits of the C function");
+    }
+    if (bind_symbol(dll, "xll_rfft_u", (void *)&f3) != 0) {
+        for (size_t i = 0; i < 4U; i++) {
+            ro2[i] = k_sd;
+        }
+        check(rm_spectralcore_rfft_u(k_re, 4U, ro2, 4U, 0, out, 3U, var, 3U, scr, 256U, &d) == RM_SPECTRALCORE_OK,
+              "C rfft_u");
+        check(cxv_same(f3(rng(0, k_re, 4, 1), num(1, k_sd), num(2, 0.0)), out, var, 3U),
+              "rfft_u: bits of the C function");
+    }
+    if (bind_symbol(dll, "xll_irfft", (void *)&f2) != 0) {
+        check(rm_spectralcore_irfft(in, 3U, 0, ro, 4U, scr, 256U, &d) == RM_SPECTRALCORE_OK, "C irfft");
+        check(real_same(f2(rng(0, k_xs, 3, 2), num(1, 0.0)), ro, 4U), "irfft: bits of the C function");
+    }
+    if (bind_symbol(dll, "xll_irfft_u", (void *)&f3) != 0) {
+        check(rm_spectralcore_irfft_u(in, 3U, std, 3U, 2, ro, 4U, ro2, 4U, scr, 256U, &d) == RM_SPECTRALCORE_OK,
+              "C irfft_u");
+        check(real2_same(f3(rng(0, k_xs, 3, 2), num(1, k_sd), num(2, 2.0)), ro, ro2, 4U),
+              "irfft_u: bits of the C function");
+    }
+}
+
+static void test_cosine(HMODULE dll)
+{
+    rm_spectralcore_c64 scr[256];
+    rm_spectralcore_detail d;
+    double ro[4];
+    double ro2[4];
+    const double sd[4] = {k_sd, k_sd, k_sd, k_sd};
+    udf3 f3 = NULL;
+    udf4 f4 = NULL;
+    if (bind_symbol(dll, "xll_real_transform", (void *)&f3) != 0) {
+        check(rm_spectralcore_real_transform(k_re, 4U, 1, 0, ro, 4U, scr, 256U, &d) == RM_SPECTRALCORE_OK,
+              "C real_transform");
+        check(real_same(f3(rng(0, k_re, 4, 1), num(1, 1.0), num(2, 0.0)), ro, 4U),
+              "real_transform: bits of the C function");
+        check(is_err(f3(rng(0, k_re, 4, 1), num(1, 9.0), num(2, 0.0)), xlerrNum), "real_transform: kind 9 is #NUM!");
+    }
+    if (bind_symbol(dll, "xll_inverse_real_transform", (void *)&f3) != 0) {
+        check(rm_spectralcore_inverse_real_transform(k_re, 4U, 2, 1, ro, 4U, scr, 256U, &d) == RM_SPECTRALCORE_OK,
+              "C inverse_real_transform");
+        check(real_same(f3(rng(0, k_re, 4, 1), num(1, 2.0), num(2, 1.0)), ro, 4U),
+              "inverse_real_transform: bits of the C function");
+    }
+    if (bind_symbol(dll, "xll_real_transform_u", (void *)&f4) != 0) {
+        check(rm_spectralcore_real_transform_u(k_re, 4U, sd, 4U, 5, 2, ro, 4U, ro2, 4U, scr, 256U, &d) ==
+                  RM_SPECTRALCORE_OK,
+              "C real_transform_u");
+        check(real2_same(f4(rng(0, k_re, 4, 1), num(1, k_sd), num(2, 5.0), num(3, 2.0)), ro, ro2, 4U),
+              "real_transform_u: bits of the C function");
+    }
+}
+
+static void test_axes(HMODULE dll)
+{
+    rm_spectralcore_c64 in[4];
+    rm_spectralcore_c64 std[4];
+    rm_spectralcore_c64 out[4];
+    rm_spectralcore_c64 scr[256];
+    rm_spectralcore_variance64 var[4];
+    rm_spectralcore_detail d;
+    double ro[4];
+    const size_t sh[2] = {2U, 2U};
+    const size_t ax[2] = {0U, 1U};
+    for (size_t i = 0; i < 4U; i++) {
+        in[i].re = k_xs[2U * i];
+        in[i].im = k_xs[(2U * i) + 1U];
+        std[i].re = k_sd;
+        std[i].im = k_sd;
+    }
+    udf3 f3 = NULL;
+    udf2 f2 = NULL;
+    udf5 f5 = NULL;
+    if (bind_symbol(dll, "xll_fftn", (void *)&f5) != 0) {
+        check(rm_spectralcore_fftn(in, 4U, sh, 2U, ax, 2U, 0, 1, out, 4U, scr, 256U, &d) == RM_SPECTRALCORE_OK,
+              "C fftn");
+        check(cx_same(f5(rng(0, k_xs, 4, 2), rng(1, k_shape, 1, 2), rng(2, k_axes, 1, 2), num(3, 0.0), num(4, 1.0)),
+                      out, 4U),
+              "fftn: bits of the C function");
+        const double bad[2] = {3.0, 2.0};
+        check(is_err(f5(rng(0, k_xs, 4, 2), rng(1, bad, 1, 2), rng(2, k_axes, 1, 2), num(3, 0.0), num(4, 1.0)),
+                     xlerrValue),
+              "fftn: a shape that does not fit is #VALUE!");
+    }
+    if (bind_symbol(dll, "xll_fftn_u", (void *)&f5) != 0) {
+        check(rm_spectralcore_fftn_u(in, 4U, std, 4U, sh, 2U, ax, 2U, 0, 1, out, 4U, var, 4U, scr, 256U, &d) ==
+                  RM_SPECTRALCORE_OK,
+              "C fftn_u");
+        check(cxv_same(f5(rng(0, k_xs, 4, 2), num(1, k_sd), rng(2, k_shape, 1, 2), rng(3, k_axes, 1, 2),
+                          rng(4, k_dn, 1, 2)),
+                       out, var, 4U),
+              "fftn_u: bits of the C function");
+    }
+    if (bind_symbol(dll, "xll_fftfreq", (void *)&f2) != 0) {
+        check(rm_spectralcore_fftfreq(0.5, ro, 4U, &d) == RM_SPECTRALCORE_OK, "C fftfreq");
+        check(real_same(f2(num(0, 4.0), num(1, 0.5)), ro, 4U), "fftfreq: bits of the C function");
+    }
+    if (bind_symbol(dll, "xll_rfftfreq", (void *)&f2) != 0) {
+        check(rm_spectralcore_rfftfreq(4U, 0.5, ro, 3U, &d) == RM_SPECTRALCORE_OK, "C rfftfreq");
+        check(real_same(f2(num(0, 4.0), num(1, 0.5)), ro, 3U), "rfftfreq: bits of the C function");
+    }
+    if (bind_symbol(dll, "xll_fftshift", (void *)&f3) != 0) {
+        check(rm_spectralcore_fftshift(in, 4U, sh, 2U, ax, 2U, &d) == RM_SPECTRALCORE_OK, "C fftshift");
+        check(cx_same(f3(rng(0, k_xs, 4, 2), rng(1, k_shape, 1, 2), rng(2, k_axes, 1, 2)), in, 4U),
+              "fftshift: bits of the C function");
+    }
+    if (bind_symbol(dll, "xll_ifftshift", (void *)&f3) != 0) {
+        for (size_t i = 0; i < 4U; i++) {
+            in[i].re = k_xs[2U * i];
+            in[i].im = k_xs[(2U * i) + 1U];
+        }
+        check(rm_spectralcore_ifftshift(in, 4U, sh, 2U, ax, 1U, &d) == RM_SPECTRALCORE_OK, "C ifftshift");
+        check(cx_same(f3(rng(0, k_xs, 4, 2), rng(1, k_shape, 1, 2), rng(2, k_axes, 1, 1)), in, 4U),
+              "ifftshift: bits of the C function");
+    }
+}
+
+static void test_mixed(HMODULE dll)
+{
+    rm_spectralcore_c64 in[4];
+    rm_spectralcore_c64 std[4];
+    rm_spectralcore_c64 out[4];
+    rm_spectralcore_c64 scr[256];
+    rm_spectralcore_variance64 var[4];
+    rm_spectralcore_detail d;
+    const size_t sh[2] = {2U, 2U};
+    const int32_t kd[2] = {1, 4};
+    const size_t of[3] = {0U, 1U, 4U};
+    for (size_t i = 0; i < 4U; i++) {
+        in[i].re = k_xs[2U * i];
+        in[i].im = k_xs[(2U * i) + 1U];
+        std[i].re = k_sd;
+        std[i].im = k_sd;
+    }
+    udf4 f4 = NULL;
+    udf5 f5 = NULL;
+    if (bind_symbol(dll, "xll_transform_axes", (void *)&f4) != 0) {
+        check(rm_spectralcore_transform_axes(in, 4U, sh, 2U, kd, 2U, 1, out, 4U, scr, 256U, &d) == RM_SPECTRALCORE_OK,
+              "C transform_axes");
+        check(cx_same(f4(rng(0, k_xs, 4, 2), rng(1, k_shape, 1, 2), rng(2, k_kinds, 1, 2), num(3, 1.0)), out, 4U),
+              "transform_axes: bits of the C function");
+    }
+    if (bind_symbol(dll, "xll_transform_axes_u", (void *)&f5) != 0) {
+        check(rm_spectralcore_transform_axes_u(in, 4U, std, 4U, sh, 2U, kd, 2U, 1, out, 4U, var, 4U, scr, 256U, &d) ==
+                  RM_SPECTRALCORE_OK,
+              "C transform_axes_u");
+        check(cxv_same(f5(rng(0, k_xs, 4, 2), num(1, k_sd), rng(2, k_shape, 1, 2), rng(3, k_kinds, 1, 2), num(4, 1.0)),
+                       out, var, 4U),
+              "transform_axes_u: bits of the C function");
+    }
+    if (bind_symbol(dll, "xll_fft_batch", (void *)&f4) != 0) {
+        check(rm_spectralcore_fft_batch(in, 4U, of, 3U, 0, 1, out, 4U, scr, 256U, &d) == RM_SPECTRALCORE_OK,
+              "C fft_batch");
+        check(cx_same(f4(rng(0, k_xs, 4, 2), rng(1, k_offs, 1, 3), num(2, 0.0), num(3, 1.0)), out, 4U),
+              "fft_batch: bits of the C function");
+    }
+    if (bind_symbol(dll, "xll_fft_batch_u", (void *)&f5) != 0) {
+        check(rm_spectralcore_fft_batch_u(in, 4U, std, 4U, of, 3U, 0, 1, out, 4U, var, 4U, scr, 256U, &d) ==
+                  RM_SPECTRALCORE_OK,
+              "C fft_batch_u");
+        check(cxv_same(f5(rng(0, k_xs, 4, 2), num(1, k_sd), rng(2, k_offs, 1, 3), num(3, 0.0), num(4, 1.0)), out, var,
+                       4U),
+              "fft_batch_u: bits of the C function");
+    }
+}
+
+/* Every C export of the header (no callback, double precision) has a row of udf_list.h. */
+static void check_export_rows(void)
+{
+    static const char *const exports[] = {
+        "dft_direct", "dft_direct_u", "fft", "fft_u", "rfft", "rfft_u", "irfft", "irfft_u", "real_transform",
+        "inverse_real_transform", "real_transform_u", "fftn", "fftn_u", "fftfreq", "rfftfreq", "fftshift", "ifftshift",
+        "transform_axes", "transform_axes_u", "fft_batch", "fft_batch_u", "polar", "fft_scratch_len",
+        "real_scratch_len", "fftn_scratch_len", "transform_axes_scratch_len", "fft_batch_scratch_len", "next_fast_len"};
+    for (size_t i = 0; i < sizeof exports / sizeof exports[0]; i++) {
+        char proc[TXT_CAP];
+        int found = 0;
+        (void)snprintf(proc, sizeof proc, "xll_%s", exports[i]);
+        for (size_t k = 0; k < sizeof g_expected / sizeof g_expected[0]; k++) {
+            found += strcmp(g_expected[k].proc, proc) == 0 ? 1 : 0;
+        }
+        if (found != 1) {
+            (void)printf("FAIL: the C export rm_spectralcore_%s has no UDF row\n", exports[i]);
+            g_failures++;
+        }
+    }
+}
+
 static HMODULE load_xll(const char *path)
 {
     wchar_t wide[MAX_PATH];
@@ -339,14 +678,6 @@ int main(int argc, char **argv)
         (void)puts("usage: harness.exe <xll> [<fixture results> [<fixture folder>]]");
         return 2;
     }
-    if (argc >= 3) {
-        FILE *f = fopen(argv[2], "r");
-        (void)printf("NOTE: fixture results file %s (replay checks come with a later part)\n",
-                     f != NULL ? "found" : "not found");
-        if (f != NULL) {
-            (void)fclose(f);
-        }
-    }
     HMODULE dll = load_xll(argv[1]);
     if (dll == NULL) {
         (void)puts("FAIL: LoadLibrary of the XLL");
@@ -363,6 +694,17 @@ int main(int argc, char **argv)
     test_dft(dll);
     test_dft_u(dll);
     test_scratch_len(dll);
+    test_scratch_udfs(dll);
+    test_fourier(dll);
+    test_cosine(dll);
+    test_axes(dll);
+    test_mixed(dll);
+    check_export_rows();
+    if (argc >= 3) {
+        run_replay(dll, argv[2]);
+    } else {
+        check(0, "replay: a results file argument is required");
+    }
     (void)printf("registered %u rows, %d failures\n", (unsigned)g_reg_count, g_failures);
     return g_failures == 0 ? 0 : 1;
 }
