@@ -3,7 +3,7 @@
     {
       "id": "POLAR",
       "name": "POLAR",
-      "description": "A range of cells, row by row. */ export type Range = number[][];  const DIRECTIONS = [\"forward\", \"inverse\"] as const; const NORMS = [\"backward\", \"ortho\", \"forward\"] as const;  function flat(name: string, r: Range): number[] { const out: number[] = []; for (const row of r) { for (const v of row) { if (typeof v !== \"number\" || !Number.isFinite(v)) { invalidInput(name, \"must hold finite numbers\"); } out.push(v); } } return out; }  function pick<T extends string>(name: string, table: readonly T[], v: number): T { const item = Number.isInteger(v) ? table[v] : undefined; if (item === undefined) { return invalidInput(name, `must be a whole number from 0 to ${String(table.length - 1)}`); } return item; }  function pairs(values: Float64Array, width: number, extra?: Float64Array): number[][] { const rows: number[][] = []; for (let i = 0; i + width <= values.length; i += width) { rows.push(Array.from(values.subarray(i, i + width))); } if (extra !== undefined) { rows.forEach((row, k) => { row.push(...Array.from(extra.subarray(3 * k, 3 * k + 3))); }); } return rows; }  /** Amplitude and phase of a complex value, with their standard uncertainties.",
+      "description": "Amplitude and phase of a complex value, with their standard uncertainties.",
       "parameters": [
         {
           "name": "value",
@@ -90,7 +90,7 @@
     {
       "id": "NEXT_FAST_LEN",
       "name": "NEXT_FAST_LEN",
-      "description": "A whole number from 0 to 2^53, checked before the call. */ function whole(name: string, v: number): number { if (typeof v !== \"number\" || !Number.isInteger(v) || v < 0 || v > Number.MAX_SAFE_INTEGER) { invalidInput(name, \"must be a whole number from 0 to 2^53\"); } return v; }  function ints(name: string, r: Range): number[] { return flat(name, r).map((v) => whole(name, v)); }  function stdDevOf(r: Range): number | number[] { const sd = flat(\"stdDev\", r); return sd.length === 1 ? (sd[0] ?? 0) : sd; }  function column(values: Float64Array): number[][] { return Array.from(values, (v) => [v]); }  function realRows(r: { value: Float64Array; stdDev: Float64Array }): number[][] { return Array.from(r.value, (v, k) => [v, r.stdDev[k] ?? 0]); }  /** The next length at least n that is a product of 2, 3 and 5.",
+      "description": "The next length at least n that is a product of 2, 3 and 5.",
       "parameters": [
         {
           "name": "n",

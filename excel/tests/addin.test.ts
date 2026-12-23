@@ -20,7 +20,7 @@ function tmp(): string {
 }
 
 interface Metadata {
-  functions: { id: string; name: string; parameters: { name: string }[] }[];
+  functions: { id: string; name: string; description: string; parameters: { name: string }[] }[];
 }
 
 function metadata(): Metadata {
@@ -34,6 +34,9 @@ await test("functions-json --check passes on the head", (): void => {
   const blocks = source.match(/@customfunction /g)?.length ?? 0;
   assert.equal(metadata().functions.length, blocks);
   assert.ok(blocks > 0);
+  for (const f of metadata().functions) {
+    assert.ok(f.description.length < 200 && !f.description.includes("*/"), f.name);
+  }
 });
 
 await test("one changed @param makes --check fail and name the function", (): void => {
