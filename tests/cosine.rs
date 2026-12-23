@@ -111,6 +111,7 @@ fn coefficient(n: usize, j: usize, k: usize, kind: RealKind, norm: Norm) -> f64 
         RealKind::Dst2 => (j + 0.5, k + 1.0, n, true),
         RealKind::Dst3 => (j + 1.0, k + 0.5, n, true),
         RealKind::Dst4 => (j + 0.5, k + 0.5, n, true),
+        _ => (j, k, n, false), // types V to VIII are checked in tests/trig.rs
     };
     let angle = core::f64::consts::PI * a * b / d;
     let mut c = 2.0 * if sine { angle.sin() } else { angle.cos() };
