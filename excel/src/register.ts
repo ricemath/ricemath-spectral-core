@@ -42,6 +42,17 @@ export const ASSOCIATIONS: Readonly<Record<string, (...args: never[]) => unknown
   TRANSFORM_AXES_U: fn.TRANSFORM_AXES_U,
   FFT_BATCH: fn.FFT_BATCH,
   FFT_BATCH_U: fn.FFT_BATCH_U,
+  RFFTN: fn.RFFTN,
+  RFFTN_U: fn.RFFTN_U,
+  IRFFTN: fn.IRFFTN,
+  IRFFTN_U: fn.IRFFTN_U,
+  HARTLEY: fn.HARTLEY,
+  INVERSE_HARTLEY: fn.INVERSE_HARTLEY,
+  HARTLEY_U: fn.HARTLEY_U,
+  MDCT: fn.MDCT,
+  IMDCT: fn.IMDCT,
+  WALSH_HADAMARD: fn.WALSH_HADAMARD,
+  INVERSE_WALSH_HADAMARD: fn.INVERSE_WALSH_HADAMARD,
 };
 
 /** Fetches the module next to the page and starts the wrapper. */

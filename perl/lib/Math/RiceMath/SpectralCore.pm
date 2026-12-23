@@ -36,6 +36,17 @@ my @ARRAY_TABLE = (
     [   'fftn_u',
         qw(x:c std_dev:sd shape:z axes:z direction:i norm:i out:oc variance:ov scratch:scn)
     ],
+    [ 'rfftn',    qw(x:r shape:z axes:z norm:i out:orh scratch:scr1) ],
+    [ 'rfftn_u',  qw(x:r std_dev:sd shape:z axes:z norm:i out:orh variance:ov scratch:scr1) ],
+    [ 'irfftn',   qw(x:c shape:z axes:z norm:i out:orn scratch:scr2) ],
+    [ 'irfftn_u', qw(x:c std_dev:sd shape:z axes:z norm:i out:orn out_std_dev:os scratch:scr2) ],
+    [ 'hartley',  qw(x:r norm:i out:or) ],
+    [ 'inverse_hartley',        qw(x:r norm:i out:or) ],
+    [ 'hartley_u',              qw(x:r std_dev:sd norm:i out:or std_out:os) ],
+    [ 'mdct',                   qw(x:r window:r out:omd) ],
+    [ 'imdct',                  qw(x:r window:r out:oimd) ],
+    [ 'walsh_hadamard',         qw(x:r order:i norm:i out:or) ],
+    [ 'inverse_walsh_hadamard', qw(x:r order:i norm:i out:or) ],
     [ 'fftfreq',                qw(spacing:d out:on) ],
     [ 'rfftfreq',               qw(n:n spacing:d out:of) ],
     [ 'fftshift',               qw(x:cm shape:z axes:z) ],
@@ -56,6 +67,8 @@ my @ARRAY_TABLE = (
 # The size functions: name, then the argument tokens. n size_t, i int32, z size_t list, k int32 list.
 my @LEN_TABLE = (
     [ 'fftn_scratch_len',           qw(shape:z axes:z) ],
+    [ 'rfftn_scratch_len',          qw(shape:z axes:z) ],
+    [ 'irfftn_scratch_len',         qw(shape:z axes:z) ],
     [ 'real_scratch_len',           qw(n:n kind:i) ],
     [ 'transform_axes_scratch_len', qw(shape:z kinds:k) ],
     [ 'fft_batch_scratch_len',      qw(offsets:z) ],
@@ -129,6 +142,7 @@ sub _list_arg {
     push @{ $s->{keep} }, \$buf;
     my @pair = ( Math::RiceMath::SpectralCore::FFI->pointer( \$buf ), scalar @{$value} );
     $s->{named}{$name} = \@pair;
+    $s->{list}{$name}  = $value;
     return @pair;
 }
 
@@ -190,6 +204,35 @@ my %HANDLER = (
         my $f = Math::RiceMath::SpectralCore::FFI->function( 'rm_spectralcore_real_scratch_len',
             [ 'size_t', 'sint32' ], 'size_t' );
         return _out_array( $s, 2, $f->call( $s->{nx}, $s->{named}{kind} ), $name, 0 );
+    },
+    scr1 => sub { return _scratch_for( @_[ 0, 1 ], 'rfftn_scratch_len',  qw(shape axes) ) },
+    scr2 => sub { return _scratch_for( @_[ 0, 1 ], 'irfftn_scratch_len', qw(shape axes) ) },
+    orh  => sub {
+        my ( $s, $name ) = @_;
+        my @shape = @{ $s->{list}{shape} };
+        my $axis  = $s->{list}{axes}[-1] // 0;
+        my $total = 1;
+        $total *= $_ for @shape;
+        my $n = $shape[$axis] // 1;
+        $s->{outlen} = $total / $n * ( int( $n / 2 ) + 1 );
+        return _out_array( $s, 2, $s->{outlen}, $name, 1 );
+    },
+    orn => sub {
+        my ( $s, $name ) = @_;
+        my $total = 1;
+        $total *= $_ for @{ $s->{list}{shape} };
+        $s->{outlen} = $total;
+        return _out_array( $s, 1, $total, $name, 1 );
+    },
+    omd => sub {
+        my ( $s, $name ) = @_;
+        $s->{outlen} = int( $s->{nx} / 2 );
+        return _out_array( $s, 1, $s->{outlen}, $name, 1 );
+    },
+    oimd => sub {
+        my ( $s, $name ) = @_;
+        $s->{outlen} = 2 * $s->{nx};
+        return _out_array( $s, 1, $s->{outlen}, $name, 1 );
     },
     oc => sub {
         my ( $s, $name ) = @_;
@@ -603,6 +646,110 @@ The C<float> twin of L</fft_batch_scratch_len>.
 A C<$shape> and C<$axes> are array references of sizes. C<$kinds> is an array reference of
 transform kinds. C<$offsets> is an array reference with the row bounds of a batch.
 
+
+=head2 rfftn
+
+C<rfftn($x, $shape, $axes, $norm)>: Transform a real array along chosen axes. The last axis in axes keeps n/2+1 values.
+
+=head2 rfftn_f32
+
+The C<float> twin of L</rfftn>.
+
+=head2 rfftn_u
+
+C<rfftn_u($x, $std_dev, $shape, $axes, $norm)>: The same as rfftn, with the variance of each output.
+
+=head2 rfftn_u_f32
+
+The C<float> twin of L</rfftn_u>.
+
+=head2 irfftn
+
+C<irfftn($x, $shape, $axes, $norm)>: Undo rfftn. shape is the shape of the real result.
+
+=head2 irfftn_f32
+
+The C<float> twin of L</irfftn>.
+
+=head2 irfftn_u
+
+C<irfftn_u($x, $std_dev, $shape, $axes, $norm)>: The same as irfftn, with the standard uncertainty of each output.
+
+=head2 irfftn_u_f32
+
+The C<float> twin of L</irfftn_u>.
+
+=head2 hartley
+
+C<hartley($x, $norm)>: Hartley transform of a real array: the sum of x[j] times cas(2 pi j k / n), where cas is cos plus sin.
+
+=head2 hartley_f32
+
+The C<float> twin of L</hartley>.
+
+=head2 inverse_hartley
+
+C<inverse_hartley($x, $norm)>: Undo hartley for the same norm.
+
+=head2 inverse_hartley_f32
+
+The C<float> twin of L</inverse_hartley>.
+
+=head2 hartley_u
+
+C<hartley_u($x, $std_dev, $norm)>: The same as hartley, with the standard uncertainty of each output.
+
+=head2 hartley_u_f32
+
+The C<float> twin of L</hartley_u>.
+
+=head2 mdct
+
+C<mdct($x, $window)>: Modified cosine transform of 2N samples to N values.
+
+=head2 mdct_f32
+
+The C<float> twin of L</mdct>.
+
+=head2 imdct
+
+C<imdct($x, $window)>: Inverse of mdct: N values to 2N windowed samples. Blocks that overlap by N add to the signal for a Princen-Bradley window.
+
+=head2 imdct_f32
+
+The C<float> twin of L</imdct>.
+
+=head2 walsh_hadamard
+
+C<walsh_hadamard($x, $order, $norm)>: Walsh-Hadamard transform of a real array. The length is a power of 2.
+
+=head2 walsh_hadamard_f32
+
+The C<float> twin of L</walsh_hadamard>.
+
+=head2 inverse_walsh_hadamard
+
+C<inverse_walsh_hadamard($x, $order, $norm)>: Undo walsh_hadamard for the same order and norm.
+
+=head2 inverse_walsh_hadamard_f32
+
+The C<float> twin of L</inverse_walsh_hadamard>.
+
+=head2 rfftn_scratch_len
+
+C<rfftn_scratch_len($shape, $axes)>: Give the scratch length that rfftn needs. Perl makes the scratch itself.
+
+=head2 rfftn_scratch_len_f32
+
+The C<float> twin of L</rfftn_scratch_len>.
+
+=head2 irfftn_scratch_len
+
+C<irfftn_scratch_len($shape, $axes)>: Give the scratch length that irfftn needs. Perl makes the scratch itself.
+
+=head2 irfftn_scratch_len_f32
+
+The C<float> twin of L</irfftn_scratch_len>.
 =head1 ERRORS
 
 A non-zero C status throws an object of a subclass of

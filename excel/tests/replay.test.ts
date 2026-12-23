@@ -17,19 +17,9 @@ const UNBOUND = [
   "fft_batch_scratch_len",
 ];
 
-// Wrapper members with no custom function yet (the Excel functions come in a later row).
-// The test fails when a member lacks a function and is not listed, when a listed name gets a
-// custom function, and when a listed name leaves the wrapper.
-const NO_CUSTOM_FUNCTION_YET = [
-  "rfftn",
-  "irfftn",
-  "hartley",
-  "inverse_hartley",
-  "mdct",
-  "imdct",
-  "walsh_hadamard",
-  "inverse_walsh_hadamard",
-];
+// Wrapper members with no custom function. The test fails when a member lacks a function and
+// is not listed, and when a listed name gets a custom function or leaves the wrapper.
+const NO_CUSTOM_FUNCTION_YET: string[] = [];
 
 const EPS = Number.EPSILON;
 const DIRS = ["forward", "inverse"];

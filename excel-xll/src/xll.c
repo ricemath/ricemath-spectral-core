@@ -1036,6 +1036,224 @@ static XLOPER12 *shape_rfreq(const XLOPER12 *n, const XLOPER12 *spacing, rfreq_f
     return done_real(fn(len, d, g_ro, m, &detail), m);
 }
 
+typedef int32_t (*rfftn_fn)(const double *, size_t, const size_t *, size_t, const size_t *, size_t, int32_t,
+                            rm_spectralcore_c64 *, size_t, rm_spectralcore_c64 *, size_t, rm_spectralcore_detail *);
+typedef int32_t (*rfftn_u_fn)(const double *, size_t, const double *, size_t, const size_t *, size_t, const size_t *,
+                              size_t, int32_t, rm_spectralcore_c64 *, size_t, rm_spectralcore_variance64 *, size_t,
+                              rm_spectralcore_c64 *, size_t, rm_spectralcore_detail *);
+typedef int32_t (*irfftn_fn)(const rm_spectralcore_c64 *, size_t, const size_t *, size_t, const size_t *, size_t,
+                             int32_t, double *, size_t, rm_spectralcore_c64 *, size_t, rm_spectralcore_detail *);
+typedef int32_t (*irfftn_u_fn)(const rm_spectralcore_c64 *, size_t, const rm_spectralcore_c64 *, size_t,
+                               const size_t *, size_t, const size_t *, size_t, int32_t, double *, size_t, double *,
+                               size_t, rm_spectralcore_c64 *, size_t, rm_spectralcore_detail *);
+typedef int32_t (*hartley_fn)(const double *, size_t, int32_t, double *, size_t, rm_spectralcore_detail *);
+typedef int32_t (*hartley_u_fn)(const double *, size_t, const double *, size_t, int32_t, double *, size_t, double *,
+                                size_t, rm_spectralcore_detail *);
+typedef int32_t (*walsh_fn)(const double *, size_t, int32_t, int32_t, double *, size_t, rm_spectralcore_detail *);
+typedef int32_t (*mdct_fn)(const double *, size_t, const double *, size_t, double *, size_t,
+                           rm_spectralcore_detail *);
+
+/* Reads shape and axes, and gives the number of real values and of half-spectrum values. */
+static int read_real_nd(XLOPER12 *shape, XLOPER12 *axes, size_t *ns, size_t *na, size_t *total, size_t *half)
+{
+    int st = read_sizes(shape, g_shape, MAX_AXES, ns);
+    if (st == ST_OK) {
+        st = read_sizes(axes, g_axes, MAX_AXES, na);
+    }
+    if (st != ST_OK) {
+        return st;
+    }
+    size_t t = 1U;
+    for (size_t i = 0; i < *ns; i++) {
+        if (g_shape[i] == 0U || g_shape[i] > MAX_N) {
+            return ST_NUM;
+        }
+        t *= g_shape[i];
+        if (t > MAX_N) {
+            return ST_NUM;
+        }
+    }
+    if (*na == 0U || g_axes[*na - 1U] >= *ns) {
+        return ST_NUM;
+    }
+    const size_t last = g_shape[g_axes[*na - 1U]];
+    *total = t;
+    *half = (t / last) * ((last / 2U) + 1U);
+    return ST_OK;
+}
+
+static XLOPER12 *shape_rfftn(XLOPER12 *x, XLOPER12 *shape, XLOPER12 *axes, const XLOPER12 *norm, rfftn_fn fn)
+{
+    size_t n = 0U;
+    size_t ns = 0U;
+    size_t na = 0U;
+    size_t total = 0U;
+    size_t half = 0U;
+    int32_t nrm = 0;
+    int st = read_reals(x, &n);
+    if (st == ST_OK) {
+        st = read_real_nd(shape, axes, &ns, &na, &total, &half);
+    }
+    if (st == ST_OK) {
+        st = read_enum(norm, INT32_MAX, &nrm);
+    }
+    if (st != ST_OK) {
+        return fail(st);
+    }
+    NEW_DETAIL(detail);
+    return done_cx(fn(g_re, n, g_shape, ns, g_axes, na, nrm, g_out, half, g_scr, SCRATCH_CAP, &detail), half);
+}
+
+static XLOPER12 *shape_rfftnu(XLOPER12 *x, XLOPER12 *std_dev, XLOPER12 *shape, XLOPER12 *axes, const XLOPER12 *norm,
+                              rfftn_u_fn fn)
+{
+    size_t n = 0U;
+    size_t ns = 0U;
+    size_t na = 0U;
+    size_t total = 0U;
+    size_t half = 0U;
+    int32_t nrm = 0;
+    int st = read_reals(x, &n);
+    if (st == ST_OK) {
+        st = read_std_real(std_dev, n, g_rsd);
+    }
+    if (st == ST_OK) {
+        st = read_real_nd(shape, axes, &ns, &na, &total, &half);
+    }
+    if (st == ST_OK) {
+        st = read_enum(norm, INT32_MAX, &nrm);
+    }
+    if (st != ST_OK) {
+        return fail(st);
+    }
+    NEW_DETAIL(detail);
+    return done_cx_var(
+        fn(g_re, n, g_rsd, n, g_shape, ns, g_axes, na, nrm, g_out, half, g_var, half, g_scr, SCRATCH_CAP, &detail),
+        half);
+}
+
+static XLOPER12 *shape_irfftn(XLOPER12 *x, XLOPER12 *shape, XLOPER12 *axes, const XLOPER12 *norm, irfftn_fn fn)
+{
+    size_t m = 0U;
+    size_t ns = 0U;
+    size_t na = 0U;
+    size_t total = 0U;
+    size_t half = 0U;
+    int32_t nrm = 0;
+    int st = read_samples(x, &m);
+    if (st == ST_OK) {
+        st = read_real_nd(shape, axes, &ns, &na, &total, &half);
+    }
+    if (st == ST_OK) {
+        st = read_enum(norm, INT32_MAX, &nrm);
+    }
+    if (st != ST_OK) {
+        return fail(st);
+    }
+    NEW_DETAIL(detail);
+    return done_real(fn(g_x, m, g_shape, ns, g_axes, na, nrm, g_ro, total, g_scr, SCRATCH_CAP, &detail), total);
+}
+
+static XLOPER12 *shape_irfftnu(XLOPER12 *x, XLOPER12 *std_dev, XLOPER12 *shape, XLOPER12 *axes,
+                               const XLOPER12 *norm, irfftn_u_fn fn)
+{
+    size_t m = 0U;
+    size_t ns = 0U;
+    size_t na = 0U;
+    size_t total = 0U;
+    size_t half = 0U;
+    int32_t nrm = 0;
+    int st = read_samples(x, &m);
+    if (st == ST_OK) {
+        st = read_std(std_dev, m, g_std);
+    }
+    if (st == ST_OK) {
+        st = read_real_nd(shape, axes, &ns, &na, &total, &half);
+    }
+    if (st == ST_OK) {
+        st = read_enum(norm, INT32_MAX, &nrm);
+    }
+    if (st != ST_OK) {
+        return fail(st);
+    }
+    NEW_DETAIL(detail);
+    return done_real_std(
+        fn(g_x, m, g_std, m, g_shape, ns, g_axes, na, nrm, g_ro, total, g_ro2, total, g_scr, SCRATCH_CAP, &detail),
+        total);
+}
+
+static XLOPER12 *shape_hart(XLOPER12 *x, const XLOPER12 *norm, hartley_fn fn)
+{
+    size_t n = 0U;
+    int32_t nrm = 0;
+    int st = read_reals(x, &n);
+    if (st == ST_OK) {
+        st = read_enum(norm, INT32_MAX, &nrm);
+    }
+    if (st != ST_OK) {
+        return fail(st);
+    }
+    NEW_DETAIL(detail);
+    return done_real(fn(g_re, n, nrm, g_ro, n, &detail), n);
+}
+
+static XLOPER12 *shape_hartu(XLOPER12 *x, XLOPER12 *std_dev, const XLOPER12 *norm, hartley_u_fn fn)
+{
+    size_t n = 0U;
+    int32_t nrm = 0;
+    int st = read_reals(x, &n);
+    if (st == ST_OK) {
+        st = read_std_real(std_dev, n, g_rsd);
+    }
+    if (st == ST_OK) {
+        st = read_enum(norm, INT32_MAX, &nrm);
+    }
+    if (st != ST_OK) {
+        return fail(st);
+    }
+    NEW_DETAIL(detail);
+    return done_real_std(fn(g_re, n, g_rsd, n, nrm, g_ro, n, g_ro2, n, &detail), n);
+}
+
+static XLOPER12 *shape_walsh(XLOPER12 *x, const XLOPER12 *order, const XLOPER12 *norm, walsh_fn fn)
+{
+    size_t n = 0U;
+    int32_t ord = 0;
+    int32_t nrm = 0;
+    int st = read_reals(x, &n);
+    if (st == ST_OK) {
+        st = read_enum(order, INT32_MAX, &ord);
+    }
+    if (st == ST_OK) {
+        st = read_enum(norm, INT32_MAX, &nrm);
+    }
+    if (st != ST_OK) {
+        return fail(st);
+    }
+    NEW_DETAIL(detail);
+    return done_real(fn(g_re, n, ord, nrm, g_ro, n, &detail), n);
+}
+
+/* The window goes into g_rsd; mdct gives n/2 values and imdct gives 2n values (at most MAX_N). */
+static XLOPER12 *shape_mdct(XLOPER12 *x, XLOPER12 *window, int inverse, mdct_fn fn)
+{
+    size_t n = 0U;
+    size_t nw = 0U;
+    int st = read_reals(x, &n);
+    if (st == ST_OK) {
+        st = read_numbers(window, g_rsd, MAX_N, &nw);
+    }
+    const size_t m = inverse != 0 ? 2U * n : n / 2U;
+    if (st == ST_OK && (m == 0U || m > MAX_N)) {
+        st = ST_NUM;
+    }
+    if (st != ST_OK) {
+        return fail(st);
+    }
+    NEW_DETAIL(detail);
+    return done_real(fn(g_re, n, g_rsd, nw, g_ro, m, &detail), m);
+}
+
 /* ---- the functions: one definition for each row of udf_list.h ---- */
 
 #define XLL_DEF_VAL_VAR(name)                                                                       \
@@ -1125,6 +1343,15 @@ static XLOPER12 *shape_rfreq(const XLOPER12 *n, const XLOPER12 *spacing, rfreq_f
 #define XLL_DEF_IRFFTU(n) XLL_FN3(n, shape_irfftu(a, b, c, rm_spectralcore_##n))
 #define XLL_DEF_REAL(n) XLL_FN3(n, shape_real(a, b, c, rm_spectralcore_##n))
 #define XLL_DEF_REALU(n) XLL_FN4(n, shape_realu(a, b, c, d, rm_spectralcore_##n))
+#define XLL_DEF_RFFTN(n) XLL_FN4(n, shape_rfftn(a, b, c, d, rm_spectralcore_##n))
+#define XLL_DEF_RFFTNU(n) XLL_FN5(n, shape_rfftnu(a, b, c, d, e, rm_spectralcore_##n))
+#define XLL_DEF_IRFFTN(n) XLL_FN4(n, shape_irfftn(a, b, c, d, rm_spectralcore_##n))
+#define XLL_DEF_IRFFTNU(n) XLL_FN5(n, shape_irfftnu(a, b, c, d, e, rm_spectralcore_##n))
+#define XLL_DEF_HART(n) XLL_FN2(n, shape_hart(a, b, rm_spectralcore_##n))
+#define XLL_DEF_HARTU(n) XLL_FN3(n, shape_hartu(a, b, c, rm_spectralcore_##n))
+#define XLL_DEF_WALSH(n) XLL_FN3(n, shape_walsh(a, b, c, rm_spectralcore_##n))
+#define XLL_DEF_MDCT(n) XLL_FN2(n, shape_mdct(a, b, 0, rm_spectralcore_##n))
+#define XLL_DEF_IMDCT(n) XLL_FN2(n, shape_mdct(a, b, 1, rm_spectralcore_##n))
 #define XLL_DEF_FREQ(n) XLL_FN2C(n, shape_freq(a, b, rm_spectralcore_##n))
 #define XLL_DEF_RFREQ(n) XLL_FN2C(n, shape_rfreq(a, b, rm_spectralcore_##n))
 

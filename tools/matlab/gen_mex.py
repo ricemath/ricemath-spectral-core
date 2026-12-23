@@ -44,7 +44,7 @@ DOCS = {
         "Number of complex scratch items that a real transform needs.",
         {
             "n": "transform length (count)",
-            "kind": "kind code 0 to 7: DCT 1 to 4, DST 1 to 4",
+            "kind": "kind code 0 to 15: DCT 1 to 4, DST 1 to 4, DCT 5 to 8, DST 5 to 8",
         },
         {"value": "number of scratch items (count)"},
     ),
@@ -126,6 +126,10 @@ OUT_LEN = {
     "imdct": "x_len * 2",
     "fftfreq": "out_len",
     "rfftfreq": "n / 2 + 1",
+    "rfftn": "rm_shape_len(shape, ndim, axes, axes_len, 1)",
+    "rfftn_u": "rm_shape_len(shape, ndim, axes, axes_len, 1)",
+    "irfftn": "rm_shape_len(shape, ndim, axes, axes_len, 0)",
+    "irfftn_u": "rm_shape_len(shape, ndim, axes, axes_len, 0)",
 }
 # Functions where the length of the output is an argument of the wrapper.
 OUT_LEN_ARG = {"irfft", "irfft_u", "fftfreq"}
@@ -142,6 +146,10 @@ SCRATCH = {
     "real_transform_u": "rm_spectralcore_real_scratch_len(x_len, kind)",
     "fftn": "rm_spectralcore_fftn_scratch_len(shape, ndim, axes, axes_len)",
     "fftn_u": "rm_spectralcore_fftn_scratch_len(shape, ndim, axes, axes_len)",
+    "rfftn": "rm_spectralcore_rfftn_scratch_len(shape, ndim, axes, axes_len)",
+    "rfftn_u": "rm_spectralcore_rfftn_scratch_len(shape, ndim, axes, axes_len)",
+    "irfftn": "rm_spectralcore_irfftn_scratch_len(shape, ndim, axes, axes_len)",
+    "irfftn_u": "rm_spectralcore_irfftn_scratch_len(shape, ndim, axes, axes_len)",
     "transform_axes": "rm_spectralcore_transform_axes_scratch_len(shape, ndim, kinds, kinds_len)",
     "transform_axes_u": "rm_spectralcore_transform_axes_scratch_len(shape, ndim, kinds, kinds_len)",
     "fft_batch": "rm_spectralcore_fft_batch_scratch_len(offsets, offsets_len)",
@@ -176,8 +184,6 @@ def parse_items(args: list) -> list | str:
 
 def buffer_info(name: str, ret: str, args: list) -> dict | str:
     """Describe a function with slice arguments, or return a string with the reason to skip."""
-    if name in {"rfftn", "irfftn", "rfftn_u", "irfftn_u"}:
-        return "output length depends on shape and axes"
     items = parse_items(args)
     if isinstance(items, str):
         return items
@@ -387,6 +393,25 @@ static size_t rm_whole(double value, const char *argument)
 static size_t rm_scalar_z(const rm_arg *arg, const char *argument)
 {
     return rm_whole(rm_scalar_d(arg, argument), argument);
+}
+
+/* Items of the result of rfftn (half = 1) or of irfftn (half = 0).
+   It is 0 when the arguments are wrong. */
+static size_t rm_shape_len(const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len,
+                           int half)
+{
+    size_t total = 1;
+    for (size_t i = 0; i < ndim; i++) {
+        size_t dim = shape[i];
+        if (half != 0 && axes_len > 0 && axes[axes_len - 1] == i) {
+            dim = dim / 2 + 1;
+        }
+        if (dim != 0 && total > (size_t)RM_MEX_MAX_INT / dim) {
+            return 0;
+        }
+        total *= dim;
+    }
+    return total;
 }
 
 static int32_t rm_to_i32(double value, const char *argument)
@@ -701,6 +726,10 @@ BUF_DOCS = {
     "fftn_scratch_len": "Number of complex scratch items that fftn needs.",
     "rfftn_scratch_len": "Number of complex scratch items that rfftn needs.",
     "irfftn_scratch_len": "Number of complex scratch items that irfftn needs.",
+    "rfftn": "Fourier transform of a real array over some axes, the half spectrum.",
+    "rfftn_u": "Fourier transform of a real array with standard uncertainties.",
+    "irfftn": "Inverse Fourier transform of a half spectrum to a real array.",
+    "irfftn_u": "Inverse real array transform with standard uncertainties.",
     "fftn": "Fourier transform over some axes of a complex array.",
     "fftn_u": "Fourier transform over some axes, with standard uncertainties.",
     "fftfreq": "Frequencies of the bins of a Fourier transform.",
@@ -729,7 +758,7 @@ BUF_ARGDOC = {
     "std_dev": "standard uncertainty: one value, or one for each sample",
     "direction": "0 forward, 1 inverse",
     "norm": "0 backward, 1 ortho, 2 forward",
-    "kind": "code of the real transform 0 to 7: DCT 1 to 4, DST 1 to 4",
+    "kind": "real transform code 0 to 15: DCT 1 to 4, DST 1 to 4, DCT 5 to 8, DST 5 to 8",
     "shape": "vector of the lengths of the axes (C order)",
     "axes": "vector of the axes to transform (zero based, as in the C library)",
     "kinds": "vector with one code for each axis: 0 none, 1 forward, 2 inverse, 3 real",

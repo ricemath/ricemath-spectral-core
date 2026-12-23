@@ -37,13 +37,39 @@ norm 0 is backward, 1 is ortho and 2 is forward.
 | `SPECTRALCORE.RFFTFREQ` | `n` (The number of samples, a whole number of 1 or more.); `spacing` (The distance between samples, more than 0.) | a range | `rfftfreq` |
 | `SPECTRALCORE.FFTSHIFT` | `x` (The values as a range of pairs: real part, imaginary part; first axis slowest.); `shape` (The size of each axis.); `axes` (The axes to shift, counted from 0.) | a range | `fftshift` |
 | `SPECTRALCORE.IFFTSHIFT` | `x` (The values as a range of pairs: real part, imaginary part; first axis slowest.); `shape` (The size of each axis.); `axes` (The axes to shift, counted from 0.) | a range | `ifftshift` |
-| `SPECTRALCORE.REAL_TRANSFORM` | `x` (The real samples.); `kind` (0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4.); `norm` (0 for backward, 1 for ortho, 2 for forward scaling.) | a range | `real_transform` |
-| `SPECTRALCORE.INVERSE_REAL_TRANSFORM` | `x` (The real values.); `kind` (0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4.); `norm` (0 for backward, 1 for ortho, 2 for forward scaling.) | a range | `inverse_real_transform` |
-| `SPECTRALCORE.REAL_TRANSFORM_U` | `x` (The real samples.); `stdDev` (One standard uncertainty for all samples, or one for each sample.); `kind` (0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4.); `norm` (0 for backward, 1 for ortho, 2 for forward scaling.) | a range | `real_transform_u` |
+| `SPECTRALCORE.REAL_TRANSFORM` | `x` (The real samples.); `kind` (0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4, 8 to 11 for DCT 5 to 8, 12 to 15 for DST 5 to 8.); `norm` (0 for backward, 1 for ortho, 2 for forward scaling.) | a range | `real_transform` |
+| `SPECTRALCORE.INVERSE_REAL_TRANSFORM` | `x` (The real values.); `kind` (0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4, 8 to 11 for DCT 5 to 8, 12 to 15 for DST 5 to 8.); `norm` (0 for backward, 1 for ortho, 2 for forward scaling.) | a range | `inverse_real_transform` |
+| `SPECTRALCORE.REAL_TRANSFORM_U` | `x` (The real samples.); `stdDev` (One standard uncertainty for all samples, or one for each sample.); `kind` (0 to 3 for DCT 1 to 4, 4 to 7 for DST 1 to 4, 8 to 11 for DCT 5 to 8, 12 to 15 for DST 5 to 8.); `norm` (0 for backward, 1 for ortho, 2 for forward scaling.) | a range | `real_transform_u` |
 | `SPECTRALCORE.TRANSFORM_AXES` | `x` (The samples as a range of pairs: real part, imaginary part; first axis slowest.); `shape` (The size of each axis.); `kinds` (One kind for each axis: 0 none, 1 fft, 2 ifft, 3 to 6 DCT 1 to 4, 7 to 10 DST 1 to 4.); `norm` (0 for backward, 1 for ortho, 2 for forward scaling.) | a range | `transform_axes` |
 | `SPECTRALCORE.TRANSFORM_AXES_U` | `x` (The samples as a range of pairs: real part, imaginary part; first axis slowest.); `stdDev` (One standard uncertainty for all values, or one for each value of x.); `shape` (The size of each axis.); `kinds` (One kind for each axis: 0 none, 1 fft, 2 ifft, 3 to 6 DCT 1 to 4, 7 to 10 DST 1 to 4.); `norm` (0 for backward, 1 for ortho, 2 for forward scaling.) | a range | `transform_axes_u` |
 | `SPECTRALCORE.FFT_BATCH` | `x` (The samples as a range of pairs: real part, imaginary part.); `offsets` (The start of each run, in samples, and the end of the last run.); `direction` (0 for forward, 1 for inverse.); `norm` (0 for backward, 1 for ortho, 2 for forward scaling.) | a range | `fft_batch` |
 | `SPECTRALCORE.FFT_BATCH_U` | `x` (The samples as a range of pairs: real part, imaginary part.); `stdDev` (One standard uncertainty for all values, or one for each value of x.); `offsets` (The start of each run, in samples, and the end of the last run.); `direction` (0 for forward, 1 for inverse.); `norm` (0 for backward, 1 for ortho, 2 for forward scaling.) | a range | `fft_batch_u` |
+| `SPECTRALCORE.RFFTN` | `x` (The real samples; first axis slowest.); `shape` (The size of each axis.); `axes` (The axes to transform, counted from 0.); `norm` (0 for backward, 1 for ortho, 2 for forward scaling.) | a range | `rfftn` |
+| `SPECTRALCORE.RFFTN_U` | `x` (The real samples; first axis slowest.); `stdDev` (One standard uncertainty for all samples, or one for each sample.); `shape` (The size of each axis.); `axes` (The axes to transform, counted from 0.); `norm` (0 for backward, 1 for ortho, 2 for forward scaling.) | a range | `rfftn` |
+| `SPECTRALCORE.IRFFTN` | `x` (The half spectrum as a range of pairs: real part, imaginary part.); `shape` (The size of each axis of the real result.); `axes` (The axes to transform, counted from 0.); `norm` (0 for backward, 1 for ortho, 2 for forward scaling.) | a range | `irfftn` |
+| `SPECTRALCORE.IRFFTN_U` | `x` (The half spectrum as a range of pairs: real part, imaginary part.); `stdDev` (One standard uncertainty for all values, or one for each value of x.); `shape` (The size of each axis of the real result.); `axes` (The axes to transform, counted from 0.); `norm` (0 for backward, 1 for ortho, 2 for forward scaling.) | a range | `irfftn` |
+| `SPECTRALCORE.HARTLEY` | `x` (The real samples.); `norm` (0 for backward, 1 for ortho, 2 for forward scaling.) | a range | `hartley` |
+| `SPECTRALCORE.INVERSE_HARTLEY` | `x` (The real values.); `norm` (0 for backward, 1 for ortho, 2 for forward scaling.) | a range | `inverse_hartley` |
+| `SPECTRALCORE.HARTLEY_U` | `x` (The real samples.); `stdDev` (One standard uncertainty for all samples, or one for each sample.); `norm` (0 for backward, 1 for ortho, 2 for forward scaling.) | a range | `hartley` |
+| `SPECTRALCORE.MDCT` | `x` (The 2N real samples.); `window` (The 2N window values.) | a range | `mdct` |
+| `SPECTRALCORE.IMDCT` | `x` (The N real values.); `window` (The 2N window values.) | a range | `imdct` |
+| `SPECTRALCORE.WALSH_HADAMARD` | `x` (The real samples.); `order` (0 for natural order, 1 for sequency order.); `norm` (0 for backward, 1 for ortho, 2 for forward scaling.) | a range | `walsh_hadamard` |
+| `SPECTRALCORE.INVERSE_WALSH_HADAMARD` | `x` (The real values.); `order` (0 for natural order, 1 for sequency order.); `norm` (0 for backward, 1 for ortho, 2 for forward scaling.) | a range | `inverse_walsh_hadamard` |
+
+### New transforms
+
+`RFFTN` and `IRFFTN` transform a real array along chosen axes. The last axis in `axes` keeps n/2 + 1 values, so `RFFTN` gives a half spectrum of pairs.
+For `IRFFTN`, `shape` is the shape of the real result.
+`HARTLEY` gives the sum of x[j] times (cos + sin) of 2 pi j k / n. `MDCT` turns 2N samples into N values, and `IMDCT` turns N values into 2N windowed samples.
+`WALSH_HADAMARD` needs a count that is a power of 2; `order` is 0 for natural and 1 for sequency.
+`REAL_TRANSFORM` and `INVERSE_REAL_TRANSFORM` take kinds 8 to 15 for DCT 5 to 8 and DST 5 to 8. `TRANSFORM_AXES` keeps kinds 0 to 10.
+The units of an output are the units of the samples. A `_u` function adds the uncertainty columns, as the other `_u` functions do.
+Invalid input gives `#NUM!` with the name of the input: an empty range, a count that is not a power of 2, an axis outside the shape, an odd `MDCT` count, or a wrong window length.
+
+Example: with the cells A1:A4 holding 1, 0, 0, 0, the formula `=SPECTRALCORE.HARTLEY(A1:A4, 0)` gives 1, 1, 1, 1. With four ones, `=SPECTRALCORE.WALSH_HADAMARD(A1:A4, 0, 0)` gives 4, 0, 0, 0. The test file `excel/tests/new.test.ts` checks both.
+
+A cell cannot call the scratch-length functions `rfftn_scratch_len` and `irfftn_scratch_len`: the add-in makes the scratch memory itself, so a cell has nothing to size.
+The shared fixture file has no row for these functions, so the replay test checks them against the definitions and against the wrapper.
 
 ## Errors
 
