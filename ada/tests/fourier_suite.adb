@@ -657,7 +657,8 @@ package body Fourier_Suite is
          pragma Unreferenced (T);
          X       : D.Complex_Array (1 .. 7) := [others => (Re => 1.0, Im => 0.0)];
          Output  : D.Complex_Array (1 .. 7) := [others => Ty.Complex_Zero];
-         Empty   : D.Complex_Array (1 .. 0);
+         Empty   : constant D.Complex_Array (1 .. 0) := [];
+         Empty2  : D.Complex_Array (1 .. 0);
          Scratch : D.Complex_Array (1 .. F.Fft_Scratch_Len (7));
          Half    : D.Complex_Array (1 .. 4) := [others => Ty.Complex_Zero];
          Real7   : F.Real_Array (1 .. 7) := [others => 0.0];
@@ -669,7 +670,7 @@ package body Fourier_Suite is
             Assert (Name_Of (Err) = Name, Label & ": " & Note & " name");
          end Expect;
       begin
-         F.Fft (Empty, Forward, Backward, Empty, Scratch, Err);
+         F.Fft (Empty, Forward, Backward, Empty2, Scratch, Err);
          Expect (Length, "x", "empty x");
          F.Fft (X, Forward, Backward, Output (1 .. 6), Scratch, Err);
          Expect (Length, "out", "short out");
