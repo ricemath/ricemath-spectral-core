@@ -131,6 +131,7 @@ fn trig_core<T: Float>(
     kind: TrigKind,
     norm: Norm,
     inverse: bool,
+    half: [bool; 4],
     out: &mut [T],
 ) -> Result<(), Error> {
     let n = x.len();
@@ -145,7 +146,7 @@ fn trig_core<T: Float>(
         })
     };
     let (iw, ow) = if inverse {
-        ([sp.half[0], sp.half[1]], [sp.half[2], sp.half[3]])
+        ([half[0], half[1]], [half[2], half[3]])
     } else {
         ([false; 2], [false; 2])
     };
@@ -180,8 +181,9 @@ fn trig_run<T: Float>(
     out: &mut [T],
 ) -> Result<(), Error> {
     check_trig(x, out)?;
+    let half = spec(kind).half;
     let kind = if inverse { spec(kind).inverse } else { kind };
-    trig_core(x, None, kind, norm, inverse, out)
+    trig_core(x, None, kind, norm, inverse, half, out)
 }
 
 /// Cosine or sine transform of type V to VIII by the defining sum.
@@ -227,7 +229,7 @@ pub fn trig_transform_u<T: Float>(
     check_std_dev("std_dev", std_dev, x.len(), |s| [s, s])?;
     exact("std_out", x.len(), std_out.len())?;
     trig_run(x, kind, norm, false, out)?;
-    trig_core(x, Some(std_dev), kind, norm, false, std_out)
+    trig_core(x, Some(std_dev), kind, norm, false, [false; 4], std_out)
 }
 
 fn hartley_core<T: Float>(
