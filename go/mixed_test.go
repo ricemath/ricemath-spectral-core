@@ -393,16 +393,23 @@ var goFunctions = map[string]any{
 	"fft_batch_scratch_len":      FftBatchScratchLen,
 	"fft_batch":                  FftBatch[float64],
 	"fft_batch_u":                FftBatchU[float64],
+	"rfftn_scratch_len":          RfftnScratchLen,
+	"rfftn":                      Rfftn[float64],
+	"rfftn_u":                    RfftnU[float64],
+	"irfftn_scratch_len":         IrfftnScratchLen,
+	"irfftn":                     Irfftn[float64],
+	"irfftn_u":                   IrfftnU[float64],
+	"hartley":                    Hartley[float64],
+	"hartley_u":                  HartleyU[float64],
+	"inverse_hartley":            InverseHartley[float64],
+	"mdct":                       Mdct[float64],
+	"imdct":                      Imdct[float64],
+	"walsh_hadamard":             WalshHadamard[float64],
+	"inverse_walsh_hadamard":     InverseWalshHadamard[float64],
 }
 
-// pendingPorts are Rust functions of src/realn.rs, (and of src/trig.rs), merged after this port was specified.
-// A later Go part ports them; the test requires each of them to leave this list when it does.
-var pendingPorts = map[string]bool{
-	"rfftn": true, "rfftn_u": true, "rfftn_scratch_len": true,
-	"irfftn": true, "irfftn_u": true, "irfftn_scratch_len": true,
-	"hartley": true, "hartley_u": true, "inverse_hartley": true, "walsh_hadamard": true,
-	"inverse_walsh_hadamard": true, "mdct": true, "imdct": true,
-}
+// pendingPorts are Rust functions that have no Go port yet. The list is empty.
+var pendingPorts = map[string]bool{}
 
 // rustFunctionNames reads the function names of the pub use lines of src/lib.rs.
 func rustFunctionNames(t *testing.T) []string {
@@ -432,7 +439,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		}
 		names = append(names, name)
 	}
-	if len(names) != 28 || len(all) != len(names)+len(pendingPorts) {
+	if len(names) != 41 || len(all) != len(names)+len(pendingPorts) {
 		t.Fatalf("%d Rust functions: %v", len(names), all)
 	}
 	have := make([]string, 0, len(goFunctions))
