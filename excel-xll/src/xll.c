@@ -275,7 +275,7 @@ static XLOPER12 *shape_val_var(XLOPER12 *value, XLOPER12 *variance, polar_fn fn)
     return finish_multi(1U, 4U);
 }
 
-static XLOPER12 *shape_xdn(XLOPER12 *x, XLOPER12 *direction, XLOPER12 *norm, dft_fn fn)
+static XLOPER12 *shape_xdn(XLOPER12 *x, const XLOPER12 *direction, const XLOPER12 *norm, dft_fn fn)
 {
     size_t n = 0U;
     int32_t dir = 0;
@@ -306,7 +306,7 @@ static XLOPER12 *shape_xdn(XLOPER12 *x, XLOPER12 *direction, XLOPER12 *norm, dft
     return finish_multi(n, 2U);
 }
 
-static XLOPER12 *shape_xsdn(XLOPER12 *x, XLOPER12 *std_dev, XLOPER12 *direction, XLOPER12 *norm, dft_u_fn fn)
+static XLOPER12 *shape_xsdn(XLOPER12 *x, XLOPER12 *std_dev, const XLOPER12 *direction, const XLOPER12 *norm, dft_u_fn fn)
 {
     size_t n = 0U;
     int32_t dir = 0;

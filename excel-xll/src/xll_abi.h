@@ -84,7 +84,7 @@ enum { xlretSuccess = 0, xlretFailed = 32 };
 /* Function numbers. The special numbers have the bit xlSpecial (0x4000) set. */
 enum {
     xlSpecial = 0x4000,
-    xlFree = 0 | xlSpecial,
+    xlFree = xlSpecial,
     xlCoerce = 2 | xlSpecial,
     xlGetName = 9 | xlSpecial,
     xlfRegister = 149
