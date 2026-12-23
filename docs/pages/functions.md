@@ -387,6 +387,94 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 
 **How it fits:** [fft_u](#fft_u) is the case of one axis. [transform_axes_u](#transform_axes_u) allows a different transform on each axis.
 
+### rfftn_scratch_len
+
+**In plain words:** Tells how long the `scratch` slice must be for [rfftn](#rfftn) and [rfftn_u](#rfftn_u).
+
+**Inputs:** `shape`: the length of each axis. `axes`: the axes that you transform.
+
+**Result:** The same number as [fftn_scratch_len](#fftn_scratch_len). For `shape = [3, 4]` and `axes = [0, 1]` it is `8 + fft_scratch_len(4)`.
+
+**It fails when:** It never fails.
+
+**Method:** A count from the longest axis.
+
+**How it fits:** Call it before [rfftn](#rfftn) or [rfftn_u](#rfftn_u).
+
+### irfftn_scratch_len
+
+**In plain words:** Tells how long the `scratch` slice must be for [irfftn](#irfftn) and [irfftn_u](#irfftn_u).
+
+**Inputs:** `shape`: the length of each axis of the real array. `axes`: the axes that you transform.
+
+**Result:** The items of the half spectrum, plus [rfftn_scratch_len](#rfftn_scratch_len). For `shape = [3, 4]` and `axes = [0, 1]` it is `9 + fftn_scratch_len([3, 4], [0, 1])`. It saturates at `usize::MAX`.
+
+**It fails when:** It never fails.
+
+**Method:** A count of one copy of the half spectrum and of the longest line.
+
+**How it fits:** Call it before [irfftn](#irfftn) or [irfftn_u](#irfftn_u). A slice of this length also serves [rfftn](#rfftn).
+
+### rfftn
+
+**In plain words:** Finds the frequencies along the axes that you choose of a real array, such as an image or a volume. It gives only the half of the spectrum that is not redundant, so it needs about half the memory of [fftn](#fftn).
+
+**Inputs:** `x`: the real items in C order. `shape`: the length of each axis, each from 1 to 2^32 - 1. `axes`: the axes to transform, at least one, no axis two times. The last axis in `axes` is the real axis. `norm`: as for [fft](#fft). `out`: a slice of `Complex` with the items of the half spectrum. `scratch`: at least [rfftn_scratch_len](#rfftn_scratch_len)`(shape, axes)` items.
+
+**Result:** The array has the shape of `x`, except that the real axis of length `n` has `n / 2 + 1` bins. The values are those of [fftn](#fftn) on the same data. For a `2 × 2` array `[1, 2, 3, 4]` and both axes, `out[0]` is 10 and `out[1]` is -2.
+
+**It fails when:** a length of `shape` is 0 or above 2^32 - 1, `axes` is empty, an axis is two times in `axes` or not in the shape, or a value of `x` is not finite (`InvalidInput`); the shape has too many items (`Overflow`); `x` or `out` does not have its items, or `scratch` is too short (`Length`). These errors leave `out` unchanged.
+
+**Method:** The one-axis [fft](#fft) on each line of the real axis, then along each other axis.
+
+**More detail:** The spectrum of real data is mirrored: the bin at `-k` is the conjugate of the bin at `k`. So the bins after `n / 2` on the real axis carry no new information.
+
+**How it fits:** [irfftn](#irfftn) goes back. [rfft](#rfft) is the case of one axis. [rfftn_u](#rfftn_u) adds uncertainties.
+
+### rfftn_u
+
+**In plain words:** Does the work of [rfftn](#rfftn) and also gives the variance of each result. Use it when the real array has measurement errors.
+
+**Inputs:** `x`, `shape`, `axes`, `norm`, `out` and `scratch` as for [rfftn](#rfftn). `std_dev`: one real value for each sample, or one for all. `variance`: a slice of `ComplexVariance` with the items of the half spectrum.
+
+**Result:** `out` has the same bits as the result of [rfftn](#rfftn). `variance` is exact. With `std_dev` of 0 it is 0 everywhere. For a `2 × 2` array `[1, 2, 3, 4]` with `std_dev` of 0.5, `variance[0].re` is 1.
+
+**It fails when:** [rfftn](#rfftn) fails, or `std_dev` or `variance` has a wrong length or a value that is negative or not finite. The outputs are then unchanged.
+
+**Method:** The sums of the squared uncertainties, taken directly with the kernel at once and at twice each frequency.
+
+**More detail:** The errors of two samples are independent. The work is the number of bins times the number of samples, so use it for arrays of moderate size.
+
+**How it fits:** [rfftn](#rfftn) gives the same values without variances. [fftn_u](#fftn_u) is the form for complex data.
+
+### irfftn
+
+**In plain words:** Goes back from the half spectrum of [rfftn](#rfftn) to the real array.
+
+**Inputs:** `x`: the half spectrum in C order. `shape`: the length of each axis of the real result, so the real length is given, not guessed. `axes`, `norm` as for [rfftn](#rfftn). `out`: a real slice with the items of `shape`. `scratch`: at least [irfftn_scratch_len](#irfftn_scratch_len)`(shape, axes)` items.
+
+**Result:** The real array. With the same `norm` it undoes [rfftn](#rfftn) for odd and for even lengths. For the bins of [rfftn](#rfftn) of `[1, 2, 3, 4]` on a `2 × 2` array it gives `[1, 2, 3, 4]`.
+
+**It fails when:** the same cases as [rfftn](#rfftn), with `x` of the length of the half spectrum and `out` of the length of `shape`. The imaginary part of the bins 0 and `n / 2` of the real axis is not used. `out` is unchanged on an error.
+
+**Method:** The inverse [fft](#fft) along each other axis, then the inverse on each line of the real axis.
+
+**How it fits:** [rfftn](#rfftn) is the forward function. [irfft](#irfft) is the case of one axis. [irfftn_u](#irfftn_u) adds uncertainties.
+
+### irfftn_u
+
+**In plain words:** Does the work of [irfftn](#irfftn) and also gives the standard uncertainty of each sample. Use it when the bins have errors.
+
+**Inputs:** `x`, `shape`, `axes`, `norm`, `out` and `scratch` as for [irfftn](#irfftn). `std_dev`: one `Complex` for each bin of the half spectrum, or one for all. `out_std_dev`: a real slice with the items of `shape`.
+
+**Result:** `out` has the same bits as the result of [irfftn](#irfftn). `out_std_dev` is exact. With `std_dev` of 0 it is 0 everywhere.
+
+**It fails when:** [irfftn](#irfftn) fails, or `std_dev` or `out_std_dev` has a wrong length or a value that is negative or not finite. The outputs are then unchanged.
+
+**Method:** The sums of the squared uncertainties of the bins, each times the squared kernel, with weight 2 for a bin that stands for itself and its mirror.
+
+**How it fits:** [irfftn](#irfftn) gives the same samples without uncertainties. [rfftn_u](#rfftn_u) is the forward function.
+
 ### fftfreq
 
 **In plain words:** Lists the frequency of each bin of [fft](#fft), so that you can label a spectrum.
