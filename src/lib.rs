@@ -22,6 +22,7 @@ mod fourier;
 mod kernel;
 mod mixed;
 mod realn;
+mod trig;
 mod uncertainty;
 
 pub use axes::{fftfreq, fftn, fftn_scratch_len, fftn_u, fftshift, ifftshift, rfftfreq};
@@ -38,4 +39,8 @@ pub use mixed::{
     transform_axes_scratch_len, transform_axes_u,
 };
 pub use realn::{irfftn, irfftn_scratch_len, irfftn_u, rfftn, rfftn_scratch_len, rfftn_u};
+pub use trig::{
+    WalshOrder, hartley, hartley_u, imdct, inverse_hartley, inverse_walsh_hadamard, mdct,
+    walsh_hadamard,
+};
 pub use uncertainty::{ComplexVariance, Polar, polar};
