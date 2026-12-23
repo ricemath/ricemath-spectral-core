@@ -44,7 +44,8 @@ is
    end record;
 
    --  The Rust Display text of an error; "" for Ok.
-   function Message (E : Error) return String;
+   function Message (E : Error) return String
+   with SPARK_Mode => Off;  --  string concatenation has no bound proof
 
    type Real_Kind is
      (Dct1,

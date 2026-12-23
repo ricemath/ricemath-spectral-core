@@ -193,6 +193,7 @@ for tool in gnat gprbuild gnatformat gnatcheck gnatprove; do
 done
 gprls -P ada/tests/ricemath_spectral_core_tests.gpr >/dev/null 2>&1 || { echo "ERROR: AUnit is required for the Ada steps and is not installed" >&2; exit 1; }
 export RICEMATH_ADA_OBJ="$PWD/target/ada"
+export GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}/usr/share/gpr"
 step "Ada: build with warnings as errors"
 gprbuild -q -P ada/ricemath_spectral_core.gpr
 step "Ada: gnatformat --check"

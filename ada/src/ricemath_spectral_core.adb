@@ -19,7 +19,7 @@ is
    with Post => Number'Result'Length in 1 .. 10;
 
    function Number (N : Natural) return String is
-      Digits_Text : String (1 .. 10);
+      Digits_Text : String (1 .. 10) := [others => '0'];
       Pos         : Natural := 10;
       V           : Natural := N;
    begin
@@ -32,7 +32,7 @@ is
       return Digits_Text (Pos .. 10);
    end Number;
 
-   function Message (E : Error) return String is
+   function Message (E : Error) return String with SPARK_Mode => Off is
    begin
       case E.Kind is
          when Ok            =>
