@@ -120,6 +120,10 @@ All functions are in the package `ricemath.spectralcore`. Call them as `ricemath
 | [`transform_axes_u`](#transform_axes_u) | `rm_spectralcore_transform_axes_u` | `ricemath.spectralcore.transform_axes_u(x, std_dev, shape, kinds, norm)` |
 | [`walsh_hadamard`](#walsh_hadamard) | `rm_spectralcore_walsh_hadamard` | `ricemath.spectralcore.walsh_hadamard(x, order, norm)` |
 
+### Functions with no MATLAB call
+
+`rfftn`, `rfftn_u`, `irfftn` and `irfftn_u` have no MATLAB call. The size of their result depends on `shape` and `axes`, and the MEX gateway needs a fixed rule for the size of each output. The generator lists them with `python3 -I tools/matlab/gen_mex.py --list-skipped`. `rfftn_scratch_len` and `irfftn_scratch_len` are bound. For a real array, call `fftn` on the data and keep the half spectrum.
+
 ### `dft_direct`
 
 **In plain words:** Finds the frequencies in a list of complex samples by the plain definition. Use it for short lists, or to check a fast method.

@@ -307,6 +307,16 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 
 **In Go:** `RealTransform with types V to VIII`; see `docs/go.md`.
 
+**In Perl:** `real_transform` with `kind` 4 to 7 (types V to VIII); see `docs/perl.md`.
+
+**In MATLAB:** `ricemath.spectralcore.real_transform` and the related names; see `docs/matlab.md`.
+
+**In Excel (Office add-in):** `SPECTRALCORE.REAL_TRANSFORM`, `SPECTRALCORE.INVERSE_REAL_TRANSFORM` and `SPECTRALCORE.REAL_TRANSFORM_U` with `kind` 4 to 7; see `docs/excel.md`.
+
+**In Excel (XLL):** `SPECTRALCORE.REAL_TRANSFORM`, `SPECTRALCORE.INVERSE_REAL_TRANSFORM` and `SPECTRALCORE.REAL_TRANSFORM_U` with `kind` 4 to 7; see `docs/excel-xll.md`.
+
+**In R:** `real_transform`, `inverse_real_transform` and `real_transform_u` with `kind` 4 to 7; see `r/README.md`.
+
 ### inverse_real_transform
 
 **In plain words:** Undoes [real_transform](#real_transform): it gives back the samples from the coefficients. Use the same `kind` and `norm` as for the forward call.
@@ -371,6 +381,16 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **In Go:** `Hartley, InverseHartley, HartleyU`; see `docs/go.md`.
 
+**In Perl:** `hartley`, `inverse_hartley`, `hartley_u`; see `docs/perl.md`.
+
+**In MATLAB:** `ricemath.spectralcore.hartley` and the related names; see `docs/matlab.md`.
+
+**In Excel (Office add-in):** `HARTLEY`, `INVERSE_HARTLEY`, `HARTLEY_U`; see `docs/excel.md`.
+
+**In Excel (XLL):** `HARTLEY`, `INVERSE_HARTLEY`, `HARTLEY_U`; see `docs/excel-xll.md`.
+
+**In R:** `hartley`, `inverse_hartley`, `hartley_u`; see `r/README.md`.
+
 ### mdct
 
 **In plain words:** Computes the modified discrete cosine transform of a block of `2N` samples. It gives `N` coefficients.
@@ -384,6 +404,16 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 **How it fits:** [imdct](#imdct) gives a block of `2N` samples from `N` coefficients: `y[n] = 2/N * window[n] * sum_k X[k] * cos(...)`. Add the blocks with an overlap of `N` samples. If the window obeys `w[n]^2 + w[n+N]^2 = 1` (Princen-Bradley, for example a sine window), the sum gives back the signal in the parts where two blocks meet.
 
 **In Go:** `Mdct` and `Imdct`; see `docs/go.md`.
+
+**In Perl:** `mdct`, `imdct`; see `docs/perl.md`.
+
+**In MATLAB:** `ricemath.spectralcore.mdct` and the related names; see `docs/matlab.md`.
+
+**In Excel (Office add-in):** `MDCT`, `IMDCT`; see `docs/excel.md`.
+
+**In Excel (XLL):** `MDCT`, `IMDCT`; see `docs/excel-xll.md`.
+
+**In R:** `mdct`, `imdct`; see `r/README.md`.
 
 ### walsh_hadamard
 
@@ -400,6 +430,16 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 ## Arrays, frequencies and shifts
 
 **In Go:** `WalshHadamard` and `InverseWalshHadamard`; see `docs/go.md`.
+
+**In Perl:** `walsh_hadamard`, `inverse_walsh_hadamard`; see `docs/perl.md`.
+
+**In MATLAB:** `ricemath.spectralcore.walsh_hadamard` and the related names; see `docs/matlab.md`.
+
+**In Excel (Office add-in):** `WALSH_HADAMARD`, `INVERSE_WALSH_HADAMARD`; see `docs/excel.md`.
+
+**In Excel (XLL):** `WALSH_HADAMARD`, `INVERSE_WALSH_HADAMARD`; see `docs/excel-xll.md`.
+
+**In R:** `walsh_hadamard`, `inverse_walsh_hadamard`; see `r/README.md`.
 
 ### fftn_scratch_len
 
@@ -495,6 +535,16 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **In Go:** `Rfftn, RfftnU`; see `docs/go.md`.
 
+**In Perl:** `rfftn`, `rfftn_u`; see `docs/perl.md`.
+
+**In MATLAB:** MATLAB has no call for it: the output size depends on the shape, so the MEX gateway cannot give a fixed size; see `docs/matlab.md`.
+
+**In Excel (Office add-in):** `RFFTN`, `RFFTN_U`; see `docs/excel.md`.
+
+**In Excel (XLL):** `RFFTN`, `RFFTN_U`; see `docs/excel-xll.md`.
+
+**In R:** `rfftn`, `rfftn_u`; see `r/README.md`.
+
 ### rfftn_u
 
 **In plain words:** Does the work of [rfftn](#rfftn) and also gives the variance of each result. Use it when the real array has measurement errors.
@@ -526,6 +576,16 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 **How it fits:** [rfftn](#rfftn) is the forward function. [irfft](#irfft) is the case of one axis. [irfftn_u](#irfftn_u) adds uncertainties.
 
 **In Go:** `Irfftn, IrfftnU`; see `docs/go.md`.
+
+**In Perl:** `irfftn`, `irfftn_u`; see `docs/perl.md`.
+
+**In MATLAB:** MATLAB has no call for it: the output size depends on the shape, so the MEX gateway cannot give a fixed size; see `docs/matlab.md`.
+
+**In Excel (Office add-in):** `IRFFTN`, `IRFFTN_U`; see `docs/excel.md`.
+
+**In Excel (XLL):** `IRFFTN`, `IRFFTN_U`; see `docs/excel-xll.md`.
+
+**In R:** `irfftn`, `irfftn_u`; see `r/README.md`.
 
 ### irfftn_u
 
