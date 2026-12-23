@@ -37,8 +37,11 @@ end
 %!   got(end) = [];
 %! end
 %! for k = 1:max(numel(got), numel(expected))
-%!   assert(k <= numel(got) && k <= numel(expected), 'docs/matlab.md: output line count differs at line %d', k);
-%!   assert(strcmp(got{k}, expected{k}), 'docs/matlab.md: output line %d differs: "%s" vs "%s"', k, expected{k}, got{k});
+%!   assert(k <= numel(got) && k <= numel(expected), ...
+%!          'docs/matlab.md: output line count differs at line %d', k);
+%!   assert(strcmp(got{k}, expected{k}), ...
+%!          'docs/matlab.md: output line %d differs: "%s" vs "%s"', ...
+%!          k, expected{k}, got{k});
 %! end
 
 %!test
@@ -59,7 +62,8 @@ end
 %! % The document names every function of gen_mex.py --list.
 %! root = repo_root();
 %! text = fileread(fullfile(root, 'docs', 'matlab.md'));
-%! [status, listing] = system(sprintf('python3 -I "%s" --list', fullfile(root, 'tools', 'matlab', 'gen_mex.py')));
+%! gen = fullfile(root, 'tools', 'matlab', 'gen_mex.py');
+%! [status, listing] = system(sprintf('python3 -I "%s" --list', gen));
 %! assert(status, 0);
 %! names = strsplit(strtrim(listing), char(10));
 %! for k = 1:numel(names)
