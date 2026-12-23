@@ -39,8 +39,10 @@ sub num_to_bits {
 sub read_results {
     my ($path) = @_;
     open my $fh, '<', $path or croak "cannot open $path: $!";
+    my @lines = <$fh>;
+    close $fh or croak "cannot close $path: $!";
     my ( @rows, $end );
-    while ( my $line = <$fh> ) {
+    for my $line (@lines) {
         chomp $line;
         my @f = split /\t/xms, $line, -1;
         if ( $f[0] eq 'R' ) {
@@ -53,7 +55,6 @@ sub read_results {
         elsif ( $f[0] eq 'END' ) { $end = $f[1] }
         else                     { croak "unknown line: $line" }
     }
-    close $fh or croak "cannot close $path: $!";
     return { rows => \@rows, end => $end };
 }
 
@@ -94,12 +95,21 @@ sub _floats {
     my ($c) = @_;
     return _slice( $c, 1, \&_num );
 }
+
 sub _complex {
     my ($c) = @_;
     return _slice( $c, 2, \&_num );
 }
-sub _sizes   { return _slice( $_[0], 1, \&_int ) }
-sub _texts   { return _slice( $_[0], 1, \&_text ) }
+
+sub _sizes {
+    my ($c) = @_;
+    return _slice( $c, 1, \&_int );
+}
+
+sub _texts {
+    my ($c) = @_;
+    return _slice( $c, 1, \&_text );
+}
 
 my %NORM = ( backward => 0, ortho => 1, forward => 2 );
 my %KIND = ( dct1 => 0, dct2 => 1, dct3 => 2, dct4 => 3, dst1 => 4, dst2 => 5, dst3 => 6, dst4 => 7 );
