@@ -27,3 +27,14 @@ For one of them, build the C library and set `RICEMATH_SPECTRAL_CORE_LIB` to its
 ## Licence
 
 MIT OR Apache-2.0. Project page: https://ricemath.com
+
+## Functions with no method
+
+The C library has scratch-size functions. They have no .NET method, because the binding
+allocates its own memory. Each has its reason here:
+
+- `fft_scratch_len`: the binding sizes its scratch memory itself.
+- `real_scratch_len`: the binding sizes its scratch memory itself.
+- `fftn_scratch_len`: the binding sizes its scratch memory itself.
+- `transform_axes_scratch_len`: the binding sizes its scratch memory itself.
+- `fft_batch_scratch_len`: the binding sizes its scratch memory itself.
