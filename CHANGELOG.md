@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Real transforms along chosen axes of an N-d array: `rfftn`, `irfftn`, their `_u` forms, `rfftn_scratch_len` and `irfftn_scratch_len`. They give the half spectrum of real data.
+
 - COBOL copybooks and direct C calls in `cobol/`, with both float widths, uncertainty calls, fixture tests, a user page, and a required GnuCOBOL gate step.
 - The Fourier transforms keep one table of roots, so they run about 2.6 times faster at 1,024 and 65,536 points. The results are the same bits. The scratch length from `fft_scratch_len` and `real_scratch_len` is longer: 16 and not 8 for 8 samples. See `docs/benchmarks.md`.
 
