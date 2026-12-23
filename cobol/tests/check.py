@@ -167,6 +167,16 @@ def defaults(name):
         v.update(out=[0.] * 3, out_len=3)
     if name.startswith('irfft'):
         v.update(x=[10., 0., -2., 2., -2., 0.], x_len=3)
+    if name.startswith('rfftn'):
+        v.update(x=[1., 2., 3., 4.], std_dev=[.5], out=[0.] * 8, out_len=4, variance=[0.] * 12, variance_len=4)
+    if name.startswith('irfftn'):
+        v.update(x=[10., 0., -2., 0., -4., 0., 0., 0.], x_len=4, out=[0.] * 4, out_len=4)
+    if name.startswith(('hartley', 'inverse_hartley', 'walsh_hadamard', 'inverse_walsh_hadamard', 'mdct', 'imdct')):
+        v.update(x=[1., 2., 3., 4.], std_dev=[.5], out=[0.] * 4, order=0, window=[1., 1., 1., 1.], window_len=4)
+    if name.startswith('mdct'):
+        v.update(out=[0.] * 2, out_len=2)
+    if name.startswith('imdct'):
+        v.update(x=[1., 2.], x_len=2)
     if name == 'next_fast_len':
         v.update(n=17, out=[0])
     return v
