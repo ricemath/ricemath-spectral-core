@@ -167,7 +167,7 @@ package body Ricemath_Spectral_Core.Generic_Kernel is
       Fits : Boolean;
    begin
       Bluestein_Len (N, M, Fits);
-      Short := not Fits or else Work'Length < 4 * M;
+      Short := not Fits or else Wide (Work'Length) < Wide (M) * 4;
       if Short then
          return;
       end if;
