@@ -6,14 +6,17 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
 
    Ok_Value : constant Error := (Kind => Ok);
 
-   function Length_Error (Name : String; Expected, Found : Natural) return Error
+   function Length_Error
+     (Name : String; Expected, Found : Natural) return Error
    is (Kind        => Length,
        Length_Name => To_Text (Name),
        Expected    => Expected,
        Found       => Found);
 
    function Invalid (Name, Reason : String) return Error
-   is (Kind => Invalid_Input, Name => To_Text (Name), Reason => To_Text (Reason));
+   is (Kind   => Invalid_Input,
+       Name   => To_Text (Name),
+       Reason => To_Text (Reason));
 
    function Sat (V : Wide) return Natural
    is (if V > Wide (Natural'Last) then Natural'Last else Natural (V));
@@ -160,8 +163,7 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
    end Check_Std_Dev_R;
 
    procedure Check_Std_Dev_C
-     (Values : D.Complex_Array; N : Natural; Err : in out Error)
-;
+     (Values : D.Complex_Array; N : Natural; Err : in out Error);
    procedure Check_Std_Dev_C
      (Values : D.Complex_Array; N : Natural; Err : in out Error)
    is
@@ -180,8 +182,7 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
       Dir     : Direction;
       Output  : in out D.Complex_Array;
       Scratch : in out D.Complex_Array;
-      Err     : out Error)
-;
+      Err     : out Error);
    procedure Transform
      (Get     : not null access function (I : Natural) return Types.Complex;
       N       : Positive;
@@ -199,8 +200,8 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
             return;
          end if;
          declare
-            Table : D.Complex_Array
-              renames Scratch (Scratch'First .. Scratch'First + N - 1);
+            Table : D.Complex_Array renames
+              Scratch (Scratch'First .. Scratch'First + N - 1);
          begin
             K.Fill_Roots (Table, Dir);
             K.Smooth (Get, N, Output, Table);
@@ -230,8 +231,7 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
      (Total    : Real;
       Spectrum : D.Complex_Array;
       C        : Real;
-      Variance : in out D.Variance_Array)
-;
+      Variance : in out D.Variance_Array);
    procedure Spread
      (Total    : Real;
       Spectrum : D.Complex_Array;
@@ -261,12 +261,8 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
    end Spread;
 
    --  The variances of both parts of sample J: one item for all or one each.
-   procedure Parts
-     (Std_Dev : D.Complex_Array; J : Natural; P, Q : out Real)
-;
-   procedure Parts
-     (Std_Dev : D.Complex_Array; J : Natural; P, Q : out Real)
-   is
+   procedure Parts (Std_Dev : D.Complex_Array; J : Natural; P, Q : out Real);
+   procedure Parts (Std_Dev : D.Complex_Array; J : Natural; P, Q : out Real) is
       S : constant Types.Complex :=
         (if J < Std_Dev'Length
          then Std_Dev (Std_Dev'First + J)
@@ -376,8 +372,7 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
       declare
          S0   : constant Natural := Scratch'First;
          Buf  : D.Complex_Array renames Scratch (S0 .. S0 + N - 1);
-         Work : D.Complex_Array
-           renames Scratch (S0 + N .. Scratch'Last);
+         Work : D.Complex_Array renames Scratch (S0 + N .. Scratch'Last);
          C    : constant Types.Complex :=
            (Re => D.Factor (N, Forward, Nrm), Im => 0.0);
       begin
@@ -432,8 +427,7 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
       declare
          S0   : constant Natural := Scratch'First;
          Buf  : D.Complex_Array renames Scratch (S0 .. S0 + N - 1);
-         Work : D.Complex_Array
-           renames Scratch (S0 + N .. Scratch'Last);
+         Work : D.Complex_Array renames Scratch (S0 + N .. Scratch'Last);
       begin
          Transform (Get'Access, N, Forward, Buf, Work, Err);
          if Err.Kind /= Ok then
@@ -480,8 +474,7 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
       declare
          S0   : constant Natural := Scratch'First;
          Buf  : D.Complex_Array renames Scratch (S0 .. S0 + N - 1);
-         Work : D.Complex_Array
-           renames Scratch (S0 + N .. Scratch'Last);
+         Work : D.Complex_Array renames Scratch (S0 + N .. Scratch'Last);
          C    : constant Real := D.Factor (N, Inverse, Nrm);
       begin
          Transform (Whole'Access, N, Inverse, Buf, Work, Err);
@@ -515,7 +508,8 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
          P, Q : Real;
       begin
          Parts (Std_Dev, J, P, Q);
-         return (Re => (if Inner (J) then Twice * (P - Q) else 0.0), Im => 0.0);
+         return
+           (Re => (if Inner (J) then Twice * (P - Q) else 0.0), Im => 0.0);
       end Diff;
    begin
       Err := Ok_Value;
@@ -551,8 +545,7 @@ package body Ricemath_Spectral_Core.Generic_Fourier is
       declare
          S0   : constant Natural := Scratch'First;
          Buf  : D.Complex_Array renames Scratch (S0 .. S0 + N - 1);
-         Work : D.Complex_Array
-           renames Scratch (S0 + N .. Scratch'Last);
+         Work : D.Complex_Array renames Scratch (S0 + N .. Scratch'Last);
          C    : constant Real := D.Factor (N, Inverse, Nrm);
       begin
          Transform (Diff'Access, N, Inverse, Buf, Work, Err);

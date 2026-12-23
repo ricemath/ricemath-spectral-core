@@ -1,0 +1,125 @@
+V "GNAT Lib v14"
+A -O1
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -gnata
+A -gnatVa
+A -gnatVF
+A -ffp-contract=off
+A -gnaty
+A -mtune=generic
+A -march=x86-64
+P ZX
+
+RN
+RV NO_DIRECT_BOOLEAN_OPERATORS
+RV NO_EXCEPTION_HANDLERS
+RV NO_EXCEPTIONS
+RV NO_FLOATING_POINT
+RV NO_IMPLEMENTATION_ASPECT_SPECIFICATIONS
+RV NO_IMPLEMENTATION_PRAGMAS
+
+U ricemath_spectral_core.generic_float%b  ricemath_spectral_core-generic_float.adb  08ebee2b NE OO PK GE
+W ada%s			ada.ads			ada.ali
+W ada.numerics%s	a-numeri.ads		a-numeri.ali
+Z ada.numerics.aux_float%s  a-nuaufl.ads	a-nuaufl.ali
+Z ada.numerics.aux_generic_float%s
+Z ada.numerics.aux_long_float%s  a-nalofl.ads	a-nalofl.ali
+Z ada.numerics.aux_long_long_float%s  a-nallfl.ads  a-nallfl.ali
+Z ada.numerics.aux_short_float%s  a-nashfl.ads	a-nashfl.ali
+W ada.numerics.generic_elementary_functions%s
+W ricemath_spectral_core%s  ricemath_spectral_core.adb  ricemath_spectral_core.ali
+
+U ricemath_spectral_core.generic_float%s  ricemath_spectral_core-generic_float.ads  1c06dcc5 BN EE NE OO PK GE
+W ricemath_spectral_core%s  ricemath_spectral_core.adb  ricemath_spectral_core.ali
+
+D ada.ads		20250523110204 76789da1 ada%s
+D a-numeri.ads		20250523110204 84bea7a3 ada.numerics%s
+D a-nuaufl.ads		20250523110204 d3e63031 ada.numerics.aux_float%s
+D a-nagefl.ads		20250523110204 53f456a7 ada.numerics.aux_generic_float%s
+D a-naliop.ads		20250523110204 6b421e5f ada.numerics.aux_linker_options%s
+D a-nalofl.ads		20250523110204 d6c95180 ada.numerics.aux_long_float%s
+D a-nallfl.ads		20250523110204 6ccf65a3 ada.numerics.aux_long_long_float%s
+D a-nashfl.ads		20250523110204 b54ed4fb ada.numerics.aux_short_float%s
+D a-ngelfu.ads		20250523110204 5506716e ada.numerics.generic_elementary_functions%s
+D a-ngelfu.adb		20250523110204 2940142d ada.numerics.generic_elementary_functions%b
+D a-unccon.ads		20250523110204 0e9b276f ada.unchecked_conversion%s
+D ricemath_spectral_core.ads  20261223191545 5a5241ef ricemath_spectral_core%s
+D ricemath_spectral_core-generic_float.ads  20261223191546 46549d2a ricemath_spectral_core.generic_float%s
+D ricemath_spectral_core-generic_float.adb  20261223191546 9f07a5cc ricemath_spectral_core.generic_float%b
+D system.ads		20250523110204 14286b0f system%s
+D s-exctab.ads		20250523110204 91bef6ef system.exception_table%s
+D s-stalib.ads		20250523110204 1c9580f6 system.standard_library%s
+G a e
+G c Z s b [generic_float ricemath_spectral_core 5 32 none]
+X 1 ada.ads
+16K9*Ada 20e8 14|1r6 2r6 8r23 98r35
+X 2 a-numeri.ads
+16K13*Numerics 35e17 14|1w10 2r10 8r27 98r39
+21N4*Pi 14|98r48
+X 9 a-ngelfu.ads
+39k22*Generic_Elementary_Functions 208e46 14|2w19 8r36
+53V13 Sqrt 14|52s18[8] 127s24[8]
+76V13 Log 14|72s18[8] 76s36[8]
+84V13 Exp 14|83s18[8]
+95V13 Sin 14|92s19[8]
+105V13 Cos 14|60s18[8] 93s19[8]
+148V13 Arctan 14|108s18[8]
+X 12 ricemath_spectral_core.ads
+3K9*Ricemath_Spectral_Core 89e27 13|5r9 54r5 14|4r14 130r5
+X 13 ricemath_spectral_core-generic_float.ads
+4F9 Real 10r28 13r46 16r25 19r29 22r33 25r28 28r25 31r24 31r37 34r23 34r36
+. 37r22 37r35 40r21 40r34 43r22 43r35 46r27 46r44 49r27 49r40 52r27 52r40
+. 14|8r66 10r24 10r37 13r28 14r8 16r46 17r8 19r25 22r29 23r15 25r33 26r22
+. 31r25 34r28 35r32 37r24 37r37 42r14 45r23 45r36 55r22 55r35 63r21 63r34
+. 75r22 75r35 76r24 76r41 86r27 86r44 97r27 97r40 98r21 98r29 103r13 106r17
+. 111r27 111r40 112r32 113r32 114r23 121r14 122r16
+5k32*Generic_Float 12|3k9 13|4z9 54l28 54e41 14|4b37 130l28 130t41
+10V13*Epsilon{4F9} 14|13b13
+13V13*From_F64{4F9} 13>23 14|16b13
+13f23 V{long_float} 14|17r14
+16V13*To_F64{long_float} 16>21 14|19b13
+16*21 X{4F9} 14|20r20
+19V13*Infinity{4F9} 14|22b13 26s30 68s18 81s17 116s14 116s35 117s17
+22V13*Not_A_Number{4F9} 14|25b13 29l8 29t20 48s17 58s17 66s17 89s15 90s15
+. 101s17 119s17
+25V13*Is_Finite{boolean} 25>24 14|34b13 39s14 49s33 57s14 69s17 88s14
+25*24 X{4F9} 14|35r8 35r12 35r27
+28V13*Is_Nan{boolean} 28>21 14|31b13 47s10 65s10 78s10 100s10 100s29 118s13
+. 118s32
+28*21 X{4F9} 14|32r13 32r17
+31V13*Round{4F9} 31>20 14|37b13 43l8 43t13
+31*20 X{4F9} 14|37b20 39r25 40r17 42r29
+34V13*Sqrt{4F9} 34>19 14|45b13 53l8 53t12
+34*19 X{4F9} 14|45b19 47r18 47r29 49r13 49r44 50r17 52r24
+37V13*Cos{4F9} 37>18 14|55b13 61l8 61t11
+37*18 X{4F9} 14|55b18 57r25 60r23
+40V13*Ln{4F9} 40>17 14|63b13 73l8 73t10
+40*17 X{4F9} 14|63b17 65r18 65r29 67r13 69r28 70r17 72r23
+43V13*Exp{4F9} 43>18 14|75b13 84l8 84t11
+43*18 X{4F9} 14|75b18 78r18 79r17 80r13 83r23
+46U14*Sin_Cos 46>23 46<33 46<36 14|86b14 95l8 95t15
+46*23 X{4F9} 14|86b23 88r25 92r24 93r24
+46*33 S{4F9} 14|86b33 89m10 92m10
+46*36 C{4F9} 14|86b36 90m10 93m10
+49V13*Atan2{4F9} 49>20 49>23 14|97b13 109l8 109t13
+49*20 Y{4F9} 14|97b20 100r37 102r30 104r20 106r37 108r26
+49*23 X{4F9} 14|97b23 100r18 102r13 103r34 108r29
+52V13*Hypot{4F9} 52>20 52>23 14|111b13 128l8 128t13
+52*20 X{4F9} 14|111b20 112r44
+52*23 Y{4F9} 14|111b23 113r44
+X 14 ricemath_spectral_core-generic_float.adb
+8K12 Fns[9|39] 52r14 60r14 72r14 76r32 83r14 92r15 93r15 108r14 127r20
+10V13 Twice{13|4F9} 10>20 23s8
+10*20 X{13|4F9} 11r8
+26*7 Inf{13|4F9} 28r14 28r20
+76*7 Limit{13|4F9} 80r17
+98*7 Pi{13|4F9} 106r33
+112*7 A{13|4F9} 116r10 118r21 121r24 122r26
+113*7 B{13|4F9} 116r31 118r40 121r27 122r29
+114*7 Big{13|4F9} 121m7 123r10 126r20 127r14
+114*12 Small{13|4F9} 122m7 126r12
+114*19 R{13|4F9} 126m7 127r36 127r40
+

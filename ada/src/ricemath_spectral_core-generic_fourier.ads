@@ -11,11 +11,9 @@ generic
    type Real is digits <>;
    with package Types is new Ricemath_Spectral_Core.Generic_Types (Real);
    with package Fl is new Ricemath_Spectral_Core.Generic_Float (Real);
-   with
-     package D is new Ricemath_Spectral_Core.Generic_Dft (Real, Types, Fl);
-   with
-     package K is
-       new Ricemath_Spectral_Core.Generic_Kernel (Real, Types, Fl, D);
+   with package D is new Ricemath_Spectral_Core.Generic_Dft (Real, Types, Fl);
+   with package K is new
+     Ricemath_Spectral_Core.Generic_Kernel (Real, Types, Fl, D);
 package Ricemath_Spectral_Core.Generic_Fourier with
     SPARK_Mode => Off  --  float arithmetic and access to subprogram
 is
@@ -30,7 +28,8 @@ is
    --  The next length that is a product of 2, 3 and 5, and not below N.
    --  Errors (Err): Invalid_Input "n" (must be at least 1) when N is 0;
    --  Overflow "next_fast_len" when the result is above Natural'Last.
-   procedure Next_Fast_Len (N : Natural; Result : out Natural; Err : out Error);
+   procedure Next_Fast_Len
+     (N : Natural; Result : out Natural; Err : out Error);
 
    --  The complex transform of any length, with the conventions of numpy.
    --  Formula: out (k) = c * sum over j of x (j) e**(-+2 pi i j k / N), c

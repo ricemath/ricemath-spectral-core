@@ -1,0 +1,191 @@
+V "GNAT Lib v14"
+A -O1
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -gnata
+A -gnatVa
+A -gnatVF
+A -ffp-contract=off
+A -gnaty
+A -mtune=generic
+A -march=x86-64
+P ZX
+
+RN
+RV NO_ACCESS_SUBPROGRAMS
+RV NO_FLOATING_POINT
+RV NO_LONG_LONG_INTEGERS
+RV NO_RECURSION
+RV NO_STANDARD_STORAGE_POOLS
+RV NO_DYNAMIC_SIZED_OBJECTS
+RV NO_IMPLEMENTATION_PRAGMAS
+
+U ricemath_spectral_core.generic_kernel%b  ricemath_spectral_core-generic_kernel.adb  76493369 NE OO PK GE
+W ricemath_spectral_core%s  ricemath_spectral_core.adb  ricemath_spectral_core.ali
+
+U ricemath_spectral_core.generic_kernel%s  ricemath_spectral_core-generic_kernel.ads  cae68090 BN EE NE OO PK GE
+W ricemath_spectral_core%s  ricemath_spectral_core.adb  ricemath_spectral_core.ali
+W ricemath_spectral_core.generic_dft%s  ricemath_spectral_core-generic_dft.adb  ricemath_spectral_core-generic_dft.ali
+W ricemath_spectral_core.generic_float%s  ricemath_spectral_core-generic_float.adb  ricemath_spectral_core-generic_float.ali
+W ricemath_spectral_core.generic_types%s  ricemath_spectral_core-generic_types.ads  ricemath_spectral_core-generic_types.ali
+
+D ricemath_spectral_core.ads  20261223191545 5a5241ef ricemath_spectral_core%s
+D ricemath_spectral_core-generic_dft.ads  20261223191545 c6587a89 ricemath_spectral_core.generic_dft%s
+D ricemath_spectral_core-generic_float.ads  20261223191546 46549d2a ricemath_spectral_core.generic_float%s
+D ricemath_spectral_core-generic_kernel.ads  20261223191546 551130d9 ricemath_spectral_core.generic_kernel%s
+D ricemath_spectral_core-generic_kernel.adb  20261223191546 235803b0 ricemath_spectral_core.generic_kernel%b
+D ricemath_spectral_core-generic_types.ads  20261223191546 45a91605 ricemath_spectral_core.generic_types%s
+D system.ads		20250523110204 14286b0f system%s
+G a e
+G c Z s b [generic_kernel ricemath_spectral_core 13 32 none]
+X 1 ricemath_spectral_core.ads
+3K9*Ricemath_Spectral_Core 89e27 4|4r6 5r6 6r6 10r30 11r27 12r26 13r9 52r5
+. 5|1r14 237r5
+68E9*Direction 68e40 4|19r45 32r64 47r16 5|10r45 71r64 169r42 172r25 172r43
+. 178r16
+68n23*Forward{68E9} 5|11r41 173r17 173r43
+68n32*Inverse{68E9} 5|173r30
+X 2 ricemath_spectral_core-generic_dft.ads
+10k32*Generic_Dft 67e39 4|4w29 12r49
+14A9 Complex_Array(6|9R9[4|10])<integer> 4|32r43[12] 39r25[12] 40r18[12]
+. 48r25[12] 49r25[12] 5|71r43[4|12] 80r25[4|12] 82r18[4|12] 85r25[4|12] 87r18[4|12]
+. 126r33[4|12] 127r26[4|12] 134r33[4|12] 135r26[4|12] 162r25[4|12] 163r18[4|12]
+. 179r25[4|12] 180r25[4|12] 193r20[4|12] 194r20[4|12] 195r20[4|12] 196r20[4|12]
+19V13 Real_Of{4|9F9} 5|205s27[4|12]
+22V13 Unit{6|9R9[4|10]} 5|23s16[4|12]
+25V13 Mul{6|9R9[4|10]} 5|99s20[4|12] 111s29[4|12] 209s32[4|12] 225s34[4|12]
+. 232s17[4|12] 232s24[4|12]
+X 3 ricemath_spectral_core-generic_float.ads
+5k32*Generic_Float 54e41 4|5w29 11r50
+X 4 ricemath_spectral_core-generic_kernel.ads
+9F9 Real 10r68 11r65 12r62 5|11r23
+10K17 Types[6|5] 12r68 19r63 37r62 45r62 5|5r20 5r37 7r25 7r47 10r63 90r50
+. 95r35 105r25 123r55 131r55 160r62 169r60 176r62 198r46 201r46 204r27 216r29
+. 217r29
+11K17 Fl[3|5] 12r75
+12K17 D[2|10] 32r41 39r23 40r16 48r23 49r23 5|23r14 71r41 80r23 82r16 85r23
+. 87r16 99r18 111r27 126r31 127r24 134r31 135r24 162r23 163r16 179r23 180r23
+. 193r18 194r18 195r18 196r18 205r25 209r30 225r32 232r15 232r22
+13k32*Generic_Kernel 1|3k9 4|9z9 10z17 11z17 12z17 52l28 52e42 5|1b37 237l28
+. 237t42
+19V13*Root{6|9R9[10]} 19>19 19>26 19>39 5|10b13 24l8 24t12 74s23 170s8
+19i19 Index{natural} 5|10b19 12r37 14r10 16r19 23r22
+19i26 N{natural} 5|10b26 16r38 18r26 20r30 23r29
+19e39 Dir{1|68E9} 5|10b39 11r35 23r32
+22V13*Is_Smooth{boolean} 22>24 5|28b13 37l8 37t17
+22i24 N{natural} 5|28b24 29r25
+26U14*Bluestein_Len 26>29 26<42 26<59 5|48b14 58l8 58t21 64s7 186s7
+26i29 N{natural} 5|48b29 50r37 56r15
+26i42 M{natural} 5|48b42 57m7
+26b59 Fits{boolean} 5|48b59 56m7 57r16
+29V13*Work_Len{natural} 29>23 5|60b13 69l8 69t16
+29i23 N{natural} 5|60b23 64r22
+32U14*Fill_Roots 32=26 32>58 5|71b14 76l8 76t18 211s10 227s10
+32a26 Table{2|14A9[12]} 5|71b26 73r16 74m10 74r33 74r46
+32e58 Dir{1|68E9} 5|71b58 74r60
+36U14*Smooth 37^7 38>7 39=7 40>7 5|159b14 166l8 166t14 212s10 223s10 228s10
+37p7 Get(6|9R9[10]) 5|160b7 165r14
+37i42 I{natural}
+38i7 N{positive} 5|161b7 165r25
+39a7 Output{2|14A9[12]} 5|162b7 165m28
+40a7 Table{2|14A9[12]} 5|163b7 165r36
+44U14*Bluestein 45^7 46>7 47>7 48=7 49=7 50<7 5|175b14 235l8 235t17
+45p7 Get(6|9R9[10]) 5|176b7 209r37
+45i42 I{natural}
+46i7 N{positive} 5|177b7 186r22 209r23 209r56 214r24 216r56 232r64
+47e7 Dir{1|68E9} 5|178b7 209r59 211r29 216r59 227r35 232r67
+48a7 Output{2|14A9[12]} 5|179b7 229r24 231m13 231r21
+49a7 Work{2|14A9[12]} 5|180b7 187r39 192r38 193m42 193r42 194m42 194r42 195m42
+. 195r42 196m42 196r42
+50b7 Short{boolean} 5|181b7 187m7 188r10
+X 5 ricemath_spectral_core-generic_kernel.adb
+3I12 Wide{long_long_integer} 12r23 12r31 16r13 16r32 18r20 20r24 50r23 50r31
+. 51r14 65r27 65r42 170r24 170r35 170r54 187r33 187r54
+5r4 Zero{6|9R9[4|10]} 95r63 105r42 199r49 202r49 209r70 213r26
+7V13 Add{6|9R9[4|10]} 7>18 7>21 109s24
+7r18 A{6|9R9[4|10]} 8r14 8r33
+7r21 B{6|9R9[4|10]} 8r21 8r40
+11*7 Side{4|9F9} 19r35 21r36
+12i7 Four{3I12} 18r13 20r13 20r42
+26a4 Primes(positive) 31r16
+29i7 Rest{natural} 32r16 32r34 33m13 33r21 36r14
+31i11 P{positive} 32r43 33r28
+39V13 Radix{positive} 39>20 138s32
+39i20 N{natural} 40r11 42r14 44r14
+50i7 Need{3I12} 53r19
+51i7 Pow{3I12} 53r13 54m10 54r17 56r31 57r35
+61i7 M{natural} 64m25 65r33 68r14
+62b7 Fits{boolean} 64m28 65r14
+73i11 I{integer} 74r17 74r29
+79U14 Combine 80=7 81>7 81>10 82>7 83>7 84b14 119l8 119t15 155s7
+80a7 Output{2|14A9[4|12]} 85b7 100r21 100r29 114m19 114r27
+81i7 M{positive} 86b7 93r21 100r48 112r65 114r46
+81i10 R{positive} 86b10 97r27 103r27 107r33 112r60
+82a7 Table{2|14A9[4|12]} 87b7 91r11 91r18
+83i7 Step{positive} 88b7 101r39 112r69
+90V16 At_Index{6|9R9[4|10]} 90>26 101s21 112s37
+90i26 Index{natural} 91r32
+93i11 K{integer} 100r52 101r35 114r50
+95a13 T(6|9R9[4|10]) 98m16 112r30
+97i17 J{integer} 98r19 100r44 101r31
+103i17 Q{integer} 112r53 114r42
+105r19 Sum{6|9R9[4|10]} 108m22 110r27 114r56
+107i23 J{integer} 112r33 112r49
+121U14 Level 122^7 124>7 124>15 125>7 126=7 127>7 128>7 129b14 146s10 157l8
+. 157t13 165s7
+122p7 Get(6|9R9[4|10]) 130b7 142r35 147r13
+123i35 I{natural}
+124i7 Offset{natural} 132b7 142r40 148r13
+124i15 Stride{natural} 132b15 148r26 149r13
+125i7 N{positive} 133b7 138r39 139r31 156r49
+126a7 Output{2|14A9[4|12]} 134b7 142m10 142r18 151m13 151r13 151r21 151r45
+. 156m10 156r10 156r18 156r34
+127a7 Table{2|14A9[4|12]} 135b7 152r13 156r63
+128i7 Step{positive} 136b7 153r13 156r70
+131i35 I{natural}
+138i7 R{positive} 139r35 141r10 145r21 149r22 153r20 156r60
+139i7 M{natural} 150r13 151r40 151r70 156r57
+145i11 J{integer} 148r22 151r36 151r61
+160i42 I{natural}
+169V13 Chirp{6|9R9[4|10]} 169>20 169>23 169>36 209s46 216s46 232s54
+169i20 J{natural} 170r30 170r41
+169i23 N{natural} 170r60 170r70
+169e36 Dir{1|68E9} 170r73
+172V13 Flip{1|68E9} 172>19 227s29
+172e19 Dir{1|68E9} 173r11
+176i42 I{natural}
+183i7 M{natural} 186m25 187r60 193r59 194r53 194r67 195r57 195r71 196r57
+. 196r71 199r21 202r21 205r36 207r24 212r32 220r30 220r41 223r32 224r24 228r32
+. 230r28
+184b7 Fits{boolean} 186m28 187r20
+192i10 W0{natural} 193r48 193r54 194r48 194r58 195r48 195r62 196r48 196r62
+193a10 P{2|14A9[4|12]} 199r28 199r31 208r13 208r16 213r10 219r16 219r19 220r16
+. 220r19 228r35 232r29 232r32
+194a10 Q{2|14A9[4|12]} 202r28 202r31 212r35 225r13 225r16 225r39 225r42
+195a10 R{2|14A9[4|12]} 223r35 225r56 225r59
+196a10 Table{2|14A9[4|12]} 211r22 212r38 223r38 227r22 228r38
+198V19 Get_P{6|9R9[4|10]} 198>26 212r18 223r18
+198i26 I{natural} 199r17 199r41
+201V19 Get_Q{6|9R9[4|10]} 201>26 228r18
+201i26 I{natural} 202r17 202r41
+204r10 Scale{6|9R9[4|10]} 232r46
+207i14 J{integer} 208r26 209r19 209r42 209r53
+214i14 J{integer} 216r53 219r29 220r34
+216r16 C{6|9R9[4|10]} 217r53 217r66
+217r16 V{6|9R9[4|10]} 219r35 220r47
+224i14 I{integer} 225r26 225r52 225r69
+229i14 K{integer} 230r23 231r36 232r42 232r61
+X 6 ricemath_spectral_core-generic_types.ads
+5k32*Generic_Types 4|6w29 10r53 6|35e41
+9R9 Complex 4|19r69[10] 37r68[10] 45r68[10] 5|5r26[4|10] 7r31[4|10] 7r53[4|10]
+. 10r69[4|10] 90r56[4|10] 95r41[4|10] 105r31[4|10] 123r61[4|10] 131r61[4|10]
+. 160r68[4|10] 169r66[4|10] 176r68[4|10] 198r52[4|10] 201r52[4|10] 204r33[4|10]
+. 216r35[4|10] 217r35[4|10]
+10*7 Re{4|9F9} 5|8m8[4|10] 8r16[4|10] 8r23[4|10] 15m18[4|10] 17m18[4|10]
+. 19m18[4|10] 21m18[4|10] 205m13[4|10] 217m47[4|10] 217r55[4|10]
+11*7 Im{4|9F9} 5|8m27[4|10] 8r35[4|10] 8r42[4|10] 15m29[4|10] 17m30[4|10]
+. 19m29[4|10] 21m29[4|10] 205m40[4|10] 217m59[4|10] 217r68[4|10]
+14r4 Complex_Zero{9R9[4|10]} 5|5r43[4|10]
+

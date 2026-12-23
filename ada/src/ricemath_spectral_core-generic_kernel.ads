@@ -9,8 +9,7 @@ generic
    type Real is digits <>;
    with package Types is new Ricemath_Spectral_Core.Generic_Types (Real);
    with package Fl is new Ricemath_Spectral_Core.Generic_Float (Real);
-   with
-     package D is new Ricemath_Spectral_Core.Generic_Dft (Real, Types, Fl);
+   with package D is new Ricemath_Spectral_Core.Generic_Dft (Real, Types, Fl);
 package Ricemath_Spectral_Core.Generic_Kernel with
     SPARK_Mode => Off  --  float arithmetic and access to subprogram
 is

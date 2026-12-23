@@ -4,20 +4,24 @@ package body Ricemath_Spectral_Core.Generic_Axes is
 
    Ok_Value : constant Error := (Kind => Ok);
 
-   function Length_Error (Name : String; Expected, Found : Natural) return Error
+   function Length_Error
+     (Name : String; Expected, Found : Natural) return Error
    is (Kind        => Length,
        Length_Name => To_Text (Name),
        Expected    => Expected,
        Found       => Found);
 
    function Invalid (Name, Reason : String) return Error
-   is (Kind => Invalid_Input, Name => To_Text (Name), Reason => To_Text (Reason));
+   is (Kind   => Invalid_Input,
+       Name   => To_Text (Name),
+       Reason => To_Text (Reason));
 
    --  The length of an axis of the shape (1 when the axis is not in it).
    function Axis_Len (Shape : Index_Array; Axis : Natural) return Natural
    is (if Axis < Shape'Length then Shape (Shape'First + Axis) else 1);
 
    --  The product of the lengths of the axes after Axis.
+   function Stride (Shape : Index_Array; Axis : Natural) return Natural;
    function Stride (Shape : Index_Array; Axis : Natural) return Natural is
       Result : Natural := 1;
    begin
@@ -28,6 +32,11 @@ package body Ricemath_Spectral_Core.Generic_Axes is
    end Stride;
 
    --  Checks the shape and the axes; Total is the number of items.
+   procedure Check_Layout
+     (Shape : Index_Array;
+      Axes  : Index_Array;
+      Total : out Natural;
+      Err   : out Error);
    procedure Check_Layout
      (Shape : Index_Array;
       Axes  : Index_Array;
@@ -65,6 +74,8 @@ package body Ricemath_Spectral_Core.Generic_Axes is
    end Check_Layout;
 
    procedure Check_Exact
+     (Name : String; Expected, Found : Natural; Err : in out Error);
+   procedure Check_Exact
      (Name : String; Expected, Found : Natural; Err : in out Error) is
    begin
       if Err.Kind = Ok and then Expected /= Found then
@@ -73,6 +84,8 @@ package body Ricemath_Spectral_Core.Generic_Axes is
    end Check_Exact;
 
    procedure Check_Min
+     (Name : String; Expected, Found : Natural; Err : in out Error);
+   procedure Check_Min
      (Name : String; Expected, Found : Natural; Err : in out Error) is
    begin
       if Err.Kind = Ok and then Found < Expected then
@@ -80,6 +93,7 @@ package body Ricemath_Spectral_Core.Generic_Axes is
       end if;
    end Check_Min;
 
+   procedure Check_Finite (X : D.Complex_Array; Err : in out Error);
    procedure Check_Finite (X : D.Complex_Array; Err : in out Error) is
    begin
       if Err.Kind /= Ok then
@@ -109,10 +123,19 @@ package body Ricemath_Spectral_Core.Generic_Axes is
             end;
          end if;
       end loop;
-      return (if Best > Wide (Natural'Last) then Natural'Last else Natural (Best));
+      return
+        (if Best > Wide (Natural'Last) then Natural'Last else Natural (Best));
    end Fftn_Scratch_Len;
 
    --  The transform along each axis in place.
+   procedure Along
+     (Data    : in out D.Complex_Array;
+      Shape   : Index_Array;
+      Axes    : Index_Array;
+      Dir     : Direction;
+      Nrm     : Norm;
+      Scratch : in out D.Complex_Array;
+      Err     : out Error);
    procedure Along
      (Data    : in out D.Complex_Array;
       Shape   : Index_Array;
@@ -137,10 +160,10 @@ package body Ricemath_Spectral_Core.Generic_Axes is
             end if;
             declare
                Line   : D.Complex_Array renames Scratch (S0 .. S0 + N - 1);
-               Result : D.Complex_Array
-                 renames Scratch (S0 + N .. S0 + 2 * N - 1);
-               Work   : D.Complex_Array
-                 renames Scratch (S0 + 2 * N .. Scratch'Last);
+               Result : D.Complex_Array renames
+                 Scratch (S0 + N .. S0 + 2 * N - 1);
+               Work   : D.Complex_Array renames
+                 Scratch (S0 + 2 * N .. Scratch'Last);
             begin
                for Start in 0 .. Data'Length - 1 loop
                   if (Start / Step) mod N = 0 then
@@ -190,6 +213,8 @@ package body Ricemath_Spectral_Core.Generic_Axes is
    --  Each item of Variance.Re becomes the sum over the lines through it,
    --  for all the axes.
    procedure Sum_Lines
+     (Variance : in out D.Variance_Array; Shape, Axes : Index_Array);
+   procedure Sum_Lines
      (Variance : in out D.Variance_Array; Shape, Axes : Index_Array)
    is
       Total : constant Natural := Variance'Length;
@@ -221,6 +246,12 @@ package body Ricemath_Spectral_Core.Generic_Axes is
    end Sum_Lines;
 
    --  The variances of the bins from the sums and the spectrum.
+   procedure Spread
+     (Spectrum : D.Complex_Array;
+      Variance : in out D.Variance_Array;
+      Shape    : Index_Array;
+      Axes     : Index_Array;
+      C        : Real);
    procedure Spread
      (Spectrum : D.Complex_Array;
       Variance : in out D.Variance_Array;
@@ -277,7 +308,8 @@ package body Ricemath_Spectral_Core.Generic_Axes is
    is
       Total : Natural;
       Found : Error;
-      Plain : constant Norm := (if Dir = Forward then Backward else Norm'(Forward));
+      Plain : constant Norm :=
+        (if Dir = Forward then Backward else Norm'(Forward));
       C     : Real := 1.0;
    begin
       Check_Layout (Shape, Axes, Total, Err);
@@ -296,12 +328,12 @@ package body Ricemath_Spectral_Core.Generic_Axes is
       end if;
       for J in 0 .. Total - 1 loop
          declare
-            S    : constant Types.Complex :=
+            S : constant Types.Complex :=
               (if J < Std_Dev'Length
                then Std_Dev (Std_Dev'First + J)
                else Std_Dev (Std_Dev'First));
-            P    : constant Real := S.Re * S.Re;
-            Q    : constant Real := S.Im * S.Im;
+            P : constant Real := S.Re * S.Re;
+            Q : constant Real := S.Im * S.Im;
          begin
             Output (Output'First + J) := (Re => P - Q, Im => 0.0);
             Variance (Variance'First + J) :=
@@ -322,10 +354,9 @@ package body Ricemath_Spectral_Core.Generic_Axes is
 
    --  Checks a count of samples and a spacing; the count has the name Name.
    procedure Check_Freq
-     (Name    : String;
-      N       : Natural;
-      Spacing : Real;
-      Err     : out Error) is
+     (Name : String; N : Natural; Spacing : Real; Err : out Error);
+   procedure Check_Freq
+     (Name : String; N : Natural; Spacing : Real; Err : out Error) is
    begin
       Err := Ok_Value;
       if N = 0 then
@@ -351,7 +382,9 @@ package body Ricemath_Spectral_Core.Generic_Axes is
          for K in 0 .. N - 1 loop
             declare
                I : constant Real :=
-                 (if K <= Last then D.Real_Of (K) else 0.0 - D.Real_Of (N - K));
+                 (if K <= Last
+                  then D.Real_Of (K)
+                  else 0.0 - D.Real_Of (N - K));
             begin
                Output (Output'First + K) := I / Scale;
             end;
@@ -399,6 +432,7 @@ package body Ricemath_Spectral_Core.Generic_Axes is
    is
       Total : Natural;
 
+      procedure Reverse_Part (Start, Step, From, To : Natural);
       procedure Reverse_Part (Start, Step, From, To : Natural) is
          A : Natural := From;
          B : Natural := To;

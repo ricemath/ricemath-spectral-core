@@ -23,10 +23,12 @@ package body Ricemath_Spectral_Core.Generic_Kernel is
       return D.Unit (Index, N, Dir);
    end Root;
 
+   Primes : constant array (1 .. 3) of Positive := [2, 3, 5];
+
    function Is_Smooth (N : Natural) return Boolean is
       Rest : Natural := N;
    begin
-      for P in [2, 3, 5] loop
+      for P of Primes loop
          while Rest > 1 and then Rest mod P = 0 loop
             Rest := Rest / P;
          end loop;
@@ -78,6 +80,11 @@ package body Ricemath_Spectral_Core.Generic_Kernel is
      (Output : in out D.Complex_Array;
       M, R   : Positive;
       Table  : D.Complex_Array;
+      Step   : Positive);
+   procedure Combine
+     (Output : in out D.Complex_Array;
+      M, R   : Positive;
+      Table  : D.Complex_Array;
       Step   : Positive)
    is
       function At_Index (Index : Natural) return Types.Complex
@@ -101,7 +108,8 @@ package body Ricemath_Spectral_Core.Generic_Kernel is
                      Sum :=
                        Add
                          (Sum,
-                          D.Mul (T (J), At_Index (((J * Q) mod R) * M * Step)));
+                          D.Mul
+                            (T (J), At_Index (((J * Q) mod R) * M * Step)));
                   end loop;
                   Output (Output'First + Q * M + K) := Sum;
                end;
@@ -111,8 +119,16 @@ package body Ricemath_Spectral_Core.Generic_Kernel is
    end Combine;
 
    procedure Level
-     (Get            : not null access function
-        (I : Natural) return Types.Complex;
+     (Get            :
+        not null access function (I : Natural) return Types.Complex;
+      Offset, Stride : Natural;
+      N              : Positive;
+      Output         : in out D.Complex_Array;
+      Table          : D.Complex_Array;
+      Step           : Positive);
+   procedure Level
+     (Get            :
+        not null access function (I : Natural) return Types.Complex;
       Offset, Stride : Natural;
       N              : Positive;
       Output         : in out D.Complex_Array;
@@ -136,7 +152,8 @@ package body Ricemath_Spectral_Core.Generic_Kernel is
             Table,
             Step * R);
       end loop;
-      Combine (Output (Output'First .. Output'First + N - 1), M, R, Table, Step);
+      Combine
+        (Output (Output'First .. Output'First + N - 1), M, R, Table, Step);
    end Level;
 
    procedure Smooth

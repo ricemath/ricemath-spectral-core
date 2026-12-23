@@ -13,14 +13,11 @@ generic
    type Real is digits <>;
    with package Types is new Ricemath_Spectral_Core.Generic_Types (Real);
    with package Fl is new Ricemath_Spectral_Core.Generic_Float (Real);
-   with
-     package D is new Ricemath_Spectral_Core.Generic_Dft (Real, Types, Fl);
-   with
-     package K is
-       new Ricemath_Spectral_Core.Generic_Kernel (Real, Types, Fl, D);
-   with
-     package F is
-       new Ricemath_Spectral_Core.Generic_Fourier (Real, Types, Fl, D, K);
+   with package D is new Ricemath_Spectral_Core.Generic_Dft (Real, Types, Fl);
+   with package K is new
+     Ricemath_Spectral_Core.Generic_Kernel (Real, Types, Fl, D);
+   with package F is new
+     Ricemath_Spectral_Core.Generic_Fourier (Real, Types, Fl, D, K);
 package Ricemath_Spectral_Core.Generic_Axes with
     SPARK_Mode => Off  --  float arithmetic and access to subprogram
 is
