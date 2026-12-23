@@ -32,7 +32,7 @@ export default tseslint.config(
   ...tseslint.configs.strictTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,
   {
-    files: ['src/**/*.ts', 'tests/**/*.ts'],
+    files: [path.join(here, 'src/**/*.ts'), path.join(here, 'tests/**/*.ts')],
     languageOptions: { parserOptions: { programs: [program] } },
     rules: {
       'no-warning-comments': 'error',
