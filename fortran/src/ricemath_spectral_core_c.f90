@@ -95,7 +95,7 @@ module ricemath_spectral_core_c
     rm_spectralcore_inverse_walsh_hadamard, &
     rm_spectralcore_inverse_walsh_hadamard_f32, &
     rm_spectralcore_rfftn_scratch_len, &
-    rm_spectralcore_irfftn_scratch_len,
+    rm_spectralcore_irfftn_scratch_len
 
   interface
     function rm_spectralcore_dft_direct(x, x_len, direction, norm, out, out_len, detail) bind(C, name="rm_spectralcore_dft_direct")
