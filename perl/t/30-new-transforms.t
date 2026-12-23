@@ -67,3 +67,5 @@ isa_ok( dies { mdct( [ 1, 2, 3 ], [ 1, 1, 1 ] ) }, $invalid, 'mdct needs an even
 isa_ok( dies { rfftn( [ 1, 2, 3, 4 ], \@shape, [5], 0 ) }, $invalid, 'an axis outside the shape' );
 
 done_testing;
+
+1;

@@ -212,10 +212,10 @@ my %HANDLER = (
     orh  => sub {
         my ( $s, $name ) = @_;
         my @shape = @{ $s->{list}{shape} };
-        my $last  = $s->{list}{axes}[-1] // 0;
+        my $axis  = $s->{list}{axes}[-1] // 0;
         my $total = 1;
         $total *= $_ for @shape;
-        my $n = $shape[$last] // 1;
+        my $n = $shape[$axis] // 1;
         $s->{outlen} = $total / $n * ( int( $n / 2 ) + 1 );
         return _out_array( $s, 2, $s->{outlen}, $name, 1 );
     },
