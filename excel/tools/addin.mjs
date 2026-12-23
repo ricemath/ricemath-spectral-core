@@ -61,7 +61,8 @@ function typeOf(annotation) {
 /** Parses the @customfunction blocks of the given TypeScript source texts. */
 export function parseFunctions(sources) {
   const found = [];
-  const block = /\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*export function (\w+)\(([\s\S]*?)\):\s*([^{]+?)\s*\{/g;
+  const block =
+    /\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*export function (\w+)\(([\s\S]*?)\):\s*([^{]+?)\s*\{/g;
   for (const source of sources) {
     for (const m of source.matchAll(block)) {
       if (!m[1].includes("@customfunction")) continue;
@@ -86,7 +87,13 @@ export function parseFunctions(sources) {
         if (text === undefined) fail(`function ${name} has no @param for ${pm[1]}`);
         parameters.push({ name: pm[1], description: text, ...typeOf(pm[2]) });
       }
-      found.push({ id: name, name, description: doc.description, parameters, result: typeOf(result) });
+      found.push({
+        id: name,
+        name,
+        description: doc.description,
+        parameters,
+        result: typeOf(result),
+      });
     }
   }
   return found;

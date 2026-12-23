@@ -24,7 +24,9 @@ interface Metadata {
 }
 
 function metadata(): Metadata {
-  return JSON.parse(readFileSync(path.join(excel, "generated", "functions.json"), "utf8")) as Metadata;
+  return JSON.parse(
+    readFileSync(path.join(excel, "generated", "functions.json"), "utf8"),
+  ) as Metadata;
 }
 
 await test("functions-json --check passes on the head", (): void => {
@@ -70,7 +72,13 @@ await test("check-manifest passes, and fails for a wrong namespace or a missing 
   const xml = readFileSync(path.join(excel, "manifest.xml"), "utf8");
   const dir = tmp();
   const bad = path.join(dir, "bad-namespace.xml");
-  writeFileSync(bad, xml.replace('DefaultValue="SPECTRALCORE" />\n      </bt:ShortStrings>', 'DefaultValue="OTHER" />\n      </bt:ShortStrings>'));
+  writeFileSync(
+    bad,
+    xml.replace(
+      'DefaultValue="SPECTRALCORE" />\n      </bt:ShortStrings>',
+      'DefaultValue="OTHER" />\n      </bt:ShortStrings>',
+    ),
+  );
   const r1 = addin("check-manifest", "--file", bad);
   assert.notEqual(r1.status, 0);
   assert.match(r1.stderr, /namespace/);
