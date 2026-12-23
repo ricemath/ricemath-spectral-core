@@ -36,6 +36,19 @@ my @ARRAY_TABLE = (
     [   'fftn_u',
         qw(x:c std_dev:sd shape:z axes:z direction:i norm:i out:oc variance:ov scratch:scn)
     ],
+    [ 'rfftn',                  qw(x:r shape:z axes:z norm:i out:orh scratch:scr1) ],
+    [   'rfftn_u',
+        qw(x:r std_dev:sd shape:z axes:z norm:i out:orh variance:ov scratch:scr1)
+    ],
+    [ 'irfftn',   qw(x:c shape:z axes:z norm:i out:orn scratch:scr2) ],
+    [ 'irfftn_u', qw(x:c std_dev:sd shape:z axes:z norm:i out:orn out_std_dev:os scratch:scr2) ],
+    [ 'hartley',         qw(x:r norm:i out:or) ],
+    [ 'inverse_hartley', qw(x:r norm:i out:or) ],
+    [ 'hartley_u',       qw(x:r std_dev:sd norm:i out:or std_out:os) ],
+    [ 'mdct',            qw(x:r window:r out:omd) ],
+    [ 'imdct',           qw(x:r window:r out:oimd) ],
+    [ 'walsh_hadamard',         qw(x:r order:i norm:i out:or) ],
+    [ 'inverse_walsh_hadamard', qw(x:r order:i norm:i out:or) ],
     [ 'fftfreq',                qw(spacing:d out:on) ],
     [ 'rfftfreq',               qw(n:n spacing:d out:of) ],
     [ 'fftshift',               qw(x:cm shape:z axes:z) ],
@@ -56,6 +69,8 @@ my @ARRAY_TABLE = (
 # The size functions: name, then the argument tokens. n size_t, i int32, z size_t list, k int32 list.
 my @LEN_TABLE = (
     [ 'fftn_scratch_len',           qw(shape:z axes:z) ],
+    [ 'rfftn_scratch_len',          qw(shape:z axes:z) ],
+    [ 'irfftn_scratch_len',         qw(shape:z axes:z) ],
     [ 'real_scratch_len',           qw(n:n kind:i) ],
     [ 'transform_axes_scratch_len', qw(shape:z kinds:k) ],
     [ 'fft_batch_scratch_len',      qw(offsets:z) ],
@@ -129,6 +144,7 @@ sub _list_arg {
     push @{ $s->{keep} }, \$buf;
     my @pair = ( Math::RiceMath::SpectralCore::FFI->pointer( \$buf ), scalar @{$value} );
     $s->{named}{$name} = \@pair;
+    $s->{list}{$name}  = $value;
     return @pair;
 }
 
@@ -190,6 +206,35 @@ my %HANDLER = (
         my $f = Math::RiceMath::SpectralCore::FFI->function( 'rm_spectralcore_real_scratch_len',
             [ 'size_t', 'sint32' ], 'size_t' );
         return _out_array( $s, 2, $f->call( $s->{nx}, $s->{named}{kind} ), $name, 0 );
+    },
+    scr1 => sub { return _scratch_for( @_[ 0, 1 ], 'rfftn_scratch_len',  qw(shape axes) ) },
+    scr2 => sub { return _scratch_for( @_[ 0, 1 ], 'irfftn_scratch_len', qw(shape axes) ) },
+    orh  => sub {
+        my ( $s, $name ) = @_;
+        my @shape = @{ $s->{list}{shape} };
+        my $last  = $s->{list}{axes}[-1] // 0;
+        my $total = 1;
+        $total *= $_ for @shape;
+        my $n = $shape[$last] // 1;
+        $s->{outlen} = $total / $n * ( int( $n / 2 ) + 1 );
+        return _out_array( $s, 2, $s->{outlen}, $name, 1 );
+    },
+    orn => sub {
+        my ( $s, $name ) = @_;
+        my $total = 1;
+        $total *= $_ for @{ $s->{list}{shape} };
+        $s->{outlen} = $total;
+        return _out_array( $s, 1, $total, $name, 1 );
+    },
+    omd => sub {
+        my ( $s, $name ) = @_;
+        $s->{outlen} = int( $s->{nx} / 2 );
+        return _out_array( $s, 1, $s->{outlen}, $name, 1 );
+    },
+    oimd => sub {
+        my ( $s, $name ) = @_;
+        $s->{outlen} = 2 * $s->{nx};
+        return _out_array( $s, 1, $s->{outlen}, $name, 1 );
     },
     oc => sub {
         my ( $s, $name ) = @_;
