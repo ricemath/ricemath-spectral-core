@@ -283,5 +283,12 @@ class Frequencies(unittest.TestCase):
             sc.fftfreq(0)
 
 
+def load_tests(loader: unittest.TestLoader, tests: unittest.TestSuite, pattern: str | None) -> unittest.TestSuite:
+    """Register the acceptance test classes for unittest discovery."""
+    return unittest.TestSuite(
+        loader.loadTestsFromTestCase(case) for case in (Replay, Coverage, Errors, Uncertainty, Frequencies)
+    )
+
+
 if __name__ == "__main__":
     unittest.main()
