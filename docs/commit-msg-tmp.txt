@@ -1,3 +1,0 @@
-Perl: pass a complex std_dev to irfftn_u in the new-transform test
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
