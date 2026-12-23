@@ -39,11 +39,13 @@ my %BITS = ( 64 => { pack => 'd', size => 8 }, 32 => { pack => 'f', size => 4 } 
 sub _throw {
     my ( $status, $detail ) = @_;
     my $class = 'Math::RiceMath::SpectralCore::Error::' . ( $ERROR_CLASS{$status} // 'Internal' );
+    my %text = map { $_ => scalar $detail->$_ } qw(argument reason);
+    s/\0.*//xms for values %text;
     return $class->throw(
         status => $status,
         kind   => $detail->kind,
-        field  => $detail->argument,
-        reason => $detail->reason,
+        field  => $text{argument},
+        reason => $text{reason},
     );
 }
 
