@@ -678,7 +678,7 @@ my @r = ifftshift([ [ 1, 0 ], [ 2, 0 ], [ 3, 0 ], [ 4, 0 ] ], [4], [0]);
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
 | x | array of numbers | data | Real samples | At least 1 sample |
-| kind | integer | none | Transform kind | Known kind |
+| kind | integer | none | Transform kind: 0 to 3 are DCT I to IV, 4 to 7 are DST I to IV, 8 to 11 are DCT V to VIII, 12 to 15 are DST V to VIII | 0 to 15 |
 | norm | integer | none | Scaling mode | 0 to 2 |
 
 **Result:** An array reference of numbers.
@@ -711,7 +711,7 @@ my @r = real_transform([ 1, 2, 3, 4 ], 2, 0);
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
 | x | array of numbers | data | Real samples | At least 1 sample |
-| kind | integer | none | Transform kind | Known kind |
+| kind | integer | none | Transform kind: 0 to 3 are DCT I to IV, 4 to 7 are DST I to IV, 8 to 11 are DCT V to VIII, 12 to 15 are DST V to VIII | 0 to 15 |
 | norm | integer | none | Scaling mode | 0 to 2 |
 
 **Result:** An array reference of numbers.
@@ -745,7 +745,7 @@ my @r = inverse_real_transform([ 1, 2, 3, 4 ], 2, 0);
 | --- | --- | --- | --- | --- |
 | x | array of numbers | data | Real samples | At least 1 sample |
 | std_dev | array or number | data | Standard deviation | 1 or n items |
-| kind | integer | none | Transform kind | Known kind |
+| kind | integer | none | Transform kind: 0 to 3 are DCT I to IV, 4 to 7 are DST I to IV, 8 to 11 are DCT V to VIII, 12 to 15 are DST V to VIII | 0 to 15 |
 | norm | integer | none | Scaling mode | 0 to 2 |
 
 **Result:** A list: the output and its standard deviation.
@@ -951,7 +951,7 @@ my @r = fftn_scratch_len([ 2, 3 ], [ 0, 1 ]);
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
 | n | integer | samples | Length | At least 1 |
-| kind | integer | none | Transform kind | Known kind |
+| kind | integer | none | Transform kind: 0 to 3 are DCT I to IV, 4 to 7 are DST I to IV, 8 to 11 are DCT V to VIII, 12 to 15 are DST V to VIII | 0 to 15 |
 
 **Result:** An integer.
 
