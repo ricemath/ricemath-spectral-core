@@ -330,7 +330,11 @@ func TestABadStdDevGivesAnErrorThatNamesStdDev(t *testing.T) {
 	}
 	for _, sd := range bad {
 		err := FftnU(x, sd, shape, axes, DirectionForward, NormBackward, out, vr, scratch)
-		named(t, err, errors.Join(ErrInvalidInput, ErrLength), "std_dev")
+		sentinel := ErrInvalidInput
+		if len(sd) != 1 {
+			sentinel = ErrLength
+		}
+		named(t, err, sentinel, "std_dev")
 	}
 	one := []Complex[float64]{NewComplex(1.0, 1)}
 	named(t, FftnU(x, one, shape, axes, DirectionForward, NormBackward, out, vr[:3], scratch), ErrLength, "variance")
