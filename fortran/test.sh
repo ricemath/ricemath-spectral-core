@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Builds the Fortran package with fpm against the C library built in target/release, then runs its tests.
+# Needs gfortran and fpm (in $HOME/.local/rlang/bin or on PATH).
+set -euo pipefail
+export PATH="$HOME/.local/rlang/bin:$PATH"
+cd "$(dirname "$0")/.."
+ROOT="$PWD"
+LIBS="$ROOT/target/release/libricemath_spectral_core_capi.a -ldl -lpthread -lm"
+cd fortran
+fpm test --compiler gfortran --flag "-Wall -Wextra -std=f2018 -fcheck=all" --link-flag "$LIBS" -- "$ROOT/tests/fixtures/values.tsv"

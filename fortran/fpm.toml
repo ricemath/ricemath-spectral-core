@@ -1,0 +1,11 @@
+name = "ricemath-spectral-core"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+description = "Fourier, cosine and sine transforms with exact output uncertainties (iso_c_binding)"
+
+[build]
+auto-executables = false
+auto-tests = true
+auto-examples = false
+# The C library is linked by the caller: pass --link-flag with the path of the static
+# library libricemath_spectral_core_capi.a, plus -ldl -lpthread -lm.
