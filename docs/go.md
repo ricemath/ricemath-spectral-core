@@ -95,6 +95,19 @@ Every function takes the type set `Float`: `float32` and `float64`. The Go funct
 | [`FftBatchScratchLen`](#fftbatchscratchlen) | `fft_batch_scratch_len` | Tells how long the scratch slice must be for `FftBatch`. |
 | [`FftBatch`](#fftbatch) | `fft_batch` | Transforms many rows of unequal length in one call. |
 | [`FftBatchU`](#fftbatchu) | `fft_batch_u` | Like `FftBatch`, and it also gives the variance of each result. |
+| [`RfftnScratchLen`](#rfftnscratchlen) | `rfftn_scratch_len` | Tells how long the scratch slice must be for `Rfftn` and `RfftnU`. |
+| [`IrfftnScratchLen`](#irfftnscratchlen) | `irfftn_scratch_len` | Tells how long the scratch slice must be for `Irfftn` and `IrfftnU`: a copy of the half spectrum and the scratch of `Fftn`. |
+| [`Rfftn`](#rfftn) | `rfftn` | Finds the frequencies of real samples in an array with several axes. |
+| [`RfftnU`](#rfftnu) | `rfftn_u` | Like `Rfftn`, and it also gives the variance of each bin. |
+| [`Irfftn`](#irfftn) | `irfftn` | Goes back from the half spectrum of `Rfftn` to the real array. |
+| [`IrfftnU`](#irfftnu) | `irfftn_u` | Like `Irfftn`, and it also gives the standard uncertainty of each sample. |
+| [`Hartley`](#hartley) | `hartley` | Computes the discrete Hartley transform of real samples. |
+| [`InverseHartley`](#inversehartley) | `inverse_hartley` | Goes back from the result of `Hartley` with the same `norm`. |
+| [`HartleyU`](#hartleyu) | `hartley_u` | Like `Hartley`, and it also gives the standard uncertainty of each coefficient. |
+| [`Mdct`](#mdct) | `mdct` | Turns a block of `2N` samples into `N` coefficients with a window (modified discrete cosine transform). |
+| [`Imdct`](#imdct) | `imdct` | Turns `N` coefficients into a block of `2N` samples. |
+| [`WalshHadamard`](#walshhadamard) | `walsh_hadamard` | Computes the Walsh-Hadamard transform of real samples, in natural or sequency order. |
+| [`InverseWalshHadamard`](#inversewalshhadamard) | `inverse_walsh_hadamard` | Goes back from the result of `WalshHadamard` with the same `order` and `norm`. |
 
 All functions that write results take the output slices from you. They do not allocate. They report errors as Go `error` values (see Errors). In the examples, `c` is `spectralcore.NewComplex[float64]`. The examples need `import "fmt"` and `import spectralcore "github.com/ricemath/ricemath-spectral-core/go"`.
 
@@ -1290,6 +1303,628 @@ Printed output:
 ```
 
 **Method:** The steps of the Rust function `fft_batch_u`, written in Go.
+
+### Real arrays and more transforms
+
+#### `RfftnScratchLen`
+
+**In plain words:** Tells how long the scratch slice must be for `Rfftn` and `RfftnU`. (Rust function `rfftn_scratch_len`.)
+
+**Call:** `func RfftnScratchLen(shape, axes []int) int`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `shape` | []int | items | Length of each axis, first axis varies slowest. | each 1 to 2^32 - 1 |
+| `axes` | []int | none | Axes to transform; the last one has the half spectrum. | at least one, in the shape, no repeat |
+
+**Result:** The number of complex items for `scratch`.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| none | The function has no error. | - |
+
+**Example:**
+
+```go
+fmt.Println(spectralcore.RfftnScratchLen([]int{2, 4}, []int{0, 1}))
+```
+
+Printed output:
+
+```text
+16
+```
+
+**Method:** The steps of the Rust function `rfftn_scratch_len`, written in Go.
+
+#### `IrfftnScratchLen`
+
+**In plain words:** Tells how long the scratch slice must be for `Irfftn` and `IrfftnU`: a copy of the half spectrum and the scratch of `Fftn`. (Rust function `irfftn_scratch_len`.)
+
+**Call:** `func IrfftnScratchLen(shape, axes []int) int`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `shape` | []int | items | Length of each axis, first axis varies slowest. | each 1 to 2^32 - 1 |
+| `axes` | []int | none | Axes to transform; the last one has the half spectrum. | at least one, in the shape, no repeat |
+
+**Result:** The number of complex items for `scratch`.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| none | The function has no error. | - |
+
+**Example:**
+
+```go
+fmt.Println(spectralcore.IrfftnScratchLen([]int{2, 4}, []int{0, 1}))
+```
+
+Printed output:
+
+```text
+22
+```
+
+**Method:** The steps of the Rust function `irfftn_scratch_len`, written in Go.
+
+#### `Rfftn`
+
+**In plain words:** Finds the frequencies of real samples in an array with several axes. The result is the half spectrum: the last of the axes has `n/2 + 1` bins. (Rust function `rfftn`.)
+
+**Call:** `func Rfftn[T Float](x []T, shape, axes []int, norm Norm, out, scratch []Complex[T]) error`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | []T | unit of the samples | Real samples in row-major order. | finite; length is the product of shape |
+| `shape` | []int | items | Length of each axis, first axis varies slowest. | each 1 to 2^32 - 1 |
+| `axes` | []int | none | Axes to transform; the last one has the half spectrum. | at least one, in the shape, no repeat |
+| `norm` | Norm | none | As in `Fft`. | - |
+| `out` | []Complex[T] | unit of x | The half spectrum. | product of shape with the last axis halved |
+| `scratch` | []Complex[T] | complex items | Work space. | at least `RfftnScratchLen(shape, axes)` items |
+
+**Result:** `out`, the half spectrum. The values on the edges of the last axis are real.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `*LengthError` | a slice has the wrong length | Give the right lengths. |
+| `*InvalidInputError` | a value of x is not finite | Remove NaN and infinity. |
+| `*InvalidInputError` | shape or axes is not valid: a length of 0, an axis not in the shape, a repeated axis, or no axis | Give a valid shape and axes. |
+| `*OverflowError` | the shape is too large | Use a smaller shape. |
+
+**Example:**
+
+```go
+x := []float64{1, 2, 3, 4, 5, 6, 7, 8}
+shape, axes := []int{2, 4}, []int{0, 1}
+out := make([]spectralcore.Complex[float64], 6)
+scratch := make([]spectralcore.Complex[float64], spectralcore.RfftnScratchLen(shape, axes))
+err := spectralcore.Rfftn(x, shape, axes, spectralcore.NormBackward, out, scratch)
+for _, v := range out {
+	fmt.Printf("%.4f%+.4fi\n", v.Re, v.Im)
+}
+fmt.Println(err)
+```
+
+Printed output:
+
+```text
+36.0000+0.0000i
+-4.0000+4.0000i
+-4.0000+0.0000i
+-16.0000+0.0000i
+0.0000+0.0000i
+0.0000+0.0000i
+<nil>
+```
+
+**Method:** The steps of the Rust function `rfftn`, written in Go.
+
+#### `RfftnU`
+
+**In plain words:** Like `Rfftn`, and it also gives the variance of each bin. (Rust function `rfftn_u`.)
+
+**Call:** `func RfftnU[T Float](x, stdDev []T, shape, axes []int, norm Norm, out []Complex[T], variance []ComplexVariance[T], scratch []Complex[T]) error`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | []T | unit of the samples | Real samples in row-major order. | finite |
+| `stdDev` | []T | unit of x | One uncertainty for all samples, or one for each. | finite, not negative |
+| `shape, axes, norm, scratch` | as in `Rfftn` | - | As in `Rfftn`. | - |
+| `out` | []Complex[T] | unit of x | The half spectrum. | as in `Rfftn` |
+| `variance` | []ComplexVariance[T] | square of the unit of x | Variance of the real part, of the imaginary part, and their covariance. | same length as out |
+
+**Result:** `out` and `variance`.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `*LengthError` | a slice has the wrong length | Give the right lengths. |
+| `*InvalidInputError` | a value of x is not finite | Remove NaN and infinity. |
+| `*InvalidInputError` | shape or axes is not valid: a length of 0, an axis not in the shape, a repeated axis, or no axis | Give a valid shape and axes. |
+| `*InvalidInputError` | stdDev has a value that is not finite or is negative | Give finite, nonnegative values. |
+| `*OverflowError` | the shape is too large | Use a smaller shape. |
+
+**Example:**
+
+```go
+x := []float64{1, 2, 3, 4, 5, 6, 7, 8}
+shape, axes := []int{2, 4}, []int{0, 1}
+out := make([]spectralcore.Complex[float64], 6)
+variance := make([]spectralcore.ComplexVariance[float64], 6)
+scratch := make([]spectralcore.Complex[float64], spectralcore.RfftnScratchLen(shape, axes))
+err := spectralcore.RfftnU(x, []float64{0.5}, shape, axes, spectralcore.NormBackward, out, variance, scratch)
+fmt.Printf("%.4f %.4f %.4f\n", variance[0].Re, variance[0].Im, variance[1].Re)
+fmt.Println(err)
+```
+
+Printed output:
+
+```text
+2.0000 0.0000 1.0000
+<nil>
+```
+
+**Method:** The steps of the Rust function `rfftn_u`, written in Go.
+
+#### `Irfftn`
+
+**In plain words:** Goes back from the half spectrum of `Rfftn` to the real array. (Rust function `irfftn`.)
+
+**Call:** `func Irfftn[T Float](x []Complex[T], shape, axes []int, norm Norm, out []T, scratch []Complex[T]) error`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | []Complex[T] | unit of the samples | The half spectrum in row-major order. | finite; as long as the out of `Rfftn` |
+| `shape` | []int | items | Length of each axis, first axis varies slowest. | each 1 to 2^32 - 1 |
+| `axes` | []int | none | Axes to transform; the last one has the half spectrum. | at least one, in the shape, no repeat |
+| `norm` | Norm | none | As in `Fft`. | - |
+| `out` | []T | unit of x | The real array. | length is the product of shape |
+| `scratch` | []Complex[T] | complex items | Work space. | at least `IrfftnScratchLen(shape, axes)` items |
+
+**Result:** `out`, real numbers.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `*LengthError` | a slice has the wrong length | Give the right lengths. |
+| `*InvalidInputError` | a value of x is not finite | Remove NaN and infinity. |
+| `*InvalidInputError` | shape or axes is not valid: a length of 0, an axis not in the shape, a repeated axis, or no axis | Give a valid shape and axes. |
+| `*OverflowError` | the shape is too large | Use a smaller shape. |
+
+**Example:**
+
+```go
+x := []float64{1, 2, 3, 4, 5, 6, 7, 8}
+shape, axes := []int{2, 4}, []int{0, 1}
+half := make([]spectralcore.Complex[float64], 6)
+back := make([]float64, 8)
+scratch := make([]spectralcore.Complex[float64], spectralcore.IrfftnScratchLen(shape, axes))
+_ = spectralcore.Rfftn(x, shape, axes, spectralcore.NormBackward, half, scratch)
+err := spectralcore.Irfftn(half, shape, axes, spectralcore.NormBackward, back, scratch)
+fmt.Printf("%.4f\n", back)
+fmt.Println(err)
+```
+
+Printed output:
+
+```text
+[1.0000 2.0000 3.0000 4.0000 5.0000 6.0000 7.0000 8.0000]
+<nil>
+```
+
+**Method:** The steps of the Rust function `irfftn`, written in Go.
+
+#### `IrfftnU`
+
+**In plain words:** Like `Irfftn`, and it also gives the standard uncertainty of each sample. (Rust function `irfftn_u`.)
+
+**Call:** `func IrfftnU[T Float](x, stdDev []Complex[T], shape, axes []int, norm Norm, out, outStdDev []T, scratch []Complex[T]) error`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | []Complex[T] | unit of the samples | The half spectrum. | finite |
+| `stdDev` | []Complex[T] | unit of x | One uncertainty for all items, or one for each. The real part is for the real part of x, the imaginary part for the imaginary part. | finite, not negative |
+| `shape, axes, norm, scratch` | as in `Irfftn` | - | As in `Irfftn`. | - |
+| `out` | []T | unit of x | The real array. | as in `Irfftn` |
+| `outStdDev` | []T | unit of x | The standard uncertainty of each sample. | same length as out |
+
+**Result:** `out` and `outStdDev`.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `*LengthError` | a slice has the wrong length | Give the right lengths. |
+| `*InvalidInputError` | a value of x is not finite | Remove NaN and infinity. |
+| `*InvalidInputError` | shape or axes is not valid: a length of 0, an axis not in the shape, a repeated axis, or no axis | Give a valid shape and axes. |
+| `*InvalidInputError` | stdDev has a value that is not finite or is negative | Give finite, nonnegative values. |
+| `*OverflowError` | the shape is too large | Use a smaller shape. |
+
+**Example:**
+
+```go
+x := []float64{1, 2, 3, 4, 5, 6, 7, 8}
+shape, axes := []int{2, 4}, []int{0, 1}
+half := make([]spectralcore.Complex[float64], 6)
+back, backStd := make([]float64, 8), make([]float64, 8)
+scratch := make([]spectralcore.Complex[float64], spectralcore.IrfftnScratchLen(shape, axes))
+_ = spectralcore.Rfftn(x, shape, axes, spectralcore.NormBackward, half, scratch)
+std := []spectralcore.Complex[float64]{spectralcore.NewComplex(0.5, 0.5)}
+err := spectralcore.IrfftnU(half, std, shape, axes, spectralcore.NormBackward, back, backStd, scratch)
+fmt.Printf("%.4f\n", backStd)
+fmt.Println(err)
+```
+
+Printed output:
+
+```text
+[0.2165 0.2165 0.2165 0.2165 0.2165 0.2165 0.2165 0.2165]
+<nil>
+```
+
+**Method:** The steps of the Rust function `irfftn_u`, written in Go.
+
+#### `RealTransform` with types V to VIII
+
+**In plain words:** Computes a cosine or sine transform of type V to VIII with `RealTransform`. These types use the defining sum, so the cost is `n*n` and they need no scratch: pass `nil`. `RealScratchLen` gives 0, and `InverseRealTransform` and `RealTransformU` take the same kinds. (Rust function `real_transform`.)
+
+**Call:** `func RealTransform[T Float](x []T, kind RealKind, norm Norm, out []T, scratch []Complex[T]) error`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | []T | unit of the samples | Real samples. | finite; at least 1 |
+| `kind` | RealKind | none | `RealKindDct5` to `RealKindDct8`, `RealKindDst5` to `RealKindDst8`. | - |
+| `norm` | Norm | none | `NormBackward` has no scale, `NormForward` scales by `4/M` in one direction, `NormOrtho` scales both directions by `2/sqrt(M)`. | - |
+| `out` | []T | unit of x | The result. | same length as x |
+| `scratch` | []Complex[T] | complex items | Not used for these types. | may be nil |
+
+**Result:** `out`, real numbers.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `*LengthError` | a slice has the wrong length | Give the right lengths. |
+| `*InvalidInputError` | a value of x is not finite | Remove NaN and infinity. |
+
+**Example:**
+
+```go
+x := []float64{1, 2, 3, 4}
+out := make([]float64, 4)
+err := spectralcore.RealTransform(x, spectralcore.RealKindDct5, spectralcore.NormBackward, out, nil)
+fmt.Printf("%.4f\n", out)
+fmt.Println(err)
+```
+
+Printed output:
+
+```text
+[10.0000 -2.0245 0.3460 0.1784]
+<nil>
+```
+
+**Method:** The steps of the Rust function `real_transform`, written in Go.
+
+#### `Hartley`
+
+**In plain words:** Computes the discrete Hartley transform of real samples. The result is real. (Rust function `hartley`.)
+
+**Call:** `func Hartley[T Float](x []T, norm Norm, out []T) error`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | []T | unit of the samples | Real samples. | finite; at least 1 |
+| `norm` | Norm | none | `NormBackward` has no scale, `NormForward` divides by n, `NormOrtho` divides by sqrt(n). | - |
+| `out` | []T | unit of x | The result. | same length as x |
+
+**Result:** `out`: for each k, the sum of `x[j] * (cos(2 pi j k / n) + sin(2 pi j k / n))`, scaled. The cost is `n*n`.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `*LengthError` | a slice has the wrong length | Give the right lengths. |
+| `*InvalidInputError` | a value of x is not finite | Remove NaN and infinity. |
+
+**Example:**
+
+```go
+out := make([]float64, 4)
+err := spectralcore.Hartley([]float64{1, 2, 3, 4}, spectralcore.NormBackward, out)
+fmt.Printf("%.4f\n", out)
+fmt.Println(err)
+```
+
+Printed output:
+
+```text
+[10.0000 -4.0000 -2.0000 0.0000]
+<nil>
+```
+
+**Method:** The steps of the Rust function `hartley`, written in Go.
+
+#### `InverseHartley`
+
+**In plain words:** Goes back from the result of `Hartley` with the same `norm`. (Rust function `inverse_hartley`.)
+
+**Call:** `func InverseHartley[T Float](x []T, norm Norm, out []T) error`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | []T | unit of the coefficients | A Hartley result. | finite; at least 1 |
+| `norm` | Norm | none | The `norm` of the forward call. | - |
+| `out` | []T | unit of x | The samples. | same length as x |
+
+**Result:** `out`, the samples.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `*LengthError` | a slice has the wrong length | Give the right lengths. |
+| `*InvalidInputError` | a value of x is not finite | Remove NaN and infinity. |
+
+**Example:**
+
+```go
+x := []float64{1, 2, 3, 4}
+h, back := make([]float64, 4), make([]float64, 4)
+_ = spectralcore.Hartley(x, spectralcore.NormBackward, h)
+err := spectralcore.InverseHartley(h, spectralcore.NormBackward, back)
+fmt.Printf("%.4f\n", back)
+fmt.Println(err)
+```
+
+Printed output:
+
+```text
+[1.0000 2.0000 3.0000 4.0000]
+<nil>
+```
+
+**Method:** The steps of the Rust function `inverse_hartley`, written in Go.
+
+#### `HartleyU`
+
+**In plain words:** Like `Hartley`, and it also gives the standard uncertainty of each coefficient. (Rust function `hartley_u`.)
+
+**Call:** `func HartleyU[T Float](x, stdDev []T, norm Norm, out, stdOut []T) error`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | []T | unit of the samples | Real samples. | finite; at least 1 |
+| `stdDev` | []T | unit of x | One uncertainty for all samples, or one for each. | finite, not negative |
+| `norm` | Norm | none | As in `Hartley`. | - |
+| `out` | []T | unit of x | The result. | same length as x |
+| `stdOut` | []T | unit of x | The standard uncertainty of each result. | same length as x |
+
+**Result:** `out` and `stdOut`.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `*LengthError` | a slice has the wrong length | Give the right lengths. |
+| `*InvalidInputError` | a value of x is not finite | Remove NaN and infinity. |
+| `*InvalidInputError` | stdDev has a value that is not finite or is negative | Give finite, nonnegative values. |
+
+**Example:**
+
+```go
+out, std := make([]float64, 4), make([]float64, 4)
+err := spectralcore.HartleyU([]float64{1, 2, 3, 4}, []float64{0.5}, spectralcore.NormBackward, out, std)
+fmt.Printf("%.4f\n", std)
+fmt.Println(err)
+```
+
+Printed output:
+
+```text
+[1.0000 1.0000 1.0000 1.0000]
+<nil>
+```
+
+**Method:** The steps of the Rust function `hartley_u`, written in Go.
+
+#### `Mdct`
+
+**In plain words:** Turns a block of `2N` samples into `N` coefficients with a window (modified discrete cosine transform). (Rust function `mdct`.)
+
+**Call:** `func Mdct[T Float](x, window, out []T) error`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | []T | unit of the samples | One block. | finite; even length, not zero |
+| `window` | []T | none | The window. A Princen-Bradley window (`w[n]^2 + w[n+N]^2 = 1`) lets the blocks of `Imdct` add up to the signal. | finite; same length as x |
+| `out` | []T | unit of x | The `N` coefficients. | length is half the length of x |
+
+**Result:** `out`: for each k, the sum of `window[n] * x[n] * cos(pi/N * (n + 1/2 + N/2) * (k + 1/2))`. The cost is `N*N`.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `*LengthError` | a slice has the wrong length | Give the right lengths. |
+| `*InvalidInputError` | x has zero or odd length, or a value of x or window is not finite | Give an even length and finite values. |
+| `*OverflowError` | the shape is too large | Use a smaller shape. |
+
+**Example:**
+
+```go
+x := []float64{1, 2, 3, 4}
+window := []float64{0.3826834324, 0.9238795325, 0.9238795325, 0.3826834324}
+out := make([]float64, 2)
+err := spectralcore.Mdct(x, window, out)
+fmt.Printf("%.4f\n", out)
+fmt.Println(err)
+```
+
+Printed output:
+
+```text
+[-4.5355 -0.2929]
+<nil>
+```
+
+**Method:** The steps of the Rust function `mdct`, written in Go.
+
+#### `Imdct`
+
+**In plain words:** Turns `N` coefficients into a block of `2N` samples. Add the blocks with an overlap of `N` to get the signal back. (Rust function `imdct`.)
+
+**Call:** `func Imdct[T Float](x, window, out []T) error`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | []T | unit of the coefficients | The `N` coefficients. | finite; at least 1 |
+| `window` | []T | none | The window. | finite; length 2N |
+| `out` | []T | unit of x | The block. | length 2N |
+
+**Result:** `out`: for each n, `2/N * window[n]` times the sum of `x[k] * cos(pi/N * (n + 1/2 + N/2) * (k + 1/2))`.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `*LengthError` | a slice has the wrong length | Give the right lengths. |
+| `*InvalidInputError` | x is empty, or a value of x or window is not finite | Give a non-empty list of finite values. |
+| `*OverflowError` | the shape is too large | Use a smaller shape. |
+
+**Example:**
+
+```go
+window := []float64{0.3826834324, 0.9238795325, 0.9238795325, 0.3826834324}
+out := make([]float64, 4)
+err := spectralcore.Imdct([]float64{1, -1}, window, out)
+fmt.Printf("%.4f\n", out)
+fmt.Println(err)
+```
+
+Printed output:
+
+```text
+[0.5000 -1.2071 -0.5000 -0.2071]
+<nil>
+```
+
+**Method:** The steps of the Rust function `imdct`, written in Go.
+
+#### `WalshHadamard`
+
+**In plain words:** Computes the Walsh-Hadamard transform of real samples, in natural or sequency order. It uses only additions and subtractions. (Rust function `walsh_hadamard`.)
+
+**Call:** `func WalshHadamard[T Float](x []T, order WalshOrder, norm Norm, out []T) error`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | []T | unit of the samples | Real samples. | finite; length a power of two |
+| `order` | WalshOrder | none | `WalshNatural` or `WalshSequency` (rows sorted by sign changes). | - |
+| `norm` | Norm | none | `NormBackward` has no scale, `NormForward` divides by n, `NormOrtho` divides by sqrt(n). | - |
+| `out` | []T | unit of x | The result. | same length as x |
+
+**Result:** `out`: for each k, the sum of `(-1)^popcount(j AND k) * x[j]`, scaled. The cost is `n log n`.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `*LengthError` | a slice has the wrong length | Give the right lengths. |
+| `*InvalidInputError` | a value of x is not finite, or the length is not a power of two | Pad to a power of two; remove NaN and infinity. |
+
+**Example:**
+
+```go
+out := make([]float64, 4)
+err := spectralcore.WalshHadamard([]float64{1, 2, 3, 4}, spectralcore.WalshNatural, spectralcore.NormBackward, out)
+fmt.Println(out, err)
+```
+
+Printed output:
+
+```text
+[10 -2 -4 0] <nil>
+```
+
+**Method:** The steps of the Rust function `walsh_hadamard`, written in Go.
+
+#### `InverseWalshHadamard`
+
+**In plain words:** Goes back from the result of `WalshHadamard` with the same `order` and `norm`. (Rust function `inverse_walsh_hadamard`.)
+
+**Call:** `func InverseWalshHadamard[T Float](x []T, order WalshOrder, norm Norm, out []T) error`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | []T | unit of the coefficients | A Walsh-Hadamard result. | finite; length a power of two |
+| `order` | WalshOrder | none | The `order` of the forward call. | - |
+| `norm` | Norm | none | The `norm` of the forward call. | - |
+| `out` | []T | unit of x | The samples. | same length as x |
+
+**Result:** `out`, the samples.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `*LengthError` | a slice has the wrong length | Give the right lengths. |
+| `*InvalidInputError` | a value of x is not finite, or the length is not a power of two | Pad to a power of two; remove NaN and infinity. |
+
+**Example:**
+
+```go
+x := []float64{1, 2, 3, 4}
+w, back := make([]float64, 4), make([]float64, 4)
+_ = spectralcore.WalshHadamard(x, spectralcore.WalshSequency, spectralcore.NormBackward, w)
+err := spectralcore.InverseWalshHadamard(w, spectralcore.WalshSequency, spectralcore.NormBackward, back)
+fmt.Println(w, back, err)
+```
+
+Printed output:
+
+```text
+[10 -4 0 -2] [1 2 3 4] <nil>
+```
+
+**Method:** The steps of the Rust function `inverse_walsh_hadamard`, written in Go.
 
 ## Errors
 

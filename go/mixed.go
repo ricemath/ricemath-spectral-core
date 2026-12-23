@@ -43,6 +43,11 @@ func RealAxis(kind RealKind) AxisKind { return AxisKind{Kind: AxisKindReal, Real
 // checkRealLength checks the sample count and the Fourier length of a real
 // transform of n samples along an axis.
 func checkRealLength(n int, kind RealKind) error {
+	if extendedKind(kind) {
+		return &InvalidInputError{
+			Name: "kinds", Reason: "cosine and sine types V to VIII are not supported on axes",
+		}
+	}
 	minimum := 1
 	if kind == RealKindDct1 {
 		minimum = 2

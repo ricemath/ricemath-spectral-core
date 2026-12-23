@@ -114,8 +114,8 @@ var goNamePattern = regexp.MustCompile(`\.([A-Za-z0-9_]+)(\[.*\])?$`)
 
 func TestDocsGoNamesEveryFunction(t *testing.T) {
 	doc := strings.Join(readText(t, "docs/go.md"), "\n")
-	if len(goFunctions) != 28 {
-		t.Fatalf("%d Go functions, want 28", len(goFunctions))
+	if len(goFunctions) != 41 {
+		t.Fatalf("%d Go functions, want 41", len(goFunctions))
 	}
 	for rust, f := range goFunctions {
 		full := runtime.FuncForPC(reflect.ValueOf(f).Pointer()).Name()

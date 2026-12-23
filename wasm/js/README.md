@@ -7,7 +7,8 @@ The package is not published yet.
 ## What it does
 
 - Complex Fourier transforms of any length (`fft`, `dftDirect`), real transforms (`rfft`, `irfft`).
-- Cosine and sine transforms of types I to IV (`realTransform`, `inverseRealTransform`).
+- Cosine and sine transforms of types I to VIII (`realTransform`, `inverseRealTransform`).
+- Real transforms of an N-d array (`rfftn`, `irfftn`), the Hartley transform, the MDCT and the Walsh-Hadamard transform.
 - Transforms along chosen axes of an N-d array (`fftn`), a different transform on each axis (`transformAxes`), and rows of unequal length (`fftBatch`).
 - Frequency lists, shifts, `nextFastLen` and `polar`.
 - Exact standard uncertainties: give `stdDev` and the function also returns the uncertainty of each output.
@@ -55,7 +56,7 @@ The four samples are the complex numbers 1, 2, 3 and 4. `value` has the pairs (r
 - Real samples are `number[]` or a typed array. Complex samples are one flat array of pairs (real, imaginary).
 - Results are `Float64Array`.
 - A size, a shape or an axis is a `number` or a `bigint`. The largest size is 2^32 - 1, the limit of the 32-bit module.
-- Text is `string`: `direction` is `'forward'` or `'inverse'`; `norm` is `'backward'`, `'ortho'` or `'forward'`; a real `kind` is `'dct1'` to `'dct4'` or `'dst1'` to `'dst4'`.
+- Text is `string`: `direction` is `'forward'` or `'inverse'`; `norm` is `'backward'`, `'ortho'` or `'forward'`; a real `kind` is `'dct1'` to `'dct8'` or `'dst1'` to `'dst8'`; `order` is `'natural'` or `'sequency'`.
 - Memory of the module is given back after each call, also after an error.
 
 ## Uncertainty
@@ -81,6 +82,11 @@ Complex input `x` is a flat array of pairs. Each function takes options as the s
 | `irfft(x, o)` | `norm`, `n`, `stdDev` | `n` real values; `n` is `2 * (m - 1)` by default |
 | `realTransform(x, o)` | `kind`, `norm`, `stdDev` | real values, same length |
 | `inverseRealTransform(x, o)` | `kind`, `norm` | real values, same length |
+| `rfftn(x, o)` | `shape`, `axes`, `norm`, `stdDev` | complex values; the last of `axes` keeps `floor(n / 2) + 1` bins. `rfftn([1, 2, 3, 4], { shape: [2, 2], axes: [0, 1] })` gives `[10, 0, -2, 0, -4, 0, 0, 0]` |
+| `irfftn(x, o)` | `shape`, `axes`, `norm`, `stdDev` | real values with the shape of the result |
+| `hartley(x, o)`, `inverseHartley(x, o)` | `norm`, `stdDev` (`hartley` only) | real values, same length. `hartley([1, 2, 3, 4])` gives `[10, -4, -2, 0]` |
+| `mdct(x, o)`, `imdct(x, o)` | `window` | `N` values from `2N`, or `2N` values from `N` |
+| `walshHadamard(x, o)`, `inverseWalshHadamard(x, o)` | `order`, `norm` | real values, same length. `walshHadamard([1, 2, 3, 4])` gives `[10, -2, -4, 0]` |
 | `fftn(x, o)` | `shape`, `axes`, `direction`, `norm`, `stdDev` | the shape of `x` |
 | `transformAxes(x, o)` | `shape`, `kinds`, `norm`, `stdDev` | the shape of `x`; `kinds` has `'none'`, `'fft'`, `'ifft'`, `'dct1'`.. or `'dst1'`.. for each axis |
 | `fftBatch(x, o)` | `offsets`, `direction`, `norm`, `stdDev` | row i is `x[offsets[i]..offsets[i + 1]]` in complex values |

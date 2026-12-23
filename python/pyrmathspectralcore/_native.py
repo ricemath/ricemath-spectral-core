@@ -11,8 +11,12 @@ from typing import Any
 KINDS = ("invalid-input", "length", "overflow", "null-pointer", "internal")
 DIRECTIONS = ("forward", "inverse")
 NORMS = ("backward", "ortho", "forward")
-REAL_KINDS = ("dct1", "dct2", "dct3", "dct4", "dst1", "dst2", "dst3", "dst4")
-AXIS_KINDS = ("none", "fft", "ifft", *REAL_KINDS)
+REAL_KINDS = (
+    "dct1", "dct2", "dct3", "dct4", "dst1", "dst2", "dst3", "dst4",
+    "dct5", "dct6", "dct7", "dct8", "dst5", "dst6", "dst7", "dst8",
+)  # fmt: skip
+WALSH_ORDERS = ("natural", "sequency")
+AXIS_KINDS = ("none", "fft", "ifft", *REAL_KINDS[:8])
 
 
 class SpectralError(ValueError):
@@ -82,7 +86,7 @@ def _load() -> ctypes.CDLL:
 lib = _load()
 lib.rm_spectralcore_polar.argtypes = [C64, Var64, ctypes.POINTER(Polar64), ctypes.POINTER(Detail)]
 lib.rm_spectralcore_polar.restype = ctypes.c_int32
-for _n in ("fft", "real", "fftn", "transform_axes", "fft_batch"):
+for _n in ("fft", "real", "fftn", "rfftn", "irfftn", "transform_axes", "fft_batch"):
     getattr(lib, f"rm_spectralcore_{_n}_scratch_len").restype = ctypes.c_size_t
 
 

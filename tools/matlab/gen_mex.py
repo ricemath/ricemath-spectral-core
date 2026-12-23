@@ -122,6 +122,8 @@ OUT_LEN = {
     "rfft_u": "x_len / 2 + 1",
     "irfft": "out_len",
     "irfft_u": "out_len",
+    "mdct": "x_len / 2",
+    "imdct": "x_len * 2",
     "fftfreq": "out_len",
     "rfftfreq": "n / 2 + 1",
 }
@@ -174,6 +176,8 @@ def parse_items(args: list) -> list | str:
 
 def buffer_info(name: str, ret: str, args: list) -> dict | str:
     """Describe a function with slice arguments, or return a string with the reason to skip."""
+    if name in {"rfftn", "irfftn", "rfftn_u", "irfftn_u"}:
+        return "output length depends on shape and axes"
     items = parse_items(args)
     if isinstance(items, str):
         return items
@@ -695,6 +699,8 @@ BUF_DOCS = {
     "irfft": "Inverse Fourier transform of a half spectrum to a real vector.",
     "irfft_u": "Inverse real Fourier transform with standard uncertainties.",
     "fftn_scratch_len": "Number of complex scratch items that fftn needs.",
+    "rfftn_scratch_len": "Number of complex scratch items that rfftn needs.",
+    "irfftn_scratch_len": "Number of complex scratch items that irfftn needs.",
     "fftn": "Fourier transform over some axes of a complex array.",
     "fftn_u": "Fourier transform over some axes, with standard uncertainties.",
     "fftfreq": "Frequencies of the bins of a Fourier transform.",
@@ -710,6 +716,13 @@ BUF_DOCS = {
     "fft_batch_scratch_len": "Number of complex scratch items that fft_batch needs.",
     "fft_batch": "Fourier transform of rows of unequal length.",
     "fft_batch_u": "Fourier transform of rows of unequal length, with uncertainties.",
+    "hartley": "Hartley transform of a real vector.",
+    "inverse_hartley": "Inverse Hartley transform of a real vector.",
+    "hartley_u": "Hartley transform with standard uncertainties.",
+    "mdct": "Modified discrete cosine transform of a block of 2N samples.",
+    "imdct": "Inverse modified discrete cosine transform to a block of 2N samples.",
+    "walsh_hadamard": "Walsh-Hadamard transform of a real vector.",
+    "inverse_walsh_hadamard": "Inverse Walsh-Hadamard transform of a real vector.",
 }
 BUF_ARGDOC = {
     "x": "samples: a vector (complex or real as the function needs; an empty vector is allowed)",
@@ -723,6 +736,8 @@ BUF_ARGDOC = {
     "offsets": "vector of row starts, one more than the number of rows (zero based)",
     "spacing": "sample spacing",
     "n": "transform length (count)",
+    "window": "window of 2N weights (a vector as long as the 2N-sample block)",
+    "order": "code of the Walsh-Hadamard order",
     "out_len": "number of items of the result (count)",
 }
 BUF_OUT_KIND = {"C": "c", "R": "r", "V": "v", "N": "n"}
