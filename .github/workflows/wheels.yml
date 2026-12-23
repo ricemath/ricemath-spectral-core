@@ -1,0 +1,41 @@
+name: wheels
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  platform-wheels:
+    uses: ricemath/ricemath-beams/.github/workflows/platform-wheels.yml@cf8d8115f098bbce09c3b430c688cb653932723a
+    with:
+      python-package: pyrmathspectralcore
+      package-kind: ctypes
+      c-library-package: ricemath-spectral-core-capi
+      replay-package: ricemath-spectral-core
+      replay-results-variable: RICEMATH_SPECTRAL_CORE_REPLAY_RESULTS
+      library-stem: ricemath_spectral_core_capi
+      c-library-dir: capi
+
+  publish:
+    name: publish
+    needs: platform-wheels
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      # UNVERIFIED PIN: confirm this commit id before release
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: wheels-*
+          path: dist
+          merge-multiple: true
+      # UNVERIFIED PIN: confirm this commit id before release
+      - uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0
+        with:
+          packages-dir: dist
