@@ -33,18 +33,24 @@ my @ARRAY_TABLE = (
     [ 'irfft',        qw(x:c norm:i out:on scratch:sc) ],
     [ 'irfft_u',      qw(x:c std_dev:sd norm:i out:on out_std_dev:os scratch:sc) ],
     [ 'fftn',         qw(x:c shape:z axes:z direction:i norm:i out:oc scratch:scn) ],
-    [ 'fftn_u', qw(x:c std_dev:sd shape:z axes:z direction:i norm:i out:oc variance:ov scratch:scn) ],
-    [ 'fftfreq',      qw(spacing:d out:on) ],
-    [ 'rfftfreq',     qw(n:n spacing:d out:of) ],
-    [ 'fftshift',     qw(x:cm shape:z axes:z) ],
-    [ 'ifftshift',    qw(x:cm shape:z axes:z) ],
+    [   'fftn_u',
+        qw(x:c std_dev:sd shape:z axes:z direction:i norm:i out:oc variance:ov scratch:scn)
+    ],
+    [ 'fftfreq',                qw(spacing:d out:on) ],
+    [ 'rfftfreq',               qw(n:n spacing:d out:of) ],
+    [ 'fftshift',               qw(x:cm shape:z axes:z) ],
+    [ 'ifftshift',              qw(x:cm shape:z axes:z) ],
     [ 'real_transform',         qw(x:r kind:i norm:i out:or scratch:scr) ],
     [ 'inverse_real_transform', qw(x:r kind:i norm:i out:or scratch:scr) ],
-    [ 'real_transform_u', qw(x:r std_dev:sd kind:i norm:i out:or std_out:os scratch:scr) ],
-    [ 'transform_axes', qw(x:c shape:z kinds:k norm:i out:oc scratch:sct) ],
-    [ 'transform_axes_u', qw(x:c std_dev:sd shape:z kinds:k norm:i out:oc variance:ov scratch:sct) ],
-    [ 'fft_batch',   qw(x:c offsets:z direction:i norm:i out:oc scratch:scb) ],
-    [ 'fft_batch_u', qw(x:c std_dev:sd offsets:z direction:i norm:i out:oc variance:ov scratch:scb) ],
+    [ 'real_transform_u',       qw(x:r std_dev:sd kind:i norm:i out:or std_out:os scratch:scr) ],
+    [ 'transform_axes',         qw(x:c shape:z kinds:k norm:i out:oc scratch:sct) ],
+    [   'transform_axes_u',
+        qw(x:c std_dev:sd shape:z kinds:k norm:i out:oc variance:ov scratch:sct)
+    ],
+    [ 'fft_batch', qw(x:c offsets:z direction:i norm:i out:oc scratch:scb) ],
+    [   'fft_batch_u',
+        qw(x:c std_dev:sd offsets:z direction:i norm:i out:oc variance:ov scratch:scb)
+    ],
 );
 
 # The size functions: name, then the argument tokens. n size_t, i int32, z size_t list, k int32 list.
@@ -130,7 +136,7 @@ sub _list_arg {
 sub _scratch_for {
     my ( $s, $name, $fname, @lists ) = @_;
     my @types = map { ( 'opaque', 'size_t' ) } @lists;
-    my $f = Math::RiceMath::SpectralCore::FFI->function( "rm_spectralcore_$fname", \@types,
+    my $f     = Math::RiceMath::SpectralCore::FFI->function( "rm_spectralcore_$fname", \@types,
         'size_t' );
     return _out_array( $s, 2, $f->call( map { @{ $s->{named}{$_} } } @lists ), $name, 0 );
 }
@@ -161,7 +167,7 @@ my %HANDLER = (
     k  => sub { return _list_arg( 'l*', @_ ) },
     cm => sub {
         my ( $s, $name, $value ) = @_;
-        my ( $p, $len, $count ) = _in_array( $s, 2, $value, $name );
+        my ( $p, $len,  $count ) = _in_array( $s, 2, $value, $name );
         push @{ $s->{outs} }, [ 2, $s->{keep}[-1] ];
         $s->{nx} //= $count;
         return ( $p, $len );
@@ -176,9 +182,9 @@ my %HANDLER = (
         $s->{outlen} = int( $s->{named}{n} / 2 ) + 1;
         return _out_array( $s, 1, $s->{outlen}, $name, 1 );
     },
-    scn => sub { return _scratch_for( @_[ 0, 1 ], 'fftn_scratch_len', qw(shape axes) ) },
+    scn => sub { return _scratch_for( @_[ 0, 1 ], 'fftn_scratch_len',           qw(shape axes) ) },
     sct => sub { return _scratch_for( @_[ 0, 1 ], 'transform_axes_scratch_len', qw(shape kinds) ) },
-    scb => sub { return _scratch_for( @_[ 0, 1 ], 'fft_batch_scratch_len', qw(offsets) ) },
+    scb => sub { return _scratch_for( @_[ 0, 1 ], 'fft_batch_scratch_len',      qw(offsets) ) },
     scr => sub {
         my ( $s, $name ) = @_;
         my $f = Math::RiceMath::SpectralCore::FFI->function( 'rm_spectralcore_real_scratch_len',
@@ -283,7 +289,7 @@ sub _make_len {
         my @arg = @_;
         $func //= Math::RiceMath::SpectralCore::FFI->function( $cname, \@types, 'size_t' );
         my $state = { bits => 64, keep => [], outs => [], named => {} };
-        my @call = map { $HANDLER{ $_->[1] }->( $state, $_->[0], shift @arg ) } @tok;
+        my @call  = map { $HANDLER{ $_->[1] }->( $state, $_->[0], shift @arg ) } @tok;
         return $func->call(@call);
     };
 }
