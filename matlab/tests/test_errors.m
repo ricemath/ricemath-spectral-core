@@ -51,7 +51,8 @@ end
 %!test
 %! % polar at a value that is zero within its uncertainty: status 1, argument value.
 %! v = struct('re', 1, 'im', 1, 'covariance', 0);
-%! [r, err] = ricemath_spectralcore_call('polar', {'amplitude', 'amplitude_std_dev', 'phase', 'phase_std_dev'}, 'cv', 0, v);
+%! names = {'amplitude', 'amplitude_std_dev', 'phase', 'phase_std_dev'};
+%! [r, err] = ricemath_spectralcore_call('polar', names, 'cv', 0, v);
 %! assert(r, []);
 %! assert(err.status, 1);
 %! assert(err.argument, 'value');

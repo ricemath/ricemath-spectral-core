@@ -12,11 +12,13 @@ end
 %!function lines = replay_lines()
 %!  path = getenv('RICEMATH_SPECTRAL_CORE_RESULTS');
 %!  if isempty(path)
-%!    error('test_replay:no_results', 'RICEMATH_SPECTRAL_CORE_RESULTS is not set: no fixture results file');
+%!    error('test_replay:no_results', ...
+%!          'RICEMATH_SPECTRAL_CORE_RESULTS is not set: no fixture results file');
 %!  end
 %!  fid = fopen(path, 'r');
 %!  if fid < 0
-%!    error('test_replay:no_file', 'RICEMATH_SPECTRAL_CORE_RESULTS names a file that cannot be read: %s', path);
+%!    error('test_replay:no_file', ...
+%!          'RICEMATH_SPECTRAL_CORE_RESULTS names a file that cannot be read: %s', path);
 %!  end
 %!  text = fread(fid, Inf, 'char=>char').';
 %!  fclose(fid);
@@ -106,7 +108,8 @@ end
 %!  switch fn
 %!    case 'dft'
 %!      [items, ~] = take_slice(t, 3, 2);
-%!      r = ricemath.spectralcore.fft(complex_of(items), way_of(text_of(t{1})), norm_of(text_of(t{2})));
+%!      r = ricemath.spectralcore.fft(complex_of(items), way_of(text_of(t{1})), ...
+%!                                    norm_of(text_of(t{2})));
 %!      bits = complex_bits(r);
 %!    case 'dft_u'
 %!      [items, ~] = take_slice(t, 2, 2);
@@ -125,7 +128,8 @@ end
 %!      bits = complex_bits(ricemath.spectralcore.rfft(floats_of(items), 0));
 %!    case 'real_transform'
 %!      [items, ~] = take_slice(t, 2, 1);
-%!      bits = flat_bits(ricemath.spectralcore.real_transform(floats_of(items), kind_of(text_of(t{1})), 0));
+%!      bits = flat_bits(ricemath.spectralcore.real_transform(floats_of(items), ...
+%!                                                        kind_of(text_of(t{1})), 0));
 %!    case 'fftn'
 %!      [shape, pos] = take_slice(t, 1, 1);
 %!      [axes, pos] = take_slice(t, pos, 1);
@@ -196,8 +200,10 @@ end
 %!    want = split_items(f{6});
 %!    ok = status == str2double(f{7}) && strcmp(detail, f{8}) && isequal(bits, want);
 %!    if ~ok
-%!      diffs{end + 1} = sprintf('line %s, function %s: status %d (want %s), detail %s (want %s), %d results (want %d)', ...
-%!                               label{2}, label{1}, status, f{7}, detail, f{8}, numel(bits), numel(want));
+%!      diffs{end + 1} = sprintf(['line %s, function %s: status %d (want %s), ' ...
+%!                                'detail %s (want %s), %d results (want %d)'], ...
+%!                               label{2}, label{1}, status, f{7}, detail, f{8}, ...
+%!                               numel(bits), numel(want));
 %!    end
 %!  end
 %!endfunction
@@ -206,7 +212,8 @@ end
 %! % Every R line gives the same status, result bits and detail field; the count equals END.
 %! tic;
 %! [diffs, count, declared] = replay_all();
-%! printf('replayed %d lines of %d declared, %d differences, %.1f s\n', count, declared, numel(diffs), toc);
+%! printf('replayed %d lines of %d declared, %d differences, %.1f s\n', ...
+%!        count, declared, numel(diffs), toc);
 %! for k = 1:min(10, numel(diffs))
 %!   printf('  %s\n', diffs{k});
 %! end
@@ -228,7 +235,8 @@ end
 %! assert(~isempty(strfind(message, 'RICEMATH_SPECTRAL_CORE_RESULTS')));
 
 %!test
-%! % A - field is none, not a hex number: the detail of a success is -, and the list of a - is empty.
+%! % A - field is none, not a hex number: the detail of a success is -,
+%! % and the list of a - is empty.
 %! assert(split_items('-'), {});
 %! [status, detail, bits] = replay_row('next_fast_len', {'i7'});
 %! assert(status, 0);
@@ -249,9 +257,14 @@ end
 %! end
 %! % The fixture names dft, dft_u and mixed are the wrappers fft, fft_u and transform_axes.
 %! seen = unique(strrep(strrep(seen, 'mixed', 'transform_axes'), 'dft', 'fft'));
-%! assert(seen, {'fft', 'fft_u', 'fftfreq', 'fftn', 'next_fast_len', 'polar', 'real_transform', 'rfft', 'rfftfreq', 'transform_axes'});
+%! assert(seen, {'fft', 'fft_u', 'fftfreq', 'fftn', 'next_fast_len', 'polar', ...
+%!               'real_transform', 'rfft', 'rfftfreq', 'transform_axes'});
 %! folder = fileparts(which('ricemath_spectralcore_call'));
 %! files = dir(fullfile(fileparts(folder), 'generated', '+ricemath', '+spectralcore', '*.m'));
 %! bound = sort(cellfun(@(n) n(1:end - 2), {files.name}, 'UniformOutput', false));
 %! missing = setdiff(bound, seen);
-%! assert(missing, {'fft_batch', 'fft_batch_scratch_len', 'fft_batch_u', 'fft_scratch_len', 'fftn_scratch_len', 'fftn_u', 'fftshift', 'ifftshift', 'inverse_real_transform', 'irfft', 'irfft_u', 'real_scratch_len', 'real_transform_u', 'rfft_u', 'transform_axes_scratch_len', 'transform_axes_u', 'version'});
+%! assert(missing, {'fft_batch', 'fft_batch_scratch_len', 'fft_batch_u', ...
+%!                  'fft_scratch_len', 'fftn_scratch_len', 'fftn_u', 'fftshift', ...
+%!                  'ifftshift', 'inverse_real_transform', 'irfft', 'irfft_u', ...
+%!                  'real_scratch_len', 'real_transform_u', 'rfft_u', ...
+%!                  'transform_axes_scratch_len', 'transform_axes_u', 'version'});
