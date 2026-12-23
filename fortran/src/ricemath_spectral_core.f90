@@ -14,10 +14,13 @@ module ricemath_spectral_core
   integer, parameter, public :: RM_FORWARD = 0, RM_INVERSE = 1
   integer, parameter, public :: RM_NORM_BACKWARD = 0, RM_NORM_ORTHO = 1, RM_NORM_FORWARD = 2
   integer, parameter, public :: RM_DCT1 = 0, RM_DCT2 = 1, RM_DCT3 = 2, RM_DCT4 = 3, &
-    RM_DST1 = 4, RM_DST2 = 5, RM_DST3 = 6, RM_DST4 = 7
+    RM_DST1 = 4, RM_DST2 = 5, RM_DST3 = 6, RM_DST4 = 7, &
+    RM_DCT5 = 8, RM_DCT6 = 9, RM_DCT7 = 10, RM_DCT8 = 11, RM_DST5 = 12, RM_DST6 = 13, RM_DST7 = 14, RM_DST8 = 15
+  integer, parameter, public :: RM_WALSH_NATURAL = 0, RM_WALSH_SEQUENCY = 1
   integer, parameter, public :: RM_AXIS_NONE = 0, RM_AXIS_FORWARD = 1, RM_AXIS_INVERSE = 2, RM_AXIS_REAL = 3
   public :: dft, fft, rfft, irfft, real_transform, inverse_real_transform, fftn, fftfreq, rfftfreq, &
-    fftshift, ifftshift, transform_axes, fft_batch, polar, next_fast_len
+    fftshift, ifftshift, transform_axes, fft_batch, polar, next_fast_len, rfftn, irfftn, hartley, &
+    inverse_hartley, mdct, imdct, walsh_hadamard, inverse_walsh_hadamard
 
 contains
 
@@ -277,6 +280,173 @@ contains
     end if
     call report(rc, d, stat, msg)
   end subroutine fftn
+
+  ! Real N-d transform. x is real, flat in C order. The last of axes keeps n / 2 + 1 bins.
+  subroutine rfftn(x, shape, axes, out, stat, norm, std_dev, variance, msg)
+    real(dp), intent(in) :: x(:)
+    integer, intent(in) :: shape(:), axes(:)
+    complex(dp), intent(out) :: out(:)
+    integer, intent(out) :: stat
+    integer, intent(in), optional :: norm
+    real(dp), intent(in), optional :: std_dev(:)
+    real(dp), intent(out), optional :: variance(:, :)
+    character(*), intent(out), optional :: msg
+    type(rm_detail) :: d(1)
+    type(rm_variance64), allocatable :: v(:)
+    complex(dp), allocatable :: scratch(:)
+    integer(c_size_t) :: sh(size(shape)), ax(size(axes))
+    integer(c_int32_t) :: rc, no
+    no = RM_NORM_BACKWARD
+    if (present(norm)) no = norm
+    sh = int(shape, c_size_t); ax = int(axes, c_size_t)
+    allocate (scratch(rm_spectralcore_rfftn_scratch_len(sh, size(sh, kind=c_size_t), ax, size(ax, kind=c_size_t))))
+    if (present(std_dev)) then
+      if (.not. present(variance)) then
+        call no_variance(stat, msg); return
+      end if
+      allocate (v(size(variance, 2)))
+      rc = rm_spectralcore_rfftn_u(x, size(x, kind=c_size_t), std_dev, size(std_dev, kind=c_size_t), &
+        sh, size(sh, kind=c_size_t), ax, size(ax, kind=c_size_t), no, out, size(out, kind=c_size_t), &
+        v, size(v, kind=c_size_t), scratch, size(scratch, kind=c_size_t), d)
+      call to_variance(v, variance)
+    else
+      rc = rm_spectralcore_rfftn(x, size(x, kind=c_size_t), sh, size(sh, kind=c_size_t), ax, &
+        size(ax, kind=c_size_t), no, out, size(out, kind=c_size_t), scratch, size(scratch, kind=c_size_t), d)
+    end if
+    call report(rc, d(1), stat, msg)
+  end subroutine rfftn
+
+  ! Inverse of rfftn. shape is the shape of the real result out.
+  subroutine irfftn(x, shape, axes, out, stat, norm, std_dev, out_std_dev, msg)
+    complex(dp), intent(in) :: x(:)
+    integer, intent(in) :: shape(:), axes(:)
+    real(dp), intent(out) :: out(:)
+    integer, intent(out) :: stat
+    integer, intent(in), optional :: norm
+    complex(dp), intent(in), optional :: std_dev(:)
+    real(dp), intent(out), optional :: out_std_dev(:)
+    character(*), intent(out), optional :: msg
+    type(rm_detail) :: d(1)
+    complex(dp), allocatable :: scratch(:)
+    integer(c_size_t) :: sh(size(shape)), ax(size(axes))
+    integer(c_int32_t) :: rc, no
+    no = RM_NORM_BACKWARD
+    if (present(norm)) no = norm
+    sh = int(shape, c_size_t); ax = int(axes, c_size_t)
+    allocate (scratch(rm_spectralcore_irfftn_scratch_len(sh, size(sh, kind=c_size_t), ax, size(ax, kind=c_size_t))))
+    if (present(std_dev)) then
+      if (.not. present(out_std_dev)) then
+        stat = RM_INVALID_INPUT
+        if (present(msg)) msg = 'out_std_dev: is required when std_dev is given'
+        return
+      end if
+      rc = rm_spectralcore_irfftn_u(x, size(x, kind=c_size_t), std_dev, size(std_dev, kind=c_size_t), &
+        sh, size(sh, kind=c_size_t), ax, size(ax, kind=c_size_t), no, out, size(out, kind=c_size_t), &
+        out_std_dev, size(out_std_dev, kind=c_size_t), scratch, size(scratch, kind=c_size_t), d)
+    else
+      rc = rm_spectralcore_irfftn(x, size(x, kind=c_size_t), sh, size(sh, kind=c_size_t), ax, &
+        size(ax, kind=c_size_t), no, out, size(out, kind=c_size_t), scratch, size(scratch, kind=c_size_t), d)
+    end if
+    call report(rc, d(1), stat, msg)
+  end subroutine irfftn
+
+  ! Hartley transform: sum of x(j) times (cos + sin) of 2 pi j k / n.
+  subroutine hartley(x, out, stat, norm, std_dev, out_std_dev, msg)
+    real(dp), intent(in) :: x(:)
+    real(dp), intent(out) :: out(:)
+    integer, intent(out) :: stat
+    integer, intent(in), optional :: norm
+    real(dp), intent(in), optional :: std_dev(:)
+    real(dp), intent(out), optional :: out_std_dev(:)
+    character(*), intent(out), optional :: msg
+    type(rm_detail) :: d(1)
+    integer(c_int32_t) :: rc, no
+    no = RM_NORM_BACKWARD
+    if (present(norm)) no = norm
+    if (present(std_dev)) then
+      if (.not. present(out_std_dev)) then
+        stat = RM_INVALID_INPUT
+        if (present(msg)) msg = 'out_std_dev: is required when std_dev is given'
+        return
+      end if
+      rc = rm_spectralcore_hartley_u(x, size(x, kind=c_size_t), std_dev, size(std_dev, kind=c_size_t), no, &
+        out, size(out, kind=c_size_t), out_std_dev, size(out_std_dev, kind=c_size_t), d)
+    else
+      rc = rm_spectralcore_hartley(x, size(x, kind=c_size_t), no, out, size(out, kind=c_size_t), d)
+    end if
+    call report(rc, d(1), stat, msg)
+  end subroutine hartley
+
+  subroutine inverse_hartley(x, out, stat, norm, msg)
+    real(dp), intent(in) :: x(:)
+    real(dp), intent(out) :: out(:)
+    integer, intent(out) :: stat
+    integer, intent(in), optional :: norm
+    character(*), intent(out), optional :: msg
+    type(rm_detail) :: d(1)
+    integer(c_int32_t) :: rc, no
+    no = RM_NORM_BACKWARD
+    if (present(norm)) no = norm
+    rc = rm_spectralcore_inverse_hartley(x, size(x, kind=c_size_t), no, out, size(out, kind=c_size_t), d)
+    call report(rc, d(1), stat, msg)
+  end subroutine inverse_hartley
+
+  ! MDCT: 2n samples and 2n window values give n coefficients.
+  subroutine mdct(x, window, out, stat, msg)
+    real(dp), intent(in) :: x(:), window(:)
+    real(dp), intent(out) :: out(:)
+    integer, intent(out) :: stat
+    character(*), intent(out), optional :: msg
+    type(rm_detail) :: d(1)
+    integer(c_int32_t) :: rc
+    rc = rm_spectralcore_mdct(x, size(x, kind=c_size_t), window, size(window, kind=c_size_t), out, &
+      size(out, kind=c_size_t), d)
+    call report(rc, d(1), stat, msg)
+  end subroutine mdct
+
+  ! Inverse MDCT: n coefficients give 2n windowed samples.
+  subroutine imdct(x, window, out, stat, msg)
+    real(dp), intent(in) :: x(:), window(:)
+    real(dp), intent(out) :: out(:)
+    integer, intent(out) :: stat
+    character(*), intent(out), optional :: msg
+    type(rm_detail) :: d(1)
+    integer(c_int32_t) :: rc
+    rc = rm_spectralcore_imdct(x, size(x, kind=c_size_t), window, size(window, kind=c_size_t), out, &
+      size(out, kind=c_size_t), d)
+    call report(rc, d(1), stat, msg)
+  end subroutine imdct
+
+  ! Walsh-Hadamard transform. The length is a power of two. order is RM_WALSH_NATURAL or RM_WALSH_SEQUENCY.
+  subroutine walsh_hadamard(x, out, stat, order, norm, msg)
+    real(dp), intent(in) :: x(:)
+    real(dp), intent(out) :: out(:)
+    integer, intent(out) :: stat
+    integer, intent(in), optional :: order, norm
+    character(*), intent(out), optional :: msg
+    type(rm_detail) :: d(1)
+    integer(c_int32_t) :: rc, od, no
+    od = RM_WALSH_NATURAL; no = RM_NORM_BACKWARD
+    if (present(order)) od = order
+    if (present(norm)) no = norm
+    rc = rm_spectralcore_walsh_hadamard(x, size(x, kind=c_size_t), od, no, out, size(out, kind=c_size_t), d)
+    call report(rc, d(1), stat, msg)
+  end subroutine walsh_hadamard
+
+  subroutine inverse_walsh_hadamard(x, out, stat, order, norm, msg)
+    real(dp), intent(in) :: x(:)
+    real(dp), intent(out) :: out(:)
+    integer, intent(out) :: stat
+    integer, intent(in), optional :: order, norm
+    character(*), intent(out), optional :: msg
+    type(rm_detail) :: d(1)
+    integer(c_int32_t) :: rc, od, no
+    od = RM_WALSH_NATURAL; no = RM_NORM_BACKWARD
+    if (present(order)) od = order
+    if (present(norm)) no = norm
+    rc = rm_spectralcore_inverse_walsh_hadamard(x, size(x, kind=c_size_t), od, no, out, size(out, kind=c_size_t), d)
+    call report(rc, d(1), stat, msg)
+  end subroutine inverse_walsh_hadamard
 
   ! A different transform on each axis. kinds has one item for each axis:
   ! RM_AXIS_NONE, RM_AXIS_FORWARD, RM_AXIS_INVERSE, or RM_AXIS_REAL + RM_DCT1 .. RM_DST4.
