@@ -40,6 +40,10 @@ fn denominator(n: usize, kind: RealKind) -> usize {
 /// The result saturates at `usize::MAX` if it does not fit. Invalid sample counts
 /// are rejected by the transform functions.
 ///
+/// # How it fits
+///
+/// Call it before [`real_transform`](crate::real_transform), [`inverse_real_transform`](crate::inverse_real_transform) or [`real_transform_u`](crate::real_transform_u), and make a `scratch` slice of that length. [`fft_scratch_len`](crate::fft_scratch_len) gives the size for the Fourier transform inside.
+///
 /// # Examples
 /// ```
 /// use ricemath_spectral_core::{RealKind, real_scratch_len};
@@ -180,6 +184,8 @@ fn turn<T: Float>(angle: T) -> Complex<T> {
     Complex::new(c, -s)
 }
 
+/// Computes a cosine or sine transform of real samples. The result is real. Choose the type with [`RealKind`](crate::RealKind).
+///
 /// Computes the DCT or DST of type I to IV with the conventions of `scipy.fft`.
 ///
 /// The kernel is `2*cos(pi*(j+a)*(k+b)/d)` or `2*sin(...)`. The offsets
@@ -196,6 +202,10 @@ fn turn<T: Float>(angle: T) -> Complex<T> {
 /// samples, or a Fourier length above `2^32-1`; `out` for a different length;
 /// `scratch` for fewer than [`real_scratch_len`] complex items. Size arithmetic
 /// can return [`Error::Overflow`]. Output is unchanged on input errors.
+///
+/// # How it fits
+///
+/// It uses one [`fft`](crate::fft) of length `2*n` (for type I, `2*(n-1)` or `2*(n+1)`). [`inverse_real_transform`](crate::inverse_real_transform) undoes it, [`real_transform_u`](crate::real_transform_u) adds uncertainties and [`transform_axes`](crate::transform_axes) applies it to one axis of an array. Methods: [discrete cosine transform](https://en.wikipedia.org/wiki/Discrete_cosine_transform) and [discrete sine transform](https://en.wikipedia.org/wiki/Discrete_sine_transform).
 ///
 /// # Examples
 /// ```
@@ -235,6 +245,8 @@ pub fn real_transform<T: Float>(
     Ok(())
 }
 
+/// Undoes [`real_transform`](crate::real_transform): it gives back the samples from the coefficients. Use the same `kind` and `norm` as for the forward call.
+///
 /// Inverts [`real_transform`] for the same `kind` and `norm`.
 ///
 /// Types II and III are exchanged. Types I and IV invert themselves. Backward
@@ -243,6 +255,10 @@ pub fn real_transform<T: Float>(
 /// # Errors
 /// The same errors and buffer rules as [`real_transform`]. Output is unchanged
 /// on input errors.
+///
+/// # How it fits
+///
+/// It is the inverse of [`real_transform`](crate::real_transform). For type II it runs type III, and the other way round. The methods are the [discrete cosine transform](https://en.wikipedia.org/wiki/Discrete_cosine_transform) and the [discrete sine transform](https://en.wikipedia.org/wiki/Discrete_sine_transform).
 ///
 /// # Examples
 /// ```
@@ -275,6 +291,8 @@ pub fn inverse_real_transform<T: Float>(
     real_transform(x, inverse, norm, out, scratch)
 }
 
+/// Does the work of [`real_transform`](crate::real_transform) and also gives the standard uncertainty of each coefficient. Use it when the samples have errors.
+///
 /// [`real_transform`] with exact standard uncertainties for independent sample errors.
 ///
 /// `std_dev` has one finite, nonnegative value for all samples or one per sample.
@@ -286,6 +304,10 @@ pub fn inverse_real_transform<T: Float>(
 /// # Errors
 /// The errors of [`real_transform`], plus `std_dev` for an invalid value or length
 /// and `std_out` for a length different from `x`. Outputs are unchanged on input errors.
+///
+/// # How it fits
+///
+/// [`real_transform`](crate::real_transform) gives the same values without uncertainties. [`transform_axes_u`](crate::transform_axes_u) does the same on chosen axes of an array. The method is the [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty) of a linear map.
 ///
 /// # Examples
 /// ```

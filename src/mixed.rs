@@ -216,6 +216,10 @@ fn work_len(n: usize, kind: AxisKind) -> usize {
 /// needs nothing. A `kinds` list of the wrong length counts the axes that it has. The value
 /// saturates at `usize::MAX`.
 ///
+/// # How it fits
+///
+/// Call it before [`transform_axes`](crate::transform_axes) or [`transform_axes_u`](crate::transform_axes_u), and make a `scratch` slice of that length. It uses [`fft_scratch_len`](crate::fft_scratch_len) and [`real_scratch_len`](crate::real_scratch_len).
+///
 /// # Examples
 /// ```
 /// use ricemath_spectral_core::{AxisKind, Direction, transform_axes_scratch_len};
@@ -306,6 +310,8 @@ fn along<T: Float>(
     Ok(())
 }
 
+/// Applies a different transform on each axis of an array: a Fourier transform on one axis, a cosine transform on another, none on a third.
+///
 /// A different transform along each axis of an N-d array.
 ///
 /// `kinds` has one item for each axis of `shape`. A Fourier axis uses [`fft`] with `norm` and the
@@ -324,6 +330,10 @@ fn along<T: Float>(
 /// naming `x` or `out` when it does not have the items of the shape, and naming `scratch` when it
 /// is short; [`Error::Overflow`] when the shape has too many items. Each error from these rules
 /// leaves `out` unchanged.
+///
+/// # How it fits
+///
+/// With the same Fourier transform on every axis it matches [`fftn`](crate::fftn). A real axis uses [`real_transform`](crate::real_transform), and a Fourier axis uses [`fft`](crate::fft). [`AxisKind`](crate::AxisKind) names the choices. [`transform_axes_u`](crate::transform_axes_u) adds uncertainties.
 ///
 /// # Examples
 /// ```
@@ -367,7 +377,7 @@ pub fn transform_axes<T: Float>(
     along(out, shape, kinds, norm, scratch)
 }
 
-/// [`transform_axes`] with the standard uncertainty of each sample.
+/// Does the work of [`transform_axes`](crate::transform_axes) and also gives the variance of each result. Use it when the array has measurement errors.
 ///
 /// `std_dev` has one item for each sample, or one item for all: the standard uncertainty of the
 /// real part and of the imaginary part. The errors are independent. The transform is linear, so
@@ -383,6 +393,10 @@ pub fn transform_axes<T: Float>(
 /// The errors of [`transform_axes`], and an error that names `std_dev` when its length is wrong
 /// or a value is negative or not finite, and one that names `variance` for a wrong length. The
 /// outputs are then unchanged.
+///
+/// # How it fits
+///
+/// [`transform_axes`](crate::transform_axes) gives the same values without variances. [`fftn_u`](crate::fftn_u) is the case with a Fourier transform on each axis. The method is the [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty) of a linear map.
 ///
 /// # Examples
 /// ```
@@ -591,6 +605,10 @@ fn check_offsets(offsets: &[usize], total: usize) -> Result<usize, Error> {
 /// The length of the `scratch` slice that [`fft_batch`] and [`fft_batch_u`] need: the scratch of
 /// the longest row. It saturates at `usize::MAX`; a falling list counts the rows that it has.
 ///
+/// # How it fits
+///
+/// Call it before [`fft_batch`](crate::fft_batch) or [`fft_batch_u`](crate::fft_batch_u), and make a `scratch` slice of that length. It is [`fft_scratch_len`](crate::fft_scratch_len) of the longest row.
+///
 /// # Examples
 /// ```
 /// use ricemath_spectral_core::{fft_batch_scratch_len, fft_scratch_len};
@@ -618,6 +636,8 @@ fn row<'a, S>(x: &'a [S], offsets: &[usize], i: usize) -> &'a [S] {
     x.get(a..b).unwrap_or(&[])
 }
 
+/// Transforms many rows of unequal length in one call. Each row gets its own Fourier transform.
+///
 /// The Fourier transform of each row of a batch of rows of unequal length.
 ///
 /// Row `i` is `x[offsets[i]..offsets[i + 1]]`. The offsets start at 0, do not fall, and end at the
@@ -629,6 +649,10 @@ fn row<'a, S>(x: &'a [S], offsets: &[usize], i: usize) -> &'a [S] {
 /// than `2^32 - 1`, naming `x` when a value is not finite; [`Error::Length`] naming `out` when its
 /// length is not the one of `x`, and naming `scratch` when it has fewer than
 /// [`fft_batch_scratch_len`] items. `out` is then unchanged.
+///
+/// # How it fits
+///
+/// Each row has the result of [`fft`](crate::fft) on that row alone. For rows of equal length in an array, [`fftn`](crate::fftn) is the usual choice. [`fft_batch_u`](crate::fft_batch_u) adds uncertainties.
 ///
 /// # Examples
 /// ```
@@ -684,7 +708,7 @@ pub fn fft_batch<T: Float>(
     Ok(())
 }
 
-/// [`fft_batch`] with the standard uncertainty of each sample.
+/// Does the work of [`fft_batch`](crate::fft_batch) and also gives the variance of each result. Use it when the samples have measurement errors.
 ///
 /// `std_dev` has one item for each sample, or one item for all. Each row has the result of
 /// [`fft_u`] on that row alone. The errors are independent. The values have the same bits as
@@ -693,6 +717,10 @@ pub fn fft_batch<T: Float>(
 /// # Errors
 /// The errors of [`fft_batch`], an error that names `std_dev` when its length is wrong or a value
 /// is negative or not finite, and one that names `variance` for a wrong length.
+///
+/// # How it fits
+///
+/// Each row has the result of [`fft_u`](crate::fft_u) on that row alone. [`fft_batch`](crate::fft_batch) gives the same values without variances.
 ///
 /// # Examples
 /// ```

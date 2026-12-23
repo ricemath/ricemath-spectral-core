@@ -59,6 +59,10 @@ fn stride(shape: &[usize], axis: usize) -> usize {
 /// of one line, for the longest of the `axes`. An axis that is not in `shape` counts as 0. The
 /// value saturates at `usize::MAX` when it does not fit.
 ///
+/// # How it fits
+///
+/// Call it before [`fftn`](crate::fftn) or [`fftn_u`](crate::fftn_u), and make a `scratch` slice of that length. It is built from [`fft_scratch_len`](crate::fft_scratch_len).
+///
 /// # Examples
 /// ```
 /// use ricemath_spectral_core::{fft_scratch_len, fftn_scratch_len};
@@ -113,6 +117,8 @@ fn along<T: Float>(
     Ok(())
 }
 
+/// Applies the Fourier transform along the axes that you choose of a multi-dimensional array, such as an image or a data cube.
+///
 /// The Fourier transform along each of `axes` of an N-d array, with the conventions of numpy.
 ///
 /// `shape` gives the length of each axis, and `x` holds the items in C order. The result has the
@@ -129,6 +135,10 @@ fn along<T: Float>(
 /// `out` does not have the items of the shape, or when `scratch` is too short. Each error from
 /// the rules above leaves `out` unchanged. A value that grows beyond the float range during the
 /// work gives an error that names `x`; `out` then holds part of the work.
+///
+/// # How it fits
+///
+/// With one axis it does the work of [`fft`](crate::fft) on each line. [`transform_axes`](crate::transform_axes) lets each axis have a different transform. [`fftshift`](crate::fftshift) moves the zero frequency to the middle for a plot. [`fftn_u`](crate::fftn_u) adds uncertainties and [`fftn_scratch_len`](crate::fftn_scratch_len) gives the scratch size.
 ///
 /// # Examples
 /// ```
@@ -178,7 +188,7 @@ fn check_exact_min(name: &'static str, expected: usize, found: usize) -> Result<
     }
 }
 
-/// [`fftn`] with the standard uncertainty of each sample.
+/// Does the work of [`fftn`](crate::fftn) and also gives the variance of each result. Use it when the array has measurement errors.
 ///
 /// `std_dev` has one item for each sample, or one item for all: the standard uncertainty of the
 /// real part and of the imaginary part. The errors of two samples, and of the two parts of a
@@ -191,6 +201,10 @@ fn check_exact_min(name: &'static str, expected: usize, found: usize) -> Result<
 /// # Errors
 /// The errors of [`fftn`], and an error that names `std_dev` or `variance` when a length is wrong
 /// or a value is negative or not finite. The outputs are then unchanged.
+///
+/// # How it fits
+///
+/// [`fftn`](crate::fftn) gives the same values without variances. [`fft_u`](crate::fft_u) is the case of one axis. [`transform_axes_u`](crate::transform_axes_u) allows a different transform on each axis. The method is the [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty) of a linear map.
 ///
 /// # Examples
 /// ```
@@ -302,6 +316,8 @@ pub fn fftn_u<T: Float>(
     fftn(x, shape, axes, direction, norm, out, scratch)
 }
 
+/// Lists the frequency that belongs to each bin of [`fft`](crate::fft), so that you can label a spectrum.
+///
 /// The sample frequencies of a transform of `out.len()` samples, in cycles for each unit of the
 /// sample spacing, in the order of numpy `fftfreq`: `0, 1, ..., (n - 1) / 2, -(n / 2), ..., -1`
 /// each divided by `n * spacing`.
@@ -309,6 +325,10 @@ pub fn fftn_u<T: Float>(
 /// # Errors
 /// [`Error::Length`] naming `out` when it is empty or has more than `2^32 - 1` items;
 /// [`Error::InvalidInput`] naming `spacing` when it is 0 or not finite. `out` is then unchanged.
+///
+/// # How it fits
+///
+/// Use it with [`fft`](crate::fft) or [`fftn`](crate::fftn). [`rfftfreq`](crate::rfftfreq) is the list for [`rfft`](crate::rfft). [`fftshift`](crate::fftshift) sorts the list, and the spectrum, from the lowest to the highest frequency.
 ///
 /// # Examples
 /// ```
@@ -352,6 +372,8 @@ fn check_freq<T: Float>(n: usize, spacing: T, name: &'static str) -> Result<(), 
     Ok(())
 }
 
+/// Lists the frequency that belongs to each bin of [`rfft`](crate::rfft), so that you can label a spectrum.
+///
 /// The frequencies of the bins of [`crate::rfft`] for `n` samples: `0, 1, ..., n / 2` each divided
 /// by `n * spacing`, as numpy `rfftfreq`. The length of `out` alone does not give `n`, so `n` is an
 /// argument.
@@ -360,6 +382,10 @@ fn check_freq<T: Float>(n: usize, spacing: T, name: &'static str) -> Result<(), 
 /// [`Error::Length`] naming `n` when it is 0 or above `2^32 - 1`, and naming `out` when it does
 /// not have `n / 2 + 1` items; [`Error::InvalidInput`] naming `spacing` when it is 0 or not
 /// finite. `out` is then unchanged.
+///
+/// # How it fits
+///
+/// Use it with [`rfft`](crate::rfft) and [`irfft`](crate::irfft). [`fftfreq`](crate::fftfreq) is the list for [`fft`](crate::fft), which also has negative frequencies.
 ///
 /// # Examples
 /// ```
@@ -408,11 +434,17 @@ fn roll<T>(x: &mut [T], shape: &[usize], axes: &[usize], inverse: bool) -> Resul
     Ok(())
 }
 
+/// Moves the zero frequency to the middle of each of the chosen axes, in place. Use it to draw a spectrum with the lowest frequency in the centre.
+///
 /// Moves the zero frequency to the middle of each of `axes`, in place, as numpy `fftshift`.
 ///
 /// # Errors
 /// The shape and axes errors of [`fftn`]; [`Error::Length`] naming `x` when it does not have the
 /// items of the shape. `x` is then unchanged.
+///
+/// # How it fits
+///
+/// Apply it to the output of [`fft`](crate::fft) or [`fftn`](crate::fftn), and to the list of [`fftfreq`](crate::fftfreq), to keep the two in the same order. [`ifftshift`](crate::ifftshift) undoes it.
 ///
 /// # Examples
 /// ```
@@ -426,10 +458,16 @@ pub fn fftshift<T>(x: &mut [T], shape: &[usize], axes: &[usize]) -> Result<(), E
     roll(x, shape, axes, false)
 }
 
+/// Undoes [`fftshift`](crate::fftshift): it moves the zero frequency back to the first item of each of the chosen axes, in place.
+///
 /// The inverse of [`fftshift`], in place, as numpy `ifftshift`.
 ///
 /// # Errors
 /// The errors of [`fftshift`].
+///
+/// # How it fits
+///
+/// Use it before [`fft`](crate::fft) or [`fftn`](crate::fftn) when a spectrum is in the centred order, for example one that you shifted with [`fftshift`](crate::fftshift).
 ///
 /// # Examples
 /// ```

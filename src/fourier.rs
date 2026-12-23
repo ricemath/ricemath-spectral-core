@@ -20,6 +20,10 @@ fn work_len(n: usize) -> usize {
 /// for `n` samples: `n` items, and the work of Bluestein's method when `n` has a prime factor
 /// above 5. The value saturates at `usize::MAX` when it does not fit.
 ///
+/// # How it fits
+///
+/// Call it before [`fft`](crate::fft), [`rfft`](crate::rfft), [`irfft`](crate::irfft) or a `_u` form, and make a `scratch` slice of that length. [`next_fast_len`](crate::next_fast_len) shows the lengths that need no extra work.
+///
 /// # Examples
 /// ```
 /// use ricemath_spectral_core::fft_scratch_len;
@@ -36,6 +40,10 @@ pub fn fft_scratch_len(n: usize) -> usize {
 /// # Errors
 /// [`Error::InvalidInput`] naming `n` when `n` is 0; [`Error::Overflow`] when the result does not
 /// fit in `usize`.
+///
+/// # How it fits
+///
+/// A length with only the factors 2, 3 and 5 uses the radix steps of [`fft`](crate::fft); other lengths use [Bluestein's method](https://en.wikipedia.org/wiki/Chirp_Z-transform) and need more scratch ([`fft_scratch_len`](crate::fft_scratch_len)). When you can pad your data with zeros, this gives the length to pad to. The padded transform has other bins than the unpadded one.
 ///
 /// # Examples
 /// ```
@@ -149,6 +157,8 @@ fn scale<T: Float>(values: &mut [Complex<T>], c: T) {
     }
 }
 
+/// Finds which frequencies a list of complex samples contains, for a list of any length. This is the main Fourier transform of the library.
+///
 /// The complex Fourier transform of any length, with the conventions of numpy.
 ///
 /// `out[k] = c * sum over j of x[j] e^(-+2 pi i j k / N)`; `c` comes from `norm`. The index
@@ -158,6 +168,10 @@ fn scale<T: Float>(values: &mut [Complex<T>], c: T) {
 /// [`Error::Length`] when `x` is empty or has more than `2^32 - 1` items, when `out` does not have
 /// the length of `x`, or when `scratch` is shorter than [`fft_scratch_len`]; [`Error::InvalidInput`]
 /// naming `x` when a value is not finite. `out` is then unchanged.
+///
+/// # How it fits
+///
+/// [`rfft`](crate::rfft) is the form for real samples. [`fft_u`](crate::fft_u) adds uncertainties, [`fftn`](crate::fftn) works on several axes and [`fft_batch`](crate::fft_batch) on rows of unequal length. [`fft_scratch_len`](crate::fft_scratch_len) gives the scratch size. Lengths with factors 2, 3 and 5 use [Cooley–Tukey](https://en.wikipedia.org/wiki/Cooley%E2%80%93Tukey_FFT_algorithm) steps; other lengths use [Bluestein's method](https://en.wikipedia.org/wiki/Chirp_Z-transform).
 ///
 /// # Examples
 /// ```
@@ -223,7 +237,7 @@ fn parts<T: Float>(std_dev: &[Complex<T>], j: usize) -> (T, T) {
     (s.re * s.re, s.im * s.im)
 }
 
-/// [`fft`] with the standard uncertainty of each sample.
+/// Does the work of [`fft`](crate::fft) and also gives the variance of each result. Use it when the samples have measurement errors.
 ///
 /// `std_dev` has one item for each sample, or one item for all: the standard uncertainty of the
 /// real part and of the imaginary part. The errors of two samples, and of the two parts of a
@@ -234,6 +248,10 @@ fn parts<T: Float>(std_dev: &[Complex<T>], j: usize) -> (T, T) {
 /// # Errors
 /// The errors of [`fft`], and an error that names `std_dev` or `variance` when a length is wrong
 /// or a value is negative or not finite. The outputs are then unchanged.
+///
+/// # How it fits
+///
+/// [`polar`](crate::polar) turns a result and its variance into amplitude and phase. [`rfft_u`](crate::rfft_u) is the form for real samples. [`dft_direct_u`](crate::dft_direct_u) is the slow reference. The method is the [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty) of a linear map.
 ///
 /// # Examples
 /// ```
@@ -276,6 +294,8 @@ pub fn fft_u<T: Float>(
     fft(x, direction, norm, out, scratch)
 }
 
+/// Finds the frequencies in a list of real samples, such as sensor readings. It gives only the bins from frequency 0 up, because the other bins mirror them.
+///
 /// The Fourier transform of real samples: the `N / 2 + 1` bins from frequency 0 up, with the
 /// conventions of numpy. The imaginary part of bin 0, and of bin `N / 2` for an even `N`, is 0.
 ///
@@ -285,6 +305,10 @@ pub fn fft_u<T: Float>(
 /// [`Error::Length`] when `x` is empty or has more than `2^32 - 1` items, when `out` does not
 /// have `x.len() / 2 + 1` items, or when `scratch` is too short; [`Error::InvalidInput`] naming
 /// `x` when a value is not finite. `out` is then unchanged.
+///
+/// # How it fits
+///
+/// [`irfft`](crate::irfft) goes back to the samples. [`rfftfreq`](crate::rfftfreq) gives the frequency of each bin. [`fft`](crate::fft) takes complex samples and returns all `N` bins. [`rfft_u`](crate::rfft_u) adds uncertainties.
 ///
 /// # Examples
 /// ```
@@ -322,7 +346,7 @@ pub fn rfft<T: Float>(
     Ok(())
 }
 
-/// [`rfft`] with the standard uncertainty of each sample.
+/// Does the work of [`rfft`](crate::rfft) and also gives the variance of each bin. Use it when the real samples have measurement errors.
 ///
 /// `std_dev` has one item for each sample, or one item for all. The errors of two samples are
 /// independent. `variance` has one item for each bin and is exact. `out` has the same bits as the
@@ -331,6 +355,10 @@ pub fn rfft<T: Float>(
 /// # Errors
 /// The errors of [`rfft`], and an error that names `std_dev` or `variance` when a length is wrong
 /// or a value is negative or not finite. The outputs are then unchanged.
+///
+/// # How it fits
+///
+/// [`fft_u`](crate::fft_u) is the form for complex samples. [`polar`](crate::polar) turns a bin and its variance into amplitude and phase. [`irfft_u`](crate::irfft_u) carries the uncertainty back to the samples.
 ///
 /// # Examples
 /// ```
@@ -387,6 +415,8 @@ fn whole<T: Float>(x: &[Complex<T>], n: usize, i: usize) -> Complex<T> {
     }
 }
 
+/// Goes back from the bins of [`rfft`](crate::rfft) to the real samples. Give it `N / 2 + 1` bins and an `out` slice of `N` items.
+///
 /// The inverse of [`rfft`]: the `N` real samples from the `N / 2 + 1` bins, where `N` is
 /// `out.len()`.
 ///
@@ -397,6 +427,10 @@ fn whole<T: Float>(x: &[Complex<T>], n: usize, i: usize) -> Complex<T> {
 /// [`Error::Length`] when `out` is empty or has more than `2^32 - 1` items, when `x` does not
 /// have `out.len() / 2 + 1` items, or when `scratch` is too short; [`Error::InvalidInput`] naming
 /// `x` when a value is not finite. `out` is then unchanged.
+///
+/// # How it fits
+///
+/// It undoes [`rfft`](crate::rfft) when `norm` is the same in both calls. [`rfftfreq`](crate::rfftfreq) gives the frequency of each input bin. [`irfft_u`](crate::irfft_u) adds uncertainties.
 ///
 /// # Examples
 /// ```
@@ -433,7 +467,7 @@ pub fn irfft<T: Float>(
     Ok(())
 }
 
-/// [`irfft`] with the standard uncertainty of each bin.
+/// Does the work of [`irfft`](crate::irfft) and also gives the standard uncertainty of each sample. Use it when the bins have errors.
 ///
 /// `std_dev` has one item for each bin, or one item for all: the standard uncertainty of the real
 /// part and of the imaginary part. The errors of the bins are independent, as the caller gives
@@ -443,6 +477,10 @@ pub fn irfft<T: Float>(
 /// # Errors
 /// The errors of [`irfft`], and an error that names `std_dev` or `out_std_dev` when a length is
 /// wrong or a value is negative or not finite. The outputs are then unchanged.
+///
+/// # How it fits
+///
+/// [`rfft_u`](crate::rfft_u) is the matching forward function. [`irfft`](crate::irfft) gives the same samples without uncertainties. The method is the [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty) of a linear map.
 ///
 /// # Examples
 /// ```
