@@ -157,19 +157,31 @@ def defaults(name):
              'shape': [2, 2], 'ndim': 2, 'axes': [0, 1], 'axes_len': 2,
              'kinds': [1, 6], 'kinds_len': 2, 'offsets': [0, 1, 4], 'offsets_len': 3,
              'n': n, 'kind': 1, 'spacing': .5}
-    if name.startswith(('real_transform', 'inverse_real_transform', 'rfft')):
-        v.update(x=[1., 2., 3., 4.], std_dev=[.5])
-    if name.startswith(('real_transform', 'inverse_real_transform', 'irfft', 'fftfreq', 'rfftfreq')):
-        v['out'] = [0.] * 4
-    if name.startswith('rfft') and not name.startswith('rfftfreq'):
-        v.update(out=[0.] * 6, out_len=3, variance=[0.] * 9, variance_len=3)
-    if name.startswith('rfftfreq'):
-        v.update(out=[0.] * 3, out_len=3)
-    if name.startswith('irfft'):
-        v.update(x=[10., 0., -2., 2., -2., 0.], x_len=3)
+    for prefixes, extra in OVERRIDES:
+        if name.startswith(prefixes) and not name.startswith(EXCLUDE.get(prefixes, ())):
+            v.update(extra)
     if name == 'next_fast_len':
         v.update(n=17, out=[0])
     return v
+
+
+_REAL = [1., 2., 3., 4.]
+_SPECTRAL = {'x': _REAL, 'std_dev': [.5], 'out': [0.] * 4, 'order': 0, 'window': [1.] * 4, 'window_len': 4}
+# Ordered overrides: later entries win, as the earlier if-chain did.
+OVERRIDES = [
+    (('real_transform', 'inverse_real_transform', 'rfft'), {'x': _REAL, 'std_dev': [.5]}),
+    (('real_transform', 'inverse_real_transform', 'irfft', 'fftfreq', 'rfftfreq'), {'out': [0.] * 4}),
+    (('rfft',), {'out': [0.] * 6, 'out_len': 3, 'variance': [0.] * 9, 'variance_len': 3}),
+    (('rfftfreq',), {'out': [0.] * 3, 'out_len': 3}),
+    (('irfft',), {'x': [10., 0., -2., 2., -2., 0.], 'x_len': 3}),
+    (('rfftn',), {'x': _REAL, 'std_dev': [.5], 'out': [0.] * 8, 'out_len': 4, 'variance': [0.] * 12, 'variance_len': 4}),
+    (('irfftn',), {'x': [10., 0., -2., 0., -4., 0., 0., 0.], 'x_len': 4, 'out': [0.] * 4, 'out_len': 4}),
+    (('hartley', 'inverse_hartley', 'walsh_hadamard', 'inverse_walsh_hadamard', 'mdct', 'imdct'), _SPECTRAL),
+    (('mdct',), {'out': [0.] * 2, 'out_len': 2}),
+    (('imdct',), {'x': [1., 2.], 'x_len': 2}),
+]
+# 'rfft' override must not apply to rfftfreq (the original excluded it).
+EXCLUDE = {('rfft',): ('rfftfreq',)}
 
 
 suite = Suite()

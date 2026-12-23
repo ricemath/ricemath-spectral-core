@@ -150,4 +150,26 @@ assert.deepEqual(sc.ifftshift(sc.fftshift([0, 0, 1, 0, 2, 0, 3, 0], { shape: [4]
   Float64Array.from([0, 0, 1, 0, 2, 0, 3, 0]));
 done();
 
+// New transforms: they agree with the Rust results (values from the definitions) and round-trip.
+const close = (got, want, label) => near(Array.from(got), want, 64, 1, label);
+close(sc.rfftn([1, 2, 3, 4], { shape: [2, 2], axes: [0, 1] }), [10, 0, -2, 0, -4, 0, 0, 0], 'rfftn');
+close(sc.irfftn([10, 0, -2, 0, -4, 0, 0, 0], { shape: [2, 2], axes: [0, 1] }), [1, 2, 3, 4], 'irfftn');
+close(sc.hartley([1, 2, 3, 4]), [10, -4, -2, 0], 'hartley');
+close(sc.inverseHartley(sc.hartley([1, 2, 3, 4])), [1, 2, 3, 4], 'inverse hartley');
+close(sc.walshHadamard([1, 2, 3, 4]), [10, -2, -4, 0], 'walsh');
+close(sc.inverseWalshHadamard(sc.walshHadamard([1, 2, 3, 4], { order: 'sequency' }), { order: 'sequency' }), [1, 2, 3, 4], 'walsh back');
+// The two expected values have 6 digits, so the bound is 1e-5.
+near(Array.from(sc.mdct([1, 2, 3, 4], { window: [1, 1, 1, 1] })), [-6.84984, -1.754904], 64, 1e9, 'mdct');
+assert.equal(sc.imdct([1, 2], { window: [1, 1, 1, 1] }).length, 4);
+for (const kind of ['dct5', 'dct6', 'dct7', 'dct8', 'dst5', 'dst6', 'dst7', 'dst8']) {
+  assert.equal(sc.realTransform([1, 2, 3, 4, 5], { kind }).length, 5, kind);
+}
+const hu = sc.hartley([1, 2, 3, 4], { stdDev: 0.5 });
+assert.deepEqual(hu.value, sc.hartley([1, 2, 3, 4]));
+bad(() => sc.walshHadamard([1, 2, 3]), 'x');
+bad(() => sc.walshHadamard([1, 2], { order: 'x' }), 'order');
+bad(() => sc.mdct([1, 2, 3], { window: [1, 1, 1] }), 'x');
+bad(() => sc.rfftn([1, 2, 3], { shape: [2, 2], axes: [0, 1] }), 'x');
+done();
+
 console.log(`node replay ok: ${checked} groups`);

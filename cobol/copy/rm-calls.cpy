@@ -385,6 +385,306 @@ rm-fftn-u-f32.
         by value rm-detail
         returning rm-status
     end-call.
+rm-rfftn.
+    call static "rm_spectralcore_rfftn" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-shape
+        by value rm-ndim
+        by value rm-axes
+        by value rm-axes-len
+        by value rm-norm
+        by value rm-out
+        by value rm-out-len
+        by value rm-scratch
+        by value rm-scratch-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-rfftn-f32.
+    call static "rm_spectralcore_rfftn_f32" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-shape
+        by value rm-ndim
+        by value rm-axes
+        by value rm-axes-len
+        by value rm-norm
+        by value rm-out
+        by value rm-out-len
+        by value rm-scratch
+        by value rm-scratch-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-rfftn-u.
+    call static "rm_spectralcore_rfftn_u" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-std-dev
+        by value rm-std-dev-len
+        by value rm-shape
+        by value rm-ndim
+        by value rm-axes
+        by value rm-axes-len
+        by value rm-norm
+        by value rm-out
+        by value rm-out-len
+        by value rm-variance
+        by value rm-variance-len
+        by value rm-scratch
+        by value rm-scratch-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-rfftn-u-f32.
+    call static "rm_spectralcore_rfftn_u_f32" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-std-dev
+        by value rm-std-dev-len
+        by value rm-shape
+        by value rm-ndim
+        by value rm-axes
+        by value rm-axes-len
+        by value rm-norm
+        by value rm-out
+        by value rm-out-len
+        by value rm-variance
+        by value rm-variance-len
+        by value rm-scratch
+        by value rm-scratch-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-irfftn.
+    call static "rm_spectralcore_irfftn" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-shape
+        by value rm-ndim
+        by value rm-axes
+        by value rm-axes-len
+        by value rm-norm
+        by value rm-out
+        by value rm-out-len
+        by value rm-scratch
+        by value rm-scratch-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-irfftn-f32.
+    call static "rm_spectralcore_irfftn_f32" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-shape
+        by value rm-ndim
+        by value rm-axes
+        by value rm-axes-len
+        by value rm-norm
+        by value rm-out
+        by value rm-out-len
+        by value rm-scratch
+        by value rm-scratch-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-irfftn-u.
+    call static "rm_spectralcore_irfftn_u" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-std-dev
+        by value rm-std-dev-len
+        by value rm-shape
+        by value rm-ndim
+        by value rm-axes
+        by value rm-axes-len
+        by value rm-norm
+        by value rm-out
+        by value rm-out-len
+        by value rm-out-std-dev
+        by value rm-out-std-dev-len
+        by value rm-scratch
+        by value rm-scratch-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-irfftn-u-f32.
+    call static "rm_spectralcore_irfftn_u_f32" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-std-dev
+        by value rm-std-dev-len
+        by value rm-shape
+        by value rm-ndim
+        by value rm-axes
+        by value rm-axes-len
+        by value rm-norm
+        by value rm-out
+        by value rm-out-len
+        by value rm-out-std-dev
+        by value rm-out-std-dev-len
+        by value rm-scratch
+        by value rm-scratch-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-hartley.
+    call static "rm_spectralcore_hartley" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-norm
+        by value rm-out
+        by value rm-out-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-hartley-f32.
+    call static "rm_spectralcore_hartley_f32" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-norm
+        by value rm-out
+        by value rm-out-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-inverse-hartley.
+    call static "rm_spectralcore_inverse_hartley" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-norm
+        by value rm-out
+        by value rm-out-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-inverse-hartley-f32.
+    call static "rm_spectralcore_inverse_hartley_f32" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-norm
+        by value rm-out
+        by value rm-out-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-hartley-u.
+    call static "rm_spectralcore_hartley_u" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-std-dev
+        by value rm-std-dev-len
+        by value rm-norm
+        by value rm-out
+        by value rm-out-len
+        by value rm-out-std-dev
+        by value rm-out-std-dev-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-hartley-u-f32.
+    call static "rm_spectralcore_hartley_u_f32" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-std-dev
+        by value rm-std-dev-len
+        by value rm-norm
+        by value rm-out
+        by value rm-out-len
+        by value rm-out-std-dev
+        by value rm-out-std-dev-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-mdct.
+    call static "rm_spectralcore_mdct" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-window
+        by value rm-window-len
+        by value rm-out
+        by value rm-out-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-mdct-f32.
+    call static "rm_spectralcore_mdct_f32" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-window
+        by value rm-window-len
+        by value rm-out
+        by value rm-out-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-imdct.
+    call static "rm_spectralcore_imdct" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-window
+        by value rm-window-len
+        by value rm-out
+        by value rm-out-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-imdct-f32.
+    call static "rm_spectralcore_imdct_f32" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-window
+        by value rm-window-len
+        by value rm-out
+        by value rm-out-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-walsh-hadamard.
+    call static "rm_spectralcore_walsh_hadamard" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-order
+        by value rm-norm
+        by value rm-out
+        by value rm-out-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-walsh-hadamard-f32.
+    call static "rm_spectralcore_walsh_hadamard_f32" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-order
+        by value rm-norm
+        by value rm-out
+        by value rm-out-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-inverse-walsh-hadamard.
+    call static "rm_spectralcore_inverse_walsh_hadamard" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-order
+        by value rm-norm
+        by value rm-out
+        by value rm-out-len
+        by value rm-detail
+        returning rm-status
+    end-call.
+rm-inverse-walsh-hadamard-f32.
+    call static "rm_spectralcore_inverse_walsh_hadamard_f32" using
+        by value rm-x
+        by value rm-x-len
+        by value rm-order
+        by value rm-norm
+        by value rm-out
+        by value rm-out-len
+        by value rm-detail
+        returning rm-status
+    end-call.
 rm-fftfreq.
     call static "rm_spectralcore_fftfreq" using
         by value rm-spacing
@@ -616,6 +916,22 @@ rm-real-scratch-len.
     end-call.
 rm-fftn-scratch-len.
     call static "rm_spectralcore_fftn_scratch_len" using
+        by value rm-shape
+        by value rm-ndim
+        by value rm-axes
+        by value rm-axes-len
+        returning rm-size-result
+    end-call.
+rm-rfftn-scratch-len.
+    call static "rm_spectralcore_rfftn_scratch_len" using
+        by value rm-shape
+        by value rm-ndim
+        by value rm-axes
+        by value rm-axes-len
+        returning rm-size-result
+    end-call.
+rm-irfftn-scratch-len.
+    call static "rm_spectralcore_irfftn_scratch_len" using
         by value rm-shape
         by value rm-ndim
         by value rm-axes

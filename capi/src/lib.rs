@@ -11,11 +11,13 @@ use std::io::Write;
 use std::panic::catch_unwind;
 
 use ricemath_spectral_core::{
-    AxisKind, Complex, ComplexVariance, Direction, Error, Norm, Polar, RealKind, dft_direct,
-    dft_direct_u, fft, fft_batch, fft_batch_scratch_len, fft_batch_u, fft_scratch_len, fft_u,
-    fftfreq, fftn, fftn_scratch_len, fftn_u, fftshift, ifftshift, inverse_real_transform, irfft,
-    irfft_u, next_fast_len, polar, real_scratch_len, real_transform, real_transform_u, rfft,
-    rfft_u, rfftfreq, transform_axes, transform_axes_scratch_len, transform_axes_u,
+    AxisKind, Complex, ComplexVariance, Direction, Error, Norm, Polar, RealKind, WalshOrder,
+    dft_direct, dft_direct_u, fft, fft_batch, fft_batch_scratch_len, fft_batch_u, fft_scratch_len,
+    fft_u, fftfreq, fftn, fftn_scratch_len, fftn_u, fftshift, hartley, hartley_u, ifftshift, imdct,
+    inverse_hartley, inverse_real_transform, inverse_walsh_hadamard, irfft, irfft_u, irfftn,
+    irfftn_scratch_len, irfftn_u, mdct, next_fast_len, polar, real_scratch_len, real_transform,
+    real_transform_u, rfft, rfft_u, rfftfreq, rfftn, rfftn_scratch_len, rfftn_u, transform_axes,
+    transform_axes_scratch_len, transform_axes_u, walsh_hadamard,
 };
 
 /// Success.
@@ -210,8 +212,24 @@ fn kind_of(v: i32) -> Result<RealKind, Fail> {
         5 => RealKind::Dst2,
         6 => RealKind::Dst3,
         7 => RealKind::Dst4,
-        _ => return Err(bad("kind", "must be from 0 (dct1) to 7 (dst4)")),
+        8 => RealKind::Dct5,
+        9 => RealKind::Dct6,
+        10 => RealKind::Dct7,
+        11 => RealKind::Dct8,
+        12 => RealKind::Dst5,
+        13 => RealKind::Dst6,
+        14 => RealKind::Dst7,
+        15 => RealKind::Dst8,
+        _ => return Err(bad("kind", "must be from 0 (dct1) to 15 (dst8)")),
     })
+}
+
+fn order_of(v: i32) -> Result<WalshOrder, Fail> {
+    match v {
+        0 => Ok(WalshOrder::Natural),
+        1 => Ok(WalshOrder::Sequency),
+        _ => Err(bad("order", "must be 0 (natural) or 1 (sequency)")),
+    }
 }
 
 fn axis_of(v: i32) -> Result<AxisKind, Fail> {
@@ -402,6 +420,107 @@ export!(rm_spectralcore_fftn_u, rm_spectralcore_fftn_u_f32,
     Ok(())
 });
 
+export!(rm_spectralcore_rfftn, rm_spectralcore_rfftn_f32,
+    (x: *const T, x_len: usize, shape: *const usize, ndim: usize, axes: *const usize,
+     axes_len: usize, norm: i32, out: *mut C, out_len: usize,
+     scratch: *mut C, scratch_len: usize) {
+    let (x, out) = (ro(x, x_len, "x")?, rw(out, out_len, "out")?);
+    let (shape, axes) = (ro(shape, ndim, "shape")?, ro(axes, axes_len, "axes")?);
+    let scratch = rw(scratch, scratch_len, "scratch")?;
+    rfftn::<T>(x, shape, axes, norm_of(norm)?, out, scratch)?;
+    Ok(())
+});
+
+export!(rm_spectralcore_rfftn_u, rm_spectralcore_rfftn_u_f32,
+    (x: *const T, x_len: usize, std_dev: *const T, std_dev_len: usize,
+     shape: *const usize, ndim: usize, axes: *const usize, axes_len: usize,
+     norm: i32, out: *mut C, out_len: usize, variance: *mut V, variance_len: usize,
+     scratch: *mut C, scratch_len: usize) {
+    let (x, s) = (ro(x, x_len, "x")?, ro(std_dev, std_dev_len, "std_dev")?);
+    let (shape, axes) = (ro(shape, ndim, "shape")?, ro(axes, axes_len, "axes")?);
+    let (out, var) = (rw(out, out_len, "out")?, rw(variance, variance_len, "variance")?);
+    let scratch = rw(scratch, scratch_len, "scratch")?;
+    rfftn_u::<T>(x, s, shape, axes, norm_of(norm)?, out, var, scratch)?;
+    Ok(())
+});
+
+export!(rm_spectralcore_irfftn, rm_spectralcore_irfftn_f32,
+    (x: *const C, x_len: usize, shape: *const usize, ndim: usize, axes: *const usize,
+     axes_len: usize, norm: i32, out: *mut T, out_len: usize,
+     scratch: *mut C, scratch_len: usize) {
+    let (x, out) = (ro(x, x_len, "x")?, rw(out, out_len, "out")?);
+    let (shape, axes) = (ro(shape, ndim, "shape")?, ro(axes, axes_len, "axes")?);
+    let scratch = rw(scratch, scratch_len, "scratch")?;
+    irfftn::<T>(x, shape, axes, norm_of(norm)?, out, scratch)?;
+    Ok(())
+});
+
+export!(rm_spectralcore_irfftn_u, rm_spectralcore_irfftn_u_f32,
+    (x: *const C, x_len: usize, std_dev: *const C, std_dev_len: usize,
+     shape: *const usize, ndim: usize, axes: *const usize, axes_len: usize,
+     norm: i32, out: *mut T, out_len: usize, out_std_dev: *mut T, out_std_dev_len: usize,
+     scratch: *mut C, scratch_len: usize) {
+    let (x, s) = (ro(x, x_len, "x")?, ro(std_dev, std_dev_len, "std_dev")?);
+    let (shape, axes) = (ro(shape, ndim, "shape")?, ro(axes, axes_len, "axes")?);
+    let (out, sd) = (rw(out, out_len, "out")?, rw(out_std_dev, out_std_dev_len, "out_std_dev")?);
+    let scratch = rw(scratch, scratch_len, "scratch")?;
+    irfftn_u::<T>(x, s, shape, axes, norm_of(norm)?, out, sd, scratch)?;
+    Ok(())
+});
+
+export!(rm_spectralcore_hartley, rm_spectralcore_hartley_f32,
+    (x: *const T, x_len: usize, norm: i32, out: *mut T, out_len: usize) {
+    let (x, out) = (ro(x, x_len, "x")?, rw(out, out_len, "out")?);
+    hartley::<T>(x, norm_of(norm)?, out)?;
+    Ok(())
+});
+
+export!(rm_spectralcore_inverse_hartley, rm_spectralcore_inverse_hartley_f32,
+    (x: *const T, x_len: usize, norm: i32, out: *mut T, out_len: usize) {
+    let (x, out) = (ro(x, x_len, "x")?, rw(out, out_len, "out")?);
+    inverse_hartley::<T>(x, norm_of(norm)?, out)?;
+    Ok(())
+});
+
+export!(rm_spectralcore_hartley_u, rm_spectralcore_hartley_u_f32,
+    (x: *const T, x_len: usize, std_dev: *const T, std_dev_len: usize, norm: i32,
+     out: *mut T, out_len: usize, out_std_dev: *mut T, out_std_dev_len: usize) {
+    let (x, s) = (ro(x, x_len, "x")?, ro(std_dev, std_dev_len, "std_dev")?);
+    let (out, sd) = (rw(out, out_len, "out")?, rw(out_std_dev, out_std_dev_len, "out_std_dev")?);
+    hartley_u::<T>(x, s, norm_of(norm)?, out, sd)?;
+    Ok(())
+});
+
+export!(rm_spectralcore_mdct, rm_spectralcore_mdct_f32,
+    (x: *const T, x_len: usize, window: *const T, window_len: usize, out: *mut T,
+     out_len: usize) {
+    let (x, w) = (ro(x, x_len, "x")?, ro(window, window_len, "window")?);
+    mdct::<T>(x, w, rw(out, out_len, "out")?)?;
+    Ok(())
+});
+
+export!(rm_spectralcore_imdct, rm_spectralcore_imdct_f32,
+    (x: *const T, x_len: usize, window: *const T, window_len: usize, out: *mut T,
+     out_len: usize) {
+    let (x, w) = (ro(x, x_len, "x")?, ro(window, window_len, "window")?);
+    imdct::<T>(x, w, rw(out, out_len, "out")?)?;
+    Ok(())
+});
+
+export!(rm_spectralcore_walsh_hadamard, rm_spectralcore_walsh_hadamard_f32,
+    (x: *const T, x_len: usize, order: i32, norm: i32, out: *mut T, out_len: usize) {
+    let (x, out) = (ro(x, x_len, "x")?, rw(out, out_len, "out")?);
+    walsh_hadamard::<T>(x, order_of(order)?, norm_of(norm)?, out)?;
+    Ok(())
+});
+
+export!(rm_spectralcore_inverse_walsh_hadamard, rm_spectralcore_inverse_walsh_hadamard_f32,
+    (x: *const T, x_len: usize, order: i32, norm: i32, out: *mut T, out_len: usize) {
+    let (x, out) = (ro(x, x_len, "x")?, rw(out, out_len, "out")?);
+    inverse_walsh_hadamard::<T>(x, order_of(order)?, norm_of(norm)?, out)?;
+    Ok(())
+});
+
 export!(rm_spectralcore_fftfreq, rm_spectralcore_fftfreq_f32,
     (spacing: T, out: *mut T, out_len: usize) {
     fftfreq::<T>(spacing, rw(out, out_len, "out")?)?;
@@ -504,7 +623,7 @@ pub extern "C" fn rm_spectralcore_fft_scratch_len(n: usize) -> usize {
 }
 
 /// The length of the scratch slice of the real transforms, in complex numbers; 0 for a `kind`
-/// that is not from 0 to 7.
+/// that is not from 0 to 15.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_spectralcore_real_scratch_len(n: usize, kind: i32) -> usize {
     kind_of(kind).map_or(0, |k| real_scratch_len(n, k))
@@ -523,6 +642,40 @@ pub unsafe extern "C" fn rm_spectralcore_fftn_scratch_len(
 ) -> usize {
     match (ro(shape, ndim, "shape"), ro(axes, axes_len, "axes")) {
         (Ok(s), Ok(a)) => fftn_scratch_len(s, a),
+        _ => 0,
+    }
+}
+
+/// The length of the scratch slice of `rm_spectralcore_rfftn`; 0 when a pointer is null.
+///
+/// # Safety
+/// Each pointer is null only when its length is 0, or points to as many items as its length says.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_spectralcore_rfftn_scratch_len(
+    shape: *const usize,
+    ndim: usize,
+    axes: *const usize,
+    axes_len: usize,
+) -> usize {
+    match (ro(shape, ndim, "shape"), ro(axes, axes_len, "axes")) {
+        (Ok(s), Ok(a)) => rfftn_scratch_len(s, a),
+        _ => 0,
+    }
+}
+
+/// The length of the scratch slice of `rm_spectralcore_irfftn`; 0 when a pointer is null.
+///
+/// # Safety
+/// Each pointer is null only when its length is 0, or points to as many items as its length says.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_spectralcore_irfftn_scratch_len(
+    shape: *const usize,
+    ndim: usize,
+    axes: *const usize,
+    axes_len: usize,
+) -> usize {
+    match (ro(shape, ndim, "shape"), ro(axes, axes_len, "axes")) {
+        (Ok(s), Ok(a)) => irfftn_scratch_len(s, a),
         _ => 0,
     }
 }

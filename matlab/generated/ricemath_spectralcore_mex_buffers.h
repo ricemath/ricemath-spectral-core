@@ -331,6 +331,42 @@ static int32_t rm_buf_fftshift(const rm_arg *a, rm_buf *o, rm_spectralcore_detai
 static const char *const rm_bin_fftshift[] = {"x", "shape", "axes"};
 static const char *const rm_bout_fftshift[] = {"x"};
 
+static int32_t rm_buf_hartley(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *d)
+{
+    const size_t x_len = a[0].n;
+    const double *x = a[0].p;
+    const int32_t norm = rm_scalar_i(&a[1], "norm");
+    const size_t out_len = x_len;
+    (void)out_len;
+    o[0].n = out_len * 1;
+    o[0].p = rm_alloc(out_len, 1, "out");
+    double *const out = o[0].p;
+    return rm_spectralcore_hartley(x, x_len, norm, out, out_len, d);
+}
+static const char *const rm_bin_hartley[] = {"x", "norm"};
+static const char *const rm_bout_hartley[] = {"out"};
+
+static int32_t rm_buf_hartley_u(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *d)
+{
+    const size_t x_len = a[0].n;
+    const double *x = a[0].p;
+    const size_t std_dev_len = a[1].n;
+    const double *std_dev = a[1].p;
+    const int32_t norm = rm_scalar_i(&a[2], "norm");
+    const size_t out_len = x_len;
+    (void)out_len;
+    o[0].n = out_len * 1;
+    o[0].p = rm_alloc(out_len, 1, "out");
+    double *const out = o[0].p;
+    const size_t out_std_dev_len = out_len;
+    o[1].n = out_len * 1;
+    o[1].p = rm_alloc(out_len, 1, "out_std_dev");
+    double *const out_std_dev = o[1].p;
+    return rm_spectralcore_hartley_u(x, x_len, std_dev, std_dev_len, norm, out, out_len, out_std_dev, out_std_dev_len, d);
+}
+static const char *const rm_bin_hartley_u[] = {"x", "std_dev", "norm"};
+static const char *const rm_bout_hartley_u[] = {"out", "out_std_dev"};
+
 static int32_t rm_buf_ifftshift(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *d)
 {
     const size_t x_len = rm_complex_len(&a[0], "x");
@@ -348,6 +384,37 @@ static int32_t rm_buf_ifftshift(const rm_arg *a, rm_buf *o, rm_spectralcore_deta
 }
 static const char *const rm_bin_ifftshift[] = {"x", "shape", "axes"};
 static const char *const rm_bout_ifftshift[] = {"x"};
+
+static int32_t rm_buf_imdct(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *d)
+{
+    const size_t x_len = a[0].n;
+    const double *x = a[0].p;
+    const size_t window_len = a[1].n;
+    const double *window = a[1].p;
+    const size_t out_len = x_len * 2;
+    (void)out_len;
+    o[0].n = out_len * 1;
+    o[0].p = rm_alloc(out_len, 1, "out");
+    double *const out = o[0].p;
+    return rm_spectralcore_imdct(x, x_len, window, window_len, out, out_len, d);
+}
+static const char *const rm_bin_imdct[] = {"x", "window"};
+static const char *const rm_bout_imdct[] = {"out"};
+
+static int32_t rm_buf_inverse_hartley(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *d)
+{
+    const size_t x_len = a[0].n;
+    const double *x = a[0].p;
+    const int32_t norm = rm_scalar_i(&a[1], "norm");
+    const size_t out_len = x_len;
+    (void)out_len;
+    o[0].n = out_len * 1;
+    o[0].p = rm_alloc(out_len, 1, "out");
+    double *const out = o[0].p;
+    return rm_spectralcore_inverse_hartley(x, x_len, norm, out, out_len, d);
+}
+static const char *const rm_bin_inverse_hartley[] = {"x", "norm"};
+static const char *const rm_bout_inverse_hartley[] = {"out"};
 
 static int32_t rm_buf_inverse_real_transform(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *d)
 {
@@ -367,6 +434,22 @@ static int32_t rm_buf_inverse_real_transform(const rm_arg *a, rm_buf *o, rm_spec
 }
 static const char *const rm_bin_inverse_real_transform[] = {"x", "kind", "norm"};
 static const char *const rm_bout_inverse_real_transform[] = {"out"};
+
+static int32_t rm_buf_inverse_walsh_hadamard(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *d)
+{
+    const size_t x_len = a[0].n;
+    const double *x = a[0].p;
+    const int32_t order = rm_scalar_i(&a[1], "order");
+    const int32_t norm = rm_scalar_i(&a[2], "norm");
+    const size_t out_len = x_len;
+    (void)out_len;
+    o[0].n = out_len * 1;
+    o[0].p = rm_alloc(out_len, 1, "out");
+    double *const out = o[0].p;
+    return rm_spectralcore_inverse_walsh_hadamard(x, x_len, order, norm, out, out_len, d);
+}
+static const char *const rm_bin_inverse_walsh_hadamard[] = {"x", "order", "norm"};
+static const char *const rm_bout_inverse_walsh_hadamard[] = {"out"};
 
 static int32_t rm_buf_irfft(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *d)
 {
@@ -409,6 +492,37 @@ static int32_t rm_buf_irfft_u(const rm_arg *a, rm_buf *o, rm_spectralcore_detail
 }
 static const char *const rm_bin_irfft_u[] = {"x", "std_dev", "norm", "out_len"};
 static const char *const rm_bout_irfft_u[] = {"out", "out_std_dev"};
+
+static int32_t rm_buf_irfftn_scratch_len(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *d)
+{
+    const size_t ndim = a[0].n;
+    const size_t *shape = rm_sizes(&a[0], "shape");
+    const size_t axes_len = a[1].n;
+    const size_t *axes = rm_sizes(&a[1], "axes");
+    o[0].p = rm_alloc(1, 1, "value");
+    o[0].n = 1;
+    (void)d;
+    o[0].p[0] = (double)rm_spectralcore_irfftn_scratch_len(shape, ndim, axes, axes_len);
+    return RM_SPECTRALCORE_OK;
+}
+static const char *const rm_bin_irfftn_scratch_len[] = {"shape", "axes"};
+static const char *const rm_bout_irfftn_scratch_len[] = {"value"};
+
+static int32_t rm_buf_mdct(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *d)
+{
+    const size_t x_len = a[0].n;
+    const double *x = a[0].p;
+    const size_t window_len = a[1].n;
+    const double *window = a[1].p;
+    const size_t out_len = x_len / 2;
+    (void)out_len;
+    o[0].n = out_len * 1;
+    o[0].p = rm_alloc(out_len, 1, "out");
+    double *const out = o[0].p;
+    return rm_spectralcore_mdct(x, x_len, window, window_len, out, out_len, d);
+}
+static const char *const rm_bin_mdct[] = {"x", "window"};
+static const char *const rm_bout_mdct[] = {"out"};
 
 static int32_t rm_buf_real_transform(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *d)
 {
@@ -510,6 +624,21 @@ static int32_t rm_buf_rfftfreq(const rm_arg *a, rm_buf *o, rm_spectralcore_detai
 static const char *const rm_bin_rfftfreq[] = {"n", "spacing"};
 static const char *const rm_bout_rfftfreq[] = {"out"};
 
+static int32_t rm_buf_rfftn_scratch_len(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *d)
+{
+    const size_t ndim = a[0].n;
+    const size_t *shape = rm_sizes(&a[0], "shape");
+    const size_t axes_len = a[1].n;
+    const size_t *axes = rm_sizes(&a[1], "axes");
+    o[0].p = rm_alloc(1, 1, "value");
+    o[0].n = 1;
+    (void)d;
+    o[0].p[0] = (double)rm_spectralcore_rfftn_scratch_len(shape, ndim, axes, axes_len);
+    return RM_SPECTRALCORE_OK;
+}
+static const char *const rm_bin_rfftn_scratch_len[] = {"shape", "axes"};
+static const char *const rm_bout_rfftn_scratch_len[] = {"value"};
+
 static int32_t rm_buf_transform_axes(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *d)
 {
     const size_t x_len = rm_complex_len(&a[0], "x");
@@ -575,6 +704,22 @@ static int32_t rm_buf_transform_axes_u(const rm_arg *a, rm_buf *o, rm_spectralco
 static const char *const rm_bin_transform_axes_u[] = {"x", "std_dev", "shape", "kinds", "norm"};
 static const char *const rm_bout_transform_axes_u[] = {"out", "variance"};
 
+static int32_t rm_buf_walsh_hadamard(const rm_arg *a, rm_buf *o, rm_spectralcore_detail *d)
+{
+    const size_t x_len = a[0].n;
+    const double *x = a[0].p;
+    const int32_t order = rm_scalar_i(&a[1], "order");
+    const int32_t norm = rm_scalar_i(&a[2], "norm");
+    const size_t out_len = x_len;
+    (void)out_len;
+    o[0].n = out_len * 1;
+    o[0].p = rm_alloc(out_len, 1, "out");
+    double *const out = o[0].p;
+    return rm_spectralcore_walsh_hadamard(x, x_len, order, norm, out, out_len, d);
+}
+static const char *const rm_bin_walsh_hadamard[] = {"x", "order", "norm"};
+static const char *const rm_bout_walsh_hadamard[] = {"out"};
+
 static const rm_buf_entry rm_buf_table[] = {
     {"dft_direct", 3, 1, "Cii", rm_bin_dft_direct, rm_bout_dft_direct, rm_buf_dft_direct},
     {"dft_direct_u", 4, 2, "CCii", rm_bin_dft_direct_u, rm_bout_dft_direct_u, rm_buf_dft_direct_u},
@@ -588,18 +733,27 @@ static const rm_buf_entry rm_buf_table[] = {
     {"fftn_scratch_len", 2, 1, "ZZ", rm_bin_fftn_scratch_len, rm_bout_fftn_scratch_len, rm_buf_fftn_scratch_len},
     {"fftn_u", 6, 2, "CCZZii", rm_bin_fftn_u, rm_bout_fftn_u, rm_buf_fftn_u},
     {"fftshift", 3, 1, "CZZ", rm_bin_fftshift, rm_bout_fftshift, rm_buf_fftshift},
+    {"hartley", 2, 1, "Ri", rm_bin_hartley, rm_bout_hartley, rm_buf_hartley},
+    {"hartley_u", 3, 2, "RRi", rm_bin_hartley_u, rm_bout_hartley_u, rm_buf_hartley_u},
     {"ifftshift", 3, 1, "CZZ", rm_bin_ifftshift, rm_bout_ifftshift, rm_buf_ifftshift},
+    {"imdct", 2, 1, "RR", rm_bin_imdct, rm_bout_imdct, rm_buf_imdct},
+    {"inverse_hartley", 2, 1, "Ri", rm_bin_inverse_hartley, rm_bout_inverse_hartley, rm_buf_inverse_hartley},
     {"inverse_real_transform", 3, 1, "Rii", rm_bin_inverse_real_transform, rm_bout_inverse_real_transform, rm_buf_inverse_real_transform},
+    {"inverse_walsh_hadamard", 3, 1, "Rii", rm_bin_inverse_walsh_hadamard, rm_bout_inverse_walsh_hadamard, rm_buf_inverse_walsh_hadamard},
     {"irfft", 3, 1, "Ciz", rm_bin_irfft, rm_bout_irfft, rm_buf_irfft},
     {"irfft_u", 4, 2, "CCiz", rm_bin_irfft_u, rm_bout_irfft_u, rm_buf_irfft_u},
+    {"irfftn_scratch_len", 2, 1, "ZZ", rm_bin_irfftn_scratch_len, rm_bout_irfftn_scratch_len, rm_buf_irfftn_scratch_len},
+    {"mdct", 2, 1, "RR", rm_bin_mdct, rm_bout_mdct, rm_buf_mdct},
     {"real_transform", 3, 1, "Rii", rm_bin_real_transform, rm_bout_real_transform, rm_buf_real_transform},
     {"real_transform_u", 4, 2, "RRii", rm_bin_real_transform_u, rm_bout_real_transform_u, rm_buf_real_transform_u},
     {"rfft", 2, 1, "Ri", rm_bin_rfft, rm_bout_rfft, rm_buf_rfft},
     {"rfft_u", 3, 2, "RRi", rm_bin_rfft_u, rm_bout_rfft_u, rm_buf_rfft_u},
     {"rfftfreq", 2, 1, "zd", rm_bin_rfftfreq, rm_bout_rfftfreq, rm_buf_rfftfreq},
+    {"rfftn_scratch_len", 2, 1, "ZZ", rm_bin_rfftn_scratch_len, rm_bout_rfftn_scratch_len, rm_buf_rfftn_scratch_len},
     {"transform_axes", 4, 1, "CZIi", rm_bin_transform_axes, rm_bout_transform_axes, rm_buf_transform_axes},
     {"transform_axes_scratch_len", 2, 1, "ZI", rm_bin_transform_axes_scratch_len, rm_bout_transform_axes_scratch_len, rm_buf_transform_axes_scratch_len},
     {"transform_axes_u", 5, 2, "CCZIi", rm_bin_transform_axes_u, rm_bout_transform_axes_u, rm_buf_transform_axes_u},
+    {"walsh_hadamard", 3, 1, "Rii", rm_bin_walsh_hadamard, rm_bout_walsh_hadamard, rm_buf_walsh_hadamard},
 };
 
 #define RM_BUF_COUNT ((int32_t)(sizeof rm_buf_table / sizeof rm_buf_table[0]))

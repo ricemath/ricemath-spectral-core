@@ -8,8 +8,12 @@ let wasm;
 const KINDS = ['invalid-input', 'length', 'overflow', 'null-pointer', 'internal'];
 const DIRECTIONS = ['forward', 'inverse'];
 const NORMS = ['backward', 'ortho', 'forward'];
-const REAL_KINDS = ['dct1', 'dct2', 'dct3', 'dct4', 'dst1', 'dst2', 'dst3', 'dst4'];
-const AXIS_KINDS = ['none', 'fft', 'ifft', ...REAL_KINDS];
+const REAL_KINDS = [
+  'dct1', 'dct2', 'dct3', 'dct4', 'dst1', 'dst2', 'dst3', 'dst4',
+  'dct5', 'dct6', 'dct7', 'dct8', 'dst5', 'dst6', 'dst7', 'dst8',
+];
+const WALSH_ORDERS = ['natural', 'sequency'];
+const AXIS_KINDS = ['none', 'fft', 'ifft', ...REAL_KINDS.slice(0, 8)];
 const DETAIL_BYTES = 104;
 
 /** Maps each Rust function to its JavaScript function. */
@@ -20,6 +24,14 @@ export const functions = Object.freeze({
   irfft: 'irfft',
   real_transform: 'realTransform',
   inverse_real_transform: 'inverseRealTransform',
+  rfftn: 'rfftn',
+  irfftn: 'irfftn',
+  hartley: 'hartley',
+  inverse_hartley: 'inverseHartley',
+  mdct: 'mdct',
+  imdct: 'imdct',
+  walsh_hadamard: 'walshHadamard',
+  inverse_walsh_hadamard: 'inverseWalshHadamard',
   fftn: 'fftn',
   fftfreq: 'fftfreq',
   rfftfreq: 'rfftfreq',
@@ -257,7 +269,7 @@ function uncertainty(v, complex) {
  * @property {unknown} x
  * @property {boolean} complexIn
  * @property {unknown} stdDev
- * @property {(number | {u32: ArrayLike<number | bigint>, label: string} | {i32: readonly number[]})[]} mid
+ * @property {(number | {u32: ArrayLike<number | bigint>, label: string} | {i32: readonly number[]} | {f64: ArrayLike<number>, label: string})[]} mid
  * @property {number} outCount The number of output values (complex numbers when complexOut).
  * @property {boolean} complexOut
  * @property {number} [scratch] The size of the scratch space in complex numbers.
@@ -285,6 +297,8 @@ function run(s) {
         args.push(m);
       } else if ('u32' in m) {
         args.push(a.inU32(m.u32, m.label).ptr, m.u32.length);
+      } else if ('f64' in m) {
+        args.push(a.inF64(m.f64).ptr, m.f64.length);
       } else {
         args.push(a.inI32(m.i32).ptr, m.i32.length);
       }
@@ -654,3 +668,159 @@ export function polar(value, variance) {
 export function memoryBytes() {
   return /** @type {WebAssembly.Memory} */ (ex().memory).buffer.byteLength;
 }
+
+/**
+ * Fourier transform of real samples of an N-d array in C order, along some axes. The last of
+ * `axes` keeps n / 2 + 1 bins.
+ * @param {unknown} x
+ * @param {{shape: ArrayLike<number | bigint>, axes: ArrayLike<number | bigint>, norm?: string, stdDev?: unknown}} o
+ */
+export function rfftn(x, o) {
+  samples(x, 'x', false);
+  const shape = list(o?.shape, 'shape');
+  const axes = list(o?.axes, 'axes');
+  const dims = Array.from(shape, Number);
+  const last = axes.length > 0 ? Number(axes[axes.length - 1]) : -1;
+  if (last >= 0 && last < dims.length) {
+    dims[last] = Math.floor((dims[last] ?? 0) / 2) + 1;
+  }
+  return pack(
+    run({
+      name: 'rfftn',
+      x,
+      complexIn: false,
+      stdDev: o.stdDev,
+      mid: [
+        { u32: shape, label: 'shape' },
+        { u32: axes, label: 'axes' },
+        choice(NORMS, o.norm, 'norm', 'backward'),
+      ],
+      outCount: dims.reduce((p, d) => p * d, 1),
+      complexOut: true,
+      scratch: scratchOf('rm_spectralcore_rfftn_scratch_len', shape, axes),
+    }),
+    true,
+  );
+}
+
+/**
+ * Inverse of `rfftn`. `shape` is the shape of the real result.
+ * @param {unknown} x
+ * @param {{shape: ArrayLike<number | bigint>, axes: ArrayLike<number | bigint>, norm?: string, stdDev?: unknown}} o
+ */
+export function irfftn(x, o) {
+  samples(x, 'x', true);
+  const shape = list(o?.shape, 'shape');
+  const axes = list(o?.axes, 'axes');
+  return pack(
+    run({
+      name: 'irfftn',
+      x,
+      complexIn: true,
+      stdDev: o.stdDev,
+      mid: [
+        { u32: shape, label: 'shape' },
+        { u32: axes, label: 'axes' },
+        choice(NORMS, o.norm, 'norm', 'backward'),
+      ],
+      outCount: Array.from(shape, Number).reduce((p, d) => p * d, 1),
+      complexOut: false,
+      scratch: scratchOf('rm_spectralcore_irfftn_scratch_len', shape, axes),
+    }),
+    false,
+  );
+}
+
+/**
+ * @param {string} name
+ * @param {boolean} hasU
+ */
+function hartleyFunction(name, hasU) {
+  /**
+   * @param {unknown} x
+   * @param {{norm?: string, stdDev?: unknown}} [o]
+   */
+  return (x, o = {}) => {
+    if (!hasU && o.stdDev !== undefined) {
+      throw new SpectralError('invalid-input', 'stdDev', 'this function takes no stdDev');
+    }
+    const n = samples(x, 'x', false).length;
+    return pack(
+      run({
+        name,
+        x,
+        complexIn: false,
+        stdDev: o.stdDev,
+        mid: [choice(NORMS, o.norm, 'norm', 'backward')],
+        outCount: n,
+        complexOut: false,
+      }),
+      false,
+    );
+  };
+}
+
+export const hartley = hartleyFunction('hartley', true);
+export const inverseHartley = hartleyFunction('inverse_hartley', false);
+
+/**
+ * @param {string} name
+ * @param {boolean} inverse
+ */
+function mdctFunction(name, inverse) {
+  /**
+   * @param {unknown} x
+   * @param {{window: ArrayLike<number>}} o
+   */
+  return (x, o) => {
+    const n = samples(x, 'x', false).length;
+    const window = samples(o?.window, 'window', false);
+    return /** @type {Float64Array} */ (
+      pack(
+        run({
+          name,
+          x,
+          complexIn: false,
+          stdDev: undefined,
+          mid: [{ f64: window, label: 'window' }],
+          outCount: inverse ? 2 * n : Math.floor(n / 2),
+          complexOut: false,
+        }),
+        false,
+      )
+    );
+  };
+}
+
+export const mdct = mdctFunction('mdct', false);
+export const imdct = mdctFunction('imdct', true);
+
+/**
+ * @param {string} name
+ */
+function walshFunction(name) {
+  /**
+   * @param {unknown} x
+   * @param {{order?: string, norm?: string}} [o]
+   */
+  return (x, o = {}) => {
+    const n = samples(x, 'x', false).length;
+    return /** @type {Float64Array} */ (
+      pack(
+        run({
+          name,
+          x,
+          complexIn: false,
+          stdDev: undefined,
+          mid: [choice(WALSH_ORDERS, o.order, 'order', 'natural'), choice(NORMS, o.norm, 'norm', 'backward')],
+          outCount: n,
+          complexOut: false,
+        }),
+        false,
+      )
+    );
+  };
+}
+
+export const walshHadamard = walshFunction('walsh_hadamard');
+export const inverseWalshHadamard = walshFunction('inverse_walsh_hadamard');
