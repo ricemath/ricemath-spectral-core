@@ -1,6 +1,9 @@
+package main;
+
 use strict;
 use warnings;
 
+use Carp qw(croak);
 use Test2::V0;
 use FindBin ();
 use lib "$FindBin::Bin/../lib", "$FindBin::Bin/lib";
@@ -33,13 +36,14 @@ is( \@diff, [], 'every R line has the same status, bits and detail field' );
 is( scalar @rows, $data->{end}, 'the R count equals END' );
 
 my %names;
-open my $fh, '<', "$FindBin::Bin/../../tests/fixtures/values.tsv" or die "fixtures: $!";
-while (<$fh>) {
-    next if /\A\#|\Afunction\t/xms;
-    my ($n) = split /\t/xms;
+open my $fh, '<', "$FindBin::Bin/../../tests/fixtures/values.tsv" or croak "fixtures: $!";
+my @lines = <$fh>;
+close $fh or croak "close: $!";
+for my $line (@lines) {
+    next if $line =~ /\A\#|\Afunction\t/xms;
+    my ($n) = split /\t/xms, $line;
     $names{$n}++;
 }
-close $fh or die "close: $!";
 is( [ grep { !$seen{$_} } sort keys %names ], [], 'every fixture function has an R line' );
 is( [ sort keys %seen ], [ Replay::functions() ], 'the table covers every function of the file' );
 
@@ -50,3 +54,5 @@ like(
 );
 
 done_testing;
+
+1;

@@ -58,7 +58,10 @@ sub read_results {
 }
 
 # The items of a field.
-sub _items { return [ $_[0] eq q{-} ? () : split /,/xms, $_[0] ] }
+sub _items {
+    my ($field) = @_;
+    return [ $field eq q{-} ? () : split /,/xms, $field ];
+}
 
 sub _int {
     my ($c) = @_;
@@ -87,8 +90,14 @@ sub _slice {
     return \@out;
 }
 
-sub _floats  { return _slice( $_[0], 1, \&_num ) }
-sub _complex { return _slice( $_[0], 2, \&_num ) }
+sub _floats {
+    my ($c) = @_;
+    return _slice( $c, 1, \&_num );
+}
+sub _complex {
+    my ($c) = @_;
+    return _slice( $c, 2, \&_num );
+}
 sub _sizes   { return _slice( $_[0], 1, \&_int ) }
 sub _texts   { return _slice( $_[0], 1, \&_text ) }
 
@@ -96,8 +105,14 @@ my %NORM = ( backward => 0, ortho => 1, forward => 2 );
 my %KIND = ( dct1 => 0, dct2 => 1, dct3 => 2, dct4 => 3, dst1 => 4, dst2 => 5, dst3 => 6, dst4 => 7 );
 my %AXIS = ( none => 0, fft => 1 );
 
-sub _way  { return $_[0] eq 'forward' ? 0 : 1 }
-sub _flat { return map { @{$_} } @{ $_[0] } }
+sub _way {
+    my ($name) = @_;
+    return $name eq 'forward' ? 0 : 1;
+}
+sub _flat {
+    my ($list) = @_;
+    return map { @{$_} } @{$list};
+}
 
 # Each entry: the public sub, the positions of its integer arguments (direction, norm, kind,
 # size), and the code that reads the fixture items, calls the sub and gives a flat list.
@@ -186,7 +201,10 @@ my %TABLE = (
     },
 );
 
-sub functions { return sort keys %TABLE }
+sub functions {
+    my @names = sort keys %TABLE;
+    return @names;
+}
 
 # Replays one row: gives { status, detail, results } as the C library gave them.
 sub replay_row {
