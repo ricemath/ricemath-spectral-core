@@ -299,7 +299,7 @@ func fftnRow[T sc.Float](t testing.TB, f impl[T]) rowFunc {
 func mixedRow[T sc.Float](t testing.TB, f impl[T]) rowFunc {
 	return func(r row) ([]float64, error) {
 		shape := ints(t, r.args[0])
-		var kinds []sc.AxisKind
+		kinds := make([]sc.AxisKind, 0, 4)
 		for _, name := range strings.Split(r.args[1], ",") {
 			kinds = append(kinds, axisKindOf(t, name))
 		}
@@ -472,25 +472,15 @@ func TestCgoAndPureGoAgreeOnEveryFixtureRow(t *testing.T) {
 	t.Run("float32", func(t *testing.T) { agreeAll(t, cgo32()) })
 }
 
-// extras compares the functions that have no fixture row, on inputs made here.
-func extras[T sc.Float](t *testing.T, c impl[T]) {
+type result struct {
+	v   []float64
+	err error
+}
+
+// newChecker gives a function that runs one call on both sets of functions and compares.
+func newChecker[T sc.Float](t *testing.T, c impl[T]) func(string, func(impl[T]) result) {
 	p := pure[T]()
-	n := 6
-	x := make([]cx[T], n)
-	s := make([]cx[T], n)
-	re := make([]T, n)
-	sre := make([]T, n)
-	for i := range x {
-		x[i] = sc.NewComplex(T(math.Sin(float64(i)+1)), T(math.Cos(2*float64(i))))
-		s[i] = sc.NewComplex[T](0.25, 0.5)
-		re[i] = T(math.Sin(1.7 * float64(i)))
-		sre[i] = 0.125
-	}
-	type result struct {
-		v   []float64
-		err error
-	}
-	check := func(name string, f func(i impl[T]) result) {
+	return func(name string, f func(i impl[T]) result) {
 		a, b := f(p), f(c)
 		if (a.err == nil) != (b.err == nil) {
 			t.Fatalf("%s: pure Go error %v, cgo error %v", name, a.err, b.err)
@@ -507,6 +497,41 @@ func extras[T sc.Float](t *testing.T, c impl[T]) {
 			}
 		}
 	}
+}
+
+func extraShifts[T sc.Float](t *testing.T, c impl[T], x []cx[T]) {
+	check := newChecker(t, c)
+	check("shifts", func(i impl[T]) result {
+		y := append([]cx[T](nil), x...)
+		err := i.fftshift(y, []int{2, 3}, []int{1})
+		if err == nil {
+			err = i.ifftshift(y[:5], []int{2, 3}, []int{0})
+		}
+		return result{parts(y), err}
+	})
+	check("shift of a bad axis", func(i impl[T]) result {
+		return result{nil, i.fftshift(append([]cx[T](nil), x...), []int{2, 3}, []int{2})}
+	})
+		out := make([]cx[T], len(x))
+		out := make([]cx[T], n)
+		return result{nil, i.fftn(x, []int{4, 3}, []int{0}, sc.DirectionForward, sc.NormBackward, out, make([]cx[T], 8))}
+	})
+}
+
+// extras compares the functions that have no fixture row, on inputs made here.
+func extras[T sc.Float](t *testing.T, c impl[T]) {
+	n := 6
+	x := make([]cx[T], n)
+	s := make([]cx[T], n)
+	re := make([]T, n)
+	sre := make([]T, n)
+	for i := range x {
+		x[i] = sc.NewComplex(T(math.Sin(float64(i)+1)), T(math.Cos(2*float64(i))))
+		s[i] = sc.NewComplex[T](0.25, 0.5)
+		re[i] = T(math.Sin(1.7 * float64(i)))
+		sre[i] = 0.125
+	}
+	check := newChecker(t, c)
 	for _, short := range []bool{false, true} {
 		sz := func(k int) int {
 			if short {
@@ -563,21 +588,7 @@ func extras[T sc.Float](t *testing.T, c impl[T]) {
 			return result{parts(out), err}
 		})
 	}
-	check("shifts", func(i impl[T]) result {
-		y := append([]cx[T](nil), x...)
-		err := i.fftshift(y, []int{2, 3}, []int{1})
-		if err == nil {
-			err = i.ifftshift(y[:5], []int{2, 3}, []int{0})
-		}
-		return result{parts(y), err}
-	})
-	check("shift of a bad axis", func(i impl[T]) result {
-		return result{nil, i.fftshift(append([]cx[T](nil), x...), []int{2, 3}, []int{2})}
-	})
-	check("bad shape", func(i impl[T]) result {
-		out := make([]cx[T], n)
-		return result{nil, i.fftn(x, []int{4, 3}, []int{0}, sc.DirectionForward, sc.NormBackward, out, make([]cx[T], 8))}
-	})
+	extraShifts(t, c, x)
 }
 
 func TestCgoAndPureGoAgreeWithoutFixtureRows(t *testing.T) {

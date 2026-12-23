@@ -31,7 +31,7 @@ func ptr[S any](s []S) unsafe.Pointer {
 	if len(s) == 0 {
 		return nil
 	}
-	return unsafe.Pointer(&s[0]) //nolint:gosec // the C boundary: a Go slice passes to C as a pointer and a length
+	return unsafe.Pointer(&s[0])
 }
 
 // sizes copies a list of ints to a list of size_t.
@@ -48,6 +48,8 @@ func axisCodes(s []spectralcore.AxisKind) []C.int32_t {
 	out := make([]C.int32_t, len(s))
 	for i, k := range s {
 		switch k.Kind {
+		case spectralcore.AxisKindNone:
+			out[i] = 0
 		case spectralcore.AxisKindFourier:
 			out[i] = 1 + C.int32_t(k.Direction)
 		case spectralcore.AxisKindReal:
