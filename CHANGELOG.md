@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Python package in `python/`: `pyrmathspectralcore` over the C library with ctypes, no dependency, type hints, `SpectralError` (a `ValueError`), `std_dev` on each function, tests that replay the fixtures from 4 threads, `python/README.md` and a gate step. Not published.
+
 - The wasm package in `wasm/`: a crate for `wasm32-unknown-unknown` with plain exports (no wasm-bindgen), the ES module `wasm/js/index.js` with its `.d.ts`, `package.json`, a Node replay of the fixtures (`wasm/js/test.mjs`) and `wasm/js/README.md`. Not published.
 - The C library in `capi/`: an export `rm_spectralcore_<name>` and `rm_spectralcore_<name>_f32` for each public function, the header `capi/include/ricemath_spectral_core.h` written by `tools/gen_capi.py`, a C test and `docs/c-api.md`.
 - Cosine and sine types I to IV, their inverses and exact standard uncertainties.

@@ -33,6 +33,10 @@ assert_eq!(out[0].re, 3.0);
 
 `wasm/` is the package `@ricemath/spectral-core` for JavaScript and TypeScript. See `wasm/js/README.md`.
 
+## Python package
+
+`python/` is the package `pyrmathspectralcore` over the C library (ctypes, no dependency). See `python/README.md`.
+
 ## Limits
 
 `rustfft`, `realfft` and `rustdct` already serve plain fast FFT in Rust, and this library does not try to be faster. It is for the DCT and DST of types I to IV, real transforms, N-d and mixed axes, batches of unequal length, numpy conventions, the same bits everywhere, and uncertainties. No threads, no dependency on `ndarray`: data is a slice with a shape. No backend for `scipy.fft` in 0.1.
