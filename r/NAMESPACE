@@ -1,0 +1,5 @@
+useDynLib(ricemathspectralcore, rm_c_fft, rm_c_rfft, rm_c_irfft, rm_c_real, rm_c_fftn, rm_c_axes, rm_c_batch, rm_c_freq, rm_c_shift, rm_c_polar, rm_c_next_fast_len)
+export(dft_direct, fft, rfft, irfft, real_transform, inverse_real_transform)
+export(fftn, transform_axes, fft_batch, fftfreq, rfftfreq, fftshift, ifftshift)
+export(next_fast_len, polar)
+export(spectral_error_kinds)

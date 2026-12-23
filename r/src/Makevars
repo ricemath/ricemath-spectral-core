@@ -1,0 +1,5 @@
+# Build the C library first: cargo build --release --manifest-path capi/Cargo.toml
+RICEMATH_CAPI_LIB ?= ../../target/release
+RICEMATH_CAPI_INC ?= ../../capi/include
+PKG_CPPFLAGS = -I$(RICEMATH_CAPI_INC)
+PKG_LIBS = $(RICEMATH_CAPI_LIB)/libricemath_spectral_core_capi.a -ldl -lpthread -lm
