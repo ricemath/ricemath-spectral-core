@@ -102,6 +102,39 @@ else
   echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
 fi
 
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"; PATH="$JS_TOOLS/node_modules/.bin:$PATH"
+need() { command -v "$1" >/dev/null 2>&1 || { echo "STOP: $1 is required for the Excel add-in; install it under $JS_TOOLS" >&2; exit 1; }; }
+step "Excel: functions.json matches the JSDoc"
+if [ -f excel/tools/addin.mjs ]; then need node; node excel/tools/addin.mjs functions-json --check; else echo "SKIPPED: excel/tools/addin.mjs does not exist"; fi
+step "Excel: tsc --strict --noEmit"
+need tsc
+tsc -p excel/tsconfig.json --noEmit
+if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
+  tsc --noEmit --target es2022 --module nodenext --moduleResolution nodenext --strict --erasableSyntaxOnly --allowImportingTsExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --skipLibCheck --types node --typeRoots "$JS_TOOLS/node_modules/@types" $(find excel/tests -name '*.ts' | sort)
+fi
+step "Excel: eslint (typescript-eslint strict) and prettier --check"
+need eslint
+need prettier
+[ -d "$JS_TOOLS/node_modules/typescript-eslint" ] || { echo "STOP: typescript-eslint is required; install it under $JS_TOOLS" >&2; exit 1; }
+eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+prettier --config excel/package.json --check excel
+if grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -vE 'eslint-disable-next-line [@a-z/-]+ -- .+'; then
+  echo "FAIL: an eslint-disable comment needs a rule and ' -- <reason>'" >&2
+  exit 1
+fi
+step "Excel: manifest check"
+if [ -f excel/manifest.xml ]; then need node; node excel/tools/addin.mjs check-manifest; else echo "SKIPPED: excel/manifest.xml does not exist"; fi
+step "Excel: custom functions under Node over the wasm module"
+need node
+if [ -f target/wasm32-unknown-unknown/release/ricemath_spectral_core_wasm.wasm ]; then
+  RICEMATH_SPECTRAL_CORE_WASM="$PWD/target/wasm32-unknown-unknown/release/ricemath_spectral_core_wasm.wasm" node --experimental-strip-types --test excel/tests/*.test.ts
+else
+  echo "STOP: the wasm file of the wasm step is missing; the Excel tests need it" >&2
+  exit 1
+fi
+step "Excel: add-in build"
+if [ -f excel/tools/addin.mjs ]; then need tsc; node excel/tools/addin.mjs build target/excel/dist; else echo "SKIPPED: excel/tools/addin.mjs does not exist"; fi
+
 export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
 have_go() { command -v go >/dev/null 2>&1 || { echo "SKIPPED: go is not installed; $*"; return 1; }; }
