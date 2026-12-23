@@ -46,8 +46,10 @@ const (
 
 // String gives the name of the kind, as in the fixtures: "dct1" to "dst4".
 func (k RealKind) String() string {
-	names := [...]string{"dct1", "dct2", "dct3", "dct4", "dst1", "dst2", "dst3", "dst4",
-		"dct5", "dct6", "dct7", "dct8", "dst5", "dst6", "dst7", "dst8"}
+	names := [...]string{
+		"dct1", "dct2", "dct3", "dct4", "dst1", "dst2", "dst3", "dst4",
+		"dct5", "dct6", "dct7", "dct8", "dst5", "dst6", "dst7", "dst8",
+	}
 	if k < 0 || int(k) >= len(names) {
 		return "unknown"
 	}
@@ -133,6 +135,9 @@ func kernelOffsets[T Float](kind RealKind) (a, b T, first int) {
 		return half, 0, 1
 	case RealKindDst3:
 		return 1, half, 0
+	case RealKindDct5, RealKindDct6, RealKindDct7, RealKindDct8,
+		RealKindDst5, RealKindDst6, RealKindDst7, RealKindDst8:
+		return 0, 0, 0
 	}
 	return 0, 0, 0
 }

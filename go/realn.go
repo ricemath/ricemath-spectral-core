@@ -74,7 +74,7 @@ func IrfftnScratchLen(shape, axes []int) int {
 func passAlong[T Float](
 	data []Complex[T], n, step int, direction Direction, norm Norm, scratch []Complex[T],
 ) error {
-	if err := checkMin("scratch", lineScratch(n), len(scratch)); err != nil {
+	if err := checkScratchLen(lineScratch(n), len(scratch)); err != nil {
 		return err
 	}
 	line, result, work := scratch[:n], scratch[n:2*n], scratch[2*n:]
@@ -123,7 +123,7 @@ func Rfftn[T Float](
 	if err := checkExact("out", lay.half, len(out)); err != nil {
 		return err
 	}
-	if err := checkMin("scratch", RfftnScratchLen(shape, axes), len(scratch)); err != nil {
+	if err := checkScratchLen(RfftnScratchLen(shape, axes), len(scratch)); err != nil {
 		return err
 	}
 	if err := checkFiniteR(x); err != nil {
@@ -132,7 +132,7 @@ func Rfftn[T Float](
 	n := lay.lenOf(shape, lay.last, false)
 	m := n/2 + 1
 	step := lay.stepOf(shape, lay.last, false)
-	if err := checkMin("scratch", lineScratch(n), len(scratch)); err != nil {
+	if err := checkScratchLen(lineScratch(n), len(scratch)); err != nil {
 		return err
 	}
 	line, result, work := scratch[:n], scratch[n:2*n], scratch[2*n:]
@@ -233,7 +233,7 @@ func RfftnU[T Float](
 	if err := checkExact("variance", lay.half, len(variance)); err != nil {
 		return err
 	}
-	if err := checkMin("scratch", RfftnScratchLen(shape, axes), len(scratch)); err != nil {
+	if err := checkScratchLen(RfftnScratchLen(shape, axes), len(scratch)); err != nil {
 		return err
 	}
 	if err := checkFiniteR(x); err != nil {
@@ -296,7 +296,7 @@ func Irfftn[T Float](
 	if err := checkExact("out", lay.total, len(out)); err != nil {
 		return err
 	}
-	if err := checkMin("scratch", IrfftnScratchLen(shape, axes), len(scratch)); err != nil {
+	if err := checkScratchLen(IrfftnScratchLen(shape, axes), len(scratch)); err != nil {
 		return err
 	}
 	if err := checkFiniteC(x); err != nil {
@@ -311,10 +311,17 @@ func Irfftn[T Float](
 			return err
 		}
 	}
+	return irfftnLastAxis(data, rest, shape, lay, norm, out)
+}
+
+// irfftnLastAxis makes the real lines of the last axis from the half spectrum in data.
+func irfftnLastAxis[T Float](
+	data, rest []Complex[T], shape []int, lay rlayout, norm Norm, out []T,
+) error {
 	n := lay.lenOf(shape, lay.last, false)
 	m := n/2 + 1
 	step := lay.stepOf(shape, lay.last, false)
-	if err := checkMin("scratch", lineScratch(n), len(rest)); err != nil {
+	if err := checkScratchLen(lineScratch(n), len(rest)); err != nil {
 		return err
 	}
 	line, result, work := rest[:n], rest[n:2*n], rest[2*n:]
@@ -381,7 +388,7 @@ func IrfftnU[T Float](
 	if err := checkExact("out_std_dev", lay.total, len(outStdDev)); err != nil {
 		return err
 	}
-	if err := checkMin("scratch", IrfftnScratchLen(shape, axes), len(scratch)); err != nil {
+	if err := checkScratchLen(IrfftnScratchLen(shape, axes), len(scratch)); err != nil {
 		return err
 	}
 	if err := checkFiniteC(x); err != nil {

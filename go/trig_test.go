@@ -41,6 +41,8 @@ func definitionSum(x []float64, kind RealKind) []float64 {
 	n := float64(len(x))
 	m, a, b, sa, sb, sine := 2*n-1, 0.0, 0.0, 0.0, 0.0, false
 	switch kind {
+	case RealKindDct1, RealKindDct2, RealKindDct3, RealKindDct4, RealKindDst1,
+		RealKindDst2, RealKindDst3, RealKindDst4, RealKindDct5:
 	case RealKindDct6:
 		a = 0.5
 	case RealKindDct7:
@@ -276,8 +278,12 @@ func halfSpectrumOf(t *testing.T, x []float64, shape, axes []int, norm Norm) []C
 
 func TestRfftnEqualsFftnOnTheHalfSpectrumAndRoundTrips(t *testing.T) {
 	cases := []struct{ shape, axes []int }{
-		{[]int{8}, []int{0}}, {[]int{3, 4}, []int{0, 1}}, {[]int{4, 5}, []int{1, 0}},
-		{[]int{2, 3, 6}, []int{0, 2}}, {[]int{5, 1, 4}, []int{0, 1, 2}}, {[]int{7}, []int{0}},
+		{[]int{8}, []int{0}},
+		{[]int{3, 4}, []int{0, 1}},
+		{[]int{4, 5}, []int{1, 0}},
+		{[]int{2, 3, 6}, []int{0, 2}},
+		{[]int{5, 1, 4}, []int{0, 1, 2}},
+		{[]int{7}, []int{0}},
 	}
 	for _, c := range cases {
 		total := 1

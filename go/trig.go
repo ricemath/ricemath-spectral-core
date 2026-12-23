@@ -53,6 +53,9 @@ func specOf(kind RealKind) trigSpec {
 		return trigSpec{0, 1, 1, 0, true, true, RealKindDst6, [4]bool{}}
 	case RealKindDst8:
 		return trigSpec{1, 1, 0, 0, true, false, RealKindDst8, [4]bool{false, true, false, true}}
+	case RealKindDct1, RealKindDct2, RealKindDct3, RealKindDct4,
+		RealKindDst1, RealKindDst2, RealKindDst3, RealKindDst4:
+		return trigSpec{inverse: kind}
 	}
 	return trigSpec{inverse: kind}
 }
@@ -366,7 +369,11 @@ func walshRow(s int, nbits uint, inverse bool) int {
 		if nbits == 0 {
 			return 0
 		}
-		return int(bits.Reverse64(uint64(v)) >> (64 - nbits))
+		r := 0
+		for i := uint(0); i < nbits; i++ {
+			r |= (v >> i & 1) << (nbits - 1 - i)
+		}
+		return r
 	}
 	if !inverse {
 		return rev(s ^ (s >> 1))

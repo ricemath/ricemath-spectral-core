@@ -56,7 +56,7 @@ func TestDocsGoNewExamples(t *testing.T) {
 			continue
 		}
 		block, next := fencedBlock(doc, start, "go")
-		var have []string
+		have := make([]string, 0, len(block))
 		for _, line := range block {
 			have = append(have, strings.TrimSpace(line))
 		}

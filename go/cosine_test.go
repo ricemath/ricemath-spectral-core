@@ -159,7 +159,8 @@ func coefficientTerms(n, j, k int, kind RealKind) (a, b, d float64) {
 		a, b, d = fj+0.5, fk+1, fn
 	case RealKindDst3:
 		a, b, d = fj+1, fk+0.5, fn
-	case RealKindDst4:
+	case RealKindDst4, RealKindDct5, RealKindDct6, RealKindDct7, RealKindDct8,
+		RealKindDst5, RealKindDst6, RealKindDst7, RealKindDst8:
 		a, b, d = fj+0.5, fk+0.5, fn
 	default:
 		a, b, d = fj+0.5, fk+0.5, fn
