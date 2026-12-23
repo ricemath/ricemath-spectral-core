@@ -107,6 +107,30 @@ The C library has no callback, so no Java method needs a functional interface. T
 - `fftn_scratch_len`
 - `transform_axes_scratch_len`
 - `fft_batch_scratch_len`
+- `rfftn`: no method in this language yet
+- `rfftn_f32`: no method in this language yet
+- `rfftn_u`: no method in this language yet
+- `rfftn_u_f32`: no method in this language yet
+- `irfftn`: no method in this language yet
+- `irfftn_f32`: no method in this language yet
+- `irfftn_u`: no method in this language yet
+- `irfftn_u_f32`: no method in this language yet
+- `hartley`: no method in this language yet
+- `hartley_f32`: no method in this language yet
+- `inverse_hartley`: no method in this language yet
+- `inverse_hartley_f32`: no method in this language yet
+- `hartley_u`: no method in this language yet
+- `hartley_u_f32`: no method in this language yet
+- `mdct`: no method in this language yet
+- `mdct_f32`: no method in this language yet
+- `imdct`: no method in this language yet
+- `imdct_f32`: no method in this language yet
+- `walsh_hadamard`: no method in this language yet
+- `walsh_hadamard_f32`: no method in this language yet
+- `inverse_walsh_hadamard`: no method in this language yet
+- `inverse_walsh_hadamard_f32`: no method in this language yet
+- `rfftn_scratch_len`: no method in this language yet
+- `irfftn_scratch_len`: no method in this language yet
 
 ## Release notes
 

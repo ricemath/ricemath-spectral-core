@@ -4,8 +4,10 @@ export type Samples = readonly number[] | Float64Array | Float32Array;
 export type Sizes = readonly (number | bigint)[] | Uint32Array;
 export type Direction = 'forward' | 'inverse';
 export type Norm = 'backward' | 'ortho' | 'forward';
-export type RealKind = 'dct1' | 'dct2' | 'dct3' | 'dct4' | 'dst1' | 'dst2' | 'dst3' | 'dst4';
-export type AxisKind = 'none' | 'fft' | 'ifft' | RealKind;
+export type CoreRealKind = 'dct1' | 'dct2' | 'dct3' | 'dct4' | 'dst1' | 'dst2' | 'dst3' | 'dst4';
+export type RealKind = CoreRealKind | 'dct5' | 'dct6' | 'dct7' | 'dct8' | 'dst5' | 'dst6' | 'dst7' | 'dst8';
+export type AxisKind = 'none' | 'fft' | 'ifft' | CoreRealKind;
+export type WalshOrder = 'natural' | 'sequency';
 export type ErrorKind = 'invalid-input' | 'length' | 'overflow' | 'null-pointer' | 'internal';
 
 /** One standard uncertainty for each sample, or one value for all. Complex: (real, imaginary). */
@@ -83,3 +85,20 @@ export function nextFastLen(n: number | bigint): number;
 export function polar(value: ArrayLike<number>, variance: ArrayLike<number>): Polar;
 /** The size of the module memory in bytes. It does not grow from call to call. */
 export function memoryBytes(): number;
+
+export interface RealAxesOptions {
+  shape: Sizes;
+  axes: Sizes;
+  norm?: Norm;
+}
+export function rfftn(x: Samples, options: RealAxesOptions & { stdDev?: undefined }): Float64Array;
+export function rfftn(x: Samples, options: RealAxesOptions & { stdDev: StdDev }): ComplexWithUncertainty;
+export function irfftn(x: Samples, options: RealAxesOptions & { stdDev?: undefined }): Float64Array;
+export function irfftn(x: Samples, options: RealAxesOptions & { stdDev: StdDev }): RealWithUncertainty;
+export function hartley(x: Samples, options?: { norm?: Norm; stdDev?: undefined }): Float64Array;
+export function hartley(x: Samples, options: { norm?: Norm; stdDev: StdDev }): RealWithUncertainty;
+export function inverseHartley(x: Samples, options?: { norm?: Norm }): Float64Array;
+export function mdct(x: Samples, options: { window: Samples }): Float64Array;
+export function imdct(x: Samples, options: { window: Samples }): Float64Array;
+export function walshHadamard(x: Samples, options?: { order?: WalshOrder; norm?: Norm }): Float64Array;
+export function inverseWalshHadamard(x: Samples, options?: { order?: WalshOrder; norm?: Norm }): Float64Array;

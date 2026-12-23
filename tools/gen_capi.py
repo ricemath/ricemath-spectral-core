@@ -66,6 +66,38 @@ TYPED = [
         "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len, "
         "int32_t direction, int32_t norm, C *out, size_t out_len, V *variance, "
         "size_t variance_len, C *scratch, size_t scratch_len")),
+    ("rfftn", "int32_t",
+        ("const T *x, size_t x_len, const size_t *shape, size_t ndim, const size_t *axes, "
+        "size_t axes_len, int32_t norm, C *out, size_t out_len, C *scratch, "
+        "size_t scratch_len")),
+    ("rfftn_u", "int32_t",
+        ("const T *x, size_t x_len, const T *std_dev, size_t std_dev_len, "
+        "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len, "
+        "int32_t norm, C *out, size_t out_len, V *variance, size_t variance_len, "
+        "C *scratch, size_t scratch_len")),
+    ("irfftn", "int32_t",
+        ("const C *x, size_t x_len, const size_t *shape, size_t ndim, const size_t *axes, "
+        "size_t axes_len, int32_t norm, T *out, size_t out_len, C *scratch, "
+        "size_t scratch_len")),
+    ("irfftn_u", "int32_t",
+        ("const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, "
+        "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len, "
+        "int32_t norm, T *out, size_t out_len, T *out_std_dev, size_t out_std_dev_len, "
+        "C *scratch, size_t scratch_len")),
+    ("hartley", "int32_t", "const T *x, size_t x_len, int32_t norm, T *out, size_t out_len"),
+    ("inverse_hartley", "int32_t",
+        "const T *x, size_t x_len, int32_t norm, T *out, size_t out_len"),
+    ("hartley_u", "int32_t",
+        ("const T *x, size_t x_len, const T *std_dev, size_t std_dev_len, int32_t norm, "
+        "T *out, size_t out_len, T *out_std_dev, size_t out_std_dev_len")),
+    ("mdct", "int32_t",
+        "const T *x, size_t x_len, const T *window, size_t window_len, T *out, size_t out_len"),
+    ("imdct", "int32_t",
+        "const T *x, size_t x_len, const T *window, size_t window_len, T *out, size_t out_len"),
+    ("walsh_hadamard", "int32_t",
+        "const T *x, size_t x_len, int32_t order, int32_t norm, T *out, size_t out_len"),
+    ("inverse_walsh_hadamard", "int32_t",
+        "const T *x, size_t x_len, int32_t order, int32_t norm, T *out, size_t out_len"),
     ("fftfreq", "int32_t", "T spacing, T *out, size_t out_len"),
     ("rfftfreq", "int32_t", "size_t n, T spacing, T *out, size_t out_len"),
     ("fftshift", "int32_t",
@@ -98,6 +130,10 @@ PLAIN = [
     ("fft_scratch_len", "size_t", "size_t n", False),
     ("real_scratch_len", "size_t", "size_t n, int32_t kind", False),
     ("fftn_scratch_len", "size_t",
+        "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len", False),
+    ("rfftn_scratch_len", "size_t",
+        "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len", False),
+    ("irfftn_scratch_len", "size_t",
         "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len", False),
     ("transform_axes_scratch_len", "size_t",
         "const size_t *shape, size_t ndim, const int32_t *kinds, size_t kinds_len", False),
@@ -144,6 +180,18 @@ extern "C" {
 #define RM_SPECTRALCORE_DST2 5
 #define RM_SPECTRALCORE_DST3 6
 #define RM_SPECTRALCORE_DST4 7
+#define RM_SPECTRALCORE_DCT5 8
+#define RM_SPECTRALCORE_DCT6 9
+#define RM_SPECTRALCORE_DCT7 10
+#define RM_SPECTRALCORE_DCT8 11
+#define RM_SPECTRALCORE_DST5 12
+#define RM_SPECTRALCORE_DST6 13
+#define RM_SPECTRALCORE_DST7 14
+#define RM_SPECTRALCORE_DST8 15
+
+/* The order argument of the Walsh-Hadamard transform. */
+#define RM_SPECTRALCORE_WALSH_NATURAL 0
+#define RM_SPECTRALCORE_WALSH_SEQUENCY 1
 
 /* An item of the kinds list of transform_axes: 0 none, 1 forward, 2 inverse, or 3 plus a kind. */
 #define RM_SPECTRALCORE_AXIS_NONE 0
