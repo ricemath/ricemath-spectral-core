@@ -1,6 +1,7 @@
 """Compile COBOL calls and compare their results with fixtures and the C ABI."""
 
 import ctypes as ct
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -10,6 +11,9 @@ ROOT = Path(__file__).resolve().parents[2]
 HEADER = (ROOT / 'capi/include/ricemath_spectral_core.h').read_text()
 PROTOTYPES = re.findall(r'(int32_t|size_t) rm_spectralcore_(\w+)\(([^;]+)\);', HEADER)
 LIB = ct.CDLL(str(ROOT / 'target/release/libricemath_spectral_core_capi.so'))
+# A conda gcc on PATH cannot see libcob.h; the system gcc can.
+if 'COB_CC' not in os.environ and Path('/usr/bin/gcc').exists():
+    os.environ['COB_CC'] = '/usr/bin/gcc'
 BUILD = ROOT / 'target/cobol'
 BUILD.mkdir(parents=True, exist_ok=True)
 
