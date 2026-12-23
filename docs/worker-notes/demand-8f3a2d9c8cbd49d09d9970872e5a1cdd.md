@@ -1,0 +1,1 @@
+- start: check git state, gate failure (node error), tools/gen_capi.py scope now allowed
