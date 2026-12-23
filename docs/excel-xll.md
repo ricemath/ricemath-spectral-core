@@ -24,7 +24,10 @@ Type these in a worksheet. The first call gives amplitude, its standard deviatio
 <!-- expected output of the XLL harness example -->
 
 ```text
-placeholder
+=SPECTRALCORE.POLAR({3,4},{0.25,0.5,0.125}) -> 5,0.728010988928,0.927295218002,0.0938083151965
+=SPECTRALCORE.NEXT_FAST_LEN(13) -> 15
+=SPECTRALCORE.RFFT({1;2;3;4},0) -> 10,0;-2,2;-2,0
+=SPECTRALCORE.POLAR({0,0},{0,0,0}) -> #NUM!
 ```
 
 The harness `excel-xll/tests/harness.c` runs these calls through the XLL and compares the lines with this block. A result has 12 significant digits here. Excel shows its own number of digits.
