@@ -1,0 +1,18 @@
+[package]
+name = "ricemath-spectral-core-capi"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+description = "C library of ricemath-spectral-core: Fourier, cosine and sine transforms with exact output uncertainties."
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+name = "ricemath_spectral_core_capi"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[dependencies]
+ricemath-spectral-core = { path = ".." }
+
+[lints]
+workspace = true

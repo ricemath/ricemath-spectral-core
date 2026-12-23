@@ -1,0 +1,94 @@
+# @ricemath/spectral-core
+
+Fourier, cosine and sine transforms for JavaScript and TypeScript, with exact output uncertainties. It runs in web pages and in Node. The code is the Rust crate `ricemath-spectral-core`, built for WebAssembly without `wasm-bindgen`. The results have the same bits as the Rust results.
+
+The package is not published yet.
+
+## What it does
+
+- Complex Fourier transforms of any length (`fft`, `dftDirect`), real transforms (`rfft`, `irfft`).
+- Cosine and sine transforms of types I to IV (`realTransform`, `inverseRealTransform`).
+- Transforms along chosen axes of an N-d array (`fftn`), a different transform on each axis (`transformAxes`), and rows of unequal length (`fftBatch`).
+- Frequency lists, shifts, `nextFastLen` and `polar`.
+- Exact standard uncertainties: give `stdDev` and the function also returns the uncertainty of each output.
+
+## Install
+
+```sh
+npm install @ricemath/spectral-core
+```
+
+The package has an ES module, a `.d.ts` file and the file `spectral_core.wasm`. Call `init` once before any other function.
+
+- In a browser: `await init()`. It loads `spectral_core.wasm` from the place of the module. You can give a URL, a `Response`, bytes or a `WebAssembly.Module`.
+- In Node: `await init(readFileSync(new URL(import.meta.resolve('@ricemath/spectral-core/spectral_core.wasm'))))`.
+
+## Example
+
+```js
+import { readFileSync } from 'node:fs';
+import { init, fft, SpectralError } from '@ricemath/spectral-core';
+
+await init(readFileSync('spectral_core.wasm'));
+const r = fft([1, 0, 2, 0, 3, 0, 4, 0], { stdDev: 0.5 });
+console.log(r.value);
+console.log(r.variance);
+try {
+  fft([1, 0, 2, 0], { stdDev: [-1, 0.5] });
+} catch (e) {
+  console.log(e instanceof SpectralError, e.kind, e.argument, e.reason);
+}
+```
+
+Output (the exact print of Node can differ in layout):
+
+```text
+Float64Array(8) [ 10, 0, -2, 2, -2, 0, -2, -2 ]
+Float64Array(12) [ 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0 ]
+true invalid-input stdDev must be finite and not negative
+```
+
+The four samples are the complex numbers 1, 2, 3 and 4. `value` has the pairs (real, imaginary) of the four outputs. `variance` has three numbers for each output: the variance of the real part, the variance of the imaginary part and their covariance.
+
+## Values
+
+- Real samples are `number[]` or a typed array. Complex samples are one flat array of pairs (real, imaginary).
+- Results are `Float64Array`.
+- A size, a shape or an axis is a `number` or a `bigint`. The largest size is 2^32 - 1, the limit of the 32-bit module.
+- Text is `string`: `direction` is `'forward'` or `'inverse'`; `norm` is `'backward'`, `'ortho'` or `'forward'`; a real `kind` is `'dct1'` to `'dct4'` or `'dst1'` to `'dst4'`.
+- Memory of the module is given back after each call, also after an error.
+
+## Uncertainty
+
+Give `stdDev` as an option. It holds one standard uncertainty for each sample, in the unit of the sample, or one number for all samples. For complex samples it holds a pair (real, imaginary) for each sample. Each value must be finite and not negative. The errors of two samples are independent.
+
+For a complex output, `variance` has the variance of the real part, the variance of the imaginary part and the covariance, in this order, for each output. For a real output, `stdDev` has the standard uncertainty. The transforms are linear, so the variances are exact. The value has the same bits as the call without `stdDev`; a `stdDev` of zeros gives an uncertainty of zero.
+
+## Errors
+
+A call that Rust rejects throws `SpectralError`. It has `kind` (`'invalid-input'`, `'length'`, `'overflow'`, `'null-pointer'` or `'internal'`), `argument` (the name of the argument in camelCase, for example `stdDev`) and `reason`. The message is `argument: reason`.
+
+## Functions
+
+Complex input `x` is a flat array of pairs. Each function takes options as the second argument.
+
+| Function | Options | Result |
+| --- | --- | --- |
+| `init(source?)` | | loads the module |
+| `dftDirect(x, o)` | `direction`, `norm`, `stdDev` | direct sum, same length as `x` |
+| `fft(x, o)` | `direction`, `norm`, `stdDev` | any length, same length as `x` |
+| `rfft(x, o)` | `norm`, `stdDev` | `floor(n / 2) + 1` complex values |
+| `irfft(x, o)` | `norm`, `n`, `stdDev` | `n` real values; `n` is `2 * (m - 1)` by default |
+| `realTransform(x, o)` | `kind`, `norm`, `stdDev` | real values, same length |
+| `inverseRealTransform(x, o)` | `kind`, `norm` | real values, same length |
+| `fftn(x, o)` | `shape`, `axes`, `direction`, `norm`, `stdDev` | the shape of `x` |
+| `transformAxes(x, o)` | `shape`, `kinds`, `norm`, `stdDev` | the shape of `x`; `kinds` has `'none'`, `'fft'`, `'ifft'`, `'dct1'`.. or `'dst1'`.. for each axis |
+| `fftBatch(x, o)` | `offsets`, `direction`, `norm`, `stdDev` | row i is `x[offsets[i]..offsets[i + 1]]` in complex values |
+| `fftfreq(n, spacing)` | | `n` frequencies |
+| `rfftfreq(n, spacing)` | | `floor(n / 2) + 1` frequencies |
+| `fftshift(x, o)`, `ifftshift(x, o)` | `shape`, `axes` | a shifted copy |
+| `nextFastLen(n)` | | the next product of 2, 3 and 5 |
+| `polar(value, variance)` | | `{ amplitude, amplitudeStdDev, phase, phaseStdDev }`; throws when the value is zero within its uncertainty |
+| `memoryBytes()` | | size of the module memory; it does not grow from call to call |
+
+The real transforms use the unnormalised form of `scipy.fft`. Arrays use C order.

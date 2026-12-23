@@ -23,12 +23,12 @@ pub enum Norm {
 }
 
 /// An index as a float. The callers check that a length fits in 32 bits.
-fn real<T: Float>(i: usize) -> T {
+pub(crate) fn real<T: Float>(i: usize) -> T {
     T::from_f64(f64::from(u32::try_from(i).unwrap_or(u32::MAX)))
 }
 
 /// `e^(-+2 pi i index / n)` for `index < n`; the angle is at most half a turn.
-fn unit<T: Float>(index: usize, n: usize, direction: Direction) -> Complex<T> {
+pub(crate) fn unit<T: Float>(index: usize, n: usize, direction: Direction) -> Complex<T> {
     let turns = if index > n / 2 {
         -(real::<T>(n - index) / real(n))
     } else {
@@ -48,7 +48,7 @@ fn kernel<T: Float>(k: usize, n: usize, direction: Direction) -> impl Iterator<I
 }
 
 /// The factor of the norm.
-fn factor<T: Float>(n: usize, direction: Direction, norm: Norm) -> T {
+pub(crate) fn factor<T: Float>(n: usize, direction: Direction, norm: Norm) -> T {
     match (norm, direction) {
         (Norm::Backward, Direction::Inverse) | (Norm::Forward, Direction::Forward) => {
             T::ONE / real(n)
@@ -58,6 +58,8 @@ fn factor<T: Float>(n: usize, direction: Direction, norm: Norm) -> T {
     }
 }
 
+/// Finds the frequencies in a list of complex samples by the plain definition of the transform. Use it for short inputs, or to check a fast method.
+///
 /// The transform of `x` by the defining sum:
 /// `out[k] = c * sum over n of x[n] e^(-+2 pi i n k / N)`, where `c` comes from `norm`.
 ///
@@ -66,6 +68,10 @@ fn factor<T: Float>(n: usize, direction: Direction, norm: Norm) -> T {
 /// # Errors
 /// [`Error::Length`] when `x` is empty or has more than `2^32 - 1` items, or when `out` does not
 /// have the length of `x`; [`Error::InvalidInput`] when `x` is not finite. `out` is then unchanged.
+///
+/// # How it fits
+///
+/// [`fft`](crate::fft) gives the same result with a fast method and is the function for real work. This function is the reference of the fast methods. [`dft_direct_u`](crate::dft_direct_u) adds uncertainties. The method is the [discrete Fourier transform](https://en.wikipedia.org/wiki/Discrete_Fourier_transform).
 ///
 /// # Examples
 /// ```
@@ -111,7 +117,7 @@ pub fn dft_direct<T: Float>(
     Ok(())
 }
 
-/// [`dft_direct`] with the standard uncertainty of each sample.
+/// Does the work of [`dft_direct`](crate::dft_direct) and also gives the uncertainty of each result. Use it when the samples have measurement errors.
 ///
 /// `std_dev` has one item for each sample, or one item for all: the standard uncertainty of the
 /// real part and of the imaginary part. The errors of two samples, and of the two parts of a
@@ -121,6 +127,10 @@ pub fn dft_direct<T: Float>(
 /// # Errors
 /// The errors of [`dft_direct`], and an error that names `std_dev` or `variance` when a length is
 /// wrong or a value is negative or not finite. The outputs are then unchanged.
+///
+/// # How it fits
+///
+/// [`fft_u`](crate::fft_u) does the same with a fast method. [`polar`](crate::polar) turns a result and its variance into an amplitude and a phase with their uncertainties. The rule is the [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty) of a linear map.
 ///
 /// # Examples
 /// ```
@@ -176,7 +186,7 @@ pub fn dft_direct_u<T: Float>(
 }
 
 /// Checks a list of standard uncertainties: `n` values or one value for all.
-fn check_std_dev<S: Copy, T: Float>(
+pub(crate) fn check_std_dev<S: Copy, T: Float>(
     name: &'static str,
     values: &[S],
     n: usize,

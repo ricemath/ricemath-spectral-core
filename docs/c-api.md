@@ -1,0 +1,131 @@
+# C API of ricemath-spectral-core
+
+The crate `ricemath-spectral-core-capi` in `capi/` is the C library. It is the base of the other languages. The header is `capi/include/ricemath_spectral_core.h`. `tools/gen_capi.py` writes it from the exports. The gate fails when the committed header differs.
+
+## Build and link
+
+```sh
+cargo build --release -p ricemath-spectral-core-capi
+cc -std=c99 -I capi/include program.c target/release/libricemath_spectral_core_capi.a -ldl -lpthread -lm -o program
+```
+
+The build makes `libricemath_spectral_core_capi.a` (static) and `libricemath_spectral_core_capi.so` (shared) in `target/release/`. A C++ program can include the same header. The library is not published.
+
+## Rules of every function
+
+- The name is `rm_spectralcore_<name>` for `double`, and `rm_spectralcore_<name>_f32` for `float`. The names of the Rust crate stay: `fft`, `fft_u`, `rfft`, and so on.
+- A slice is a pointer and a length (`size_t`). A pointer can be null only when its length is 0. An output must not overlap another argument.
+- A complex number is `rm_spectralcore_c64` (or `c32`): `re` and then `im`. A variance is `rm_spectralcore_variance64` (or `32`): `re`, `im` and `covariance`.
+- Each function that can fail returns an `int32_t` status, and its last argument is `rm_spectralcore_detail *detail`. The pointer can be null.
+- The library has no thread-local state and no global state. It does not allocate. A panic does not cross the C boundary: it becomes status 5. You can call the functions from many threads at the same time when the output buffers are different.
+- No function has a 128-bit integer argument. A Rust `usize` is `size_t`. A generic Rust float is `double` or `float`. No function writes text: the detail struct holds the text in fixed C arrays.
+- A function that returns an error leaves its outputs unchanged. The function `rm_spectralcore_next_fast_len` writes its result only on success.
+- Scratch space is a buffer of the caller. Get its size from `rm_spectralcore_fft_scratch_len(n)`, `rm_spectralcore_real_scratch_len(n, kind)`, `rm_spectralcore_fftn_scratch_len`, `rm_spectralcore_transform_axes_scratch_len` or `rm_spectralcore_fft_batch_scratch_len`. A size function returns 0 for a bad argument. The size is a number of complex values.
+
+## Errors
+
+| Status | Name | Meaning |
+| --- | --- | --- |
+| 0 | `RM_SPECTRALCORE_OK` | Success. |
+| 1 | `RM_SPECTRALCORE_INVALID_INPUT` | An argument breaks an input rule. A bad `std_dev` gives this status and the argument name `std_dev`. |
+| 2 | `RM_SPECTRALCORE_LENGTH` | A slice has the wrong length. |
+| 3 | `RM_SPECTRALCORE_OVERFLOW` | A result does not fit. |
+| 4 | `RM_SPECTRALCORE_NULL_POINTER` | A pointer is null and its length is not 0. |
+| 5 | `RM_SPECTRALCORE_INTERNAL` | Any other failure. |
+
+The detail struct has `kind` (the same as the status), `argument` (the name of the argument) and `reason` (a short text). Both strings end with a zero byte. A successful call sets `kind` to 0 and the strings to empty.
+
+## Codes
+
+- `direction`: 0 forward, 1 inverse.
+- `norm`: 0 backward, 1 ortho, 2 forward (the names of numpy).
+- `kind` of the real transforms: 0 to 3 are DCT 1 to 4, 4 to 7 are DST 1 to 4.
+- An item of a `kinds` list: 0 no transform, 1 forward Fourier, 2 inverse Fourier, 3 plus a `kind` for a real transform. A list has at most 32 items.
+
+## Uncertainty
+
+Each function `f` that takes measured samples has a function `f_u`. The value part has the same bits as `f`. `std_dev` has one standard uncertainty for each sample, or one value for all samples, in the unit of the sample. Each value is finite and not negative. A complex sample has one value for the real part and one for the imaginary part. The errors of two samples are independent.
+
+For a complex output the result is a variance struct for each output. For a real output it is a standard uncertainty. For a linear transform the values are exact. `rm_spectralcore_polar(value, variance, out, detail)` gives the amplitude and the phase with their standard uncertainties by the first derivative. At a value that is zero within its uncertainty it returns status 1 and the argument name `value`.
+
+## Functions
+
+Each row is a family: add `_f32` for `float`. Inputs come first, then outputs, then `detail`. `x_len` is the length of `x`, and so on.
+
+| Function | Inputs | Result |
+| --- | --- | --- |
+| `dft_direct`, `dft_direct_u` | complex `x`, `direction`, `norm` | complex `out` of the same length (and `variance`) |
+| `fft`, `fft_u` | complex `x`, `direction`, `norm`, `scratch` | complex `out` of the same length (and `variance`) |
+| `rfft`, `rfft_u` | real `x`, `norm`, `scratch` | `n / 2 + 1` complex values (and `variance`) |
+| `irfft`, `irfft_u` | `n / 2 + 1` complex values, `norm`, `scratch` | `n` real values (and `out_std_dev`); `n` is the length of `out` |
+| `real_transform`, `inverse_real_transform`, `real_transform_u` | real `x`, `kind`, `norm`, `scratch` | real `out` of the same length (and `out_std_dev`) |
+| `fftn`, `fftn_u` | complex `x`, `shape`, `axes` (`size_t` lists), `direction`, `norm`, `scratch` | complex `out` with the shape of `x` (and `variance`) |
+| `fftfreq` | `spacing` | `out_len` frequencies in cycles for each unit of spacing |
+| `rfftfreq` | `n`, `spacing` | `n / 2 + 1` frequencies |
+| `fftshift`, `ifftshift` | complex `x` (in place), `shape`, `axes` | `x` shifted |
+| `transform_axes`, `transform_axes_u` | complex `x`, `shape`, `kinds`, `norm`, `scratch` | complex `out` with the shape of `x` (and `variance`) |
+| `fft_batch`, `fft_batch_u` | complex `x`, `offsets` (row i is `x[offsets[i]..offsets[i+1]]`), `direction`, `norm`, `scratch` | complex `out` of the same length as `x` (and `variance`) |
+| `polar` | complex `value`, `variance` (by value) | `rm_spectralcore_polar64` with `amplitude`, `amplitude_std_dev`, `phase`, `phase_std_dev` |
+| `next_fast_len` (no `_f32`) | `n` | `*out`: the next product of 2, 3 and 5 |
+
+The arguments of each function are in the header, in the order of the Rust signature, with a length after each slice. The real transforms use the unnormalised form of `scipy.fft`.
+
+## Example
+
+The gate builds this program, runs it and compares the output with the block that follows.
+
+```c
+/* The example of docs/c-api.md: a forward transform with uncertainties, then amplitude and phase. */
+#include <stdio.h>
+
+#include "ricemath_spectral_core.h"
+
+int main(void)
+{
+    const rm_spectralcore_c64 x[4] = {{1.0, 0.0}, {2.0, 0.0}, {3.0, 0.0}, {4.0, 0.0}};
+    const rm_spectralcore_c64 std_dev[1] = {{0.5, 0.5}};
+    rm_spectralcore_c64 out[4];
+    rm_spectralcore_variance64 variance[4];
+    rm_spectralcore_c64 scratch[32];
+    rm_spectralcore_polar64 polar;
+    rm_spectralcore_detail detail;
+    int32_t status;
+    size_t i;
+
+    if (rm_spectralcore_fft_scratch_len(4) > 32) {
+        return 2;
+    }
+    status = rm_spectralcore_fft_u(x, 4, std_dev, 1, RM_SPECTRALCORE_FORWARD,
+                                   RM_SPECTRALCORE_NORM_BACKWARD, out, 4, variance, 4, scratch, 32,
+                                   &detail);
+    if (status != RM_SPECTRALCORE_OK) {
+        (void)printf("error %d: %s: %s\n", (int)status, detail.argument, detail.reason);
+        return 1;
+    }
+    for (i = 0; i < 4; i++) {
+        (void)printf("y[%u] = %.3f%+.3fi, variance %.3f %.3f %.3f\n", (unsigned)i, out[i].re,
+                     out[i].im, variance[i].re, variance[i].im, variance[i].covariance);
+    }
+    status = rm_spectralcore_polar(out[1], variance[1], &polar, &detail);
+    if (status != RM_SPECTRALCORE_OK) {
+        (void)printf("error %d: %s: %s\n", (int)status, detail.argument, detail.reason);
+        return 1;
+    }
+    (void)printf("amplitude %.3f +- %.3f, phase %.3f +- %.3f\n", polar.amplitude,
+                 polar.amplitude_std_dev, polar.phase, polar.phase_std_dev);
+    status = rm_spectralcore_fft(NULL, 4, 0, 0, out, 4, scratch, 32, &detail);
+    (void)printf("status %d: %s: %s\n", (int)status, detail.argument, detail.reason);
+    return 0;
+}
+```
+
+Output:
+
+```text
+y[0] = 10.000+0.000i, variance 1.000 1.000 0.000
+y[1] = -2.000+2.000i, variance 1.000 1.000 0.000
+y[2] = -2.000+0.000i, variance 1.000 1.000 0.000
+y[3] = -2.000-2.000i, variance 1.000 1.000 0.000
+amplitude 2.828 +- 1.000, phase 2.356 +- 0.354
+status 4: x: pointer is null
+```

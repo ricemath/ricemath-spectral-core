@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 360" width="700" height="360" font-family="sans-serif" font-size="14" fill="currentColor">
+<title>Map of the function groups and the usual order of calls</title>
+<desc>A flow diagram. Step 1: choose a length with next_fast_len. Step 2: make a scratch slice with a scratch_len function. Step 3: call a transform: fft, rfft, real_transform, fftn, transform_axes or fft_batch. The u forms also give variances, and polar turns a result and its variance into amplitude and phase. Step 4: label and arrange the output with fftfreq, rfftfreq, fftshift. Illustration, not to scale.</desc>
+<defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="currentColor"/></marker></defs>
+<g stroke="currentColor" stroke-width="1.5">
+<rect x="20" y="20" width="190" height="56" rx="6" fill="#8a8a8a" fill-opacity="0.25"/>
+<rect x="255" y="20" width="190" height="56" rx="6" fill="#8a8a8a" fill-opacity="0.25"/>
+<rect x="490" y="20" width="190" height="56" rx="6" fill="#4a90d9" fill-opacity="0.3"/>
+<rect x="20" y="120" width="300" height="190" rx="6" fill="#4a90d9" fill-opacity="0.3"/>
+<rect x="370" y="120" width="310" height="80" rx="6" fill="#e0902a" fill-opacity="0.3"/>
+<rect x="370" y="230" width="310" height="80" rx="6" fill="#4aa86a" fill-opacity="0.3"/>
+</g>
+<g stroke="currentColor" stroke-width="1.5" fill="none">
+<path d="M210 48 L253 48" marker-end="url(#a)"/><path d="M445 48 L488 48" marker-end="url(#a)"/>
+<path d="M585 76 L585 100 L170 100 L170 118" marker-end="url(#a)"/>
+<path d="M320 215 L368 215" marker-end="url(#a)"/>
+<path d="M525 200 L525 228" marker-end="url(#a)"/>
+</g>
+<g>
+<text x="32" y="44" font-weight="bold">1. Pick a length</text><text x="32" y="64">next_fast_len</text>
+<text x="267" y="44" font-weight="bold">2. Size the buffer</text><text x="267" y="64">*_scratch_len</text>
+<text x="502" y="44" font-weight="bold">3. Call</text><text x="502" y="64">one transform below</text>
+<text x="32" y="144" font-weight="bold">Transforms</text>
+<text x="32" y="170">fft, rfft, irfft (any length)</text>
+<text x="32" y="194">real_transform (DCT, DST I to IV)</text>
+<text x="32" y="218">fftn (chosen axes of an array)</text>
+<text x="32" y="242">transform_axes (one kind per axis)</text>
+<text x="32" y="266">fft_batch (rows of unequal length)</text>
+<text x="32" y="290">dft_direct (slow reference)</text>
+<text x="382" y="144" font-weight="bold">Uncertainties</text>
+<text x="382" y="168">each has a _u form with variances</text>
+<text x="382" y="188">polar: amplitude and phase</text>
+<text x="382" y="254" font-weight="bold">Label and arrange</text>
+<text x="382" y="278">fftfreq, rfftfreq: the frequencies</text>
+<text x="382" y="298">fftshift, ifftshift: zero in the middle</text>
+</g>
+</svg>
