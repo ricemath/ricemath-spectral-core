@@ -586,9 +586,9 @@ func TestCgoAndPureGoAgreeWithoutFixtureRows(t *testing.T) {
 }
 
 func TestInvalidInputGivesTheErrorOfPackageSpectralcore(t *testing.T) {
-	err := Fft(nil, sc.DirectionForward, sc.NormBackward, nil, nil)
+	_, err := NextFastLen(0)
 	var c, g *sc.InvalidInputError
-	gerr := sc.Fft[float64](nil, sc.DirectionForward, sc.NormBackward, nil, nil)
+	_, gerr := sc.NextFastLen(0)
 	if !errors.As(err, &c) || !errors.As(gerr, &g) || c.Name != g.Name || !errors.Is(err, sc.ErrInvalidInput) {
 		t.Fatalf("cgo %v, pure Go %v", err, gerr)
 	}
@@ -632,10 +632,10 @@ func TestEightGoroutinesEachGetTheResultOfTheirOwnCall(t *testing.T) {
 						return
 					}
 				default:
-					err := Fft(nil, sc.DirectionForward, sc.NormBackward, nil, nil)
+					_, err := NextFastLen(0)
 					var in *sc.InvalidInputError
-					if !errors.As(err, &in) || in.Name != "x" {
-						failures <- "empty x of " + strconv.Itoa(g) + " got " + err.Error()
+					if !errors.As(err, &in) || in.Name != "n" {
+						failures <- "bad n of " + strconv.Itoa(g) + " got " + err.Error()
 						return
 					}
 				}
