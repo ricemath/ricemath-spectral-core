@@ -12,7 +12,7 @@ import (
 // readText reads a file of the repository and fails the test when it cannot.
 func readText(t *testing.T, path string) []string {
 	t.Helper()
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // the path is a fixed file of this repository
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,20 +51,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 		}
 	}
 	joined := "\n" + strings.Join(goText, "\n") + "\n"
-	var parts [][]string
-	inCode := false
-	for _, raw := range src {
-		line := strings.TrimSpace(raw)
-		switch {
-		case line == "// docs:start":
-			inCode = true
-			parts = append(parts, nil)
-		case line == "// docs:end":
-			inCode = false
-		case inCode:
-			parts[len(parts)-1] = append(parts[len(parts)-1], strings.TrimSpace(raw))
-		}
-	}
+	parts := markedCode(src)
 	if len(parts) != 2 {
 		t.Fatalf("%d marked parts, want 2", len(parts))
 	}
@@ -139,4 +126,23 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 			t.Errorf("docs/go.md does not name %s (Rust %s)", m[1], rust)
 		}
 	}
+}
+
+// markedCode gives the lines (indentation removed) between each docs:start and docs:end.
+func markedCode(src []string) [][]string {
+	var parts [][]string
+	inCode := false
+	for _, raw := range src {
+		line := strings.TrimSpace(raw)
+		switch {
+		case line == "// docs:start":
+			inCode = true
+			parts = append(parts, nil)
+		case line == "// docs:end":
+			inCode = false
+		case inCode:
+			parts[len(parts)-1] = append(parts[len(parts)-1], line)
+		}
+	}
+	return parts
 }
