@@ -290,7 +290,7 @@ func fourierSquare[T Float](
 	for k := 0; k < n; k++ {
 		m := toInt((toU64(j) * toU64(k)) % toU64(n))
 		w := unit[T]((m+m)%n, n, direction)
-		sOut[k].Re += T(f2*s)
+		sOut[k].Re += T(f2 * s)
 		dOut[k] = dOut[k].Add(w.Mul(d).Mul(NewComplex(f2, 0)))
 	}
 }
@@ -312,7 +312,7 @@ func squareColumn[T Float](
 		},
 		func(i int, v T) {
 			square := T(v * v)
-			sOut[i].Re += T(square*s)
+			sOut[i].Re += T(square * s)
 			dOut[i] = dOut[i].Add(NewComplex(T(square*d.Re), T(square*d.Im)))
 		}, work)
 }
