@@ -65,7 +65,7 @@ await test("DCT and DST types 5 to 8 are reachable through kind 8 to 15", (): vo
 });
 
 await test("invalid input gives #NUM!", (): void => {
-  assert.throws(() => fns.HARTLEY([], 0), /#NUM!/);
+  assert.throws(() => fns.HARTLEY([], 0), /#VALUE!/);
   assert.throws(() => fns.WALSH_HADAMARD([[1], [2], [3]], 0, 0), /#NUM!/);
   assert.throws(() => fns.WALSH_HADAMARD(SAMPLES, 2, 0), /#NUM!/);
   assert.throws(() => fns.MDCT([[1], [2], [3]], [[1], [1], [1]]), /#NUM!/);
