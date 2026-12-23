@@ -47,7 +47,7 @@ fn denominator(n: usize, kind: RealKind) -> usize {
 /// # Examples
 /// ```
 /// use ricemath_spectral_core::{RealKind, real_scratch_len};
-/// assert_eq!(real_scratch_len(4, RealKind::Dct2), 24);
+/// assert_eq!(real_scratch_len(4, RealKind::Dct2), 32);
 /// ```
 #[must_use]
 pub fn real_scratch_len(n: usize, kind: RealKind) -> usize {

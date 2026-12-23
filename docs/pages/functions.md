@@ -149,13 +149,13 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 
 **Inputs:** `n`: the number of samples.
 
-**Result:** `n` items, plus the work of Bluestein's method when `n` has a prime factor above 5. For 8 the result is 8; for 7 it is more than 7. The value saturates at `usize::MAX` when it does not fit.
+**Result:** `n` items for the result, plus `n` items for a table of roots when `n` has only the factors 2, 3 and 5. Other lengths use the work of Bluestein's method instead. For 8 the result is 16; for 7 it is more than 7. The value saturates at `usize::MAX` when it does not fit.
 
 **It fails when:** It never fails.
 
 **Method:** A count from the length and its factors.
 
-**More detail:** A length with only the factors 2, 3 and 5 needs no extra work space. Any other length uses a power of two that is long enough for a convolution, and three buffers of that size. The function does all this arithmetic for you.
+**More detail:** A length with only the factors 2, 3 and 5 keeps one table of its roots in the extra space, so each step reads a root and does not compute it. Any other length uses a power of two that is long enough for a convolution, three buffers of that size, and one table of roots of that size. The function does all this arithmetic for you.
 
 **How it fits:** Call it before [fft](#fft), [rfft](#rfft) or [irfft](#irfft). [next_fast_len](#next_fast_len) shows the lengths that need no extra work.
 
