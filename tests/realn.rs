@@ -187,10 +187,10 @@ fn input_errors() {
     let mut out = vec![Complex::ZERO; 9];
     let x = vec![1.0; 12];
     let run = |x: &[f64],
-                   shape: &[usize],
-                   axes: &[usize],
-                   o: &mut [Complex<f64>],
-                   s: &mut [Complex<f64>]| {
+               shape: &[usize],
+               axes: &[usize],
+               o: &mut [Complex<f64>],
+               s: &mut [Complex<f64>]| {
         name_of(&rfftn(x, shape, axes, Norm::Backward, o, s).unwrap_err())
     };
     assert_eq!(run(&x, &[3, 4], &[], &mut out, &mut scratch), "axes");

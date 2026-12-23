@@ -33,7 +33,7 @@ assert_eq!(out[0].re, 3.0);
 - `real_transform`, `inverse_real_transform`, `real_transform_u`, `real_scratch_len`, type `RealKind`
 
 - `fft`, `fft_u`, `rfft`, `rfft_u`, `irfft`, `irfft_u`, `fft_scratch_len`, `next_fast_len`
-- `fftn`, `fftn_u`, `fftn_scratch_len`, `fftfreq`, `rfftfreq`, `fftshift`, `ifftshift`
+- `fftn`, `fftn_u`, `fftn_scratch_len`, `rfftn`, `rfftn_u`, `irfftn`, `irfftn_u`, `rfftn_scratch_len`, `irfftn_scratch_len`, `fftfreq`, `rfftfreq`, `fftshift`, `ifftshift`
 - `AxisKind`, `transform_axes`, `transform_axes_u`, `transform_axes_scratch_len`, `fft_batch`, `fft_batch_u`, `fft_batch_scratch_len`
 - `dft_direct`, `dft_direct_u`, `polar`, types `Complex`, `ComplexVariance`, `Direction` and `Norm`
 
