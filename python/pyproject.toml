@@ -21,3 +21,10 @@ pyrmathspectralcore = ["py.typed", "_lib/*"]
 
 [tool.mypy]
 strict = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

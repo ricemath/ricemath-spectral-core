@@ -133,8 +133,9 @@ def floats(v: object, name: str, cplx: bool) -> tuple[list[float], int]:
 
 def std(v: object, cplx: bool) -> tuple[list[float], int]:
     if isinstance(v, (int, float, complex)) and not isinstance(v, bool):
-        s = v if isinstance(v, complex) else complex(v)
-        return ([s.real, s.imag] if cplx else [s.real]), 1
+        if isinstance(v, complex):
+            return ([v.real, v.imag] if cplx else [v.real]), 1
+        return ([float(v), float(v)] if cplx else [float(v)]), 1
     flat: list[float] = []
     its = items(v, "std_dev")
     for it in its:

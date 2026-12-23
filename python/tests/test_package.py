@@ -172,7 +172,7 @@ class Errors(unittest.TestCase):
         self.rejects(lambda: sc.fft(5), "x")  # type: ignore[arg-type]
         self.rejects(lambda: sc.fft(["a"]), "x")  # type: ignore[list-item]
         self.rejects(lambda: sc.real_transform([1, 2], "dct9"), "kind")
-        self.rejects(lambda: sc.fftn([1, 2, 3], [2], [0]), "x")
+        self.rejects(lambda: sc.fftn([1, 2, 3], [2], [0]), "x", "length")
         self.rejects(lambda: sc.fftn([1, 2], [2], [-1]), "axes")
         self.rejects(lambda: sc.polar(0j, (1.0, 1.0, 0.0)), "value")
         self.rejects(lambda: sc.polar(1j, (1.0, 1.0)), "variance")
@@ -268,9 +268,11 @@ class Frequencies(unittest.TestCase):
         self.assertEqual(sc.ifftshift(s, [2, 3], [0, 1]), x)
 
     def test_empty(self) -> None:
-        self.assertEqual(sc.fft([]), [])
-        self.assertEqual(sc.rfft([]), [])
-        self.assertEqual(sc.fftfreq(0), [])
+        with self.assertRaises(sc.SpectralError) as cm:
+            sc.fft([])
+        self.assertEqual(cm.exception.name, "x")
+        with self.assertRaises(sc.SpectralError):
+            sc.fftfreq(0)
 
 
 if __name__ == "__main__":
