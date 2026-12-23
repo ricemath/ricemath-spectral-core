@@ -52,8 +52,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 	}
 	joined := "\n" + strings.Join(goText, "\n") + "\n"
 	var parts [][]string
-	var outputs []string
-	inCode, inOutput := false, false
+	inCode := false
 	for _, raw := range src {
 		line := strings.TrimSpace(raw)
 		switch {
@@ -62,12 +61,6 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 			parts = append(parts, nil)
 		case line == "// docs:end":
 			inCode = false
-		case strings.HasPrefix(line, "// Output:"):
-			inOutput = true
-		case inOutput && strings.HasPrefix(line, "//"):
-			outputs = append(outputs, strings.TrimPrefix(strings.TrimPrefix(line, "//"), " "))
-		case inOutput:
-			inOutput = false
 		case inCode:
 			parts[len(parts)-1] = append(parts[len(parts)-1], strings.TrimSpace(raw))
 		}
