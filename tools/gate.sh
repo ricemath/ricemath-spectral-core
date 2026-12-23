@@ -52,6 +52,13 @@ if rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown;
 else
   echo "SKIPPED: rust target wasm32-unknown-unknown is not installed on this host"
 fi
+step "COBOL binding: GnuCOBOL 3 or later, copybooks, fixtures and C results"
+if ! command -v cobc >/dev/null 2>&1; then
+  echo "ERROR: cobc (GnuCOBOL 3 or later) is required"
+  exit 1
+fi
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+bash cobol/test.sh
 step "Python package: build the C library, lint, run the tests"
 if have python3; then
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml

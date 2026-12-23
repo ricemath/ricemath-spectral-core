@@ -58,3 +58,6 @@ assert_eq!(out[0].re, 3.0);
 ## Licence
 
 MIT OR Apache-2.0. See `PROVENANCE.md` for the sources.
+
+The [COBOL binding](cobol/README.md) calls the C library with GnuCOBOL 3 or later.
+Its copybooks cover both float widths and the uncertainty functions.
