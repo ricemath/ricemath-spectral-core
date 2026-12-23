@@ -55,8 +55,8 @@ amplitude 5 +- 0.5
 phase 0.927295218 +- 0.1
 ExampleFftScratchLen shows the scratch length of a transform of 8 samples.
 is invalid input: true
-name "value", reason "zero within its uncertainty"
-text: value: zero within its uncertainty
+name "value", reason "is zero within its uncertainty"
+text: value: is zero within its uncertainty
 ```
 
 The file `go/example_test.go` holds this code. A Go test (`TestDocsGoHoldsTheExample`) keeps the code and the output on this page equal to that file.

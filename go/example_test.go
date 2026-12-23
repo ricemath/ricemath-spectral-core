@@ -20,6 +20,7 @@ func ExampleNewPolar() {
 	fmt.Printf("amplitude %.10g +- %.10g\n", polar.Amplitude, polar.AmplitudeStdDev)
 	fmt.Printf("phase %.10g +- %.10g\n", polar.Phase, polar.PhaseStdDev)
 	// docs:end
+
 	// Output:
 	// amplitude 5 +- 0.5
 	// phase 0.927295218 +- 0.1
@@ -53,8 +54,9 @@ func Example_errors() {
 	}
 	fmt.Println("text:", err)
 	// docs:end
+
 	// Output:
 	// is invalid input: true
-	// name "value", reason "zero within its uncertainty"
-	// text: value: zero within its uncertainty
+	// name "value", reason "is zero within its uncertainty"
+	// text: value: is zero within its uncertainty
 }
