@@ -1,3 +1,4 @@
-# Worker notes: demand-aa4e4b8edf304ed9985056fae9fe44da
-
-- 2026-12-23T12:48:15Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: none.
+# Notes: SPECTRALCORE-GO-3 (fourier.rs and axes.rs in Go)
+- Plan: port src/kernel.rs to go/kernel.go, src/fourier.rs to go/fourier.go, src/axes.rs to go/axes.go; tests in go/fourier_test.go and go/axes_test.go (replay + ports).
+- Names follow the Go rule: Fft, FftU, Rfft, Fftn, Fftfreq ... (no package prefix).
+- Read all Rust sources and the Go helpers (turn 8); now writing kernel.go.
