@@ -1,4 +1,6 @@
 /* C declarations and pointer casts for GnuCOBOL generated calls. */
+#ifndef RM_COBOL_CALLS_H
+#define RM_COBOL_CALLS_H
 #include "../../capi/include/ricemath_spectral_core.h"
 #define rm_spectralcore_dft_direct(x, x_len, direction, norm, out, out_len, detail) rm_spectralcore_dft_direct((const rm_spectralcore_c64 *)(x), x_len, direction, norm, (rm_spectralcore_c64 *)(out), out_len, (rm_spectralcore_detail *)(detail))
 #define rm_spectralcore_dft_direct_f32(x, x_len, direction, norm, out, out_len, detail) rm_spectralcore_dft_direct_f32((const rm_spectralcore_c32 *)(x), x_len, direction, norm, (rm_spectralcore_c32 *)(out), out_len, (rm_spectralcore_detail *)(detail))
@@ -48,3 +50,4 @@
 #define rm_spectralcore_transform_axes_scratch_len(shape, ndim, kinds, kinds_len) rm_spectralcore_transform_axes_scratch_len((const size_t *)(shape), ndim, (const int32_t *)(kinds), kinds_len)
 #define rm_spectralcore_fft_batch_scratch_len(offsets, offsets_len) rm_spectralcore_fft_batch_scratch_len((const size_t *)(offsets), offsets_len)
 #define rm_spectralcore_next_fast_len(n, out, detail) rm_spectralcore_next_fast_len(n, (size_t *)(out), (rm_spectralcore_detail *)(detail))
+#endif

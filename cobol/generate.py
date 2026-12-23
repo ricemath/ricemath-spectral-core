@@ -18,6 +18,7 @@ files['rm-constants.cpy'] = constants
 arguments = {'status': 'binary-long signed', 'size-result': size_usage}
 calls = []
 casts = ["/* C declarations and pointer casts for GnuCOBOL generated calls. */",
+         '#ifndef RM_COBOL_CALLS_H', '#define RM_COBOL_CALLS_H',
          '#include "../../capi/include/ricemath_spectral_core.h"']
 for result, name, signature in re.findall(r'(int32_t|size_t) rm_spectralcore_(\w+)\(([^;]+)\);', HEADER):
     if name.startswith('polar'):
@@ -56,7 +57,7 @@ for name, lines in files.items():
 print('COBOL copybooks match the C header')
 
 cast_path = ROOT / 'cobol/include/rm-calls.h'
-cast_text = '\n'.join(casts) + '\n'
+cast_text = '\n'.join(casts) + '\n#endif\n'
 if '--check' in sys.argv:
     if not cast_path.is_file() or cast_path.read_text() != cast_text:
         raise SystemExit('COBOL C call declarations differ')
