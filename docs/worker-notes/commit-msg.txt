@@ -1,9 +1,0 @@
-SPECTRALCORE-EXCEL-1: TypeScript package excel/ with engine, 3 custom functions and the Excel gate steps
-
-Adds excel/ (package.json, tsconfig, eslint config, engine.ts, functions.ts, dispatch test),
-the Excel steps of tools/gate.sh and item 7 of AGENTS.md section 4.
-Bound: POLAR, DFT_DIRECT, DFT_DIRECT_U (the wrapper takes stdDev in dftDirect; no out argument).
-Not bound (the wrapper gives no such function; a test holds the list): fft_scratch_len.
-Excel steps fail with a named tool when node, tsc, eslint, prettier or typescript-eslint is missing.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
