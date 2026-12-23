@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Java package `com.ricemath.spectralcore` in `java/` over the C library, with replay tests and a user page.
+
 - Prebuilt C library archives for Linux, macOS and Windows (x86_64 and aarch64) from `.github/workflows/c-release.yml`. A `v*` or `c-v*` tag publishes them with `SHA256SUMS.txt`. See `docs/c-api.md`.
 
 - The Python package in `python/`: `pyrmathspectralcore` over the C library with ctypes, no dependency, type hints, `SpectralError` (a `ValueError`), `std_dev` on each function, tests in `python/` that replay the fixtures from 4 threads, `python/README.md` and a gate step. Not published.
