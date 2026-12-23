@@ -52,7 +52,7 @@ sub _throw {
 sub _pack_in {
     my ( $bits, $width, $data, $name ) = @_;
     my @flat;
-    $data = [$data]                         if defined $data and !ref $data;
+    $data = [$data]                         if defined $data && !ref $data;
     croak "$name: array reference expected" if ref $data ne 'ARRAY';
     for my $item ( @{$data} ) {
         if ( $width == 1 ) { push @flat, $item; next }

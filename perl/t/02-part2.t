@@ -3,6 +3,7 @@ package main;
 use strict;
 use warnings;
 
+use Carp qw(croak);
 use Test2::V0;
 use FindBin ();
 use lib "$FindBin::Bin/../lib";
@@ -281,12 +282,14 @@ for my $case (@ERRORS) {
 
 # Every name of @EXPORT_OK has POD.
 my $pm = $INC{'Math/RiceMath/SpectralCore.pm'};
-open my $fh, '<', $pm or die "open: $!";
+open my $fh, '<', $pm or croak "open: $!";
 my $text = do { local $/ = undef; <$fh> };
-close $fh or die "close: $!";
+close $fh or croak "close: $!";
 for my $name (@Math::RiceMath::SpectralCore::EXPORT_OK) {
     like( $text, qr/^=head2\s+\Q$name\E\s*$/xms, "$name has POD" );
 }
 like( $text, qr/^=head1\s+ERRORS\s*$/xms, 'ERRORS has POD' );
 
 done_testing;
+
+1;
