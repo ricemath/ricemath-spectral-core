@@ -1,30 +1,7 @@
 //! Cosine and sine transforms of types V to VIII, the Hartley transform, the MDCT and the Walsh-Hadamard transform, each from its defining sum.
 
 use crate::dft::{check_std_dev, real};
-use crate::{Error, Float, Norm};
-
-/// The cosine and sine transforms of types V to VIII.
-///
-/// With `M = 2n-1` (types V to VII of the cosine, and the sine type VIII) or `M = 2n+1` (the cosine type VIII and the sine types V to VII), and `0 <= j,k < n`, each result is `y[k] = sum_j x[j] * f(2*pi*(j+a+p)*(k+b+q)/M)`. `f` is cosine or sine. The offsets are `(a,b,p,q)`: type V `(0,0,0,0)`, VI `(1/2,0,0,0)`, VII `(0,1/2,0,0)`, VIII `(1/2,1/2,0,0)`. The sine types use `p=1` where `a=0` and `q=1` where `b=0`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TrigKind {
-    /// Cosine type V.
-    Dct5,
-    /// Cosine type VI.
-    Dct6,
-    /// Cosine type VII.
-    Dct7,
-    /// Cosine type VIII.
-    Dct8,
-    /// Sine type V.
-    Dst5,
-    /// Sine type VI.
-    Dst6,
-    /// Sine type VII.
-    Dst7,
-    /// Sine type VIII.
-    Dst8,
-}
+use crate::{Error, Float, Norm, RealKind};
 
 /// Order of the Walsh-Hadamard outputs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,12 +20,12 @@ struct Spec {
     sb: usize,
     sine: bool,
     long: bool,
-    inverse: TrigKind,
+    inverse: RealKind,
     half: [bool; 4],
 }
 
-fn spec(kind: TrigKind) -> Spec {
-    use TrigKind::{Dct5, Dct6, Dct7, Dct8, Dst5, Dst6, Dst7, Dst8};
+fn spec(kind: RealKind) -> Spec {
+    use RealKind::{Dct5, Dct6, Dct7, Dct8, Dst5, Dst6, Dst7, Dst8};
     let s = |a, b, sa, sb, sine, long, inverse, half| Spec {
         a,
         b,
@@ -68,6 +45,8 @@ fn spec(kind: TrigKind) -> Spec {
         Dst6 => s(1, 0, 0, 1, true, true, Dst7, [false; 4]),
         Dst7 => s(0, 1, 1, 0, true, true, Dst6, [false; 4]),
         Dst8 => s(1, 1, 0, 0, true, false, Dst8, [false, true, false, true]),
+        // Only types V to VIII reach this module; `real_transform` routes the rest elsewhere.
+        other => s(0, 0, 0, 0, false, false, other, [false; 4]),
     }
 }
 
@@ -128,7 +107,7 @@ fn check_trig<T: Float>(x: &[T], out: &[T]) -> Result<(), Error> {
 fn trig_core<T: Float>(
     x: &[T],
     sd: Option<&[T]>,
-    kind: TrigKind,
+    kind: RealKind,
     norm: Norm,
     inverse: bool,
     half: [bool; 4],
@@ -175,7 +154,7 @@ fn trig_core<T: Float>(
 
 fn trig_run<T: Float>(
     x: &[T],
-    kind: TrigKind,
+    kind: RealKind,
     norm: Norm,
     inverse: bool,
     out: &mut [T],
@@ -186,42 +165,42 @@ fn trig_run<T: Float>(
     trig_core(x, None, kind, norm, inverse, half, out)
 }
 
-/// Cosine or sine transform of type V to VIII by the defining sum.
+/// Cosine or sine transform of type V to VIII by the defining sum (cost `n^2`, no scratch).
 ///
 /// Backward norm: no scale. Forward norm: scale `4/M`. Ortho norm: scale `2/sqrt(M)` in both directions. The cost is `n^2`.
 ///
 /// # Errors
 /// `x` empty or not finite; `out` of a different length from `x`.
-pub fn trig_transform<T: Float>(
+pub(crate) fn trig_transform<T: Float>(
     x: &[T],
-    kind: TrigKind,
+    kind: RealKind,
     norm: Norm,
     out: &mut [T],
 ) -> Result<(), Error> {
     trig_run(x, kind, norm, false, out)
 }
 
-/// Inverse of [`trig_transform`]: types V and VIII are their own inverse and types VI and VII swap, each with edge weights of one half. Use the same `kind` and `norm`.
+/// Inverse of `trig_transform`: types V and VIII are their own inverse and types VI and VII swap, each with edge weights of one half. Use the same `kind` and `norm`.
 ///
 /// # Errors
-/// The same as [`trig_transform`].
-pub fn inverse_trig_transform<T: Float>(
+/// The same as `trig_transform`.
+pub(crate) fn inverse_trig_transform<T: Float>(
     x: &[T],
-    kind: TrigKind,
+    kind: RealKind,
     norm: Norm,
     out: &mut [T],
 ) -> Result<(), Error> {
     trig_run(x, kind, norm, true, out)
 }
 
-/// [`trig_transform`] with the exact standard uncertainty of each result for independent sample errors. `std_dev` has one value or one per sample.
+/// `trig_transform` with the exact standard uncertainty of each result for independent sample errors. `std_dev` has one value or one per sample.
 ///
 /// # Errors
-/// The errors of [`trig_transform`]; `std_dev` of a wrong length or not finite and not negative; `std_out` of a different length from `x`.
-pub fn trig_transform_u<T: Float>(
+/// The errors of `trig_transform`; `std_dev` of a wrong length or not finite and not negative; `std_out` of a different length from `x`.
+pub(crate) fn trig_transform_u<T: Float>(
     x: &[T],
     std_dev: &[T],
-    kind: TrigKind,
+    kind: RealKind,
     norm: Norm,
     out: &mut [T],
     std_out: &mut [T],

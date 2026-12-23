@@ -22,6 +22,37 @@ pub enum RealKind {
     Dst3,
     /// Sine type IV.
     Dst4,
+    /// Cosine type V; the sum of its definition has cost `n^2`.
+    Dct5,
+    /// Cosine type VI; cost `n^2`.
+    Dct6,
+    /// Cosine type VII; cost `n^2`.
+    Dct7,
+    /// Cosine type VIII; cost `n^2`.
+    Dct8,
+    /// Sine type V; cost `n^2`.
+    Dst5,
+    /// Sine type VI; cost `n^2`.
+    Dst6,
+    /// Sine type VII; cost `n^2`.
+    Dst7,
+    /// Sine type VIII; cost `n^2`.
+    Dst8,
+}
+
+/// True for types V to VIII, which use the defining sum and no scratch.
+pub(crate) fn extended(kind: RealKind) -> bool {
+    matches!(
+        kind,
+        RealKind::Dct5
+            | RealKind::Dct6
+            | RealKind::Dct7
+            | RealKind::Dct8
+            | RealKind::Dst5
+            | RealKind::Dst6
+            | RealKind::Dst7
+            | RealKind::Dst8
+    )
 }
 
 /// Integer denominator of the angle in units of pi.
@@ -51,6 +82,9 @@ fn denominator(n: usize, kind: RealKind) -> usize {
 /// ```
 #[must_use]
 pub fn real_scratch_len(n: usize, kind: RealKind) -> usize {
+    if extended(kind) {
+        return 0;
+    }
     let length = denominator(n, kind).saturating_mul(2);
     length
         .saturating_mul(2)
@@ -125,6 +159,7 @@ fn offsets<T: Float>(kind: RealKind) -> (T, T, usize) {
         RealKind::Dst1 => (T::ONE, T::ZERO, 1),
         RealKind::Dst2 => (half, T::ZERO, 1),
         RealKind::Dst3 => (T::ONE, half, 0),
+        _ => (T::ZERO, T::ZERO, 0),
     }
 }
 
@@ -223,6 +258,9 @@ pub fn real_transform<T: Float>(
     out: &mut [T],
     scratch: &mut [Complex<T>],
 ) -> Result<(), Error> {
+    if extended(kind) {
+        return crate::trig::trig_transform(x, kind, norm, out);
+    }
     validate(x, kind, out, scratch)?;
     let n = x.len();
     let length = 2 * denominator(n, kind);
@@ -276,6 +314,9 @@ pub fn inverse_real_transform<T: Float>(
     out: &mut [T],
     scratch: &mut [Complex<T>],
 ) -> Result<(), Error> {
+    if extended(kind) {
+        return crate::trig::inverse_trig_transform(x, kind, norm, out);
+    }
     let inverse = match kind {
         RealKind::Dct2 => RealKind::Dct3,
         RealKind::Dct3 => RealKind::Dct2,
@@ -328,6 +369,9 @@ pub fn real_transform_u<T: Float>(
     std_out: &mut [T],
     scratch: &mut [Complex<T>],
 ) -> Result<(), Error> {
+    if extended(kind) {
+        return crate::trig::trig_transform_u(x, std_dev, kind, norm, out, std_out);
+    }
     check_std_dev("std_dev", std_dev, x.len(), |s| [s, s])?;
     exact("std_out", x.len(), std_out.len())?;
     real_transform(x, kind, norm, out, scratch)?;

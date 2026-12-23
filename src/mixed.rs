@@ -30,6 +30,7 @@ fn offsets<T: Float>(kind: RealKind) -> (T, T, usize) {
         RealKind::Dst1 => (T::ONE, T::ZERO, 1),
         RealKind::Dst2 => (half, T::ZERO, 1),
         RealKind::Dst3 => (T::ONE, half, 0),
+        _ => (T::ZERO, T::ZERO, 0),
     }
 }
 
