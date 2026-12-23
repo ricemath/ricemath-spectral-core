@@ -246,10 +246,12 @@ func InverseRealTransform[T Float](
 	if inverse == 0 && kind != RealKindDct1 { // not in the map: types I and IV invert themselves
 		inverse = kind
 	}
-	if norm == NormBackward {
+	switch norm {
+	case NormBackward:
 		norm = NormForward
-	} else if norm == NormForward {
+	case NormForward:
 		norm = NormBackward
+	case NormOrtho:
 	}
 	return RealTransform(x, inverse, norm, out, scratch)
 }

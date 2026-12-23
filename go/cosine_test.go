@@ -57,7 +57,7 @@ func realKindOf(t testing.TB, name string) RealKind {
 func replayReal[T Float](t *testing.T) {
 	row := func(r row) ([]float64, error) {
 		kind := realKindOf(t, r.args[0])
-		var x []T
+		x := make([]T, 0, len(list(t, r.args[1])))
 		for _, v := range list(t, r.args[1]) {
 			x = append(x, fromF64[T](v))
 		}
@@ -132,8 +132,18 @@ func TestInverseAndOrthoEnergy(t *testing.T) {
 // coefficient is the independent defining matrix, with the endpoint factors applied explicitly.
 func coefficient(n, j, k int, kind RealKind, norm Norm) float64 {
 	firstJ, lastJ, firstK, lastK := j == 0, j == n-1, k == 0, k == n-1
+	a, b, d := coefficientTerms(n, j, k, kind)
+	angle := math.Pi * a * b / d
+	c := 2 * math.Cos(angle)
+	if isSine(kind) {
+		c = 2 * math.Sin(angle)
+	}
+	return scaleCoefficient(c, angle, d, kind, norm, [4]bool{firstJ, lastJ, firstK, lastK})
+}
+
+// coefficientTerms returns the angle factors and the divisor of the defining matrix.
+func coefficientTerms(n, j, k int, kind RealKind) (a, b, d float64) {
 	fn, fj, fk := float64(n), float64(j), float64(k)
-	var a, b, d float64
 	switch kind {
 	case RealKindDct1:
 		a, b, d = fj, fk, fn-1
@@ -149,14 +159,17 @@ func coefficient(n, j, k int, kind RealKind, norm Norm) float64 {
 		a, b, d = fj+0.5, fk+1, fn
 	case RealKindDst3:
 		a, b, d = fj+1, fk+0.5, fn
+	case RealKindDst4:
+		a, b, d = fj+0.5, fk+0.5, fn
 	default:
 		a, b, d = fj+0.5, fk+0.5, fn
 	}
-	angle := math.Pi * a * b / d
-	c := 2 * math.Cos(angle)
-	if isSine(kind) {
-		c = 2 * math.Sin(angle)
-	}
+	return a, b, d
+}
+
+// scaleCoefficient applies the endpoint factors and the normalization.
+func scaleCoefficient(c, angle, d float64, kind RealKind, norm Norm, ends [4]bool) float64 {
+	firstJ, lastJ, firstK, lastK := ends[0], ends[1], ends[2], ends[3]
 	inputEnd := (kind == RealKindDct1 && (firstJ || lastJ)) ||
 		(kind == RealKindDct3 && firstJ) || (kind == RealKindDst3 && lastJ)
 	if inputEnd {
@@ -178,6 +191,7 @@ func coefficient(n, j, k int, kind RealKind, norm Norm) float64 {
 		c /= math.Sqrt(2 * d)
 	case NormForward:
 		c /= 2 * d
+	case NormBackward:
 	}
 	return c
 }

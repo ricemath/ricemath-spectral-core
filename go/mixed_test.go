@@ -54,7 +54,7 @@ func axisKindOf(t testing.TB, name string) AxisKind {
 }
 
 func allAxisKinds(t testing.TB) []AxisKind {
-	var kinds []AxisKind
+	kinds := make([]AxisKind, 0, 10)
 	for _, name := range []string{"none", "fft", "dct1", "dct2", "dct3", "dct4", "dst1", "dst2", "dst3", "dst4"} {
 		kinds = append(kinds, axisKindOf(t, name))
 	}
@@ -73,12 +73,14 @@ func runAxes(t testing.TB, x []Complex[float64], shape []int, kinds []AxisKind, 
 
 func replayMixed[T Float](t *testing.T) {
 	row := func(r row) ([]float64, error) {
-		var shape []int
-		for _, v := range list(t, r.args[0]) {
+		dims := list(t, r.args[0])
+		shape := make([]int, 0, len(dims))
+		for _, v := range dims {
 			shape = append(shape, int(v))
 		}
-		var kinds []AxisKind
-		for _, name := range strings.Split(r.args[1], ",") {
+		names := strings.Split(r.args[1], ",")
+		kinds := make([]AxisKind, 0, len(names))
+		for _, name := range names {
 			kinds = append(kinds, axisKindOf(t, name))
 		}
 		v := list(t, r.args[2])
@@ -89,7 +91,7 @@ func replayMixed[T Float](t *testing.T) {
 		out := make([]Complex[T], len(x))
 		scratch := make([]Complex[T], TransformAxesScratchLen(shape, kinds))
 		err := TransformAxes(x, shape, kinds, NormBackward, out, scratch)
-		var got []float64
+		got := make([]float64, 0, 2*len(out))
 		for _, c := range out {
 			got = append(got, float64(c.Re), float64(c.Im))
 		}
@@ -152,7 +154,7 @@ func TestAxisKindNoneAxesOnlyCopy(t *testing.T) {
 }
 
 func mixedRowsOf(lengths []int) []int {
-	offsets := []int{0}
+	offsets := make([]int, 1, 1+len(lengths))
 	for _, l := range lengths {
 		offsets = append(offsets, offsets[len(offsets)-1]+l)
 	}
