@@ -1,3 +1,4 @@
+with Ada.Strings.Unbounded;
 with AUnit.Assertions;       use AUnit.Assertions;
 with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
@@ -45,6 +46,9 @@ package body Spectral_Suite is
       package D is new Ricemath_Spectral_Core.Generic_Dft (Real, Ty, Fl);
       package U is new Ricemath_Spectral_Core.Generic_Uncertainty (Real, Ty, Fl);
       package R is new Replay (Real);
+
+      use type D.Complex_Array;
+      use type Ty.Complex_Variance;
 
       One : constant Ty.Complex := (Re => 1.0, Im => 0.0);
 
@@ -246,7 +250,7 @@ package body Spectral_Suite is
          Assert (Err.Kind = Length, "short out");
          Assert (Message (Err) = "out: length 1, expected 2", "out text");
          D.Dft_Direct
-           ([others => (Re => Nan, Im => 0.0)],
+           (D.Complex_Array'(1 .. 2 => (Re => Nan, Im => 0.0)),
             Forward,
             Backward,
             Out2,
@@ -272,7 +276,8 @@ package body Spectral_Suite is
             end loop;
          end;
          declare
-            Long3 : constant D.Complex_Array (1 .. 3) := [others => (0.0, 0.0)];
+            Long3 : constant D.Complex_Array (1 .. 3) :=
+              [others => (Re => 0.0, Im => 0.0)];
          begin
             D.Dft_Direct_U (Two, Long3, Forward, Backward, Out2, Var2, Err);
             Assert

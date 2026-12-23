@@ -2,6 +2,8 @@ with Ada.Text_IO;
 
 package body Fixture_Reader is
 
+   use type Ada.Containers.Count_Type;
+
    LF : constant Character := Character'Val (10);
    CR : constant Character := Character'Val (13);
 
