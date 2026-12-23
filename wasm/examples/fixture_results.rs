@@ -151,7 +151,7 @@ fn int_slice(v: &[usize]) -> String {
 }
 
 /// A slice of texts.
-fn text_slice<'a>(v: &[&'a str]) -> String {
+fn text_slice(v: &[&str]) -> String {
     slice(v.len(), v.iter().map(|x| text(x)).collect())
 }
 
@@ -283,9 +283,21 @@ fn run_dft_u(row: &Row) -> Result<Case, String> {
     let (mut out, mut var) = (vec![Complex::ZERO; n], vec![ComplexVariance::ZERO; n]);
     let mut scratch = vec![Complex::ZERO; fft_scratch_len(n)];
     let norm = Norm::Backward;
-    let done = fft_u(&x, &std_dev, direction(way), norm, &mut out, &mut var, &mut scratch);
+    let done = fft_u(
+        &x,
+        &std_dev,
+        direction(way),
+        norm,
+        &mut out,
+        &mut var,
+        &mut scratch,
+    );
     let factor = f64::from(u32::try_from(n).map_err(|e| e.to_string())?);
-    let back = if direction(way) == Direction::Inverse { factor * factor } else { 1.0 };
+    let back = if direction(way) == Direction::Inverse {
+        factor * factor
+    } else {
+        1.0
+    };
     let got = done.map(|()| {
         let parts = var.iter().flat_map(|c| [c.re, c.im, c.covariance]);
         parts.map(|p| p * back).collect()
@@ -334,7 +346,10 @@ fn run_fftn(row: &Row) -> Result<Case, String> {
 fn run_mixed(row: &Row) -> Result<Case, String> {
     let shape = sizes(arg(row, 0)?)?;
     let names: Vec<&str> = arg(row, 1)?.split(',').collect();
-    let kinds = names.iter().map(|n| axis_kind(n)).collect::<Result<Vec<_>, _>>()?;
+    let kinds = names
+        .iter()
+        .map(|n| axis_kind(n))
+        .collect::<Result<Vec<_>, _>>()?;
     let v = floats(arg(row, 2)?)?;
     let x = complex(&v)?;
     let mut out = vec![Complex::ZERO; x.len()];
@@ -356,7 +371,10 @@ fn run_freq(row: &Row, real: bool) -> Result<Case, String> {
         fftfreq(spacing, &mut out)
     };
     let big = expected.iter().fold(1.0_f64, |a, b| a.max(b.abs()));
-    let tol = Tol { abs: 4.0 * f64::EPSILON * big, rel: 0.0 };
+    let tol = Tol {
+        abs: 4.0 * f64::EPSILON * big,
+        rel: 0.0,
+    };
     let args = vec![int(n), bits(spacing)];
     Ok(case(args, done.map(|()| out), tol))
 }
@@ -373,16 +391,33 @@ fn run_next_fast_len(row: &Row) -> Result<Case, String> {
 
 /// The amplitude and the phase.
 fn run_polar(row: &Row) -> Result<Case, String> {
-    let v = row.args.iter().map(|a| a.parse::<f64>().map_err(|e| e.to_string()));
+    let v = row
+        .args
+        .iter()
+        .map(|a| a.parse::<f64>().map_err(|e| e.to_string()));
     let v = v.collect::<Result<Vec<f64>, String>>()?;
-    let [re, im, vr, vi, cov] = v[..] else {
-        return Err(format!("{}:{}: polar needs 5 arguments", row.name, row.line));
+    let [re, im, vr, vi, cov] = *v.as_slice() else {
+        return Err(format!(
+            "{}:{}: polar needs 5 arguments",
+            row.name, row.line
+        ));
     };
-    let variance = ComplexVariance { re: vr, im: vi, covariance: cov };
+    let variance = ComplexVariance {
+        re: vr,
+        im: vi,
+        covariance: cov,
+    };
     let got = polar(Complex::new(re, im), variance);
     let got = got.map(|p| vec![p.amplitude, p.amplitude_std_dev, p.phase, p.phase_std_dev]);
     let args = v.iter().map(|x| bits(*x)).collect();
-    Ok(case(args, got, Tol { abs: 1e-14, rel: 1e-14 }))
+    Ok(case(
+        args,
+        got,
+        Tol {
+            abs: 1e-14,
+            rel: 1e-14,
+        },
+    ))
 }
 
 /// Runs one row.
@@ -427,7 +462,7 @@ fn status(error: &Error) -> (u8, &'static str) {
         Error::InvalidInput { name, .. } => (1, name),
         Error::Length { name, .. } => (2, name),
         Error::Overflow { function } => (3, function),
-        Error::Write => (5, "reason"),
+        _ => (5, "reason"),
     }
 }
 
@@ -446,7 +481,11 @@ fn compare(row: &Row, got: &Got, tol: &Tol) -> Result<(Vec<String>, bool), Strin
 
 /// The type field of a row.
 fn kind_of(name: &str) -> &'static str {
-    if name == "next_fast_len" { "text" } else { "f64" }
+    if name == "next_fast_len" {
+        "text"
+    } else {
+        "f64"
+    }
 }
 
 /// Makes the whole output text.
@@ -477,7 +516,9 @@ pub(crate) fn render() -> Result<Rendered, String> {
             Err(e) => (Vec::new(), false, status(e)),
         };
         if !agree {
-            mismatches.push(format!("{label}: the result does not agree with the fixture"));
+            mismatches.push(format!(
+                "{label}: the result does not agree with the fixture"
+            ));
         }
         let _ = writeln!(
             text,
@@ -503,11 +544,18 @@ pub(crate) fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    if std::io::stdout().write_all(rendered.text.as_bytes()).is_err() {
+    if std::io::stdout()
+        .write_all(rendered.text.as_bytes())
+        .is_err()
+    {
         return ExitCode::FAILURE;
     }
     for m in &rendered.mismatches {
         let _ = writeln!(std::io::stderr(), "fixture_results: {m}");
     }
-    if rendered.mismatches.is_empty() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+    if rendered.mismatches.is_empty() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
 }

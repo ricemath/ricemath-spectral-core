@@ -22,13 +22,16 @@ fn every_row_has_one_line_and_end_has_the_count() {
     let lines: Vec<&str> = rendered.text.lines().collect();
     let r_lines = lines.iter().filter(|l| l.starts_with("R\t")).count();
     assert_eq!(r_lines + program::EXCEPTIONS.len(), fixture_rows());
-    assert_eq!(lines.last().copied(), Some(format!("END\t{r_lines}").as_str()));
+    assert_eq!(
+        lines.last().copied(),
+        Some(format!("END\t{r_lines}").as_str())
+    );
     assert_eq!(lines.len(), r_lines + 1);
 }
 
 #[test]
 fn the_list_of_exceptions_is_exact() {
-    assert!(program::EXCEPTIONS.is_empty());
+    assert_eq!(program::EXCEPTIONS.as_slice(), []);
 }
 
 #[test]
