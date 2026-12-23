@@ -21,6 +21,8 @@ package body Fourier_Suite is
 
    type U64 is mod 2**64;
 
+   type Int_Array is array (Positive range <>) of Integer;
+
    --  A repeatable value from -2 to 2 in steps of 1/64, as noise (seed, i).
    function Noise (Seed : Natural; I : Natural) return Long_Float is
       V : U64 := U64 (Seed) * 6364136223846793005 + U64 (I) * 1442695040888963407;
@@ -773,19 +775,210 @@ package body Fourier_Suite is
          Assert (Err.Kind = Length, "a shape that does not fit x");
          Shift (Odd, [3], [1], Err);
          Assert (Err.Kind = Invalid_Input, "an axis not in the shape");
-         pragma Unreferenced (Items);
       end Test_Axes_Rules;
 
       procedure Test_Axes_Agree (T : in out Fixture) is
          pragma Unreferenced (T);
+
+         procedure Shift is new A.Fftshift (Integer, Int_Array);
+         procedure Unshift is new A.Ifftshift (Integer, Int_Array);
+
+         procedure One_By_One (Shape : A.Index_Array; Seed : Natural) is
+            Total : Natural := 1;
+            Rank  : constant Natural := Shape'Length;
+         begin
+            for N of Shape loop
+               Total := Total * N;
+            end loop;
+            declare
+               X    : constant D.Complex_Array := Samples (Total, Seed);
+               Axes : A.Index_Array (1 .. Rank);
+            begin
+               for I in Axes'Range loop
+                  Axes (I) := I - 1;
+               end loop;
+               for Way in Direction loop
+                  declare
+                     Together : constant D.Complex_Array :=
+                       Run_N (X, Shape, Axes, Way, Ortho);
+                     Step     : D.Complex_Array := X;
+                  begin
+                     for I in reverse Axes'Range loop
+                        Step :=
+                          Run_N (Step, Shape, [1 => Axes (I)], Way, Ortho);
+                     end loop;
+                     Assert
+                       (Diff (Together, Step) < Tol,
+                        Label & ": one axis at a time, rank" & Rank'Image);
+                  end;
+               end loop;
+            end;
+         end One_By_One;
+
+         procedure Check_Shift
+           (Count : Positive; Shape, Axes : A.Index_Array; Want : Int_Array)
+         is
+            X    : Int_Array (1 .. Count);
+            Orig : Int_Array (1 .. Count);
+            Err  : Error;
+         begin
+            for I in X'Range loop
+               X (I) := I - 1;
+            end loop;
+            Orig := X;
+            Shift (X, Shape, Axes, Err);
+            Assert (Err.Kind = Ok, "fftshift");
+            Assert (Want'Length = 0 or else X = Want, "fftshift, numpy");
+            Unshift (X, Shape, Axes, Err);
+            Assert (Err.Kind = Ok and then X = Orig, "ifftshift inverts");
+         end Check_Shift;
       begin
-         null;
+         One_By_One ([7], 40);
+         One_By_One ([3, 4], 41);
+         One_By_One ([5, 1, 6], 42);
+         One_By_One ([2, 3, 5], 43);
+         One_By_One ([4, 7, 3], 44);
+         declare
+            Shape : constant A.Index_Array := [3, 5, 4];
+            X     : constant D.Complex_Array := Samples (60, 9);
+            Y     : constant D.Complex_Array :=
+              Run_N (X, Shape, [2, 0], Forward, Backward);
+            Z     : constant D.Complex_Array :=
+              Run_N (Y, Shape, [0, 2], Inverse, Backward);
+         begin
+            Assert (Diff (X, Z) < Tol, Label & ": the round trip");
+         end;
+         Check_Shift (8, [8], [0], [4, 5, 6, 7, 0, 1, 2, 3]);
+         Check_Shift (5, [5], [0], [3, 4, 0, 1, 2]);
+         Check_Shift (6, [2, 3], [1], [2, 0, 1, 5, 3, 4]);
+         Check_Shift (20, [5, 4], [0, 1], []);
+         Check_Shift (18, [3, 3, 2], [0, 1, 2], []);
+         Check_Shift (6, [1, 6], [0, 1], []);
       end Test_Axes_Agree;
+
+      --  The variance of each result by one unit sample at a time.
+      procedure Direct_Variance
+        (X, Sd : D.Complex_Array;
+         Shape, Axes : A.Index_Array;
+         Way : Direction;
+         Nrm : Norm;
+         Direct : in out D.Variance_Array)
+      is
+         N : constant Natural := X'Length;
+      begin
+         for J in 1 .. N loop
+            declare
+               Unit : D.Complex_Array (1 .. N) := [others => Ty.Complex_Zero];
+               P    : constant Real := Sd (J).Re * Sd (J).Re;
+               Q    : constant Real := Sd (J).Im * Sd (J).Im;
+            begin
+               Unit (J) := (Re => 1.0, Im => 0.0);
+               Unit := Run_N (Unit, Shape, Axes, Way, Nrm);
+               for L in 1 .. N loop
+                  declare
+                     C : constant Cx := Unit (L);
+                  begin
+                     Direct (L).Re :=
+                       Direct (L).Re + C.Re * C.Re * P + C.Im * C.Im * Q;
+                     Direct (L).Im :=
+                       Direct (L).Im + C.Im * C.Im * P + C.Re * C.Re * Q;
+                     Direct (L).Covariance :=
+                       Direct (L).Covariance + C.Re * C.Im * (P - Q);
+                  end;
+               end loop;
+            end;
+         end loop;
+      end Direct_Variance;
+
+      procedure Check_Variance (Shape, Axes : A.Index_Array; Seed : Natural) is
+         N : Natural := 1;
+      begin
+         for L of Shape loop
+            N := N * L;
+         end loop;
+         declare
+            X  : constant D.Complex_Array := Samples (N, 70 + Seed);
+            Sd : constant D.Complex_Array := Spread (N, 90 + Seed);
+         begin
+            for Way in Direction loop
+               for Nrm in Norm loop
+                  declare
+                     Output  : D.Complex_Array (1 .. N);
+                     Var     : D.Variance_Array (1 .. N);
+                     Direct  : D.Variance_Array (1 .. N) :=
+                       [others => Ty.Variance_Zero];
+                     Scratch : D.Complex_Array
+                       (1 .. A.Fftn_Scratch_Len (Shape, Axes));
+                     Err     : Error;
+                  begin
+                     A.Fftn_U
+                       (X, Sd, Shape, Axes, Way, Nrm, Output, Var, Scratch, Err);
+                     Assert (Err.Kind = Ok, "fftn_u: " & Message (Err));
+                     Assert
+                       (Output = Run_N (X, Shape, Axes, Way, Nrm),
+                        Label & ": fftn_u values have the bits of fftn");
+                     Direct_Variance (X, Sd, Shape, Axes, Way, Nrm, Direct);
+                     for J in 1 .. N loop
+                        declare
+                           Limit : constant Long_Float :=
+                             Tol
+                             * (1.0
+                                + Fl.To_F64 (Direct (J).Re + Direct (J).Im));
+                           Dre   : constant Real := Var (J).Re - Direct (J).Re;
+                           Dim   : constant Real := Var (J).Im - Direct (J).Im;
+                           Dcov  : constant Real :=
+                             Var (J).Covariance - Direct (J).Covariance;
+                        begin
+                           Assert
+                             (abs Fl.To_F64 (Dre) < Limit
+                              and then abs Fl.To_F64 (Dim) < Limit
+                              and then abs Fl.To_F64 (Dcov) < Limit,
+                              Label & ": fftn_u variance, n =" & N'Image);
+                        end;
+                     end loop;
+                  end;
+               end loop;
+            end loop;
+         end;
+      end Check_Variance;
 
       procedure Test_Axes_Variances (T : in out Fixture) is
          pragma Unreferenced (T);
+         X       : constant D.Complex_Array := Samples (12, 5);
+         Output  : D.Complex_Array (1 .. 12);
+         Var     : D.Variance_Array (1 .. 12);
+         Var2    : D.Variance_Array (1 .. 12);
+         Shape   : constant A.Index_Array := [3, 4];
+         Axes    : constant A.Index_Array := [0, 1];
+         Scratch : D.Complex_Array (1 .. A.Fftn_Scratch_Len (Shape, Axes));
+         Err     : Error;
       begin
-         null;
+         Check_Variance ([6], [0], 0);
+         Check_Variance ([3, 4], [0, 1], 1);
+         Check_Variance ([3, 4], [1], 2);
+         Check_Variance ([2, 3, 5], [2, 0], 3);
+         Check_Variance ([5, 3], [0, 1], 4);
+         A.Fftn_U
+           (X, [1 => Ty.Complex_Zero], Shape, Axes, Forward, Backward, Output,
+            Var, Scratch, Err);
+         Assert (Err.Kind = Ok, "fftn_u, zero");
+         Assert
+           (Var = D.Variance_Array'(Var'Range => Ty.Variance_Zero),
+            Label & ": zero std_dev gives zero variance");
+         A.Fftn_U
+           (X, [1 => (Re => 0.5, Im => 0.25)], Shape, Axes, Forward, Backward,
+            Output, Var, Scratch, Err);
+         Assert (Err.Kind = Ok, "fftn_u, one value");
+         A.Fftn_U
+           (X, D.Complex_Array'(1 .. 12 => (Re => 0.5, Im => 0.25)), Shape,
+            Axes, Forward, Backward, Output, Var2, Scratch, Err);
+         Assert (Err.Kind = Ok and then Var = Var2, "one value serves all");
+         A.Fftn_U
+           (X, [1 => (Re => -1.0, Im => 0.0)], Shape, Axes, Forward, Backward,
+            Output, Var, Scratch, Err);
+         Assert
+           (Err.Kind = Invalid_Input and then Name_Of (Err) = "std_dev",
+            "a bad std_dev names std_dev");
       end Test_Axes_Variances;
 
    end Tests;
