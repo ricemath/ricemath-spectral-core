@@ -14,7 +14,6 @@ internal static class Loader
         : RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? "libricemath_spectral_core_capi.dylib"
         : "libricemath_spectral_core_capi.so";
 
-    [ModuleInitializer]
     internal static void Install()
     {
         NativeLibrary.SetDllImportResolver(typeof(Loader).Assembly, Resolve);
