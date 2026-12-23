@@ -178,6 +178,10 @@ def buffer_info(name: str, ret: str, args: list) -> dict | str:
             ins.append(it)
         elif it["role"] == "in":
             ins.append(it)
+        elif it["name"] == "x":
+            it["inplace"] = True
+            ins.append(it)
+            outs.append(it)
         elif it["name"] == "scratch":
             it["scratch"] = True
         else:
