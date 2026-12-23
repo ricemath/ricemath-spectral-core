@@ -51,7 +51,7 @@ ok( near( [ map { $_->[0] } @{$half} ],        [ 10, -2, -4, 0 ] ), 'rfftn real 
 ok( near( irfftn( $half, \@shape, \@axes, 0 ), [ 1,   2,  3, 4 ] ), 'irfftn undoes rfftn' );
 my ( $v, $var ) = rfftn_u( [ 1, 2, 3, 4 ], 1, \@shape, \@axes, 0 );
 is( scalar @{$var}, 4, 'rfftn_u gives a variance for each output' );
-my ( $r, $rs ) = irfftn_u( $half, 1, \@shape, \@axes, 0 );
+my ( $r, $rs ) = irfftn_u( $half, [ map { [ 1, 1 ] } @{$half} ], \@shape, \@axes, 0 );
 is( scalar @{$rs}, 4, 'irfftn_u gives a std_dev for each output' );
 ok( rfftn_scratch_len( \@shape, \@axes ) > 0,  'rfftn_scratch_len' );
 ok( irfftn_scratch_len( \@shape, \@axes ) > 0, 'irfftn_scratch_len' );
