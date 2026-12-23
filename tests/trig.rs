@@ -1,14 +1,4 @@
 //! Types V to VIII, Hartley, MDCT and Walsh-Hadamard: definition sums, inverses, energy and errors.
-#![allow(
-    clippy::cast_precision_loss,
-    clippy::indexing_slicing,
-    clippy::unwrap_used,
-    clippy::float_cmp,
-    clippy::many_single_char_names,
-    clippy::similar_names,
-    clippy::cast_possible_truncation,
-    reason = "test code with small fixed sizes"
-)]
 
 use ricemath_spectral_core::{
     Error, Norm, TrigKind, WalshOrder, hartley, hartley_u, imdct, inverse_hartley,
@@ -29,15 +19,19 @@ const KINDS: [TrigKind; 8] = [
 const NORMS: [Norm; 3] = [Norm::Backward, Norm::Forward, Norm::Ortho];
 const LENGTHS: [usize; 8] = [1, 2, 3, 5, 7, 8, 13, 16];
 
+fn fl(v: usize) -> f64 {
+    f64::from(u32::try_from(v).unwrap())
+}
+
 fn signal(n: usize) -> Vec<f64> {
     (0..n)
-        .map(|i| ((i * 7 + 3) % 11) as f64 - 4.5 + 0.25 * i as f64)
+        .map(|i| fl((i * 7 + 3) % 11) - 4.5 + 0.25 * fl(i))
         .collect()
 }
 
 /// Defining sum with floating-point offsets, unscaled.
 fn definition(x: &[f64], kind: TrigKind) -> Vec<f64> {
-    let n = x.len() as f64;
+    let n = fl(x.len());
     let (m, a, b, sine, sa, sb) = match kind {
         TrigKind::Dct5 => (2.0 * n - 1.0, 0.0, 0.0, false, 0.0, 0.0),
         TrigKind::Dct6 => (2.0 * n - 1.0, 0.5, 0.0, false, 0.0, 0.0),
@@ -53,7 +47,7 @@ fn definition(x: &[f64], kind: TrigKind) -> Vec<f64> {
             x.iter()
                 .enumerate()
                 .map(|(j, v)| {
-                    let t = core::f64::consts::TAU * (j as f64 + a + sa) * (k as f64 + b + sb) / m;
+                    let t = core::f64::consts::TAU * (fl(j) + a + sa) * (fl(k) + b + sb) / m;
                     v * if sine { t.sin() } else { t.cos() }
                 })
                 .sum()
@@ -116,7 +110,7 @@ fn trig_is_linear() {
 fn trig_uncertainty_matches_unit_responses() {
     let n = 6;
     let x = signal(n);
-    let sd: Vec<f64> = (0..n).map(|i| 0.1 + 0.05 * i as f64).collect();
+    let sd: Vec<f64> = (0..n).map(|i| 0.1 + 0.05 * fl(i)).collect();
     for kind in KINDS {
         let (mut y, mut u) = (vec![0.0; n], vec![0.0; n]);
         trig_transform_u(&x, &sd, kind, Norm::Backward, &mut y, &mut u).unwrap();
@@ -212,7 +206,7 @@ fn hartley_definition_inverse_energy() {
                 x.iter()
                     .enumerate()
                     .map(|(j, v)| {
-                        let t = core::f64::consts::TAU * (j * k) as f64 / n as f64;
+                        let t = core::f64::consts::TAU * fl(j * k) / fl(n);
                         v * (t.cos() + t.sin())
                     })
                     .sum()
@@ -285,7 +279,7 @@ fn walsh_hadamard_rows_inverse_energy() {
 fn mdct_matches_definition_and_overlap_add_restores() {
     let n = 8;
     let window: Vec<f64> = (0..2 * n)
-        .map(|i| (core::f64::consts::PI * (i as f64 + 0.5) / (2 * n) as f64).sin())
+        .map(|i| (core::f64::consts::PI * (fl(i) + 0.5) / fl(2 * n)).sin())
         .collect();
     let total = 5 * n;
     let sig = signal(total);
@@ -301,9 +295,9 @@ fn mdct_matches_definition_and_overlap_add_restores() {
                         .map(|i| {
                             window[i]
                                 * block[i]
-                                * (core::f64::consts::PI / n as f64
-                                    * (i as f64 + 0.5 + n as f64 / 2.0)
-                                    * (k as f64 + 0.5))
+                                * (core::f64::consts::PI / fl(n)
+                                    * (fl(i) + 0.5 + fl(n) / 2.0)
+                                    * (fl(k) + 0.5))
                                     .cos()
                         })
                         .sum()
