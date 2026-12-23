@@ -12,7 +12,7 @@
 #include "xll_abi.h"
 
 #define XLL_EXPORT __declspec(dllexport)
-#define MAX_N 1024U
+#define MAX_N ((size_t)1024U)
 #define MAX_CELLS (5U * MAX_N)
 #define MAX_EXACT_INT 9007199254740992.0
 #define REG_ARGS 10
@@ -104,7 +104,7 @@ static XLOPER12 *fail_status(int32_t status)
 /* True for a number that is not infinite and not NaN (v - v is 0 only then). */
 static int is_finite(double v)
 {
-    return (v - v) == 0.0;
+    return isfinite(v) != 0;
 }
 
 static int read_multi(const XLOPER12 *m, double *dst, size_t cap, size_t *count)
@@ -455,11 +455,11 @@ static int bind_excel(void)
     if (host == NULL) {
         return 0;
     }
-    const FARPROC p = GetProcAddress(host, XLL_CALLBACK_NAME);
+    FARPROC p = GetProcAddress(host, XLL_CALLBACK_NAME);
     if (p == NULL) {
         return 0;
     }
-    (void)memcpy(&g_excel12v, &p, sizeof p);
+    (void)memcpy((void *)&g_excel12v, (const void *)&p, sizeof p);
     return 1;
 }
 

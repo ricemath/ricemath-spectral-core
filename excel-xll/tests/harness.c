@@ -122,7 +122,11 @@ static void multi_of(XLOPER12 *m, XLOPER12 *cells, const double *v, int rows, in
 
 static int bits_equal(double a, double b)
 {
-    return memcmp(&a, &b, sizeof a) == 0;
+    uint64_t ua = 0U;
+    uint64_t ub = 0U;
+    (void)memcpy(&ua, &a, sizeof ua);
+    (void)memcpy(&ub, &b, sizeof ub);
+    return ua == ub;
 }
 
 static int is_err(const XLOPER12 *r, int32_t code)
@@ -138,10 +142,10 @@ typedef XLOPER12 *(*udf4)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *);
 /* Looks up an export and stores the function pointer in *dst (a memcpy keeps ISO C happy). */
 static int bind_symbol(HMODULE dll, const char *name, void *dst)
 {
-    const FARPROC p = GetProcAddress(dll, name);
+    FARPROC p = GetProcAddress(dll, name);
     check(p != NULL, name);
     if (p != NULL) {
-        (void)memcpy(dst, &p, sizeof p);
+        (void)memcpy(dst, (const void *)&p, sizeof p);
     }
     return p != NULL;
 }
@@ -184,7 +188,7 @@ static void check_registration(void)
 static void test_polar(HMODULE dll)
 {
     udf2 f = NULL;
-    if (bind_symbol(dll, "xll_polar", &f) == 0) {
+    if (bind_symbol(dll, "xll_polar", (void *)&f) == 0) {
         return;
     }
     XLOPER12 vc[2];
@@ -219,7 +223,7 @@ static void test_polar(HMODULE dll)
 static void test_dft(HMODULE dll)
 {
     udf3 f = NULL;
-    if (bind_symbol(dll, "xll_dft_direct", &f) == 0) {
+    if (bind_symbol(dll, "xll_dft_direct", (void *)&f) == 0) {
         return;
     }
     enum { N = 4 };
@@ -235,8 +239,8 @@ static void test_dft(HMODULE dll)
     rm_spectralcore_c64 want[N];
     rm_spectralcore_detail d;
     for (int i = 0; i < N; i++) {
-        in[i].re = xs[2 * i];
-        in[i].im = xs[(2 * i) + 1];
+        in[i].re = xs[2U * (size_t)i];
+        in[i].im = xs[(2U * (size_t)i) + 1U];
     }
     check(rm_spectralcore_dft_direct(in, N, 1, 1, want, N, &d) == RM_SPECTRALCORE_OK, "C dft_direct");
     const XLOPER12 *r = f(&x, &dir, &norm);
@@ -244,7 +248,7 @@ static void test_dft(HMODULE dll)
     check(shaped, "dft_direct: 4 rows of 2");
     for (int i = 0; shaped && i < N; i++) {
         const XLOPER12 *a = r->val.array.lparray;
-        check(bits_equal(a[2 * i].val.num, want[i].re) && bits_equal(a[(2 * i) + 1].val.num, want[i].im),
+        check(bits_equal(a[2U * (size_t)i].val.num, want[i].re) && bits_equal(a[(2U * (size_t)i) + 1U].val.num, want[i].im),
               "dft_direct: bits of the C function");
     }
     num_cell(&dir, 7.0);
@@ -259,7 +263,7 @@ static void test_dft(HMODULE dll)
 static void test_dft_u(HMODULE dll)
 {
     udf4 f = NULL;
-    if (bind_symbol(dll, "xll_dft_direct_u", &f) == 0) {
+    if (bind_symbol(dll, "xll_dft_direct_u", (void *)&f) == 0) {
         return;
     }
     enum { N = 4 };
@@ -279,8 +283,8 @@ static void test_dft_u(HMODULE dll)
     rm_spectralcore_variance64 var[N];
     rm_spectralcore_detail d;
     for (int i = 0; i < N; i++) {
-        in[i].re = xs[2 * i];
-        in[i].im = xs[(2 * i) + 1];
+        in[i].re = xs[2U * (size_t)i];
+        in[i].im = xs[(2U * (size_t)i) + 1U];
         std[i].re = 0.125;
         std[i].im = 0.125;
     }
@@ -290,7 +294,7 @@ static void test_dft_u(HMODULE dll)
     const int shaped = r->xltype == xltypeMulti && r->val.array.rows == N && r->val.array.columns == 5;
     check(shaped, "dft_direct_u: 4 rows of 5");
     for (int i = 0; shaped && i < N; i++) {
-        const XLOPER12 *a = &r->val.array.lparray[5 * i];
+        const XLOPER12 *a = &r->val.array.lparray[5U * (size_t)i];
         check(bits_equal(a[0].val.num, out[i].re) && bits_equal(a[1].val.num, out[i].im) &&
                   bits_equal(a[2].val.num, var[i].re) && bits_equal(a[3].val.num, var[i].im) &&
                   bits_equal(a[4].val.num, var[i].covariance),
@@ -303,7 +307,7 @@ static void test_dft_u(HMODULE dll)
 static void test_scratch_len(HMODULE dll)
 {
     udf1 f = NULL;
-    if (bind_symbol(dll, "xll_fft_scratch_len", &f) == 0) {
+    if (bind_symbol(dll, "xll_fft_scratch_len", (void *)&f) == 0) {
         return;
     }
     XLOPER12 n;
@@ -350,7 +354,7 @@ int main(int argc, char **argv)
     }
     typedef int (*open_fn)(void);
     open_fn open_xll = NULL;
-    if (bind_symbol(dll, "xlAutoOpen", &open_xll) != 0) {
+    if (bind_symbol(dll, "xlAutoOpen", (void *)&open_xll) != 0) {
         check(open_xll() == 1, "xlAutoOpen returns 1");
     }
     check(g_free_calls >= 1, "xlFree called for the library name");
