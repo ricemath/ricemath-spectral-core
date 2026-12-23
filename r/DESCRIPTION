@@ -1,0 +1,13 @@
+Package: ricemathspectralcore
+Type: Package
+Title: Fourier, Cosine and Sine Transforms with Exact Output Uncertainties
+Version: 0.1.0
+Authors@R: person("RiceMath", role = c("aut", "cre", "cph"), email = "noreply@example.invalid")
+Description: Fourier, cosine and sine transforms of any length, over any
+    axes, with the numpy conventions. It calls the C library of
+    ricemath-spectral-core. A standard uncertainty of each sample gives
+    an exact uncertainty of each result.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
