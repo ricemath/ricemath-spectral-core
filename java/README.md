@@ -1,9 +1,25 @@
 <!-- user-page -->
 # ricemath-spectral-core for Java
 
-Fourier, cosine and sine transforms for Java, with exact output uncertainties. It follows the numpy conventions. It calls the C library of `ricemath-spectral-core` with the Foreign Function and Memory API (`java.lang.foreign`). It has no JNI code and no other package. Java 22 or later. Licence: MIT OR Apache-2.0. This package is not published yet.
+Fourier, cosine and sine transforms for Java, with exact output uncertainties. It follows the numpy conventions. It calls the C library of `ricemath-spectral-core` with the Foreign Function and Memory API (`java.lang.foreign`). It has no JNI code and no other package. Java 22 or later. Licence: MIT OR Apache-2.0. 
 
-## Install
+## Dependency
+
+Maven:
+
+```xml
+<dependency>
+  <groupId>com.ricemath</groupId>
+  <artifactId>ricemath-spectral-core</artifactId>
+  <version>0.0.0</version>
+</dependency>
+```
+
+Gradle: `implementation("com.ricemath:ricemath-spectral-core:0.0.0")`.
+
+The jar holds the C library for these platforms: linux-x86_64, linux-aarch64, macos-x86_64, macos-aarch64, windows-x86_64, windows-aarch64. Other platforms: build the C library and set the property below. Run with `--enable-native-access=ALL-UNNAMED`.
+
+## Install from source
 
 1. Build the C library: `cargo build --release --manifest-path capi/Cargo.toml`. It makes `target/release/libricemath_spectral_core_capi.so` (`.dylib` on macOS, `ricemath_spectral_core_capi.dll` on Windows).
 2. Compile the package: `javac --release 22 -d classes $(find java/src/main/java -name '*.java')`.
