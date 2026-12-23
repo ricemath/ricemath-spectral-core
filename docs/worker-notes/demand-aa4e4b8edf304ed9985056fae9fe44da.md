@@ -3,3 +3,4 @@
 - Names follow the Go rule: Fft, FftU, Rfft, Fftn, Fftfreq ... (no package prefix).
 - Read all Rust sources and the Go helpers (turn 8); now writing kernel.go.
 - kernel.go, fourier.go written (turn 12); next axes.go then tests
+- fourier_test.go passes (turn 18); writing axes_test.go
