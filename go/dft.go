@@ -201,7 +201,7 @@ func checkStdDev[S any, T Float](name string, values []S, n int, parts func(S) [
 	}
 	for _, s := range values {
 		for _, v := range parts(s) {
-			if !(isFinite(v) && v >= 0) {
+			if !isFinite(v) || v < 0 {
 				return &InvalidInputError{Name: name, Reason: "must be finite and not negative"}
 			}
 		}

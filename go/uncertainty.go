@@ -33,7 +33,7 @@ type Polar[T Float] struct {
 // its uncertainty: its squared amplitude is not above the largest variance in
 // any direction.
 func NewPolar[T Float](value Complex[T], variance ComplexVariance[T]) (Polar[T], error) {
-	if !(isFinite(value.Re) && isFinite(value.Im)) {
+	if !isFinite(value.Re) || !isFinite(value.Im) {
 		return Polar[T]{}, &InvalidInputError{Name: "value", Reason: "must be finite"}
 	}
 	re, im, covariance := variance.Re, variance.Im, variance.Covariance
