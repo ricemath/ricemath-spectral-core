@@ -118,51 +118,58 @@ package body Ricemath_Spectral_Core.Generic_Kernel is
       end loop;
    end Combine;
 
-   procedure Level
-     (Get            :
-        not null access function (I : Natural) return Types.Complex;
-      Offset, Stride : Natural;
-      N              : Positive;
-      Output         : in out D.Complex_Array;
-      Table          : D.Complex_Array;
-      Step           : Positive);
-   procedure Level
-     (Get            :
-        not null access function (I : Natural) return Types.Complex;
-      Offset, Stride : Natural;
-      N              : Positive;
-      Output         : in out D.Complex_Array;
-      Table          : D.Complex_Array;
-      Step           : Positive)
-   is
-      R : constant Positive := Radix (N);
-      M : constant Natural := N / R;
-   begin
-      if R = 1 then
-         Output (Output'First) := Get (Offset);
-         return;
-      end if;
-      for J in 0 .. R - 1 loop
-         Level
-           (Get,
-            Offset + J * Stride,
-            Stride * R,
-            M,
-            Output (Output'First + J * M .. Output'First + (J + 1) * M - 1),
-            Table,
-            Step * R);
-      end loop;
-      Combine
-        (Output (Output'First .. Output'First + N - 1), M, R, Table, Step);
-   end Level;
-
    procedure Smooth
      (Get    : not null access function (I : Natural) return Types.Complex;
       N      : Positive;
       Output : in out D.Complex_Array;
-      Table  : D.Complex_Array) is
+      Table  : D.Complex_Array)
+   is
+      --  Iterative decimation in time: the leaves are placed first,
+      --  then each level combines its blocks, from the deepest up.
+      Max_Depth : constant := 64;
+      type Nat_Array is array (0 .. Max_Depth) of Positive;
+      Size      : Nat_Array := [others => 1];
+      Rad       : Nat_Array := [others => 1];
+      Stp       : Nat_Array := [others => 1];
+      Depth     : Natural := 0;
+      Cur       : Positive := N;
    begin
-      Level (Get, 0, 1, N, Output, Table, 1);
+      while Radix (Cur) > 1 loop
+         Size (Depth) := Cur;
+         Rad (Depth) := Radix (Cur);
+         Stp (Depth + 1) := Stp (Depth) * Rad (Depth);
+         Cur := Cur / Rad (Depth);
+         Depth := Depth + 1;
+      end loop;
+      for P in 0 .. N - 1 loop
+         declare
+            Rest   : Natural := P;
+            Offset : Natural := 0;
+         begin
+            for L in 0 .. Depth - 1 loop
+               declare
+                  M : constant Natural := Size (L) / Rad (L);
+               begin
+                  Offset := Offset + (Rest / M) * Stp (L);
+                  Rest := Rest mod M;
+               end;
+            end loop;
+            Output (Output'First + P) := Get (Offset);
+         end;
+      end loop;
+      for L in reverse 0 .. Depth - 1 loop
+         for B in 0 .. N / Size (L) - 1 loop
+            Combine
+              (Output
+                 (Output'First
+                  + B * Size (L)
+                  .. Output'First + (B + 1) * Size (L) - 1),
+               Size (L) / Rad (L),
+               Rad (L),
+               Table,
+               Stp (L));
+         end loop;
+      end loop;
    end Smooth;
 
    --  e**(-+i pi j**2 / n): the chirp of sample J.
