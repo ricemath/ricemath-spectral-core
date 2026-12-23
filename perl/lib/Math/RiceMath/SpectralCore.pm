@@ -648,6 +648,110 @@ The C<float> twin of L</fft_batch_scratch_len>.
 A C<$shape> and C<$axes> are array references of sizes. C<$kinds> is an array reference of
 transform kinds. C<$offsets> is an array reference with the row bounds of a batch.
 
+
+=head2 rfftn
+
+C<rfftn($x, $shape, $axes, $norm)>: Transform a real array along chosen axes. The last axis in axes keeps n/2+1 values.
+
+=head2 rfftn_f32
+
+The C<float> twin of L</rfftn>.
+
+=head2 rfftn_u
+
+C<rfftn_u($x, $std_dev, $shape, $axes, $norm)>: The same as rfftn, with the variance of each output.
+
+=head2 rfftn_u_f32
+
+The C<float> twin of L</rfftn_u>.
+
+=head2 irfftn
+
+C<irfftn($x, $shape, $axes, $norm)>: Undo rfftn. shape is the shape of the real result.
+
+=head2 irfftn_f32
+
+The C<float> twin of L</irfftn>.
+
+=head2 irfftn_u
+
+C<irfftn_u($x, $std_dev, $shape, $axes, $norm)>: The same as irfftn, with the standard uncertainty of each output.
+
+=head2 irfftn_u_f32
+
+The C<float> twin of L</irfftn_u>.
+
+=head2 hartley
+
+C<hartley($x, $norm)>: Hartley transform of a real array: the sum of x[j] times cas(2 pi j k / n), where cas is cos plus sin.
+
+=head2 hartley_f32
+
+The C<float> twin of L</hartley>.
+
+=head2 inverse_hartley
+
+C<inverse_hartley($x, $norm)>: Undo hartley for the same norm.
+
+=head2 inverse_hartley_f32
+
+The C<float> twin of L</inverse_hartley>.
+
+=head2 hartley_u
+
+C<hartley_u($x, $std_dev, $norm)>: The same as hartley, with the standard uncertainty of each output.
+
+=head2 hartley_u_f32
+
+The C<float> twin of L</hartley_u>.
+
+=head2 mdct
+
+C<mdct($x, $window)>: Modified cosine transform of 2N samples to N values.
+
+=head2 mdct_f32
+
+The C<float> twin of L</mdct>.
+
+=head2 imdct
+
+C<imdct($x, $window)>: Inverse of mdct: N values to 2N windowed samples. Blocks that overlap by N add to the signal for a Princen-Bradley window.
+
+=head2 imdct_f32
+
+The C<float> twin of L</imdct>.
+
+=head2 walsh_hadamard
+
+C<walsh_hadamard($x, $order, $norm)>: Walsh-Hadamard transform of a real array. The length is a power of 2.
+
+=head2 walsh_hadamard_f32
+
+The C<float> twin of L</walsh_hadamard>.
+
+=head2 inverse_walsh_hadamard
+
+C<inverse_walsh_hadamard($x, $order, $norm)>: Undo walsh_hadamard for the same order and norm.
+
+=head2 inverse_walsh_hadamard_f32
+
+The C<float> twin of L</inverse_walsh_hadamard>.
+
+=head2 rfftn_scratch_len
+
+C<rfftn_scratch_len($shape, $axes)>: Give the scratch length that rfftn needs. Perl makes the scratch itself.
+
+=head2 rfftn_scratch_len_f32
+
+The C<float> twin of L</rfftn_scratch_len>.
+
+=head2 irfftn_scratch_len
+
+C<irfftn_scratch_len($shape, $axes)>: Give the scratch length that irfftn needs. Perl makes the scratch itself.
+
+=head2 irfftn_scratch_len_f32
+
+The C<float> twin of L</irfftn_scratch_len>.
 =head1 ERRORS
 
 A non-zero C status throws an object of a subclass of

@@ -87,6 +87,19 @@ The twin takes the same arguments.
 | [`real_scratch_len`](#real_scratch_len) | `real_scratch_len_f32` | `real_scratch_len($n, $kind)` |
 | [`transform_axes_scratch_len`](#transform_axes_scratch_len) | `transform_axes_scratch_len_f32` | `transform_axes_scratch_len($shape, $kinds)` |
 | [`fft_batch_scratch_len`](#fft_batch_scratch_len) | `fft_batch_scratch_len_f32` | `fft_batch_scratch_len($offsets)` |
+| [`rfftn`](#rfftn) | `rfftn_f32` | `rfftn($x, $shape, $axes, $norm)` |
+| [`rfftn_u`](#rfftn_u) | `rfftn_u_f32` | `rfftn_u($x, $std_dev, $shape, $axes, $norm)` |
+| [`irfftn`](#irfftn) | `irfftn_f32` | `irfftn($x, $shape, $axes, $norm)` |
+| [`irfftn_u`](#irfftn_u) | `irfftn_u_f32` | `irfftn_u($x, $std_dev, $shape, $axes, $norm)` |
+| [`hartley`](#hartley) | `hartley_f32` | `hartley($x, $norm)` |
+| [`inverse_hartley`](#inverse_hartley) | `inverse_hartley_f32` | `inverse_hartley($x, $norm)` |
+| [`hartley_u`](#hartley_u) | `hartley_u_f32` | `hartley_u($x, $std_dev, $norm)` |
+| [`mdct`](#mdct) | `mdct_f32` | `mdct($x, $window)` |
+| [`imdct`](#imdct) | `imdct_f32` | `imdct($x, $window)` |
+| [`walsh_hadamard`](#walsh_hadamard) | `walsh_hadamard_f32` | `walsh_hadamard($x, $order, $norm)` |
+| [`inverse_walsh_hadamard`](#inverse_walsh_hadamard) | `inverse_walsh_hadamard_f32` | `inverse_walsh_hadamard($x, $order, $norm)` |
+| [`rfftn_scratch_len`](#rfftn_scratch_len) | `rfftn_scratch_len_f32` | `rfftn_scratch_len($shape, $axes)` |
+| [`irfftn_scratch_len`](#irfftn_scratch_len) | `irfftn_scratch_len_f32` | `irfftn_scratch_len($shape, $axes)` |
 
 ### `polar`
 
@@ -1060,6 +1073,267 @@ The dist is `perl/`. Lint steps: `perl -c`, `podchecker`, `perlcritic` (severity
 A lint exception is written as `## no critic (Policy::Name) -- reason`.
 The example script is `perl/examples/example.pl`. The test `perl/t/20-docs.t` keeps this page equal to it.
 The test `perl/t/21-dist.t` builds the dist in a temporary directory.
+
+### `rfftn`
+
+**In plain words:** Transform a real array along chosen axes. The last axis in axes keeps n/2+1 values.
+
+**Call:** `rfftn($x, $shape, $axes, $norm)` and `rfftn_f32($x, $shape, $axes, $norm)`
+
+**Inputs:** x: array of numbers (row-major, product of shape); shape: array of integers; axes: array of integers; norm: 0, 1 or 2. Units are those of the samples.
+
+**Result:** An array reference of [re, im] pairs.
+
+**Errors:** `Math::RiceMath::SpectralCore::Error::InvalidInput` for an empty or wrong-size input, a value that is not finite, or an axis outside the shape. `Math::RiceMath::SpectralCore::Error::Length` when two lengths do not match.
+
+**Example:**
+
+```perl
+use Math::RiceMath::SpectralCore qw(rfftn);
+my $r = rfftn([1,2,3,4],[2,2],[0,1],0);
+# [[10,0],[-2,0],[-4,0],[0,0]]
+```
+
+### `rfftn_u`
+
+**In plain words:** The same as rfftn, with the variance of each output.
+
+**Call:** `rfftn_u($x, $std_dev, $shape, $axes, $norm)` and `rfftn_u_f32($x, $std_dev, $shape, $axes, $norm)`
+
+**Inputs:** x and std_dev: arrays of numbers in the unit of the samples (std_dev may have one item); shape, axes, norm as for rfftn. Units are those of the samples.
+
+**Result:** The list ($out, $variance); a variance is [re, im, covariance].
+
+**Errors:** `Math::RiceMath::SpectralCore::Error::InvalidInput` for an empty or wrong-size input, a value that is not finite, or an axis outside the shape. `Math::RiceMath::SpectralCore::Error::Length` when two lengths do not match.
+
+**Example:**
+
+```perl
+use Math::RiceMath::SpectralCore qw(rfftn_u);
+my $r = rfftn_u([1,2,3,4],1,[2,2],[0,1],0);
+# the variance has 4 items
+```
+
+### `irfftn`
+
+**In plain words:** Undo rfftn. shape is the shape of the real result.
+
+**Call:** `irfftn($x, $shape, $axes, $norm)` and `irfftn_f32($x, $shape, $axes, $norm)`
+
+**Inputs:** x: array of [re, im] pairs (the half spectrum); shape, axes, norm as for rfftn. Units are those of the samples.
+
+**Result:** An array reference of numbers, the product of shape long.
+
+**Errors:** `Math::RiceMath::SpectralCore::Error::InvalidInput` for an empty or wrong-size input, a value that is not finite, or an axis outside the shape. `Math::RiceMath::SpectralCore::Error::Length` when two lengths do not match.
+
+**Example:**
+
+```perl
+use Math::RiceMath::SpectralCore qw(irfftn);
+my $r = irfftn([[10,0],[-2,0],[-4,0],[0,0]],[2,2],[0,1],0);
+# [1,2,3,4]
+```
+
+### `irfftn_u`
+
+**In plain words:** The same as irfftn, with the standard uncertainty of each output.
+
+**Call:** `irfftn_u($x, $std_dev, $shape, $axes, $norm)` and `irfftn_u_f32($x, $std_dev, $shape, $axes, $norm)`
+
+**Inputs:** x: array of [re, im] pairs; std_dev: one value per pair; shape, axes, norm as for irfftn. Units are those of the samples.
+
+**Result:** The list ($out, $out_std_dev).
+
+**Errors:** `Math::RiceMath::SpectralCore::Error::InvalidInput` for an empty or wrong-size input, a value that is not finite, or an axis outside the shape. `Math::RiceMath::SpectralCore::Error::Length` when two lengths do not match.
+
+**Example:**
+
+```perl
+use Math::RiceMath::SpectralCore qw(irfftn_u);
+my $r = irfftn_u([[10,0],[-2,0],[-4,0],[0,0]],1,[2,2],[0,1],0);
+# the std_dev has 4 items
+```
+
+### `hartley`
+
+**In plain words:** Hartley transform of a real array: the sum of x[j] times cas(2 pi j k / n), where cas is cos plus sin.
+
+**Call:** `hartley($x, $norm)` and `hartley_f32($x, $norm)`
+
+**Inputs:** x: array of numbers; norm: 0, 1 or 2. Units are those of the samples.
+
+**Result:** An array reference of numbers of the same length.
+
+**Errors:** `Math::RiceMath::SpectralCore::Error::InvalidInput` for an empty or wrong-size input, a value that is not finite, or an axis outside the shape. `Math::RiceMath::SpectralCore::Error::Length` when two lengths do not match.
+
+**Example:**
+
+```perl
+use Math::RiceMath::SpectralCore qw(hartley);
+my $r = hartley([1,0,0,0],0);
+# [1,1,1,1]
+```
+
+### `inverse_hartley`
+
+**In plain words:** Undo hartley for the same norm.
+
+**Call:** `inverse_hartley($x, $norm)` and `inverse_hartley_f32($x, $norm)`
+
+**Inputs:** x: array of numbers; norm: 0, 1 or 2. Units are those of the samples.
+
+**Result:** An array reference of numbers of the same length.
+
+**Errors:** `Math::RiceMath::SpectralCore::Error::InvalidInput` for an empty or wrong-size input, a value that is not finite, or an axis outside the shape. `Math::RiceMath::SpectralCore::Error::Length` when two lengths do not match.
+
+**Example:**
+
+```perl
+use Math::RiceMath::SpectralCore qw(inverse_hartley);
+my $r = inverse_hartley(hartley([1,2,3,4],0),0);
+# [1,2,3,4]
+```
+
+### `hartley_u`
+
+**In plain words:** The same as hartley, with the standard uncertainty of each output.
+
+**Call:** `hartley_u($x, $std_dev, $norm)` and `hartley_u_f32($x, $std_dev, $norm)`
+
+**Inputs:** x and std_dev: arrays of numbers in the unit of the samples; norm: 0, 1 or 2. Units are those of the samples.
+
+**Result:** The list ($out, $out_std_dev).
+
+**Errors:** `Math::RiceMath::SpectralCore::Error::InvalidInput` for an empty or wrong-size input, a value that is not finite, or an axis outside the shape. `Math::RiceMath::SpectralCore::Error::Length` when two lengths do not match.
+
+**Example:**
+
+```perl
+use Math::RiceMath::SpectralCore qw(hartley_u);
+my $r = hartley_u([1,0,0,0],[1,1,1,1],0);
+# [1,1,1,1] and [2,2,2,2]
+```
+
+### `mdct`
+
+**In plain words:** Modified cosine transform of 2N samples to N values.
+
+**Call:** `mdct($x, $window)` and `mdct_f32($x, $window)`
+
+**Inputs:** x: array of 2N numbers; window: array of 2N numbers. Units are those of the samples.
+
+**Result:** An array reference of N numbers.
+
+**Errors:** `Math::RiceMath::SpectralCore::Error::InvalidInput` for an empty or wrong-size input, a value that is not finite, or an axis outside the shape. `Math::RiceMath::SpectralCore::Error::Length` when two lengths do not match.
+
+**Example:**
+
+```perl
+use Math::RiceMath::SpectralCore qw(mdct);
+my $r = mdct([1,2,3,4],[1,1,1,1]);
+# 2 numbers
+```
+
+### `imdct`
+
+**In plain words:** Inverse of mdct: N values to 2N windowed samples. Blocks that overlap by N add to the signal for a Princen-Bradley window.
+
+**Call:** `imdct($x, $window)` and `imdct_f32($x, $window)`
+
+**Inputs:** x: array of N numbers; window: array of 2N numbers. Units are those of the samples.
+
+**Result:** An array reference of 2N numbers.
+
+**Errors:** `Math::RiceMath::SpectralCore::Error::InvalidInput` for an empty or wrong-size input, a value that is not finite, or an axis outside the shape. `Math::RiceMath::SpectralCore::Error::Length` when two lengths do not match.
+
+**Example:**
+
+```perl
+use Math::RiceMath::SpectralCore qw(imdct);
+my $r = imdct([1,2],[1,1,1,1]);
+# 4 numbers
+```
+
+### `walsh_hadamard`
+
+**In plain words:** Walsh-Hadamard transform of a real array. The length is a power of 2.
+
+**Call:** `walsh_hadamard($x, $order, $norm)` and `walsh_hadamard_f32($x, $order, $norm)`
+
+**Inputs:** x: array of numbers; order: 0 natural or 1 sequency; norm: 0, 1 or 2. Units are those of the samples.
+
+**Result:** An array reference of numbers of the same length.
+
+**Errors:** `Math::RiceMath::SpectralCore::Error::InvalidInput` for an empty or wrong-size input, a value that is not finite, or an axis outside the shape. `Math::RiceMath::SpectralCore::Error::Length` when two lengths do not match.
+
+**Example:**
+
+```perl
+use Math::RiceMath::SpectralCore qw(walsh_hadamard);
+my $r = walsh_hadamard([1,1,1,1],0,0);
+# [4,0,0,0]
+```
+
+### `inverse_walsh_hadamard`
+
+**In plain words:** Undo walsh_hadamard for the same order and norm.
+
+**Call:** `inverse_walsh_hadamard($x, $order, $norm)` and `inverse_walsh_hadamard_f32($x, $order, $norm)`
+
+**Inputs:** x: array of numbers; order: 0 or 1; norm: 0, 1 or 2. Units are those of the samples.
+
+**Result:** An array reference of numbers of the same length.
+
+**Errors:** `Math::RiceMath::SpectralCore::Error::InvalidInput` for an empty or wrong-size input, a value that is not finite, or an axis outside the shape. `Math::RiceMath::SpectralCore::Error::Length` when two lengths do not match.
+
+**Example:**
+
+```perl
+use Math::RiceMath::SpectralCore qw(inverse_walsh_hadamard);
+my $r = inverse_walsh_hadamard([4,0,0,0],0,0);
+# [1,1,1,1]
+```
+
+### `rfftn_scratch_len`
+
+**In plain words:** Give the scratch length that rfftn needs. Perl makes the scratch itself.
+
+**Call:** `rfftn_scratch_len($shape, $axes)` and `rfftn_scratch_len_f32($shape, $axes)`
+
+**Inputs:** shape and axes: arrays of integers. Units are those of the samples.
+
+**Result:** An integer.
+
+**Errors:** `Math::RiceMath::SpectralCore::Error::InvalidInput` for an empty or wrong-size input, a value that is not finite, or an axis outside the shape. `Math::RiceMath::SpectralCore::Error::Length` when two lengths do not match.
+
+**Example:**
+
+```perl
+use Math::RiceMath::SpectralCore qw(rfftn_scratch_len);
+my $r = rfftn_scratch_len([2,2],[0,1]);
+# an integer above 0
+```
+
+### `irfftn_scratch_len`
+
+**In plain words:** Give the scratch length that irfftn needs. Perl makes the scratch itself.
+
+**Call:** `irfftn_scratch_len($shape, $axes)` and `irfftn_scratch_len_f32($shape, $axes)`
+
+**Inputs:** shape and axes: arrays of integers. Units are those of the samples.
+
+**Result:** An integer.
+
+**Errors:** `Math::RiceMath::SpectralCore::Error::InvalidInput` for an empty or wrong-size input, a value that is not finite, or an axis outside the shape. `Math::RiceMath::SpectralCore::Error::Length` when two lengths do not match.
+
+**Example:**
+
+```perl
+use Math::RiceMath::SpectralCore qw(irfftn_scratch_len);
+my $r = irfftn_scratch_len([2,2],[0,1]);
+# an integer above 0
+```
+
 
 ## Example
 
