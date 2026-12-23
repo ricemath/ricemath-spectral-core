@@ -37,11 +37,13 @@ function err = error_struct(kind_name, message)
     if isempty(status)
         status = 5;
     end
-    err = struct('status', status, 'kind_name', kind_name, 'message', message);
-    cut = strfind(message, ': ');
+    % The gateway puts its own name before the detail text; the detail starts after it.
+    detail = regexprep(message, '^ricemath_spectralcore_mex: ', '');
+    err = struct('status', status, 'kind_name', kind_name, 'message', detail);
+    cut = strfind(detail, ': ');
     if ~isempty(cut)
-        err.argument = message(1:cut(1) - 1);
-        err.reason = message(cut(1) + 2:end);
+        err.argument = detail(1:cut(1) - 1);
+        err.reason = detail(cut(1) + 2:end);
     end
 end
 
