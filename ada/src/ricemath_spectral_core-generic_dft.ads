@@ -15,6 +15,21 @@ is
 
    type Variance_Array is array (Positive range <>) of Types.Complex_Variance;
 
+   --  The value of a count as a Real (the Rust real ()).
+   function Real_Of (I : Natural) return Real;
+
+   --  e**(-+2 pi i index / n) for index < n; the angle is at most half a turn.
+   function Unit (Index, N : Natural; Dir : Direction) return Types.Complex;
+
+   --  The complex product, with the operations of the Rust Mul.
+   function Mul (A, B : Types.Complex) return Types.Complex;
+
+   --  Checks a list of standard uncertainties: N values or one value for
+   --  all. Errors (Err): Length "std_dev" (expected N); Invalid_Input
+   --  "std_dev" (must be finite and not negative).
+   procedure Check_Std_Dev
+     (Values : Complex_Array; N : Natural; Err : out Error);
+
    --  The factor of the norm: 1 / N for Backward inverse and Forward
    --  forward, 1 / sqrt (N) for Ortho, else 1.
    function Factor (N : Positive; Dir : Direction; Nrm : Norm) return Real;
