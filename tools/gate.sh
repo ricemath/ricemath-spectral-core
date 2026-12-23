@@ -178,6 +178,13 @@ if have_go "no Go cross builds"; then
   done
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
+step "Fortran binding: gfortran and fpm, fixtures and C results"
+if ! command -v gfortran >/dev/null 2>&1 || ! command -v fpm >/dev/null 2>&1; then
+  echo "ERROR: gfortran and fpm are required (in \$HOME/.local/rlang/bin or on PATH)"
+  exit 1
+fi
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+bash fortran/test.sh
 
 PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 perl_files=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
