@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import ctypes
 from collections.abc import Iterator, Sequence
-from typing import NamedTuple, Union
+from typing import NamedTuple
 
 from . import _native as _n
 from ._native import SpectralError, SpectralOverflowError
@@ -39,9 +39,9 @@ __all__ = [
 ]
 
 Variance = tuple[float, float, float]
-StdDev = Union[float, complex, Sequence[float], Sequence[complex]]
-ComplexResult = Union[list[complex], tuple[list[complex], list[Variance]]]
-RealResult = Union[list[float], tuple[list[float], list[float]]]
+StdDev = float | complex | Sequence[float] | Sequence[complex]
+ComplexResult = list[complex] | tuple[list[complex], list[Variance]]
+RealResult = list[float] | tuple[list[float], list[float]]
 
 
 def _complex_result(r: tuple[list[float], list[float] | None], n: int) -> ComplexResult:
@@ -217,7 +217,8 @@ def transform_axes(
     codes = [_n.choice(_n.AXIS_KINDS, k, "kinds") for k in _n.items(kinds, "kinds")]
     ka = (ctypes.c_int32 * len(codes))(*codes)
     mid = [sh, _n.size(len(sh)), ka, _n.size(len(codes)), _n.i32(_n.choice(_n.NORMS, norm, "norm"))]
-    scratch = int(_n.lib.rm_spectralcore_transform_axes_scratch_len(sh, _n.size(len(sh)), ka, _n.size(len(codes))))
+    scratch_fn = _n.lib.rm_spectralcore_transform_axes_scratch_len
+    scratch = int(scratch_fn(sh, _n.size(len(sh)), ka, _n.size(len(codes))))
     return _complex_result(_n.run("transform_axes", xs, True, std_dev, mid, xs[1], True, scratch), xs[1])
 
 
@@ -266,7 +267,8 @@ def rfftfreq(n: int, spacing: float = 1.0) -> list[float]:
     m = c // 2 + 1
     out = _n.dbl([0.0] * m)
     detail = _n.Detail()
-    status = _n.lib.rm_spectralcore_rfftfreq(_n.size(c), ctypes.c_double(spacing), out, _n.size(m), ctypes.byref(detail))
+    fn = _n.lib.rm_spectralcore_rfftfreq
+    status = fn(_n.size(c), ctypes.c_double(spacing), out, _n.size(m), ctypes.byref(detail))
     _n.check(status, detail)
     return list(out)
 
