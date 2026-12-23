@@ -15,9 +15,6 @@ package Ricemath_Spectral_Core.Generic_Kernel with
     SPARK_Mode => Off  --  float arithmetic and access to subprogram
 is
 
-   --  Sample I of a source of samples.
-   --  The functions below take it as an anonymous access parameter.
-
    --  e**(-+2 pi i index / n) for index < n, exact at the multiples of a
    --  quarter turn. Units: none. Errors: none.
    function Root (Index, N : Natural; Dir : Direction) return Types.Complex;
