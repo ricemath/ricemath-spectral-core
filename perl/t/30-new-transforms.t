@@ -62,7 +62,7 @@ for my $kind ( 8 .. 15 ) {
     ok( near( inverse_real_transform( $y, $kind, 0 ), [ 1, 2, 3, 4 ] ), "kind $kind round trip" );
 }
 
-isa_ok( dies { hartley( [], 0 ) },                         $invalid, 'empty hartley input' );
+isa_ok( dies { hartley( [], 0 ) }, ['Math::RiceMath::SpectralCore::Error::Length'], 'empty hartley input' );
 isa_ok( dies { walsh_hadamard( [ 1, 2, 3 ], 0, 0 ) },      $invalid, 'walsh_hadamard needs 2^k' );
 isa_ok( dies { mdct( [ 1, 2, 3 ], [ 1, 1, 1 ] ) },         $invalid, 'mdct needs an even length' );
 isa_ok( dies { rfftn( [ 1, 2, 3, 4 ], \@shape, [5], 0 ) }, $invalid, 'an axis outside the shape' );
