@@ -403,7 +403,7 @@ fn mixed_axes_uncertainty_export_has_the_bits_of_the_rust_results() {
 fn batch_uncertainty_export_has_the_bits_of_the_rust_results() {
     let x = samples(12, 5);
     let s = [Complex::new(0.5, 0.25)];
-    let mut scratch = vec![Complex::ZERO; 64];
+    let mut scratch = vec![Complex::ZERO; 128];
     let offsets = [0_usize, 5, 12];
     let (mut w, mut wv) = (vec![Complex::ZERO; 12], vec![ComplexVariance::ZERO; 12]);
     fft_batch_u(
@@ -434,7 +434,7 @@ fn batch_uncertainty_export_has_the_bits_of_the_rust_results() {
             gv.as_mut_ptr(),
             12,
             scratch.as_mut_ptr(),
-            64,
+            128,
             core::ptr::null_mut(),
         )
     };
