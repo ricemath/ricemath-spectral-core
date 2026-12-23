@@ -33,7 +33,12 @@ static void docs_format(const XLOPER12 *r, char *dst, size_t cap)
     for (int row = 0; row < r->val.array.rows; row++) {
         for (int col = 0; col < r->val.array.columns; col++) {
             const XLOPER12 *c = &r->val.array.lparray[(row * r->val.array.columns) + col];
-            const char *sep = col > 0 ? "," : (row > 0 ? ";" : "");
+            const char *sep = "";
+            if (col > 0) {
+                sep = ",";
+            } else if (row > 0) {
+                sep = ";";
+            }
             const int w = snprintf(dst + len, cap - len, "%s%.12g", sep, c->val.num);
             if (w < 0 || (size_t)w >= cap - len) {
                 return;
