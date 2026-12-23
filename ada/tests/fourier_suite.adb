@@ -747,9 +747,8 @@ package body Fourier_Suite is
             Assert (Name_Of (Err) = Name, Label & ": name " & Name);
          end Call;
 
-         Items : constant array (1 .. 3) of Integer := [1, 2, 3];
-         Odd   : array (1 .. 3) of Integer := Items;
-         procedure Shift is new A.Fftshift (Integer, Integer_Array);
+         Odd : Int_Array := [1, 2, 3];
+         procedure Shift is new A.Fftshift (Integer, Int_Array);
       begin
          Call ([3, 4], [0, 0], X, 12, 64, Invalid_Input, "axes");
          Call ([3, 4], [2], X, 12, 64, Invalid_Input, "axes");
