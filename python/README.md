@@ -37,12 +37,16 @@ except sc.SpectralError as e:
 
 ## Functions
 
-Names and keyword names are the Rust names. Choices are strings: `direction` is `"forward"` or `"inverse"`; `norm` is `"backward"`, `"ortho"` or `"forward"`; `kind` is `"dct1"` to `"dct4"` or `"dst1"` to `"dst4"`. Each function has a docstring with units and an example.
+Names and keyword names are the Rust names. Choices are strings: `direction` is `"forward"` or `"inverse"`; `norm` is `"backward"`, `"ortho"` or `"forward"`; `kind` is `"dct1"` to `"dct8"` or `"dst1"` to `"dst8"`; `order` is `"natural"` or `"sequency"`. Each function has a docstring with units and an example.
 
 - `dft_direct(x, direction, norm, *, std_dev)`: the direct sum, any length.
 - `fft(x, direction, norm, *, std_dev)`: complex transform, any length.
 - `rfft(x, norm, *, std_dev)` and `irfft(x, norm, n, *, std_dev)`: real transforms.
 - `real_transform(x, kind, norm, *, std_dev)` and `inverse_real_transform(x, kind, norm)`: DCT and DST.
+- `rfftn(x, shape, axes, norm, *, std_dev)` and `irfftn(x, shape, axes, norm, *, std_dev)`: real transforms of an N-d array. `irfftn` takes the shape of the real result. Example: `rfftn([1, 2, 3, 4], [2, 2], [0, 1])` gives `[(10+0j), (-2+0j), (-4+0j), 0j]`.
+- `hartley(x, norm, *, std_dev)` and `inverse_hartley(x, norm)`: Hartley transform. `hartley([1, 2, 3, 4])` gives `[10.0, -4.0, -2.0, 0.0]`.
+- `mdct(x, window)` and `imdct(x, window)`: MDCT of a block of `2N` samples and its inverse.
+- `walsh_hadamard(x, order, norm)` and `inverse_walsh_hadamard(x, order, norm)`: the length is a power of two. `walsh_hadamard([1, 2, 3, 4])` gives `[10.0, -2.0, -4.0, 0.0]`.
 - `fftn(x, shape, axes, direction, norm, *, std_dev)`: N-d array in C order, some axes.
 - `transform_axes(x, shape, kinds, norm, *, std_dev)`: a different transform on each axis (`"none"`, `"fft"`, `"ifft"` or a real kind).
 - `fft_batch(x, offsets, direction, norm, *, std_dev)`: rows of unequal length.

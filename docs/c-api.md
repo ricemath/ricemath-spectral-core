@@ -59,8 +59,9 @@ The detail struct has `kind` (the same as the status), `argument` (the name of t
 
 - `direction`: 0 forward, 1 inverse.
 - `norm`: 0 backward, 1 ortho, 2 forward (the names of numpy).
-- `kind` of the real transforms: 0 to 3 are DCT 1 to 4, 4 to 7 are DST 1 to 4.
-- An item of a `kinds` list: 0 no transform, 1 forward Fourier, 2 inverse Fourier, 3 plus a `kind` for a real transform. A list has at most 32 items.
+- `kind` of the real transforms: 0 to 3 are DCT 1 to 4, 4 to 7 are DST 1 to 4, 8 to 11 are DCT 5 to 8, 12 to 15 are DST 5 to 8. Types 5 to 8 cost `n^2` and need no scratch. In a `kinds` list only 0 to 7 are allowed.
+- `order` of the Walsh-Hadamard transform: 0 natural, 1 sequency.
+- An item of a `kinds` list: 0 no transform, 1 forward Fourier, 2 inverse Fourier, 3 plus a `kind` from 0 to 7 for a real transform. A list has at most 32 items.
 
 ## Uncertainty
 
@@ -80,6 +81,12 @@ Each row is a family: add `_f32` for `float`. Inputs come first, then outputs, t
 | `irfft`, `irfft_u` | `n / 2 + 1` complex values, `norm`, `scratch` | `n` real values (and `out_std_dev`); `n` is the length of `out` |
 | `real_transform`, `inverse_real_transform`, `real_transform_u` | real `x`, `kind`, `norm`, `scratch` | real `out` of the same length (and `out_std_dev`) |
 | `fftn`, `fftn_u` | complex `x`, `shape`, `axes` (`size_t` lists), `direction`, `norm`, `scratch` | complex `out` with the shape of `x` (and `variance`) |
+| `rfftn`, `rfftn_u` | real `x`, `shape`, `axes` (`size_t` lists), `norm`, `scratch` (length from `rfftn_scratch_len`) | complex `out`: the last of `axes` keeps `n / 2 + 1` bins (and `variance`) |
+| `irfftn`, `irfftn_u` | complex half spectrum `x`, `shape` of the real result, `axes`, `norm`, `scratch` (length from `irfftn_scratch_len`) | real `out` with the shape (and `out_std_dev`) |
+| `hartley`, `inverse_hartley`, `hartley_u` | real `x`, `norm` | real `out` of the same length (and `out_std_dev`) |
+| `mdct` | `2N` real `x`, `window` of `2N` values | `N` real values in `out` |
+| `imdct` | `N` real `x`, `window` of `2N` values | `2N` real values in `out` |
+| `walsh_hadamard`, `inverse_walsh_hadamard` | real `x` (length a power of two), `order`, `norm` | real `out` of the same length |
 | `fftfreq` | `spacing` | `out_len` frequencies in cycles for each unit of spacing |
 | `rfftfreq` | `n`, `spacing` | `n / 2 + 1` frequencies |
 | `fftshift`, `ifftshift` | complex `x` (in place), `shape`, `axes` | `x` shifted |
