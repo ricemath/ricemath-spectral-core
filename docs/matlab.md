@@ -758,7 +758,7 @@ out = ricemath.spectralcore.inverse_hartley([1; 2; 3; 4], 0);
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
 | `x` | real vector | none | samples: a vector (complex or real as the function needs; an empty vector is allowed) | Finite values; the C library checks them. |
-| `kind` | integer code | none | code of the real transform 0 to 7: DCT 1 to 4, DST 1 to 4 | As in the meaning: 0 to 7. |
+| `kind` | integer code | none | code of the real transform 0 to 15: DCT 1 to 4, DST 1 to 4, DCT 5 to 8 (8 to 11), DST 5 to 8 (12 to 15) | As in the meaning: 0 to 15. |
 | `norm` | integer code | none | 0 backward, 1 ortho, 2 forward | As in the meaning: 0 backward, 1 ortho, 2 forward. |
 
 **Result:** out: column vector (complex when the result is complex).. In the C core: The samples. For `[3, -1]` with `Dct1` and `Backward` the result is `[1, 2]`.
@@ -1020,7 +1020,7 @@ fprintf('%.12g %.12g\n', out.amplitude, out.phase);
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
 | `n` | real array | count | transform length | Finite values; the C library checks them. |
-| `kind` | real array | none | kind code 0 to 7: DCT 1 to 4, DST 1 to 4 | As in the meaning: 0 to 7. |
+| `kind` | real array | none | kind code 0 to 15: DCT 1 to 4, DST 1 to 4, DCT 5 to 8 (8 to 11), DST 5 to 8 (12 to 15) | As in the meaning: 0 to 15. |
 
 **Result:** out: number of scratch items (count), with the shape of the input.. In the C core: The number of complex items of scratch. For 4 samples of `Dct2` it is 24. The value saturates at `usize::MAX` when it does not fit. A sample count that is not valid is rejected by the transform functions, not by this one.
 
@@ -1054,7 +1054,7 @@ disp(out)
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
 | `x` | real vector | none | samples: a vector (complex or real as the function needs; an empty vector is allowed) | Finite values; the C library checks them. |
-| `kind` | integer code | none | code of the real transform 0 to 7: DCT 1 to 4, DST 1 to 4 | As in the meaning: 0 to 7. |
+| `kind` | integer code | none | code of the real transform 0 to 15: DCT 1 to 4, DST 1 to 4, DCT 5 to 8 (8 to 11), DST 5 to 8 (12 to 15) | As in the meaning: 0 to 15. |
 | `norm` | integer code | none | 0 backward, 1 ortho, 2 forward | As in the meaning: 0 backward, 1 ortho, 2 forward. |
 
 **Result:** out: column vector (complex when the result is complex).. In the C core: The kernel is `2*cos(pi*(j+a)*(k+b)/d)` or `2*sin(...)`. The offsets `(a, b)` are `(0, 0)`, `(1/2, 0)`, `(0, 1/2)`, `(1/2, 1/2)` for cosine types I to IV, and `(1, 1)`, `(1/2, 1)`, `(1, 1/2)`, `(1/2, 1/2)` for sine types I to IV. `d` is `n-1` for `Dct1`, `n+1` for `Dst1` and `n` otherwise. `Backward` has no scale, `Forward` divides by `2*d`, and `Ortho` divides by `sqrt(2*d)` with the endpoint factors that make the matrix orthogonal. For `[1, 2]` with `Dct2` and `Backward`, `out[0]` is 6.
@@ -1090,7 +1090,7 @@ disp(out.')
 | --- | --- | --- | --- | --- |
 | `x` | real vector | none | samples: a vector (complex or real as the function needs; an empty vector is allowed) | Finite values; the C library checks them. |
 | `std_dev` | real vector | none | standard uncertainty: one value, or one for each sample | Finite values; the C library checks them. |
-| `kind` | integer code | none | code of the real transform 0 to 7: DCT 1 to 4, DST 1 to 4 | As in the meaning: 0 to 7. |
+| `kind` | integer code | none | code of the real transform 0 to 15: DCT 1 to 4, DST 1 to 4, DCT 5 to 8 (8 to 11), DST 5 to 8 (12 to 15) | As in the meaning: 0 to 15. |
 | `norm` | integer code | none | 0 backward, 1 ortho, 2 forward | As in the meaning: 0 backward, 1 ortho, 2 forward. |
 
 **Result:** out: struct with the C names of the results, with these fields; `out`: column vector, or struct re, im, covariance; `out_std_dev`: column vector, or struct re, im, covariance. In the C core: `out` has the same bits as real_transform. `std_out[k]` is the exact standard uncertainty of `out[k]`. Zero uncertainties give zero. For `[1, 2]` with `std_dev = [0]` and `Dct2` and `Ortho`, `std_out` is `[0, 0]`.

@@ -44,7 +44,7 @@ DOCS = {
         "Number of complex scratch items that a real transform needs.",
         {
             "n": "transform length (count)",
-            "kind": "kind code 0 to 7: DCT 1 to 4, DST 1 to 4",
+            "kind": "kind code 0 to 15: DCT 1 to 4, DST 1 to 4, DCT 5 to 8 (8 to 11), DST 5 to 8 (12 to 15)",
         },
         {"value": "number of scratch items (count)"},
     ),
@@ -729,7 +729,7 @@ BUF_ARGDOC = {
     "std_dev": "standard uncertainty: one value, or one for each sample",
     "direction": "0 forward, 1 inverse",
     "norm": "0 backward, 1 ortho, 2 forward",
-    "kind": "code of the real transform 0 to 7: DCT 1 to 4, DST 1 to 4",
+    "kind": "code of the real transform 0 to 15: DCT 1 to 4, DST 1 to 4, DCT 5 to 8 (8 to 11), DST 5 to 8 (12 to 15)",
     "shape": "vector of the lengths of the axes (C order)",
     "axes": "vector of the axes to transform (zero based, as in the C library)",
     "kinds": "vector with one code for each axis: 0 none, 1 forward, 2 inverse, 3 real",
