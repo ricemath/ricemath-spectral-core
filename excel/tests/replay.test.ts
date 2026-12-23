@@ -79,7 +79,8 @@ function dftVariant(
 ): Variant {
   const w = wrapper[name];
   return {
-    run: (a) => f(pairsOf(list(a[2] ?? "")), DIRS.indexOf(a[0] ?? ""), NORMS.indexOf(a[1] ?? "")).flat(),
+    run: (a) =>
+      f(pairsOf(list(a[2] ?? "")), DIRS.indexOf(a[0] ?? ""), NORMS.indexOf(a[1] ?? "")).flat(),
     ref: (a) =>
       Array.from(
         w(list(a[2] ?? ""), {
@@ -99,7 +100,8 @@ function dftUVariant(
   const ones = (a: readonly string[]): number[] =>
     list(a[1] ?? "").flatMap((_, k) => (k % 2 === 0 ? [1, 0] : []));
   return {
-    run: (a) => custom(pairsOf(ones(a)), column(list(a[1] ?? "")), DIRS.indexOf(a[0] ?? ""), 0).flat(),
+    run: (a) =>
+      custom(pairsOf(ones(a)), column(list(a[1] ?? "")), DIRS.indexOf(a[0] ?? ""), 0).flat(),
     ref: (a) =>
       rowsU(
         wrapper[name](ones(a), {
@@ -223,18 +225,20 @@ await test("every fixture row of a bound function is replayed with equal bits", 
       continue;
     }
     for (const v of variants) {
+      const label = `${row.function} ${row.args.join(";")}`;
       if (row.error !== "") {
-        assert.throws(() => v.run(row.args), /#NUM!|#VALUE!/, `${row.function} ${row.args.join(";")}`);
+        assert.throws(() => v.run(row.args), /#NUM!|#VALUE!/, label);
         continue;
       }
       const raw = v.run(row.args);
-      assert.deepEqual(bitsOf(raw), bitsOf(v.ref(row.args)), `${row.function}: bits ${row.args.join(";")}`);
+      assert.deepEqual(bitsOf(raw), bitsOf(v.ref(row.args)), `bits: ${label}`);
       const got = v.view === undefined ? raw : v.view(raw, row.args);
       const expected = list(row.value);
       assert.equal(got.length, expected.length, `${row.function}: length`);
       const limit = v.limit(row, expected);
       got.forEach((g, k) => {
-        assert.ok(Math.abs(g - (expected[k] ?? NaN)) <= limit, `${row.function}: ${String(g)} ${String(expected[k])}`);
+        const e = expected[k] ?? NaN;
+        assert.ok(Math.abs(g - e) <= limit, `${label}: ${String(g)} ${String(e)}`);
       });
     }
     replayed += 1;
