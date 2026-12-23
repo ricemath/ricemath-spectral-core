@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- COBOL copybooks and direct C calls in `cobol/`, with both float widths, uncertainty calls, fixture tests, a user page, and a required GnuCOBOL gate step.
+
 - The Python package in `python/`: `pyrmathspectralcore` over the C library with ctypes, no dependency, type hints, `SpectralError` (a `ValueError`), `std_dev` on each function, tests in `python/` that replay the fixtures from 4 threads, `python/README.md` and a gate step. Not published.
 
 - The wasm package in `wasm/`: a crate for `wasm32-unknown-unknown` with plain exports (no wasm-bindgen), the ES module `wasm/js/index.js` with its `.d.ts`, `package.json`, a Node replay of the fixtures (`wasm/js/test.mjs`) and `wasm/js/README.md`. Not published.
