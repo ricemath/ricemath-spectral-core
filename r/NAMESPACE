@@ -1,4 +1,5 @@
-useDynLib(ricemathspectralcore, rm_c_fft, rm_c_rfft, rm_c_irfft, rm_c_real, rm_c_fftn, rm_c_axes, rm_c_batch, rm_c_freq, rm_c_shift, rm_c_polar, rm_c_next_fast_len)
+useDynLib(ricemathspectralcore, rm_c_fft, rm_c_rfft, rm_c_irfft, rm_c_real, rm_c_fftn, rm_c_axes, rm_c_batch, rm_c_freq, rm_c_shift, rm_c_polar, rm_c_next_fast_len, rm_c_rfftn, rm_c_irfftn, rm_c_hartley, rm_c_mdct, rm_c_walsh)
 export(dft_direct, fft, rfft, irfft, real_transform, inverse_real_transform)
 export(fftn, transform_axes, fft_batch, fftfreq, rfftfreq, fftshift, ifftshift)
 export(next_fast_len, polar)
+export(rfftn, irfftn, hartley, inverse_hartley, mdct, imdct, walsh_hadamard, inverse_walsh_hadamard)

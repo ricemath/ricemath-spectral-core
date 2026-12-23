@@ -315,3 +315,121 @@ SEXP rm_c_next_fast_len(SEXP n)
     SEXP o = PROTECT(ScalarReal((double)out));
     return done(o, R_NilValue, 1);
 }
+
+/* The shape arguments of rfftn and irfftn: the number of items of the real array, and of the half
+ * spectrum. A bad shape or axis list gives 0 items and the library names the fault. */
+static void real_nd_sizes(const size_t *sh, size_t nd, const size_t *ax, size_t na, size_t *total, size_t *half)
+{
+    size_t t = 1;
+    *total = 0;
+    *half = 0;
+    for (size_t i = 0; i < nd; i++) {
+        if (sh[i] == 0 || sh[i] > 4294967295U || t > (size_t)1 << 40) {
+            return;
+        }
+        t *= sh[i];
+    }
+    if (na == 0 || ax[na - 1] >= nd) {
+        return;
+    }
+    *total = t;
+    *half = t / sh[ax[na - 1]] * (sh[ax[na - 1]] / 2 + 1);
+}
+
+SEXP rm_c_rfftn(SEXP x, SEXP sd, SEXP shape, SEXP axes, SEXP norm)
+{
+    size_t n = (size_t)XLENGTH(x);
+    size_t nd = (size_t)XLENGTH(shape), na = (size_t)XLENGTH(axes);
+    size_t *sh = sizes(shape), *ax = sizes(axes);
+    size_t total, m;
+    real_nd_sizes(sh, nd, ax, na, &total, &m);
+    int has = !isNull(sd);
+    size_t sl = rm_spectralcore_rfftn_scratch_len(sh, nd, ax, na);
+    C64 *scr = scratch_c64(sl);
+    Detail d;
+    memset(&d, 0, sizeof d);
+    SEXP out = PROTECT(allocVector(CPLXSXP, (R_xlen_t)m));
+    V64 *v = (V64 *)R_alloc(NN(m), sizeof(V64));
+    int32_t st;
+    if (has) {
+        st = rm_spectralcore_rfftn_u(REAL(x), n, REAL(sd), (size_t)XLENGTH(sd), sh, nd, ax, na, asInteger(norm), CP(out), m, v, m, scr, sl, &d);
+    } else {
+        st = rm_spectralcore_rfftn(REAL(x), n, sh, nd, ax, na, asInteger(norm), CP(out), m, scr, sl, &d);
+    }
+    return finish_c(st, &d, out, v, m, has);
+}
+
+SEXP rm_c_irfftn(SEXP x, SEXP sd, SEXP shape, SEXP axes, SEXP norm)
+{
+    size_t n = (size_t)XLENGTH(x);
+    size_t nd = (size_t)XLENGTH(shape), na = (size_t)XLENGTH(axes);
+    size_t *sh = sizes(shape), *ax = sizes(axes);
+    size_t total, half;
+    real_nd_sizes(sh, nd, ax, na, &total, &half);
+    int has = !isNull(sd);
+    size_t sl = rm_spectralcore_irfftn_scratch_len(sh, nd, ax, na);
+    C64 *scr = scratch_c64(sl);
+    Detail d;
+    memset(&d, 0, sizeof d);
+    SEXP out = PROTECT(allocVector(REALSXP, (R_xlen_t)total));
+    SEXP so = PROTECT(allocVector(REALSXP, (R_xlen_t)total));
+    int32_t st;
+    if (has) {
+        st = rm_spectralcore_irfftn_u(CP(x), n, CP(sd), (size_t)XLENGTH(sd), sh, nd, ax, na, asInteger(norm), REAL(out), total, REAL(so), total, scr, sl, &d);
+    } else {
+        st = rm_spectralcore_irfftn(CP(x), n, sh, nd, ax, na, asInteger(norm), REAL(out), total, scr, sl, &d);
+    }
+    return finish_r(st, &d, out, so, has);
+}
+
+SEXP rm_c_hartley(SEXP x, SEXP sd, SEXP norm, SEXP inverse)
+{
+    size_t n = (size_t)XLENGTH(x);
+    int has = !isNull(sd);
+    Detail d;
+    memset(&d, 0, sizeof d);
+    SEXP out = PROTECT(allocVector(REALSXP, (R_xlen_t)n));
+    SEXP so = PROTECT(allocVector(REALSXP, (R_xlen_t)n));
+    int32_t st;
+    if (asInteger(inverse)) {
+        st = rm_spectralcore_inverse_hartley(REAL(x), n, asInteger(norm), REAL(out), n, &d);
+    } else if (has) {
+        st = rm_spectralcore_hartley_u(REAL(x), n, REAL(sd), (size_t)XLENGTH(sd), asInteger(norm), REAL(out), n, REAL(so), n, &d);
+    } else {
+        st = rm_spectralcore_hartley(REAL(x), n, asInteger(norm), REAL(out), n, &d);
+    }
+    return finish_r(st, &d, out, so, has);
+}
+
+SEXP rm_c_mdct(SEXP x, SEXP window, SEXP inverse)
+{
+    size_t n = (size_t)XLENGTH(x);
+    int inv = asInteger(inverse);
+    size_t m = inv ? 2 * n : n / 2;
+    Detail d;
+    memset(&d, 0, sizeof d);
+    SEXP out = PROTECT(allocVector(REALSXP, (R_xlen_t)m));
+    int32_t st = inv ? rm_spectralcore_imdct(REAL(x), n, REAL(window), (size_t)XLENGTH(window), REAL(out), m, &d)
+                     : rm_spectralcore_mdct(REAL(x), n, REAL(window), (size_t)XLENGTH(window), REAL(out), m, &d);
+    if (st != 0) {
+        UNPROTECT(1);
+        return fail(st, &d);
+    }
+    return done(out, R_NilValue, 1);
+}
+
+SEXP rm_c_walsh(SEXP x, SEXP order, SEXP norm, SEXP inverse)
+{
+    size_t n = (size_t)XLENGTH(x);
+    Detail d;
+    memset(&d, 0, sizeof d);
+    SEXP out = PROTECT(allocVector(REALSXP, (R_xlen_t)n));
+    int32_t st = asInteger(inverse)
+                     ? rm_spectralcore_inverse_walsh_hadamard(REAL(x), n, asInteger(order), asInteger(norm), REAL(out), n, &d)
+                     : rm_spectralcore_walsh_hadamard(REAL(x), n, asInteger(order), asInteger(norm), REAL(out), n, &d);
+    if (st != 0) {
+        UNPROTECT(1);
+        return fail(st, &d);
+    }
+    return done(out, R_NilValue, 1);
+}
