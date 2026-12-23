@@ -46,7 +46,6 @@ package Fixture_Reader is
    function Floats (Field : String; Sep : Character) return Float_Array;
 
    --  Splits a text at each separator, empty items included.
-   function Split
-     (Text : String; Sep : Character) return Field_Vectors.Vector;
+   function Split (Text : String; Sep : Character) return Field_Vectors.Vector;
 
 end Fixture_Reader;

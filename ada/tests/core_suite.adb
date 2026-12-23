@@ -3,6 +3,7 @@ with AUnit.Test_Fixtures;
 with AUnit.Assertions;       use AUnit.Assertions;
 with Ricemath_Spectral_Core; use Ricemath_Spectral_Core;
 with Ricemath_Spectral_Core.Generic_Types;
+with Spectral_Suite;
 
 package body Core_Suite is
 
@@ -69,6 +70,7 @@ package body Core_Suite is
       S.Add_Test (Caller.Create ("Version", Test_Version'Access));
       S.Add_Test (Caller.Create ("Error texts", Test_Texts'Access));
       S.Add_Test (Caller.Create ("Constants", Test_Constants'Access));
+      S.Add_Test (Spectral_Suite.Suite);
       return S;
    end Suite;
 

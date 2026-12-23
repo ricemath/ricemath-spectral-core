@@ -2,11 +2,12 @@ with Ada.Text_IO;
 
 package body Fixture_Reader is
 
+   use type Ada.Containers.Count_Type;
+
    LF : constant Character := Character'Val (10);
    CR : constant Character := Character'Val (13);
 
-   function Split
-     (Text : String; Sep : Character) return Field_Vectors.Vector
+   function Split (Text : String; Sep : Character) return Field_Vectors.Vector
    is
       Result : Field_Vectors.Vector;
       Start  : Positive := Text'First;
@@ -33,7 +34,8 @@ package body Fixture_Reader is
       Line   : Natural := 0;
 
       procedure Take (Text : String) is
-         Fields : constant Field_Vectors.Vector := Split (Text, Character'Val (9));
+         Fields : constant Field_Vectors.Vector :=
+           Split (Text, Character'Val (9));
       begin
          if Text'Length > 0 and then Text (Text'First) = '#' then
             return;
@@ -110,7 +112,14 @@ package body Fixture_Reader is
    end Field;
 
    function Make_Inf return Long_Float is
-      Big : constant Long_Float := Long_Float'Last;
+      pragma
+        Warnings
+          (Off,
+           "is not modified",
+           Reason => "Volatile stops constant folding");
+      Big : Long_Float := Long_Float'Last;
+      pragma Volatile (Big);
+      pragma Warnings (On, "is not modified");
    begin
       return Big * 2.0;
    end Make_Inf;
