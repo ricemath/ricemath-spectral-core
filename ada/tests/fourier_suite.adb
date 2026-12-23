@@ -505,6 +505,8 @@ package body Fourier_Suite is
          end;
       end Test_Real_Transforms;
 
+      Extra : constant array (1 .. 3) of Positive := [97, 128, 150];
+
       procedure Test_Variances (T : in out Fixture) is
          pragma Unreferenced (T);
 
@@ -644,10 +646,12 @@ package body Fourier_Suite is
             Check_Rfft_U (N);
             Check_Irfft_U (N);
          end loop;
-         for N of [97, 128, 150] loop
+         for N of Extra loop
             Check_Fft_U (N);
          end loop;
       end Test_Variances;
+
+      Bad : constant array (1 .. 3) of Real := [-1.0, Fl.Not_A_Number, Fl.Infinity];
 
       procedure Test_Fourier_Errors (T : in out Fixture) is
          pragma Unreferenced (T);
@@ -689,7 +693,7 @@ package body Fourier_Suite is
          Assert
            (Output = D.Complex_Array'(1 .. 7 => Ty.Complex_Zero),
             Label & ": out is unchanged after an error");
-         for S of [-1.0, Fl.Not_A_Number, Fl.Infinity] loop
+         for S of Bad loop
             declare
                Var4  : D.Variance_Array (1 .. 4);
                Out4  : D.Complex_Array (1 .. 4);
