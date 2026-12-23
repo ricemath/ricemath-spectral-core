@@ -272,7 +272,7 @@ if have octave && have mkoctfile; then
   M_START=$SECONDS
   cargo build --offline --locked $J --release -p ricemath-spectral-core-capi
   mkdir -p target/matlab
-  CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_spectral_core_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_spectralcore_mex.mex
+  CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_spectral_core_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_spectralcore_mex.mex
   cargo run --offline --locked $J --quiet -p ricemath-spectral-core-wasm --example fixture_results > target/matlab/fixture_results.tsv
   RICEMATH_SPECTRAL_CORE_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
   echo "MATLAB steps: $((SECONDS - M_START)) s"
