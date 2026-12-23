@@ -119,7 +119,13 @@ fn smooth_level<T: Float>(
 }
 
 /// The butterflies that join `r` transforms of length `m`.
-fn combine<T: Float>(out: &mut [Complex<T>], m: usize, r: usize, table: &[Complex<T>], step: usize) {
+fn combine<T: Float>(
+    out: &mut [Complex<T>],
+    m: usize,
+    r: usize,
+    table: &[Complex<T>],
+    step: usize,
+) {
     let at = |index: usize| table.get(index).copied().unwrap_or(Complex::ZERO);
     for k in 0..m {
         let mut t = [Complex::ZERO; 5];
