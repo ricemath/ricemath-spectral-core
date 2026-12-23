@@ -35,19 +35,20 @@ ok( near( $hs, [ 2, 2, 2, 2 ] ), 'hartley_u std_dev is the root of the sum of sq
 
 ok( near( walsh_hadamard( [ 1, 1, 1, 1 ], 0, 0 ), [ 4, 0, 0, 0 ] ), 'walsh_hadamard of ones' );
 ok( near( inverse_walsh_hadamard( walsh_hadamard( [ 1, 2, 3, 4 ], 1, 1 ), 1, 1 ), [ 1, 2, 3, 4 ] ),
-    'inverse_walsh_hadamard undoes it in sequency order' );
+    'inverse_walsh_hadamard undoes it in sequency order'
+);
 ok( near( walsh_hadamard_f32( [ 1, 1, 1, 1 ], 0, 0 ), [ 4, 0, 0, 0 ] ), 'float twin' );
 
 my $block = mdct( [ 1, 2, 3, 4 ], [ 1, 1, 1, 1 ] );
-is( scalar @{$block}, 2, 'mdct gives N values for 2N samples' );
+is( scalar @{$block},                            2, 'mdct gives N values for 2N samples' );
 is( scalar @{ imdct( $block, [ 1, 1, 1, 1 ] ) }, 4, 'imdct gives 2N values for N values' );
 
 my @shape = ( 2, 2 );
 my @axes  = ( 0, 1 );
 my $half  = rfftn( [ 1, 2, 3, 4 ], \@shape, \@axes, 0 );
 is( scalar @{$half}, 4, 'rfftn keeps n/2+1 values on the last axis' );
-ok( near( [ map { $_->[0] } @{$half} ], [ 10, -2, -4, 0 ] ), 'rfftn real parts' );
-ok( near( irfftn( $half, \@shape, \@axes, 0 ), [ 1, 2, 3, 4 ] ), 'irfftn undoes rfftn' );
+ok( near( [ map { $_->[0] } @{$half} ],        [ 10, -2, -4, 0 ] ), 'rfftn real parts' );
+ok( near( irfftn( $half, \@shape, \@axes, 0 ), [ 1,   2,  3, 4 ] ), 'irfftn undoes rfftn' );
 my ( $v, $var ) = rfftn_u( [ 1, 2, 3, 4 ], 1, \@shape, \@axes, 0 );
 is( scalar @{$var}, 4, 'rfftn_u gives a variance for each output' );
 my ( $r, $rs ) = irfftn_u( $half, 1, \@shape, \@axes, 0 );
@@ -61,9 +62,9 @@ for my $kind ( 8 .. 15 ) {
     ok( near( inverse_real_transform( $y, $kind, 0 ), [ 1, 2, 3, 4 ] ), "kind $kind round trip" );
 }
 
-isa_ok( dies { hartley( [], 0 ) }, $invalid, 'empty hartley input' );
-isa_ok( dies { walsh_hadamard( [ 1, 2, 3 ], 0, 0 ) }, $invalid, 'walsh_hadamard needs 2^k' );
-isa_ok( dies { mdct( [ 1, 2, 3 ], [ 1, 1, 1 ] ) }, $invalid, 'mdct needs an even length' );
+isa_ok( dies { hartley( [], 0 ) },                         $invalid, 'empty hartley input' );
+isa_ok( dies { walsh_hadamard( [ 1, 2, 3 ], 0, 0 ) },      $invalid, 'walsh_hadamard needs 2^k' );
+isa_ok( dies { mdct( [ 1, 2, 3 ], [ 1, 1, 1 ] ) },         $invalid, 'mdct needs an even length' );
 isa_ok( dies { rfftn( [ 1, 2, 3, 4 ], \@shape, [5], 0 ) }, $invalid, 'an axis outside the shape' );
 
 done_testing;
