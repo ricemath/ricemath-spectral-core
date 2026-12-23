@@ -1,0 +1,60 @@
+# pyrmathspectralcore
+
+Fourier, cosine and sine transforms for Python, with exact output uncertainties. It follows the numpy conventions. It has no dependency: it calls the C library of `ricemath-spectral-core` with `ctypes`. Python 3.10 or later. Licence: MIT OR Apache-2.0. This package is not published yet.
+
+## Install
+
+The wheel holds the C library in `pyrmathspectralcore/_lib/`. To build a wheel from this repository:
+
+1. `cargo build --release --manifest-path capi/Cargo.toml`
+2. Copy `target/release/libricemath_spectral_core_capi.so` (or `.dylib`, `.dll`) to `python/pyrmathspectralcore/_lib/`.
+3. In `python/`, run `python -m build` (or `pip install .`).
+
+In a checkout, the package also finds `target/release`. Set `PYRMATHSPECTRALCORE_LIB` to use another file.
+
+## Example
+
+```python
+import pyrmathspectralcore as sc
+
+value, variance = sc.fft([1, 2, 3, 4], std_dev=0.5)
+print([round(abs(v), 4) for v in value])  # [10.0, 2.8284, 2.0, 2.8284]
+print(variance[0])                        # (1.0, 1.0, 0.0)
+```
+
+`std_dev` is one standard uncertainty for each sample, or one for all samples, in the unit of the samples. For complex samples a `complex` gives one value for the real part and one for the imaginary part; a real number gives the same value for both. The errors of two samples are independent. With `std_dev` a function returns `(value, uncertainty)`. For a complex output the uncertainty of each output is `(var Re y, var Im y, covariance)`. For a real output it is the standard uncertainty. For a linear transform these numbers are exact. The value part has the same bits as the call without `std_dev`.
+
+## Errors
+
+A bad input raises `SpectralError`. It is a `ValueError`. Its fields are `kind` (`invalid-input`, `length`, `overflow`, `null-pointer` or `internal`), `name` (the argument) and `reason`. `SpectralOverflowError` is also an `OverflowError`.
+
+```python
+try:
+    sc.fft([1, 2], std_dev=[-1.0])
+except sc.SpectralError as e:
+    print(e.kind, e.name, e.reason)  # invalid-input std_dev must be finite and not negative
+```
+
+## Functions
+
+Names and keyword names are the Rust names. Choices are strings: `direction` is `"forward"` or `"inverse"`; `norm` is `"backward"`, `"ortho"` or `"forward"`; `kind` is `"dct1"` to `"dct4"` or `"dst1"` to `"dst4"`. Each function has a docstring with units and an example.
+
+- `dft_direct(x, direction, norm, *, std_dev)`: the direct sum, any length.
+- `fft(x, direction, norm, *, std_dev)`: complex transform, any length.
+- `rfft(x, norm, *, std_dev)` and `irfft(x, norm, n, *, std_dev)`: real transforms.
+- `real_transform(x, kind, norm, *, std_dev)` and `inverse_real_transform(x, kind, norm)`: DCT and DST.
+- `fftn(x, shape, axes, direction, norm, *, std_dev)`: N-d array in C order, some axes.
+- `transform_axes(x, shape, kinds, norm, *, std_dev)`: a different transform on each axis (`"none"`, `"fft"`, `"ifft"` or a real kind).
+- `fft_batch(x, offsets, direction, norm, *, std_dev)`: rows of unequal length.
+- `fftfreq(n, spacing)`, `rfftfreq(n, spacing)`: frequencies, in 1 / (unit of `spacing`).
+- `fftshift(x, shape, axes)`, `ifftshift(x, shape, axes)`: return a new list.
+- `next_fast_len(n)` and its iterator `iter_fast_len(start, stop)`: lengths that are products of 2, 3 and 5.
+- `polar(value, variance)`: amplitude and phase with standard uncertainties (first derivative). It raises an error for a value that is zero within its uncertainty.
+
+Only `float64` is wrapped. The functions are safe to call from several threads.
+
+## Tests
+
+Build the C library with `cargo build --offline --locked --release --manifest-path capi/Cargo.toml`.
+Run `bash python/test.sh` from the repository root. The tests replay the fixtures and call from four threads.
+Run `bash tools/gate.sh` for all checks. No check installs a package from the network.

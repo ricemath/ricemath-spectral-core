@@ -52,6 +52,13 @@ if rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown;
 else
   echo "SKIPPED: rust target wasm32-unknown-unknown is not installed on this host"
 fi
+step "Python package: build the C library, lint, run the tests"
+if have python3; then
+  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+  if have ruff; then ruff check python; fi
+  if have mypy; then mypy --config-file python/pyproject.toml python/pyrmathspectralcore; fi
+  bash python/test.sh
+fi
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
 step "shell lint v1"
