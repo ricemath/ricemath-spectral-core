@@ -164,27 +164,8 @@ allocates its own memory. Each has its reason here:
 - `fftn_scratch_len`: the binding sizes its scratch memory itself.
 - `transform_axes_scratch_len`: the binding sizes its scratch memory itself.
 - `fft_batch_scratch_len`: the binding sizes its scratch memory itself.
-- `rfftn`: no method in this language yet.
-- `rfftn_f32`: no method in this language yet.
-- `rfftn_u`: no method in this language yet.
-- `rfftn_u_f32`: no method in this language yet.
-- `irfftn`: no method in this language yet.
-- `irfftn_f32`: no method in this language yet.
-- `irfftn_u`: no method in this language yet.
-- `irfftn_u_f32`: no method in this language yet.
-- `hartley`: no method in this language yet.
-- `hartley_f32`: no method in this language yet.
-- `inverse_hartley`: no method in this language yet.
-- `inverse_hartley_f32`: no method in this language yet.
-- `hartley_u`: no method in this language yet.
-- `hartley_u_f32`: no method in this language yet.
-- `mdct`: no method in this language yet.
-- `mdct_f32`: no method in this language yet.
-- `imdct`: no method in this language yet.
-- `imdct_f32`: no method in this language yet.
-- `walsh_hadamard`: no method in this language yet.
-- `walsh_hadamard_f32`: no method in this language yet.
-- `inverse_walsh_hadamard`: no method in this language yet.
-- `inverse_walsh_hadamard_f32`: no method in this language yet.
-- `rfftn_scratch_len`: no method in this language yet.
-- `irfftn_scratch_len`: no method in this language yet.
+- `rfftn_u_f32`: no 32-bit form with uncertainty in this binding yet; use the 64-bit `rfftn_u` method.
+- `irfftn_u_f32`: no 32-bit form with uncertainty in this binding yet; use the 64-bit `irfftn_u` method.
+- `hartley_u_f32`: no 32-bit form with uncertainty in this binding yet; use the 64-bit `hartley_u` method.
+- `rfftn_scratch_len`: the binding sizes its scratch memory itself.
+- `irfftn_scratch_len`: the binding sizes its scratch memory itself.
