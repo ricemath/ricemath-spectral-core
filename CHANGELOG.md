@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The C# binding has `Hartley`, `InverseHartley`, `HartleyU`, `WalshHadamard`, `InverseWalshHadamard`, `Mdct`, `Imdct`, `Rfftn`, `RfftnU`, `Irfftn` and `IrfftnU`, with 32-bit forms where the C library has them (not the `_u` 32-bit forms), tests and README rows.
+
 ## 0.1.0 - 2026-12-24
 
 - The new transforms (`rfftn`, `irfftn`, types V to VIII, Hartley, MDCT, Walsh-Hadamard, with `_u` forms) are in the Fortran, COBOL and Java bindings, with pages and tests. Ada has none of them yet.
