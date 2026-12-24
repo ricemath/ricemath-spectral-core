@@ -1,8 +1,8 @@
 with Ada.Characters.Latin_1;
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded;  use Ada.Strings.Unbounded;
+with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Text_IO;
-with AUnit.Assertions;       use AUnit.Assertions;
+with AUnit.Assertions;      use AUnit.Assertions;
 with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
 with Quick_Start_Text;
@@ -67,8 +67,14 @@ package body Doc_Suite is
          begin
             Assert
               (WL = GL,
-               Label & ": line" & Natural'Image (N) & " differs: """ & WL
-               & """ and """ & GL & """");
+               Label
+               & ": line"
+               & Natural'Image (N)
+               & " differs: """
+               & WL
+               & """ and """
+               & GL
+               & """");
             exit when WE = 0 or else GE = 0;
             W := WE + 1;
             G := GE + 1;
@@ -97,10 +103,10 @@ package body Doc_Suite is
    begin
       while Pos < Names'Last loop
          declare
-            Sp   : constant Positive :=
+            Sp    : constant Positive :=
               Ada.Strings.Fixed.Index (Names (Pos .. Names'Last), " ");
-            Name : constant String := Names (Pos .. Sp - 1);
-            Head : constant String := LF & "### " & Name & LF;
+            Name  : constant String := Names (Pos .. Sp - 1);
+            Head  : constant String := LF & "### " & Name & LF;
             Start : constant Natural := Ada.Strings.Fixed.Index (Page, Head);
             Stop  : Natural;
             P     : Positive := Parts'First;
@@ -114,7 +120,7 @@ package body Doc_Suite is
             end if;
             loop
                declare
-                  Bar : constant Natural :=
+                  Bar  : constant Natural :=
                     Ada.Strings.Fixed.Index (Parts (P .. Parts'Last), "|");
                   Part : constant String :=
                     Parts (P .. (if Bar = 0 then Parts'Last else Bar - 1));

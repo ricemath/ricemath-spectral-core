@@ -27,7 +27,7 @@ This program takes the Fourier transform of the list 1, 2, 3, 4. Then it makes a
 ```ada
 with Ada.Characters.Latin_1;
 with Ada.Long_Float_Text_IO;
-with Ricemath_Spectral_Core;         use Ricemath_Spectral_Core;
+with Ricemath_Spectral_Core; use Ricemath_Spectral_Core;
 with Ricemath_Spectral_Core.Generic_Dft;
 with Ricemath_Spectral_Core.Generic_Float;
 with Ricemath_Spectral_Core.Generic_Fourier;
