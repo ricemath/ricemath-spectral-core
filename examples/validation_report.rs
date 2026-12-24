@@ -31,7 +31,7 @@ struct Record {
 }
 
 /// The `i`-th argument of a row.
-fn arg<'a>(r: &'a common::Row, i: usize) -> Result<&'a str, String> {
+fn arg(r: &common::Row, i: usize) -> Result<&'static str, String> {
     r.args
         .get(i)
         .copied()
