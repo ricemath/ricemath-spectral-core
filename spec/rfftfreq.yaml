@@ -1,0 +1,25 @@
+name: "rfftfreq"
+module: "src/axes.rs"
+status: implemented
+functions:
+  - "rfftfreq"
+signatures: |
+  pub fn rfftfreq<T: Float>(n: usize, spacing: T, out: &mut [T]) -> Result<(), Error>
+summary: "The frequency of each bin of rfft."
+fixture: "tests/fixtures/values.tsv function=rfftfreq"
+formula: "0, 1, ..., n / 2 each divided by n * spacing, as numpy rfftfreq."
+range_note: "n from 1 to 2^32 - 1; out has n / 2 + 1 items; spacing finite and not 0."
+citations:
+  - source: "numpy documentation of the conventions (PROVENANCE.md, Methods)"
+    locator: "missing"
+    read: "none"
+validation:
+  - route: "O"
+    what: "fixture rows rfftfreq, f64 and f32"
+    test: "tests/axes.rs::fixture_rows_agree_in_f64_and_f32"
+  - route: "P"
+    what: "exact values on every row"
+    test: "tests/axes.rs::both_frequency_functions_agree_on_every_row"
+types:
+  - "Float"
+  - "Error"

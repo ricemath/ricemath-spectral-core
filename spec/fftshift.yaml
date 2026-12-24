@@ -1,0 +1,23 @@
+name: "fftshift"
+module: "src/axes.rs"
+status: implemented
+functions:
+  - "fftshift"
+  - "ifftshift"
+signatures: |
+  pub fn fftshift<T>(x: &mut [T], shape: &[usize], axes: &[usize]) -> Result<(), Error>
+  pub fn ifftshift<T>(x: &mut [T], shape: &[usize], axes: &[usize]) -> Result<(), Error>
+summary: "Moves the zero frequency to the centre along chosen axes, and back."
+fixture: "none"
+formula: "Reorders the items along each of axes so that the list of fftfreq is in rising order; ifftshift undoes fftshift. No arithmetic on the items."
+range_note: "x has the items of shape; the shape and axes rules of fftn."
+citations:
+  - source: "numpy documentation of the conventions (PROVENANCE.md, Methods)"
+    locator: "missing"
+    read: "none"
+validation:
+  - route: "P"
+    what: "shifts agree with numpy conventions and invert each other"
+    test: "tests/axes.rs::shifts_agree_with_numpy_and_invert_each_other"
+types:
+  - "Error"

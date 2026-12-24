@@ -1,0 +1,51 @@
+name: "rfftn"
+module: "src/realn.rs"
+status: implemented
+functions:
+  - "rfftn"
+  - "rfftn_u"
+  - "rfftn_scratch_len"
+signatures: |
+  pub fn rfftn<T: Float>(
+      x: &[T],
+      shape: &[usize],
+      axes: &[usize],
+      norm: Norm,
+      out: &mut [Complex<T>],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn rfftn_u<T: Float>(
+      x: &[T],
+      std_dev: &[T],
+      shape: &[usize],
+      axes: &[usize],
+      norm: Norm,
+      out: &mut [Complex<T>],
+      variance: &mut [ComplexVariance<T>],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn rfftn_scratch_len(shape: &[usize], axes: &[usize]) -> usize
+summary: "The real Fourier transform along several axes (half spectrum), its variance form and the scratch length."
+fixture: "none"
+formula: "As numpy rfftn with axes: the last of axes is the real axis, its length n becomes n / 2 + 1. The values are those of fftn on the same data as complex numbers, on the bins kept. Variance: with S the sum of the squared uncertainties and D their sum weighted by the kernel at twice the frequency, a bin has re = (S + Re D) / 2, im = (S - Re D) / 2 and covariance = Im D / 2, all scaled by the square of the factor of norm."
+range_note: "shape and axes rules of fftn; x real and finite; scratch has rfftn_scratch_len items."
+citations:
+  - source: "numpy documentation of the conventions (PROVENANCE.md, Methods)"
+    locator: "missing"
+    read: "none"
+validation:
+  - route: "P"
+    what: "equals fftn on the half spectrum"
+    test: "tests/realn.rs::equals_fftn_on_the_half_spectrum"
+  - route: "P"
+    what: "variance matches fftn_u on the half spectrum"
+    test: "tests/realn.rs::variance_matches_fftn_u_on_the_half_spectrum"
+  - route: "P"
+    what: "zero std_dev gives plain bits and zero"
+    test: "tests/realn.rs::zero_std_dev_gives_plain_bits_and_zero"
+types:
+  - "Complex"
+  - "ComplexVariance"
+  - "Norm"
+  - "Float"
+  - "Error"

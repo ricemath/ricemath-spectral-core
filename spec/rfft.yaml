@@ -1,0 +1,67 @@
+name: "rfft"
+module: "src/fourier.rs"
+status: implemented
+functions:
+  - "rfft"
+  - "rfft_u"
+  - "irfft"
+  - "irfft_u"
+signatures: |
+  pub fn rfft<T: Float>(
+      x: &[T],
+      norm: Norm,
+      out: &mut [Complex<T>],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn rfft_u<T: Float>(
+      x: &[T],
+      std_dev: &[T],
+      norm: Norm,
+      out: &mut [Complex<T>],
+      variance: &mut [ComplexVariance<T>],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn irfft<T: Float>(
+      x: &[Complex<T>],
+      norm: Norm,
+      out: &mut [T],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn irfft_u<T: Float>(
+      x: &[Complex<T>],
+      std_dev: &[Complex<T>],
+      norm: Norm,
+      out: &mut [T],
+      out_std_dev: &mut [T],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+summary: "The Fourier transform of real samples (N / 2 + 1 bins), its inverse, and the exact uncertainty forms."
+fixture: "tests/fixtures/values.tsv function=rfft"
+formula: "rfft gives the N / 2 + 1 bins from frequency 0 up with the conventions of numpy; the imaginary part of bin 0, and of bin N / 2 for an even N, is 0. irfft is the inverse: the last bin of an even N counts one time and its imaginary part is not used, nor is that of bin 0. The _u forms are exact because the transform is linear and the errors are independent."
+range_note: "x not empty and finite; out has N / 2 + 1 items (rfft) or N items (irfft); scratch has fft_scratch_len items; std_dev has one item or one per sample or bin, finite and not negative."
+citations:
+  - source: "numpy documentation of the conventions (PROVENANCE.md, Methods)"
+    locator: "missing"
+    read: "none"
+validation:
+  - route: "O"
+    what: "fixture rows rfft, f64 and f32"
+    test: "tests/fourier.rs::the_fast_transforms_replay_the_fixtures"
+  - route: "P"
+    what: "real transforms agree with fft and round trip"
+    test: "tests/fourier.rs::real_transforms_agree_and_round_trip"
+  - route: "P"
+    what: "last bin of an even irfft counts once"
+    test: "tests/fourier.rs::the_last_bin_of_an_even_irfft_counts_once_and_ignores_its_imaginary_part"
+  - route: "P"
+    what: "rfft_u against the direct sum, same bits as rfft"
+    test: "tests/fourier.rs::rfft_u_agrees_with_the_direct_sum_and_has_the_bits_of_rfft"
+  - route: "P"
+    what: "irfft_u against the direct sum, same bits as irfft"
+    test: "tests/fourier.rs::irfft_u_agrees_with_the_direct_sum_and_has_the_bits_of_irfft"
+types:
+  - "Complex"
+  - "ComplexVariance"
+  - "Norm"
+  - "Float"
+  - "Error"

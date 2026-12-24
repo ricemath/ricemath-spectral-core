@@ -1,0 +1,40 @@
+name: "dft_direct"
+module: "src/dft.rs"
+status: implemented
+functions:
+  - "dft_direct"
+  - "dft_direct_u"
+signatures: |
+  pub fn dft_direct<T: Float>(
+      x: &[Complex<T>],
+      direction: Direction,
+      norm: Norm,
+      out: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn dft_direct_u<T: Float>(
+      x: &[Complex<T>],
+      std_dev: &[Complex<T>],
+      direction: Direction,
+      norm: Norm,
+      out: &mut [Complex<T>],
+      variance: &mut [ComplexVariance<T>],
+  ) -> Result<(), Error>
+summary: "The transform by the defining sum, the reference of the fast ones, with an exact variance form."
+fixture: "tests/fixtures/values.tsv function=dft"
+formula: "out[k] = c * sum over n of x[n] e^(-+2 pi i n k / N), where c comes from norm. The work is N * N. dft_direct_u: variance is exact because the transform is linear and the errors are independent."
+range_note: "N at least 1; input values finite; out has N items; std_dev has one item or N items, finite and not negative."
+citations: []
+validation:
+  - route: "O"
+    what: "fixture rows dft and dft_u, f64 and f32"
+    test: "tests/dft.rs::the_direct_sums_replay_the_fixtures"
+  - route: "P"
+    what: "input rules"
+    test: "tests/dft.rs::input_rules"
+types:
+  - "Complex"
+  - "ComplexVariance"
+  - "Direction"
+  - "Norm"
+  - "Float"
+  - "Error"

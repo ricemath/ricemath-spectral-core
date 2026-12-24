@@ -1,0 +1,51 @@
+name: "transform_axes"
+module: "src/mixed.rs"
+status: implemented
+functions:
+  - "transform_axes"
+  - "transform_axes_u"
+  - "transform_axes_scratch_len"
+signatures: |
+  pub fn transform_axes<T: Float>(
+      x: &[Complex<T>],
+      shape: &[usize],
+      kinds: &[AxisKind],
+      norm: Norm,
+      out: &mut [Complex<T>],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn transform_axes_u<T: Float>(
+      x: &[Complex<T>],
+      std_dev: &[Complex<T>],
+      shape: &[usize],
+      kinds: &[AxisKind],
+      norm: Norm,
+      out: &mut [Complex<T>],
+      variance: &mut [ComplexVariance<T>],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn transform_axes_scratch_len(shape: &[usize], kinds: &[AxisKind]) -> usize
+summary: "A different transform on each axis of an N-d array (Fourier, cosine or sine, or none), its variance form and the scratch length."
+fixture: "tests/fixtures/values.tsv function=mixed"
+formula: "A Fourier axis uses fft with norm and the length of that axis; a real axis uses real_transform with norm on the real and on the imaginary part one by one; None leaves the axis as it is. The kernel is the product of the kernels of the axes, so its squares are products too (variance form)."
+range_note: "kinds has one item for each axis of shape; lengths from 1 to 2^32 - 1; values finite; scratch has transform_axes_scratch_len items."
+citations: []
+validation:
+  - route: "O"
+    what: "fixture rows mixed, f64 and f32"
+    test: "tests/mixed.rs::fixture_rows_agree_in_f64_and_f32"
+  - route: "P"
+    what: "a cosine axis alone is the real transform of each part"
+    test: "tests/mixed.rs::a_cosine_axis_with_no_other_axis_is_the_real_transform_of_each_part"
+  - route: "P"
+    what: "variances against the direct sum"
+    test: "tests/mixed.rs::variances_agree_with_the_direct_sum_and_values_keep_their_bits"
+types:
+  - "AxisKind"
+  - "RealKind"
+  - "Direction"
+  - "Complex"
+  - "ComplexVariance"
+  - "Norm"
+  - "Float"
+  - "Error"
