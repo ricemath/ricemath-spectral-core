@@ -122,6 +122,8 @@ package C is new
   Ricemath_Spectral_Core.Generic_Cosine (Long_Float, Ty, Fl, D, K, F);
 package M is new
   Ricemath_Spectral_Core.Generic_Mixed (Long_Float, Ty, Fl, D, K, F, A, C);
+package T is new
+  Ricemath_Spectral_Core.Generic_Trig (Long_Float, Ty, Fl, D, K, F);
 package U is new Ricemath_Spectral_Core.Generic_Uncertainty (Long_Float, Ty, Fl);
 ```
 
@@ -1328,6 +1330,336 @@ end;
 ```
 
 **Method:** `Fft_U` on each row.
+
+### Hartley
+
+**In plain words:** Computes the discrete Hartley transform: a real transform with the sum of cosine and sine. The cost is `n^2`. Add `package T is new Ricemath_Spectral_Core.Generic_Trig (Long_Float, Ty, Fl, D, K, F);` to the packages above.
+
+**Call:** `T.Hartley (X, Nrm, Output, Err);`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `X` | `F.Real_Array` | any | The samples | At least one, finite |
+| `Nrm` | `Norm` | none | `Backward` (no scale), `Forward` (`1/n`), `Ortho` (`1/sqrt (n)`) | |
+| `Output` | `F.Real_Array` | same as `X` | The result | Same length as `X` |
+
+**Result:** `Output (k)` is the scaled sum over `j` of `X (j) * (cos (2 pi j k / n) + sin (2 pi j k / n))`. Units are those of `X`.
+
+**Errors:**
+
+| Error | Cause | Fix |
+| --- | --- | --- |
+| `Length "x"` | No sample | Give at least one sample |
+| `Length "out"` | `Output` has another length than `X` | Use `X'Length` items |
+| `Invalid_Input "x"` | A value is not finite | Use finite values |
+
+**Example:**
+
+```ada
+declare
+   X   : constant F.Real_Array := [1.0, 2.0];
+   Out_List : F.Real_Array (1 .. 2);
+   Err : Error;
+begin
+   T.Hartley (X, Backward, Out_List, Err);
+   for V of Out_List loop
+      Put_Line (Show (V));
+   end loop;
+end;
+```
+
+```text
+3.00
+-1.00
+```
+
+### Inverse_Hartley
+
+**In plain words:** Undoes `Hartley` for the same `Nrm`.
+
+**Call:** `T.Inverse_Hartley (X, Nrm, Output, Err);`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `X` | `F.Real_Array` | any | The samples | At least one, finite |
+| `Nrm` | `Norm` | none | `Backward` (no scale), `Forward` (`1/n`), `Ortho` (`1/sqrt (n)`) | |
+| `Output` | `F.Real_Array` | same as `X` | The result | Same length as `X` |
+
+**Result:** The same sum with the scale of the other direction.
+
+**Errors:**
+
+| Error | Cause | Fix |
+| --- | --- | --- |
+| `Length "x"` | No sample | Give at least one sample |
+| `Length "out"` | `Output` has another length than `X` | Use `X'Length` items |
+| `Invalid_Input "x"` | A value is not finite | Use finite values |
+
+**Example:**
+
+```ada
+declare
+   X   : constant F.Real_Array := [3.0, -1.0];
+   Out_List : F.Real_Array (1 .. 2);
+   Err : Error;
+begin
+   T.Inverse_Hartley (X, Backward, Out_List, Err);
+   for V of Out_List loop
+      Put_Line (Show (V));
+   end loop;
+end;
+```
+
+```text
+1.00
+2.00
+```
+
+### Hartley_U
+
+**In plain words:** The same as `Hartley`, and it also gives the standard uncertainty of each coefficient.
+
+**Call:** `T.Hartley_U (X, Std_Dev, Nrm, Output, Std_Out, Err);`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `X` | `F.Real_Array` | any | The samples | At least one, finite |
+| `Nrm` | `Norm` | none | `Backward` (no scale), `Forward` (`1/n`), `Ortho` (`1/sqrt (n)`) | |
+| `Output` | `F.Real_Array` | same as `X` | The result | Same length as `X` |
+| `Std_Dev` | `F.Real_Array` | same as `X` | Standard uncertainty of each sample | One item or `N` items; finite, not negative |
+| `Std_Out` | `F.Real_Array` | same as `X` | Standard uncertainty of each coefficient | Same length as `X` |
+
+**Result:** `Std_Out (k)` is the scale times `sqrt (sum of (Std_Dev (j) * (cos + sin))^2)`.
+
+**Errors:**
+
+| Error | Cause | Fix |
+| --- | --- | --- |
+| `Length "x"` | No sample | Give at least one sample |
+| `Length "out"` | `Output` has another length than `X` | Use `X'Length` items |
+| `Invalid_Input "x"` | A value is not finite | Use finite values |
+| `Length` or `Invalid_Input "std_dev"` | Wrong length, negative or not finite | Use finite values from 0 |
+| `Length "std_out"` | Wrong length | Use `X'Length` items |
+
+**Example:**
+
+```ada
+declare
+   X    : constant F.Real_Array := [1.0, 2.0];
+   Sd   : constant F.Real_Array := [1 => 0.5];
+   Out_List, Std : F.Real_Array (1 .. 2);
+   Err  : Error;
+begin
+   T.Hartley_U (X, Sd, Backward, Out_List, Std, Err);
+   for V of Std loop
+      Put_Line (Show (V));
+   end loop;
+end;
+```
+
+```text
+0.71
+0.71
+```
+
+### Mdct
+
+**In plain words:** Computes the modified discrete cosine transform of one block of `2N` samples to `N` coefficients.
+
+**Call:** `T.Mdct (X, Window, Output, Err);`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `X` | `F.Real_Array` | any | A block of `2N` samples | Even count, at least 2 |
+| `Window` | `F.Real_Array` | none | The window | Length `2N`, finite |
+| `Output` | `F.Real_Array` | same as `X` | The result | Length `N` |
+
+**Result:** `Output (k)` is the sum over `n` of `Window (n) * X (n) * cos (pi / N * (n + 1/2 + N/2) * (k + 1/2))`. With a window that has `w (n)^2 + w (n+N)^2 = 1`, `Imdct` blocks that overlap by `N` add up to the signal.
+
+**Errors:**
+
+| Error | Cause | Fix |
+| --- | --- | --- |
+| `Invalid_Input "x"` | No sample, or an odd count (`Mdct`) | Give `2N` samples |
+| `Length "window"` | `Window` is not `2N` items | Use `2N` items |
+| `Length "out"` | `Output` has the wrong length | See the table of inputs |
+| `Invalid_Input` | A value is not finite | Use finite values |
+| `Overflow "trig"` | The angle does not fit | Use fewer samples |
+
+**Example:**
+
+```ada
+declare
+   X, W : constant F.Real_Array := [1.0, 1.0, 1.0, 1.0];
+   Out_List : F.Real_Array (1 .. 2);
+   Err : Error;
+begin
+   T.Mdct (X, W, Out_List, Err);
+   for V of Out_List loop
+      Put_Line (Show (V));
+   end loop;
+end;
+```
+
+```text
+-1.85
+-0.77
+```
+
+### Imdct
+
+**In plain words:** Computes the inverse MDCT of `N` coefficients to a block of `2N` samples. Add the blocks with an overlap of `N` to get the signal back.
+
+**Call:** `T.Imdct (X, Window, Output, Err);`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `X` | `F.Real_Array` | any | `N` coefficients | At least 1 |
+| `Window` | `F.Real_Array` | none | The window | Length `2N`, finite |
+| `Output` | `F.Real_Array` | same as `X` | The result | Length `2N` |
+
+**Result:** `Output (n)` is `2/N * Window (n) * sum over k of X (k) * cos (pi / N * (n + 1/2 + N/2) * (k + 1/2))`.
+
+**Errors:**
+
+| Error | Cause | Fix |
+| --- | --- | --- |
+| `Invalid_Input "x"` | No coefficient | Give `2N` samples |
+| `Length "window"` | `Window` is not `2N` items | Use `2N` items |
+| `Length "out"` | `Output` has the wrong length | See the table of inputs |
+| `Invalid_Input` | A value is not finite | Use finite values |
+| `Overflow "trig"` | The angle does not fit | Use fewer samples |
+
+**Example:**
+
+```ada
+declare
+   X    : constant F.Real_Array := [1.0, 0.0];
+   W    : constant F.Real_Array := [1.0, 1.0, 1.0, 1.0];
+   Out_List : F.Real_Array (1 .. 4);
+   Err  : Error;
+begin
+   T.Imdct (X, W, Out_List, Err);
+   for V of Out_List loop
+      Put_Line (Show (V));
+   end loop;
+end;
+```
+
+```text
+0.38
+-0.38
+-0.92
+-0.92
+```
+
+### Walsh_Hadamard
+
+**In plain words:** Computes the Walsh-Hadamard transform: sums and differences of the samples.
+
+**Call:** `T.Walsh_Hadamard (X, Order, Nrm, Output, Err);`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `X` | `F.Real_Array` | any | The samples | Finite; the length is a power of 2 |
+| `Order` | `Walsh_Order` | none | `Natural_Order` or `Sequency` (rows sorted by sign changes) | |
+| `Nrm` | `Norm` | none | `Backward` (no scale), `Forward` (`1/n`), `Ortho` (`1/sqrt (n)`) | |
+| `Output` | `F.Real_Array` | same as `X` | The result | Same length as `X` |
+
+**Result:** In natural order `Output (k)` is the scaled sum over `j` of `(-1)^popcount (j and k) * X (j)`. For `[1, 2, 3, 4]` the natural result is `[10, -2, -4, 0]` and the sequency result is `[10, -4, 0, -2]`.
+
+**Errors:**
+
+| Error | Cause | Fix |
+| --- | --- | --- |
+| `Length "x"` | No sample | Give at least one sample |
+| `Length "out"` | `Output` has another length than `X` | Use `X'Length` items |
+| `Invalid_Input "x"` | A value is not finite, or the length is not a power of 2 | Use finite values and a length `2^m` |
+
+**Example:**
+
+```ada
+declare
+   X   : constant F.Real_Array := [1.0, 2.0, 3.0, 4.0];
+   Out_List : F.Real_Array (1 .. 4);
+   Err : Error;
+begin
+   T.Walsh_Hadamard (X, Natural_Order, Backward, Out_List, Err);
+   for V of Out_List loop
+      Put_Line (Show (V));
+   end loop;
+end;
+```
+
+```text
+10.00
+-2.00
+-4.00
+0.00
+```
+
+### Inverse_Walsh_Hadamard
+
+**In plain words:** Undoes `Walsh_Hadamard` for the same `Order` and `Nrm`.
+
+**Call:** `T.Inverse_Walsh_Hadamard (X, Order, Nrm, Output, Err);`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `X` | `F.Real_Array` | any | The samples | Finite; the length is a power of 2 |
+| `Order` | `Walsh_Order` | none | `Natural_Order` or `Sequency` (rows sorted by sign changes) | |
+| `Nrm` | `Norm` | none | `Backward` (no scale), `Forward` (`1/n`), `Ortho` (`1/sqrt (n)`) | |
+| `Output` | `F.Real_Array` | same as `X` | The result | Same length as `X` |
+
+**Result:** The inverse of the transform: for `Backward` the result is divided by `n`.
+
+**Errors:**
+
+| Error | Cause | Fix |
+| --- | --- | --- |
+| `Length "x"` | No sample | Give at least one sample |
+| `Length "out"` | `Output` has another length than `X` | Use `X'Length` items |
+| `Invalid_Input "x"` | A value is not finite, or the length is not a power of 2 | Use finite values and a length `2^m` |
+
+**Example:**
+
+```ada
+declare
+   X   : constant F.Real_Array := [10.0, -2.0, -4.0, 0.0];
+   Out_List : F.Real_Array (1 .. 4);
+   Err : Error;
+begin
+   T.Inverse_Walsh_Hadamard (X, Natural_Order, Backward, Out_List, Err);
+   for V of Out_List loop
+      Put_Line (Show (V));
+   end loop;
+end;
+```
+
+```text
+1.00
+2.00
+3.00
+4.00
+```
+
+### Rfftn, Irfftn
+
+These two functions are not in the Ada crate yet. The Rust functions `rfftn` and `irfftn` are open for a later row; the Ada crate has `Fftn` for complex data of any shape.
 
 ### Polar
 
