@@ -3,6 +3,7 @@ package spectralcore
 import (
 	"bytes"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -11,11 +12,11 @@ import (
 // from this folder) and wants them equal to the files of the repository root.
 func TestLicenceFilesEqualTheRoot(t *testing.T) {
 	for _, name := range []string{"LICENSE-MIT", "LICENSE-APACHE", "NOTICE"} {
-		here, err := os.ReadFile(name)
+		here, err := os.ReadFile(filepath.Clean(name))
 		if err != nil {
 			t.Fatalf("go/%s is missing: %v", name, err)
 		}
-		root, err := os.ReadFile("../" + name)
+		root, err := os.ReadFile(filepath.Clean("../" + name))
 		if err != nil {
 			t.Fatal(err)
 		}
