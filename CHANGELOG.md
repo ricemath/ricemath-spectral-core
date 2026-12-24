@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-24
+
 - The new transforms (`rfftn`, `irfftn`, types V to VIII, Hartley, MDCT, Walsh-Hadamard, with `_u` forms) are in the Fortran, COBOL and Java bindings, with pages and tests. Ada has none of them yet.
 - The new transforms (`rfftn`, `irfftn`, types V to VIII, Hartley, MDCT, Walsh-Hadamard, with `_u` forms) are in the Perl, MATLAB, Excel, excel-xll and R bindings, with fixture replays and pages.
 - The new transforms (`Rfftn`, `Irfftn`, types V to VIII, Hartley, MDCT, Walsh-Hadamard, with `_u` forms where Rust has them) are in the Go module, with fixture tests and examples in `docs/go.md`.

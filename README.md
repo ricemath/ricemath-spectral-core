@@ -16,7 +16,7 @@ The page with every function, drawings and word explanations is [docs/pages/func
 
 ## Status
 
-Started. Nothing is published. `PLAN.md` lists the functions that follow.
+Started. The crate is published as 0.1.0. `PLAN.md` lists the functions that follow.
 
 ## Example
 

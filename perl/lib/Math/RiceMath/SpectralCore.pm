@@ -8,7 +8,7 @@ use Exporter 'import';
 use Math::RiceMath::SpectralCore::Error ();
 use Math::RiceMath::SpectralCore::FFI   ();
 
-our $VERSION   = '0.0.0';
+our $VERSION   = '0.1.0';
 our @EXPORT_OK = ();
 
 my %ERROR_CLASS = (
