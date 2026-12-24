@@ -93,6 +93,10 @@ Choices are enums: `Direction` (`Forward`, `Inverse`), `Norm` (`Backward`, `Orth
 | `Irfft`, `IrfftU` | `n / 2 + 1` complex values, `n`, `norm` | `n` real values |
 | `RealTransform`, `RealTransformU` | real `x`, `kind`, `norm` | cosine or sine transform: real array of the same length |
 | `InverseRealTransform` | real `x`, `kind`, `norm` | the inverse cosine or sine transform |
+| `Hartley`, `HartleyU`, `InverseHartley` | real `x`, `norm` | Hartley transform (sum of x[j] * (cos + sin)(2 pi j k / n)): real array of the same length |
+| `WalshHadamard`, `InverseWalshHadamard` | real `x` (length a power of 2), `order`, `norm` | Walsh-Hadamard transform, natural or sequency order: real array of the same length |
+| `Mdct`, `Imdct` | real `x`, `window` (length 2N) | MDCT of 2N samples to N coefficients, and back to 2N samples (overlap-add by N) |
+| `Rfftn`, `RfftnU`, `Irfftn`, `IrfftnU` | real `x` (or half spectrum), `shape`, `axes`, `norm` | real transform over some axes; the last axis has n / 2 + 1 bins |
 | `Fftn`, `FftnU` | complex `x`, `shape`, `axes`, `direction`, `norm` | transform over some axes: complex array of the same shape |
 | `TransformAxes`, `TransformAxesU` | complex `x`, `shape`, `kinds`, `norm` | a different transform on each axis |
 | `FftBatch`, `FftBatchU` | complex `x`, `offsets`, `direction`, `norm` | rows of unequal length; row i is the complex values `offsets[i]` to `offsets[i + 1]` |
@@ -164,27 +168,8 @@ allocates its own memory. Each has its reason here:
 - `fftn_scratch_len`: the binding sizes its scratch memory itself.
 - `transform_axes_scratch_len`: the binding sizes its scratch memory itself.
 - `fft_batch_scratch_len`: the binding sizes its scratch memory itself.
-- `rfftn`: no method in this language yet.
-- `rfftn_f32`: no method in this language yet.
-- `rfftn_u`: no method in this language yet.
-- `rfftn_u_f32`: no method in this language yet.
-- `irfftn`: no method in this language yet.
-- `irfftn_f32`: no method in this language yet.
-- `irfftn_u`: no method in this language yet.
-- `irfftn_u_f32`: no method in this language yet.
-- `hartley`: no method in this language yet.
-- `hartley_f32`: no method in this language yet.
-- `inverse_hartley`: no method in this language yet.
-- `inverse_hartley_f32`: no method in this language yet.
-- `hartley_u`: no method in this language yet.
-- `hartley_u_f32`: no method in this language yet.
-- `mdct`: no method in this language yet.
-- `mdct_f32`: no method in this language yet.
-- `imdct`: no method in this language yet.
-- `imdct_f32`: no method in this language yet.
-- `walsh_hadamard`: no method in this language yet.
-- `walsh_hadamard_f32`: no method in this language yet.
-- `inverse_walsh_hadamard`: no method in this language yet.
-- `inverse_walsh_hadamard_f32`: no method in this language yet.
-- `rfftn_scratch_len`: no method in this language yet.
-- `irfftn_scratch_len`: no method in this language yet.
+- `rfftn_u_f32`: no 32-bit form with uncertainty in this binding yet; use the 64-bit `rfftn_u` method.
+- `irfftn_u_f32`: no 32-bit form with uncertainty in this binding yet; use the 64-bit `irfftn_u` method.
+- `hartley_u_f32`: no 32-bit form with uncertainty in this binding yet; use the 64-bit `hartley_u` method.
+- `rfftn_scratch_len`: the binding sizes its scratch memory itself.
+- `irfftn_scratch_len`: the binding sizes its scratch memory itself.
