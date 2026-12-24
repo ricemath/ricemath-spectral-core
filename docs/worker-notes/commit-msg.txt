@@ -1,6 +1,0 @@
-SPECTRALCORE-OWN-COPY-OF-THE-BUILD-WORKFLOWS: call own platform workflows
-
-Copy platform-wheels.yml and platform-tests.yml into .github/workflows/,
-call them with ./ paths, and add tests/workflow_uses.rs to check every uses: line.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
