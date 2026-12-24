@@ -39,6 +39,20 @@ fn workflows_pin_actions_hold_no_registry_secret_and_publish_for_their_own_tag()
 }
 
 #[test]
+fn wheels_workflow_publishes_only_on_py_tags_and_the_version_is_0_1_0() {
+    let wf = read(".github/workflows/wheels.yml");
+    assert!(wf.contains("tags: ['py-v*']"));
+    assert!(!wf.contains("'v*'"));
+    assert!(wf.contains("startsWith(github.ref, 'refs/tags/py-v')"));
+    assert!(wf.contains("environment: pypi"));
+    assert!(wf.contains("id-token: write"));
+    let cargo = read("Cargo.toml");
+    assert!(cargo.contains("version = \"0.1.0\""));
+    assert!(!cargo.contains("publish = false"));
+    assert!(read("CHANGELOG.md").contains("## 0.1.0 - 2026-12-24"));
+}
+
+#[test]
 fn go_has_the_licence_files_and_the_module_path() {
     for name in ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"] {
         assert_eq!(read(&format!("go/{name}")), read(name), "go/{name}");
