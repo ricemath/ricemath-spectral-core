@@ -20,6 +20,9 @@ package body Quick_Start_Text is
    function Fmt (X : Long_Float) return String is
       Buffer : String (1 .. 12);
    begin
+      if abs X < 0.005 then
+         return "0.00";
+      end if;
       Ada.Long_Float_Text_IO.Put (Buffer, X, Aft => 2, Exp => 0);
       for I in Buffer'Range loop
          if Buffer (I) /= ' ' then
