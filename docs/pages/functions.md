@@ -459,7 +459,7 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **In Java:** `rfftn`, `irfftn`, `hartley`, `inverseHartley`, `mdct`, `imdct`, `walshHadamard`, `inverseWalshHadamard` and the `U` forms, and `Kind.DCT5` to `Kind.DST8`; see `java/README.md`.
 
-**In Ada:** none of the new functions can be called yet. The Ada crate is pure Ada and does not call the C library. It has no `real_transform` code (types I to IV), no Hartley, no MDCT and no Walsh-Hadamard code, so the new functions have nothing to build on. The crate has the Fourier and axes functions and the `Real_Kind` and `Walsh_Order` types only. See `ada/`.
+**In Ada:** `Hartley`, `Inverse_Hartley`, `Hartley_U`, `Mdct`, `Imdct`, `Walsh_Hadamard` and `Inverse_Walsh_Hadamard` of `Generic_Trig`; see `docs/ada.md`. `rfftn` and `irfftn` are not in the Ada crate yet: the crate has `Fftn` for complex data only.
 
 ### fftn_scratch_len
 
