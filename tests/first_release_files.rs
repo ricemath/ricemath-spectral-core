@@ -18,9 +18,16 @@ fn workflows_pin_actions_hold_no_registry_secret_and_publish_for_their_own_tag()
     for (path, tag) in FILES {
         let wf = read(path);
         assert!(wf.contains("workflow_dispatch:"), "{path}: manual start");
-        assert!(wf.contains(&format!("tags: [\"{tag}\"]")) || wf.contains(&format!("tags: ['{tag}']")), "{path}: tag {tag}");
+        assert!(
+            wf.contains(&format!("tags: [\"{tag}\"]")) || wf.contains(&format!("tags: ['{tag}']")),
+            "{path}: tag {tag}"
+        );
         assert!(!wf.contains("secrets."), "{path}: stored secret");
-        for line in wf.lines().filter_map(|l| l.trim().strip_prefix("- uses: ").or_else(|| l.trim().strip_prefix("uses: "))) {
+        for line in wf.lines().filter_map(|l| {
+            l.trim()
+                .strip_prefix("- uses: ")
+                .or_else(|| l.trim().strip_prefix("uses: "))
+        }) {
             let (_, rest) = line.split_once('@').expect("action has a ref");
             let id: String = rest.chars().take_while(char::is_ascii_hexdigit).collect();
             assert_eq!(id.len(), 40, "{path}: action not pinned: {line}");
@@ -43,7 +50,16 @@ fn go_has_the_licence_files_and_the_module_path() {
 #[test]
 fn release_page_names_each_registry_its_tag_and_its_check() {
     let page = read("docs/release-first.md");
-    for word in ["crates.io", "npm", "CPAN", "pkg.go.dev", "`v0.0.0`", "`npm-v0.0.0`", "`perl-v0.0.0`", "Check"] {
+    for word in [
+        "crates.io",
+        "npm",
+        "CPAN",
+        "pkg.go.dev",
+        "`v0.0.0`",
+        "`npm-v0.0.0`",
+        "`perl-v0.0.0`",
+        "Check",
+    ] {
         assert!(page.contains(word), "docs/release-first.md lacks {word}");
     }
 }
