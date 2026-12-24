@@ -793,8 +793,8 @@ package body Ricemath_Spectral_Core.Generic_Mixed is
             A0 : constant Natural := Offsets (Offsets'First + I);
             Rn : constant Natural := Row_Len (Offsets, I);
             S0 : constant Natural := Std_Dev'First;
-            Lo : constant Natural := (if Std_Dev'Length = 1 then 0 else A0);
-            Hi : constant Natural :=
+            Lo : constant Integer := (if Std_Dev'Length = 1 then 0 else A0);
+            Hi : constant Integer :=
               (if Std_Dev'Length = 1 then 0 else A0 + Rn - 1);
          begin
             if Rn > 0 then
