@@ -83,62 +83,50 @@ package body Doc_Suite is
    procedure Test_Functions_Are_Documented (T : in out Fixture) is
       pragma Unreferenced (T);
       Page  : constant String := Read_File (Page_Path);
-      Names : constant array (Positive range <>) of access constant String :=
-        [new String'("Dft_Direct"),
-         new String'("Dft_Direct_U"),
-         new String'("Fft_Scratch_Len"),
-         new String'("Next_Fast_Len"),
-         new String'("Fft"),
-         new String'("Fft_U"),
-         new String'("Rfft"),
-         new String'("Rfft_U"),
-         new String'("Irfft"),
-         new String'("Irfft_U"),
-         new String'("Fftn_Scratch_Len"),
-         new String'("Fftn"),
-         new String'("Fftn_U"),
-         new String'("Fftfreq"),
-         new String'("Rfftfreq"),
-         new String'("Fftshift"),
-         new String'("Ifftshift"),
-         new String'("Real_Scratch_Len"),
-         new String'("Real_Transform"),
-         new String'("Inverse_Real_Transform"),
-         new String'("Real_Transform_U"),
-         new String'("Transform_Axes_Scratch_Len"),
-         new String'("Transform_Axes"),
-         new String'("Transform_Axes_U"),
-         new String'("Fft_Batch_Scratch_Len"),
-         new String'("Fft_Batch"),
-         new String'("Fft_Batch_U"),
-         new String'("Polar"),
-         new String'("Message")];
-      Parts : constant array (1 .. 6) of access constant String :=
-        [new String'("**In plain words:**"),
-         new String'("**Call:**"),
-         new String'("**Inputs:**"),
-         new String'("**Errors:**"),
-         new String'("**Example:**"),
-         new String'("**Method:**")];
+      Names : constant String :=
+        " Dft_Direct Dft_Direct_U Fft_Scratch_Len Next_Fast_Len Fft Fft_U"
+        & " Rfft Rfft_U Irfft Irfft_U Fftn_Scratch_Len Fftn Fftn_U Fftfreq"
+        & " Rfftfreq Fftshift Ifftshift Real_Scratch_Len Real_Transform"
+        & " Inverse_Real_Transform Real_Transform_U"
+        & " Transform_Axes_Scratch_Len Transform_Axes Transform_Axes_U"
+        & " Fft_Batch_Scratch_Len Fft_Batch Fft_Batch_U Polar Message ";
+      Parts : constant String :=
+        "**In plain words:**|**Call:**|**Inputs:**|**Errors:**|"
+        & "**Example:**|**Method:**";
+      Pos   : Positive := Names'First + 1;
    begin
-      for Name of Names loop
+      while Pos < Names'Last loop
          declare
-            Head  : constant String := LF & "### " & Name.all & LF;
+            Sp   : constant Positive :=
+              Ada.Strings.Fixed.Index (Names (Pos .. Names'Last), " ");
+            Name : constant String := Names (Pos .. Sp - 1);
+            Head : constant String := LF & "### " & Name & LF;
             Start : constant Natural := Ada.Strings.Fixed.Index (Page, Head);
             Stop  : Natural;
+            P     : Positive := Parts'First;
          begin
-            Assert (Start > 0, "section of " & Name.all);
+            Assert (Start > 0, "section of " & Name);
             Stop :=
               Ada.Strings.Fixed.Index
                 (Page (Start + Head'Length .. Page'Last), LF & "#");
             if Stop = 0 then
                Stop := Page'Last;
             end if;
-            for P of Parts loop
-               Assert
-                 (Ada.Strings.Fixed.Index (Page (Start .. Stop), P.all) > 0,
-                  Name.all & " has " & P.all);
+            loop
+               declare
+                  Bar : constant Natural :=
+                    Ada.Strings.Fixed.Index (Parts (P .. Parts'Last), "|");
+                  Part : constant String :=
+                    Parts (P .. (if Bar = 0 then Parts'Last else Bar - 1));
+               begin
+                  Assert
+                    (Ada.Strings.Fixed.Index (Page (Start .. Stop), Part) > 0,
+                     Name & " has " & Part);
+                  exit when Bar = 0;
+                  P := Bar + 1;
+               end;
             end loop;
+            Pos := Sp + 1;
          end;
       end loop;
    end Test_Functions_Are_Documented;

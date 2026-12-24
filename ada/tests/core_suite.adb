@@ -4,6 +4,7 @@ with AUnit.Assertions;       use AUnit.Assertions;
 with Ricemath_Spectral_Core; use Ricemath_Spectral_Core;
 with Ricemath_Spectral_Core.Generic_Types;
 with Cosine_Suite;
+with Doc_Suite;
 with Fourier_Suite;
 with Spectral_Suite;
 
@@ -75,6 +76,7 @@ package body Core_Suite is
       S.Add_Test (Spectral_Suite.Suite);
       S.Add_Test (Fourier_Suite.Suite);
       S.Add_Test (Cosine_Suite.Suite);
+      S.Add_Test (Doc_Suite.Suite);
       return S;
    end Suite;
 
