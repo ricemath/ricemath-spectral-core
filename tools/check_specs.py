@@ -76,8 +76,8 @@ def list_items(lines: list[str], key: str) -> list[str]:
     return items
 
 
-def check_spec(path, faults, covered):
-    """Checks one spec file and adds its functions to `covered`."""
+def check_spec(path: Path, faults: list[str], covered: set[tuple[str, str]]) -> None:
+    """Check one spec file and add its functions to `covered`."""
     lines = path.read_text(encoding="utf-8").splitlines()
     for key in KEYS:
         if top_value(lines, key) is None:
@@ -90,10 +90,10 @@ def check_spec(path, faults, covered):
     known = public_functions(source.read_text(encoding="utf-8")) if source.is_file() else set()
     if not source.is_file():
         faults.append(f"{path.name}: module {module} does not exist")
-    for fn in names:
-        if fn not in known:
-            faults.append(f"{path.name}: function {fn} does not exist in {module}")
-        covered.add((module, fn))
+    faults.extend(
+        f"{path.name}: function {fn} does not exist in {module}" for fn in names if fn not in known
+    )
+    covered.update((module, fn) for fn in names)
     for line in lines:
         m = re.match(r"^\s+test:\s*(.*)$", line)
         if m:
@@ -102,8 +102,10 @@ def check_spec(path, faults, covered):
                 faults.append(f"{path.name}: test file {test} does not exist")
 
 
-def main():
-    faults, covered = [], set()
+def main() -> int:
+    """Run all checks; return 1 when one fails."""
+    faults: list[str] = []
+    covered: set[tuple[str, str]] = set()
     specs = sorted((ROOT / "spec").glob("*.yaml"))
     if not specs:
         faults.append("spec/: no spec file")
@@ -111,9 +113,11 @@ def main():
         check_spec(path, faults, covered)
     for module in MODULES:
         text = (ROOT / module).read_text(encoding="utf-8")
-        for fn in sorted(public_functions(text)):
-            if (module, fn) not in covered:
-                faults.append(f"{module}: pub fn {fn} is in no spec")
+        faults.extend(
+            f"{module}: pub fn {fn} is in no spec"
+            for fn in sorted(public_functions(text))
+            if (module, fn) not in covered
+        )
     for fault in faults:
         print("FAILED: " + fault, file=sys.stderr)
     if faults:
