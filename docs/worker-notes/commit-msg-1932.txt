@@ -1,0 +1,6 @@
+SPECTRALCORE-ADA-5-COSINE-AND-MIXED: fix range check in Fft_Batch_U for an empty first row
+
+Lo and Hi are Integer now. The two batch tests passed no more than a Constraint_Error before.
+All 57 AUnit tests pass.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
