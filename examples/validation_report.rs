@@ -5,6 +5,12 @@
 //! `worst`. `worst` is the largest `abs(result - expected) / (eps * scale)`. Where the fixture
 //! `scale` is empty, the rule of the test file that replays the rows gives the scale.
 
+#![expect(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    reason = "tests/common/mod.rs is the fixture reader of the tests; it indexes and unwraps, and the tests allow that"
+)]
+
 #[path = "../tests/common/mod.rs"]
 mod common;
 
