@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-spectral-core/go/internal/fixture"
+	"ricemath.com/spectral-core/internal/fixture"
 )
 
 // reporter is the part of *testing.T that the replay uses. A test can pass a

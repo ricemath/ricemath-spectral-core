@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	spectralcore "github.com/ricemath/ricemath-spectral-core/go"
+	spectralcore "ricemath.com/spectral-core"
 )
 
 // ExampleNewPolar turns the value 3+4i and its variance into an amplitude and a phase.

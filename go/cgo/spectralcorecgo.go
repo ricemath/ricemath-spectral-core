@@ -14,7 +14,7 @@ import (
 	"math"
 	"unsafe"
 
-	spectralcore "github.com/ricemath/ricemath-spectral-core/go"
+	spectralcore "ricemath.com/spectral-core"
 )
 
 // The status codes of the C library.
