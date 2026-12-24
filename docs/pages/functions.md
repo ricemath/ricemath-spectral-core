@@ -393,7 +393,7 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **In R:** `hartley`, `inverse_hartley`, `hartley_u`; see `r/README.md`.
 
-**In Ada:** `T.Hartley` of `Generic_Trig`; see `docs/ada.md`.
+**In Ada:** `T.Hartley`, `T.Inverse_Hartley` and `T.Hartley_U` of `Generic_Trig`; see `docs/ada.md`.
 
 ### mdct
 
@@ -421,7 +421,7 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **In R:** `mdct`, `imdct`; see `r/README.md`.
 
-**In Ada:** `T.Mdct` of `Generic_Trig`; see `docs/ada.md`.
+**In Ada:** `T.Mdct` and `T.Imdct` of `Generic_Trig`; see `docs/ada.md`.
 
 ### walsh_hadamard
 
@@ -435,7 +435,7 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **How it fits:** [inverse_walsh_hadamard](#inverse_walsh_hadamard) undoes it for the same `order` and `norm`.
 
-**In Ada:** `T.Walsh_Hadamard` of `Generic_Trig`; see `docs/ada.md`.
+**In Ada:** `T.Walsh_Hadamard` and `T.Inverse_Walsh_Hadamard` of `Generic_Trig`; see `docs/ada.md`.
 
 ## Arrays, frequencies and shifts
 
