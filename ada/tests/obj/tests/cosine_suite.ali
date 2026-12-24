@@ -1,0 +1,1717 @@
+V "GNAT Lib v14"
+A -O1
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -gnata
+A -gnatVa
+A -gnatVF
+A -ffp-contract=off
+A -mtune=generic
+A -march=x86-64
+P SS ZX
+
+RN
+RV NO_ACCESS_SUBPROGRAMS
+RV NO_ALLOCATORS
+RV NO_DIRECT_BOOLEAN_OPERATORS
+RV NO_DISPATCH
+RV NO_DISPATCHING_CALLS
+RV NO_ENUMERATION_MAPS
+RV NO_EXCEPTION_HANDLERS
+RV NO_EXCEPTIONS
+RV NO_FLOATING_POINT
+RV NO_IMPLICIT_CONDITIONALS
+RV NO_LOCAL_ALLOCATORS
+RV NO_NESTED_FINALIZATION
+RV NO_SECONDARY_STACK
+RV NO_STANDARD_STORAGE_POOLS
+RV NO_DEFAULT_INITIALIZATION
+RV NO_DYNAMIC_SIZED_OBJECTS
+RV NO_IMPLEMENTATION_ASPECT_SPECIFICATIONS
+RV NO_IMPLEMENTATION_PRAGMAS
+RV NO_IMPLICIT_LOOPS
+RV NO_ELABORATION_CODE
+
+U cosine_suite%b	cosine_suite.adb	b805f852 OO PF PK
+W ada%s			ada.ads			ada.ali
+Z ada.exceptions%s	a-except.adb		a-except.ali
+W ada.numerics%s	a-numeri.ads		a-numeri.ali
+Z ada.numerics.aux_float%s  a-nuaufl.ads	a-nuaufl.ali
+Z ada.numerics.aux_generic_float%s
+Z ada.numerics.aux_long_float%s  a-nalofl.ads	a-nalofl.ali
+Z ada.numerics.aux_long_long_float%s  a-nallfl.ads  a-nallfl.ali
+Z ada.numerics.aux_short_float%s  a-nashfl.ads	a-nashfl.ali
+Z ada.numerics.generic_elementary_functions%s
+W ada.numerics.long_elementary_functions%s  a-nlelfu.ads  a-nlelfu.ali
+W ada.strings%s		a-string.ads		a-string.ali
+Z ada.strings.text_buffers%s  a-sttebu.adb	a-sttebu.ali
+W ada.strings.unbounded%s  a-strunb.adb		a-strunb.ali
+Z ada.tags%s		a-tags.adb		a-tags.ali
+Z ada.unchecked_conversion%s
+W aunit%s		aunit.adb		aunit.ali
+W aunit.assertions%s	aunit-assertions.adb	aunit-assertions.ali
+W aunit.memory%s	aunit-memory.adb	aunit-memory.ali
+Z aunit.memory.utils%s	aunit-memory-utils.adb	aunit-memory-utils.ali  ED
+Z aunit.simple_test_cases%s  aunit-simple_test_cases.adb  aunit-simple_test_cases.ali
+W aunit.test_caller%s	aunit-test_caller.adb	aunit-test_caller.ali  ED
+W aunit.test_fixtures%s	aunit-test_fixtures.adb	aunit-test_fixtures.ali
+W fixture_reader%s	fixture_reader.adb	fixture_reader.ali
+W replay%s		replay.adb		replay.ali  ED
+W ricemath_spectral_core%s  ricemath_spectral_core.adb  ricemath_spectral_core.ali
+W ricemath_spectral_core.generic_axes%s  ricemath_spectral_core-generic_axes.adb  ricemath_spectral_core-generic_axes.ali  ED
+W ricemath_spectral_core.generic_cosine%s  ricemath_spectral_core-generic_cosine.adb  ricemath_spectral_core-generic_cosine.ali  ED
+W ricemath_spectral_core.generic_dft%s  ricemath_spectral_core-generic_dft.adb  ricemath_spectral_core-generic_dft.ali  ED
+W ricemath_spectral_core.generic_float%s  ricemath_spectral_core-generic_float.adb  ricemath_spectral_core-generic_float.ali  ED
+W ricemath_spectral_core.generic_fourier%s  ricemath_spectral_core-generic_fourier.adb  ricemath_spectral_core-generic_fourier.ali  ED
+W ricemath_spectral_core.generic_kernel%s  ricemath_spectral_core-generic_kernel.adb  ricemath_spectral_core-generic_kernel.ali  ED
+W ricemath_spectral_core.generic_mixed%s  ricemath_spectral_core-generic_mixed.adb  ricemath_spectral_core-generic_mixed.ali  ED
+W ricemath_spectral_core.generic_types%s  ricemath_spectral_core-generic_types.ads  ricemath_spectral_core-generic_types.ali
+Z system%s		system.ads		system.ali
+Z system.assertions%s	s-assert.adb		s-assert.ali
+Z system.exn_flt%s	s-exnflt.ads		s-exnflt.ali
+Z system.exn_lflt%s	s-exnlfl.ads		s-exnlfl.ali
+Z system.fat_flt%s	s-fatflt.ads		s-fatflt.ali
+Z system.fat_lflt%s	s-fatlfl.ads		s-fatlfl.ali
+Z system.finalization_masters%s  s-finmas.adb	s-finmas.ali
+Z system.img_int%s	s-imgint.ads		s-imgint.ali
+Z system.pool_global%s	s-pooglo.adb		s-pooglo.ali
+Z system.put_images%s	s-putima.adb		s-putima.ali
+Z system.secondary_stack%s  s-secsta.adb	s-secsta.ali
+Z system.soft_links%s	s-soflin.adb		s-soflin.ali
+Z system.standard_library%s  s-stalib.adb	s-stalib.ali
+Z system.storage_elements%s  s-stoele.ads	s-stoele.ali
+Z system.storage_pools%s  s-stopoo.adb		s-stopoo.ali
+Z system.storage_pools.subpools%s  s-stposu.adb	s-stposu.ali
+Z system.val_enum_8%s	s-vaenu8.ads		s-vaenu8.ali
+Z system.val_int%s	s-valint.ads		s-valint.ali
+
+U cosine_suite%s	cosine_suite.ads	1053b383 EE NE OO PK
+Z ada.strings.text_buffers%s  a-sttebu.adb	a-sttebu.ali
+W aunit%s		aunit.adb		aunit.ali
+W aunit.test_suites%s	aunit-test_suites.adb	aunit-test_suites.ali
+
+D ada.ads		20250523110204 76789da1 ada%s
+D a-assert.ads		20250523110204 ba465f5c ada.assertions%s
+D a-calend.ads		20261209135821 478f26d5 ada.calendar%s
+D a-charac.ads		20250523110204 2d3ec45b ada.characters%s
+D a-chlat1.ads		20250523110204 e0d72e76 ada.characters.latin_1%s
+D a-contai.ads		20250523110204 61e5e089 ada.containers%s
+D a-conhel.ads		20250523110204 46fe1ce3 ada.containers.helpers%s
+D a-convec.ads		20250523110204 91fb49f3 ada.containers.vectors%s
+D a-except.ads		20250523110204 e7970cd9 ada.exceptions%s
+D a-finali.ads		20250523110204 bf4f806b ada.finalization%s
+D a-inteio.ads		20250523110204 f64b89a4 ada.integer_text_io%s
+D a-ioexce.ads		20250523110204 40018c65 ada.io_exceptions%s
+D a-iteint.ads		20250523110204 49a8bee2 ada.iterator_interfaces%s
+D a-numeri.ads		20250523110204 84bea7a3 ada.numerics%s
+D a-nuaufl.ads		20250523110204 d3e63031 ada.numerics.aux_float%s
+D a-nagefl.ads		20250523110204 53f456a7 ada.numerics.aux_generic_float%s
+D a-naliop.ads		20250523110204 6b421e5f ada.numerics.aux_linker_options%s
+D a-nalofl.ads		20250523110204 d6c95180 ada.numerics.aux_long_float%s
+D a-nallfl.ads		20250523110204 6ccf65a3 ada.numerics.aux_long_long_float%s
+D a-nashfl.ads		20250523110204 b54ed4fb ada.numerics.aux_short_float%s
+D a-ngelfu.ads		20250523110204 5506716e ada.numerics.generic_elementary_functions%s
+D a-ngelfu.adb		20250523110204 2940142d ada.numerics.generic_elementary_functions%b
+D a-nlelfu.ads		20250523110204 7620113d ada.numerics.long_elementary_functions%s
+D a-stream.ads		20250523110204 119b8fb3 ada.streams%s
+D a-string.ads		20250523110204 90ac6797 ada.strings%s
+D a-strmap.ads		20250523110204 1f91ebb6 ada.strings.maps%s
+D a-sttebu.ads		20250523110204 f1ad67a2 ada.strings.text_buffers%s
+D a-strunb.ads		20250523110204 98c60381 ada.strings.unbounded%s
+D a-stuten.ads		20250523110204 c6ced0ae ada.strings.utf_encoding%s
+D a-tags.ads		20250523110204 9eaa38c6 ada.tags%s
+D a-textio.ads		20250523110204 34ef47de ada.text_io%s
+D a-tiinio.ads		20250523110204 76699c8f ada.text_io.integer_io%s
+D a-unccon.ads		20250523110204 0e9b276f ada.unchecked_conversion%s
+D ada_containers.ads	20240312145141 11329e00 ada_containers%s
+D ada_containers-aunit_lists.ads  20240312145141 d9ebc89a ada_containers.aunit_lists%s
+D aunit.ads		20240312145141 76cdf7c6 aunit%s
+D aunit-assertions.ads	20240312145141 b7f9ecd6 aunit.assertions%s
+D aunit-io.ads		20240312145141 fb5ed18b aunit.io%s
+D aunit-memory.ads	20240312145141 a0315146 aunit.memory%s
+D aunit-memory-utils.ads  20240312145141 5b1e3d11 aunit.memory.utils%s
+D aunit-memory-utils.adb  20240312145141 c00242e3 aunit.memory.utils%b
+D aunit-options.ads	20240312145141 6e5a02a6 aunit.options%s
+D aunit-simple_test_cases.ads  20240312145141 4111c32f aunit.simple_test_cases%s
+D aunit-test_caller.ads	20240312145141 956cfce4 aunit.test_caller%s
+D aunit-test_caller.adb	20240312145141 0f783ccd aunit.test_caller%b
+D aunit-test_filters.ads  20240312145141 f10b2127 aunit.test_filters%s
+D aunit-test_fixtures.ads  20240312145141 faadeab5 aunit.test_fixtures%s
+D aunit-test_results.ads  20240312145141 b44de7dc aunit.test_results%s
+D aunit-test_suites.ads	20240312145141 6821dc24 aunit.test_suites%s
+D aunit-tests.ads	20240312145141 1da11d49 aunit.tests%s
+D aunit-time_measure.ads  20240312145141 d9c247b0 aunit.time_measure%s
+D cosine_suite.ads	20261224003915 78726fa7 cosine_suite%s
+D cosine_suite.adb	20261224003915 41a75352 cosine_suite%b
+D fixture_reader.ads	20261224003915 3bd25616 fixture_reader%s
+D gnat.ads		20250523110204 b5988c27 gnat%s
+D g-souinf.ads		20250523110204 470146ee gnat.source_info%s
+D interfac.ads		20250523110204 9111f9c1 interfaces%s
+D i-cstrea.ads		20250523110204 ffd01b9d interfaces.c_streams%s
+D replay.ads		20261224003915 37984381 replay%s
+D replay.adb		20261224003915 a3d059f0 replay%b
+D ricemath_spectral_core.ads  20261224003915 5a5241ef ricemath_spectral_core%s
+D ricemath_spectral_core-generic_axes.ads  20261224003915 f0e6f928 ricemath_spectral_core.generic_axes%s
+D ricemath_spectral_core-generic_axes.adb  20261224003915 3e14f516 ricemath_spectral_core.generic_axes%b
+D ricemath_spectral_core-generic_cosine.ads  20261224003915 208a5704 ricemath_spectral_core.generic_cosine%s
+D ricemath_spectral_core-generic_cosine.adb  20261224003915 204dc900 ricemath_spectral_core.generic_cosine%b
+D ricemath_spectral_core-generic_dft.ads  20261224003915 c6587a89 ricemath_spectral_core.generic_dft%s
+D ricemath_spectral_core-generic_dft.adb  20261224003915 86b5fdc2 ricemath_spectral_core.generic_dft%b
+D ricemath_spectral_core-generic_float.ads  20261224003915 46549d2a ricemath_spectral_core.generic_float%s
+D ricemath_spectral_core-generic_float.adb  20261224003915 9f07a5cc ricemath_spectral_core.generic_float%b
+D ricemath_spectral_core-generic_fourier.ads  20261224003915 f4e3fbc4 ricemath_spectral_core.generic_fourier%s
+D ricemath_spectral_core-generic_fourier.adb  20261224003915 6bc80f4c ricemath_spectral_core.generic_fourier%b
+D ricemath_spectral_core-generic_kernel.ads  20261224003915 551130d9 ricemath_spectral_core.generic_kernel%s
+D ricemath_spectral_core-generic_kernel.adb  20261224003915 fead8d56 ricemath_spectral_core.generic_kernel%b
+D ricemath_spectral_core-generic_mixed.ads  20261224003915 d1934bd0 ricemath_spectral_core.generic_mixed%s
+D ricemath_spectral_core-generic_mixed.adb  20261224003915 b06ae0ea ricemath_spectral_core.generic_mixed%b
+D ricemath_spectral_core-generic_types.ads  20261224003915 45a91605 ricemath_spectral_core.generic_types%s
+D system.ads		20250523110204 14286b0f system%s
+D s-assert.ads		20250523110204 9c4520c7 system.assertions%s
+D s-atocou.ads		20250523110204 dc18efc3 system.atomic_counters%s
+D s-crtl.ads		20250523110204 beb39b9e system.crtl%s
+D s-exctab.ads		20250523110204 91bef6ef system.exception_table%s
+D s-exnflt.ads		20250523110204 84371ff2 system.exn_flt%s
+D s-exnlfl.ads		20250523110204 3a76fe2b system.exn_lflt%s
+D s-exponr.ads		20250523110204 2127300b system.exponr%s
+D s-fatflt.ads		20250523110204 11beb392 system.fat_flt%s
+D s-fatgen.ads		20250523110204 d28c6cfe system.fat_gen%s
+D s-fatlfl.ads		20250523110204 378cba9f system.fat_lflt%s
+D s-ficobl.ads		20250523110204 dc5161d4 system.file_control_block%s
+D s-finmas.ads		20250523110204 28987ac5 system.finalization_masters%s
+D s-finroo.ads		20250523110204 4ff27390 system.finalization_root%s
+D s-imagei.ads		20250523110204 5e131ce0 system.image_i%s
+D s-imgint.ads		20250523110204 67e4edfb system.img_int%s
+D s-memory.ads		20250523110204 18949c1a system.memory%s
+D s-parame.ads		20261209135821 a1aeab5c system.parameters%s
+D s-pooglo.ads		20250523110204 91708d21 system.pool_global%s
+D s-putima.ads		20250523110204 17291fe4 system.put_images%s
+D s-retsta.ads		20250523110204 0f6b06cb system.return_stack%s
+D s-secsta.ads		20250523110204 578279f5 system.secondary_stack%s
+D s-soflin.ads		20250523110204 df77073e system.soft_links%s
+D s-stache.ads		20250523110204 0b81c1fe system.stack_checking%s
+D s-stalib.ads		20250523110204 1c9580f6 system.standard_library%s
+D s-stalib.adb		20250523110204 eb464a47 system.standard_library%b
+D s-stoele.ads		20250523110204 ccded4e8 system.storage_elements%s
+D s-stopoo.ads		20250523110204 e9fa2dd8 system.storage_pools%s
+D s-stposu.ads		20250523110204 e251976f system.storage_pools.subpools%s
+D s-stratt.ads		20250523110204 a1861007 system.stream_attributes%s
+D s-traent.ads		20250523110204 c81cbf8c system.traceback_entries%s
+D s-unstyp.ads		20250523110204 fa2a7f59 system.unsigned_types%s
+D s-vaenu8.ads		20250523110204 b7b91426 system.val_enum_8%s
+D s-valint.ads		20250523110204 8bab724f system.val_int%s
+D s-valspe.ads		20250523110204 b0fcd073 system.val_spec%s
+D s-valuns.ads		20250523110204 f7ddb71d system.val_uns%s
+D s-valuei.ads		20250523110204 d9377ca5 system.value_i%s
+D s-vaispe.ads		20250523110204 8280550e system.value_i_spec%s
+D s-valuen.ads		20250523110204 72b74993 system.value_n%s
+D s-valueu.ads		20250523110204 a38d32a6 system.value_u%s
+D s-vauspe.ads		20250523110204 89269ba5 system.value_u_spec%s
+D s-vs_int.ads		20250523110204 06b6b724 system.vs_int%s
+D s-vs_uns.ads		20250523110204 e7f47a27 system.vs_uns%s
+D s-wchcon.ads		20250523110204 d9032363 system.wch_con%s
+G a e
+G c b b b [b cosine_suite 19 1 none]
+G c Z s b [suite cosine_suite 8 13 none]
+G c Z b b [kind_listIP cosine_suite 29 9 none]
+G c Z b b [norm_listIP cosine_suite 31 9 none]
+G c Z b b [fixtureDF cosine_suite 25 9 none]
+G c Z b b [fixtureIP cosine_suite 25 9 none]
+G c Z b b [noise cosine_suite 43 13 none]
+G c Z b b [text cosine_suite 53 13 none]
+G c Z b b [name_of cosine_suite 58 13 none]
+G c Z b b [count_text cosine_suite 66 13 none]
+G c Z b b [test_cosine_replay cosine_suite__f64 76 17 1083_4]
+G c Z b b [test_mixed_replay cosine_suite__f64 77 17 1083_4]
+G c Z b b [test_inverse_energy cosine_suite__f64 78 17 1083_4]
+G c Z b b [test_direct_sum cosine_suite__f64 79 17 1083_4]
+G c Z b b [test_cosine_errors cosine_suite__f64 80 17 1083_4]
+G c Z b b [test_buffer_bounds cosine_suite__f64 81 17 1083_4]
+G c Z b b [test_extended cosine_suite__f64 82 17 1083_4]
+G c Z b b [test_axes_agree cosine_suite__f64 83 17 1083_4]
+G c Z b b [test_batches cosine_suite__f64 84 17 1083_4]
+G c Z b b [test_mixed_errors cosine_suite__f64 85 17 1083_4]
+G c Z b b [test_axes_variances cosine_suite__f64 86 17 1083_4]
+G c Z b b [complexIP cosine_suite__f64__ty 9 9 91_7_1083_4]
+G c Z b b [complex_varianceIP cosine_suite__f64__ty 16 9 91_7_1083_4]
+G c Z b b [to_complex cosine_suite__f64__ty 32 13 91_7_1083_4]
+G c Z b b [polarIP cosine_suite__f64__ty 25 9 91_7_1083_4]
+G c Z b b [epsilon cosine_suite__f64__fl 10 13 92_7_1083_4]
+G c Z b b [from_f64 cosine_suite__f64__fl 13 13 92_7_1083_4]
+G c Z b b [to_f64 cosine_suite__f64__fl 16 13 92_7_1083_4]
+G c Z b b [infinity cosine_suite__f64__fl 19 13 92_7_1083_4]
+G c Z b b [not_a_number cosine_suite__f64__fl 22 13 92_7_1083_4]
+G c Z b b [is_finite cosine_suite__f64__fl 25 13 92_7_1083_4]
+G c Z b b [is_nan cosine_suite__f64__fl 28 13 92_7_1083_4]
+G c Z b b [round cosine_suite__f64__fl 31 13 92_7_1083_4]
+G c Z b b [sqrt cosine_suite__f64__fl 34 13 92_7_1083_4]
+G c Z b b [cos cosine_suite__f64__fl 37 13 92_7_1083_4]
+G c Z b b [ln cosine_suite__f64__fl 40 13 92_7_1083_4]
+G c Z b b [exp cosine_suite__f64__fl 43 13 92_7_1083_4]
+G c Z b b [sin_cos cosine_suite__f64__fl 46 14 92_7_1083_4]
+G c Z b b [atan2 cosine_suite__f64__fl 49 13 92_7_1083_4]
+G c Z b b [hypot cosine_suite__f64__fl 52 13 92_7_1083_4]
+G c Z b b [sqrt cosine_suite__f64__fl__fns 53 13 8_4_92_7_1083_4]
+G c Z b b [log cosine_suite__f64__fl__fns 76 13 8_4_92_7_1083_4]
+G c Z b b [log cosine_suite__f64__fl__fns 80 13 8_4_92_7_1083_4]
+G c Z b b [exp cosine_suite__f64__fl__fns 84 13 8_4_92_7_1083_4]
+G c Z b b [Oexpon cosine_suite__f64__fl__fns 87 13 8_4_92_7_1083_4]
+G c Z b b [sin cosine_suite__f64__fl__fns 95 13 8_4_92_7_1083_4]
+G c Z b b [sin cosine_suite__f64__fl__fns 100 13 8_4_92_7_1083_4]
+G c Z b b [cos cosine_suite__f64__fl__fns 105 13 8_4_92_7_1083_4]
+G c Z b b [cos cosine_suite__f64__fl__fns 110 13 8_4_92_7_1083_4]
+G c Z b b [tan cosine_suite__f64__fl__fns 115 13 8_4_92_7_1083_4]
+G c Z b b [tan cosine_suite__f64__fl__fns 118 13 8_4_92_7_1083_4]
+G c Z b b [cot cosine_suite__f64__fl__fns 123 13 8_4_92_7_1083_4]
+G c Z b b [cot cosine_suite__f64__fl__fns 126 13 8_4_92_7_1083_4]
+G c Z b b [arcsin cosine_suite__f64__fl__fns 132 13 8_4_92_7_1083_4]
+G c Z b b [arcsin cosine_suite__f64__fl__fns 136 13 8_4_92_7_1083_4]
+G c Z b b [arccos cosine_suite__f64__fl__fns 140 13 8_4_92_7_1083_4]
+G c Z b b [arccos cosine_suite__f64__fl__fns 144 13 8_4_92_7_1083_4]
+G c Z b b [arctan cosine_suite__f64__fl__fns 148 13 8_4_92_7_1083_4]
+G c Z b b [arctan cosine_suite__f64__fl__fns 155 13 8_4_92_7_1083_4]
+G c Z b b [arccot cosine_suite__f64__fl__fns 163 13 8_4_92_7_1083_4]
+G c Z b b [arccot cosine_suite__f64__fl__fns 170 13 8_4_92_7_1083_4]
+G c Z b b [sinh cosine_suite__f64__fl__fns 178 13 8_4_92_7_1083_4]
+G c Z b b [cosh cosine_suite__f64__fl__fns 181 13 8_4_92_7_1083_4]
+G c Z b b [tanh cosine_suite__f64__fl__fns 185 13 8_4_92_7_1083_4]
+G c Z b b [coth cosine_suite__f64__fl__fns 189 13 8_4_92_7_1083_4]
+G c Z b b [arcsinh cosine_suite__f64__fl__fns 193 13 8_4_92_7_1083_4]
+G c Z b b [arccosh cosine_suite__f64__fl__fns 196 13 8_4_92_7_1083_4]
+G c Z b b [arctanh cosine_suite__f64__fl__fns 201 13 8_4_92_7_1083_4]
+G c Z b b [arccoth cosine_suite__f64__fl__fns 205 13 8_4_92_7_1083_4]
+G c Z b b [sin cosine_suite__f64__fl__fns__aux 54 13 45_4_8_4_92_7_1083_4]
+G c Z b b [cos cosine_suite__f64__fl__fns__aux 63 13 45_4_8_4_92_7_1083_4]
+G c Z b b [tan cosine_suite__f64__fl__fns__aux 72 13 45_4_8_4_92_7_1083_4]
+G c Z b b [exp cosine_suite__f64__fl__fns__aux 81 13 45_4_8_4_92_7_1083_4]
+G c Z b b [sqrt cosine_suite__f64__fl__fns__aux 90 13 45_4_8_4_92_7_1083_4]
+G c Z b b [log cosine_suite__f64__fl__fns__aux 99 13 45_4_8_4_92_7_1083_4]
+G c Z b b [acos cosine_suite__f64__fl__fns__aux 108 13 45_4_8_4_92_7_1083_4]
+G c Z b b [asin cosine_suite__f64__fl__fns__aux 117 13 45_4_8_4_92_7_1083_4]
+G c Z b b [atan cosine_suite__f64__fl__fns__aux 126 13 45_4_8_4_92_7_1083_4]
+G c Z b b [sinh cosine_suite__f64__fl__fns__aux 135 13 45_4_8_4_92_7_1083_4]
+G c Z b b [cosh cosine_suite__f64__fl__fns__aux 144 13 45_4_8_4_92_7_1083_4]
+G c Z b b [tanh cosine_suite__f64__fl__fns__aux 153 13 45_4_8_4_92_7_1083_4]
+G c Z b b [pow cosine_suite__f64__fl__fns__aux 162 13 45_4_8_4_92_7_1083_4]
+G c Z b b [exp_strict cosine_suite__f64__fl__fns 65 13 8_4_92_7_1083_4]
+G c Z b b [local_atan cosine_suite__f64__fl__fns 69 13 8_4_92_7_1083_4]
+G c Z b b [twice cosine_suite__f64__fl 10 13 92_7_1083_4]
+G c Z b b [real_of cosine_suite__f64__d 19 13 93_7_1083_4]
+G c Z b b [unit cosine_suite__f64__d 22 13 93_7_1083_4]
+G c Z b b [mul cosine_suite__f64__d 25 13 93_7_1083_4]
+G c Z b b [check_std_dev cosine_suite__f64__d 30 14 93_7_1083_4]
+G c Z b b [factor cosine_suite__f64__d 35 13 93_7_1083_4]
+G c Z b b [dft_direct cosine_suite__f64__d 43 14 93_7_1083_4]
+G c Z b b [dft_direct_u cosine_suite__f64__d 58 14 93_7_1083_4]
+G c Z b b [complex_arrayIP cosine_suite__f64__d 14 9 93_7_1083_4]
+G c Z b b [variance_arrayIP cosine_suite__f64__d 16 9 93_7_1083_4]
+G c Z b b [next cosine_suite__f64__d 26 13 93_7_1083_4]
+G c Z b b [root cosine_suite__f64__k 19 13 94_7_1083_4]
+G c Z b b [is_smooth cosine_suite__f64__k 22 13 94_7_1083_4]
+G c Z b b [bluestein_len cosine_suite__f64__k 26 14 94_7_1083_4]
+G c Z b b [work_len cosine_suite__f64__k 29 13 94_7_1083_4]
+G c Z b b [fill_roots cosine_suite__f64__k 32 14 94_7_1083_4]
+G c Z b b [smooth cosine_suite__f64__k 36 14 94_7_1083_4]
+G c Z b b [bluestein cosine_suite__f64__k 44 14 94_7_1083_4]
+G c Z b b [add cosine_suite__f64__k 7 13 94_7_1083_4]
+G c Z b b [radix cosine_suite__f64__k 39 13 94_7_1083_4]
+G c Z b b [combine cosine_suite__f64__k 79 14 94_7_1083_4]
+G c Z b b [chirp cosine_suite__f64__k 176 13 94_7_1083_4]
+G c Z b b [flip cosine_suite__f64__k 179 13 94_7_1083_4]
+G c Z b b [fft_scratch_len cosine_suite__f64__f 26 13 95_7_1083_4]
+G c Z b b [next_fast_len cosine_suite__f64__f 31 14 95_7_1083_4]
+G c Z b b [fft cosine_suite__f64__f 40 14 95_7_1083_4]
+G c Z b b [fft_u cosine_suite__f64__f 55 14 95_7_1083_4]
+G c Z b b [rfft cosine_suite__f64__f 69 14 95_7_1083_4]
+G c Z b b [rfft_u cosine_suite__f64__f 81 14 95_7_1083_4]
+G c Z b b [irfft cosine_suite__f64__f 95 14 95_7_1083_4]
+G c Z b b [irfft_u cosine_suite__f64__f 107 14 95_7_1083_4]
+G c Z b b [real_arrayIP cosine_suite__f64__f 21 9 95_7_1083_4]
+G c Z b b [length_error cosine_suite__f64__f 9 13 95_7_1083_4]
+G c Z b b [invalid cosine_suite__f64__f 16 13 95_7_1083_4]
+G c Z b b [sat cosine_suite__f64__f 21 13 95_7_1083_4]
+G c Z b b [double cosine_suite__f64__f 32 13 95_7_1083_4]
+G c Z b b [check_n cosine_suite__f64__f 89 14 95_7_1083_4]
+G c Z b b [check_exact cosine_suite__f64__f 97 14 95_7_1083_4]
+G c Z b b [check_scratch cosine_suite__f64__f 107 14 95_7_1083_4]
+G c Z b b [check_finite_c cosine_suite__f64__f 116 14 95_7_1083_4]
+G c Z b b [check_finite_r cosine_suite__f64__f 130 14 95_7_1083_4]
+G c Z b b [check_std_dev_r cosine_suite__f64__f 145 14 95_7_1083_4]
+G c Z b b [check_std_dev_c cosine_suite__f64__f 165 14 95_7_1083_4]
+G c Z b b [transform cosine_suite__f64__f 179 14 95_7_1083_4]
+G c Z b b [scale cosine_suite__f64__f 218 14 95_7_1083_4]
+G c Z b b [spread cosine_suite__f64__f 230 14 95_7_1083_4]
+G c Z b b [parts cosine_suite__f64__f 264 14 95_7_1083_4]
+G c Z b b [fftn_scratch_len cosine_suite__f64__a 31 13 97_7_1083_4]
+G c Z b b [fftn cosine_suite__f64__a 42 14 97_7_1083_4]
+G c Z b b [fftn_u cosine_suite__f64__a 58 14 97_7_1083_4]
+G c Z b b [fftfreq cosine_suite__f64__a 75 14 97_7_1083_4]
+G c Z b b [rfftfreq cosine_suite__f64__a 82 14 97_7_1083_4]
+G c Z b b [index_arrayIP cosine_suite__f64__a 25 9 97_7_1083_4]
+G c Z b b [length_error cosine_suite__f64__a 7 13 97_7_1083_4]
+G c Z b b [invalid cosine_suite__f64__a 14 13 97_7_1083_4]
+G c Z b b [axis_len cosine_suite__f64__a 20 13 97_7_1083_4]
+G c Z b b [stride cosine_suite__f64__a 24 13 97_7_1083_4]
+G c Z b b [check_layout cosine_suite__f64__a 35 14 97_7_1083_4]
+G c Z b b [check_exact cosine_suite__f64__a 76 14 97_7_1083_4]
+G c Z b b [check_min cosine_suite__f64__a 86 14 97_7_1083_4]
+G c Z b b [check_finite cosine_suite__f64__a 96 14 97_7_1083_4]
+G c Z b b [along cosine_suite__f64__a 131 14 97_7_1083_4]
+G c Z b b [sum_lines cosine_suite__f64__a 215 14 97_7_1083_4]
+G c Z b b [spread cosine_suite__f64__a 249 14 97_7_1083_4]
+G c Z b b [check_freq cosine_suite__f64__a 356 14 97_7_1083_4]
+G c Z b b [is_extended cosine_suite__f64__c 26 13 99_7_1083_4]
+G c Z b b [denominator cosine_suite__f64__c 30 13 99_7_1083_4]
+G c Z b b [scale cosine_suite__f64__c 34 13 99_7_1083_4]
+G c Z b b [weight cosine_suite__f64__c 39 13 99_7_1083_4]
+G c Z b b [offsets cosine_suite__f64__c 44 14 99_7_1083_4]
+G c Z b b [is_sine cosine_suite__f64__c 47 13 99_7_1083_4]
+G c Z b b [turn cosine_suite__f64__c 50 13 99_7_1083_4]
+G c Z b b [real_scratch_len cosine_suite__f64__c 57 13 99_7_1083_4]
+G c Z b b [real_transform cosine_suite__f64__c 71 14 99_7_1083_4]
+G c Z b b [inverse_real_transform cosine_suite__f64__c 83 14 99_7_1083_4]
+G c Z b b [real_transform_u cosine_suite__f64__c 99 14 99_7_1083_4]
+G c Z b b [length_error cosine_suite__f64__c 15 13 99_7_1083_4]
+G c Z b b [invalid cosine_suite__f64__c 22 13 99_7_1083_4]
+G c Z b b [saturate cosine_suite__f64__c 27 13 99_7_1083_4]
+G c Z b b [check_exact cosine_suite__f64__c 30 14 99_7_1083_4]
+G c Z b b [check_std_dev cosine_suite__f64__c 41 14 99_7_1083_4]
+G c Z b b [check_finite cosine_suite__f64__c 61 14 99_7_1083_4]
+G c Z b b [validate cosine_suite__f64__c 194 14 99_7_1083_4]
+G c Z b b [make cosine_suite__f64__c 241 13 99_7_1083_4]
+G c Z b b [spec_of cosine_suite__f64__c 255 13 99_7_1083_4]
+G c Z b b [angle cosine_suite__f64__c 274 14 99_7_1083_4]
+G c Z b b [Tboolean_array_4BIP cosine_suite__f64__c 231 4 99_7_1083_4]
+G c Z b b [specIP cosine_suite__f64__c 233 9 99_7_1083_4]
+G c Z b b [trig_scale cosine_suite__f64__c 293 13 99_7_1083_4]
+G c Z b b [edge cosine_suite__f64__c 312 13 99_7_1083_4]
+G c Z b b [trig_core cosine_suite__f64__c 325 14 99_7_1083_4]
+G c Z b b [trig_run cosine_suite__f64__c 393 14 99_7_1083_4]
+G c Z b b [trig_run_u cosine_suite__f64__c 423 14 99_7_1083_4]
+G c Z b b [uncertainty cosine_suite__f64__c 557 14 99_7_1083_4]
+G c Z b b [transform_axes_scratch_len cosine_suite__f64__m 38 13 101_7_1083_4]
+G c Z b b [transform_axes cosine_suite__f64__m 53 14 101_7_1083_4]
+G c Z b b [transform_axes_u cosine_suite__f64__m 71 14 101_7_1083_4]
+G c Z b b [fft_batch_scratch_len cosine_suite__f64__m 85 13 101_7_1083_4]
+G c Z b b [fft_batch cosine_suite__f64__m 95 14 101_7_1083_4]
+G c Z b b [fft_batch_u cosine_suite__f64__m 109 14 101_7_1083_4]
+G c Z b b [kind_arrayIP cosine_suite__f64__m 31 9 101_7_1083_4]
+G c Z b b [length_error cosine_suite__f64__m 11 13 101_7_1083_4]
+G c Z b b [invalid cosine_suite__f64__m 18 13 101_7_1083_4]
+G c Z b b [saturate cosine_suite__f64__m 23 13 101_7_1083_4]
+G c Z b b [check_exact cosine_suite__f64__m 26 14 101_7_1083_4]
+G c Z b b [check_min cosine_suite__f64__m 36 14 101_7_1083_4]
+G c Z b b [check_finite cosine_suite__f64__m 46 14 101_7_1083_4]
+G c Z b b [add cosine_suite__f64__m 60 13 101_7_1083_4]
+G c Z b b [stride cosine_suite__f64__m 64 13 101_7_1083_4]
+G c Z b b [axis_count cosine_suite__f64__m 75 13 101_7_1083_4]
+G c Z b b [work_len cosine_suite__f64__m 79 13 101_7_1083_4]
+G c Z b b [check_real_length cosine_suite__f64__m 105 14 101_7_1083_4]
+G c Z b b [check_layout cosine_suite__f64__m 125 14 101_7_1083_4]
+G c Z b b [real_with cosine_suite__f64__m 172 14 101_7_1083_4]
+G c Z b b [transform_line cosine_suite__f64__m 241 14 101_7_1083_4]
+G c Z b b [along cosine_suite__f64__m 298 14 101_7_1083_4]
+G c Z b b [check_common cosine_suite__f64__m 360 14 101_7_1083_4]
+G c Z b b [fourier_square cosine_suite__f64__m 404 14 101_7_1083_4]
+G c Z b b [real_square cosine_suite__f64__m 440 14 101_7_1083_4]
+G c Z b b [square_line cosine_suite__f64__m 479 14 101_7_1083_4]
+G c Z b b [squares_along cosine_suite__f64__m 528 14 101_7_1083_4]
+G c Z b b [row_len cosine_suite__f64__m 662 13 101_7_1083_4]
+G c Z b b [check_offsets cosine_suite__f64__m 666 14 101_7_1083_4]
+G c Z b b [check_batch_scratch cosine_suite__f64__m 710 14 101_7_1083_4]
+G c Z b b [rel_limit cosine_suite__f64__r 10 13 103_7_1083_4]
+G c Z b b [scale_limit cosine_suite__f64__r 13 13 103_7_1083_4]
+G c Z b b [close cosine_suite__f64__r 17 13 103_7_1083_4]
+G c Z b b [compare cosine_suite__f64__r 21 13 103_7_1083_4]
+G c Z b b [is_nan cosine_suite__f64__r 3 13 103_7_1083_4]
+G c Z b b [number cosine_suite__f64__r 22 13 103_7_1083_4]
+G c Z b b [samples cosine_suite__f64 111 16 1083_4]
+G c Z b b [spread cosine_suite__f64 123 16 1083_4]
+G c Z b b [reals_of cosine_suite__f64 132 16 1083_4]
+G c Z b b [complexes cosine_suite__f64 141 16 1083_4]
+G c Z b b [flat cosine_suite__f64 152 16 1083_4]
+G c Z b b [indexes cosine_suite__f64 162 16 1083_4]
+G c Z b b [kind_of cosine_suite__f64 172 16 1083_4]
+G c Z b b [axis_of cosine_suite__f64 175 16 1083_4]
+G c Z b b [axes_of cosine_suite__f64 182 16 1083_4]
+G c Z b b [all_axis_kinds cosine_suite__f64 192 16 1083_4]
+G c Z b b [expect cosine_suite__f64 204 17 1083_4]
+G c Z b b [run_real cosine_suite__f64 212 16 1083_4]
+G c Z b b [run_mixed cosine_suite__f64 225 16 1083_4]
+G c Z b b [check_round_trip cosine_suite__f64 316 17 1083_4]
+G c Z b b [coefficient cosine_suite__f64 372 16 1083_4]
+G c Z b b [check_uncertainty cosine_suite__f64 424 17 1083_4]
+G c Z b b [check_bad_std_dev cosine_suite__f64 495 17 1083_4]
+G c Z b b [check_bad_samples cosine_suite__f64 514 17 1083_4]
+G c Z b b [check_bounds cosine_suite__f64 580 17 1083_4]
+G c Z b b [check_batch cosine_suite__f64 759 17 1083_4]
+G c Z b b [check_std_dev_names cosine_suite__f64 921 17 1083_4]
+G c Z b b [check_variance cosine_suite__f64 952 17 1083_4]
+G c Z b b [test_cosine_replay cosine_suite__f32 76 17 1084_4]
+G c Z b b [test_mixed_replay cosine_suite__f32 77 17 1084_4]
+G c Z b b [test_inverse_energy cosine_suite__f32 78 17 1084_4]
+G c Z b b [test_direct_sum cosine_suite__f32 79 17 1084_4]
+G c Z b b [test_cosine_errors cosine_suite__f32 80 17 1084_4]
+G c Z b b [test_buffer_bounds cosine_suite__f32 81 17 1084_4]
+G c Z b b [test_extended cosine_suite__f32 82 17 1084_4]
+G c Z b b [test_axes_agree cosine_suite__f32 83 17 1084_4]
+G c Z b b [test_batches cosine_suite__f32 84 17 1084_4]
+G c Z b b [test_mixed_errors cosine_suite__f32 85 17 1084_4]
+G c Z b b [test_axes_variances cosine_suite__f32 86 17 1084_4]
+G c Z b b [complexIP cosine_suite__f32__ty 9 9 91_7_1084_4]
+G c Z b b [complex_varianceIP cosine_suite__f32__ty 16 9 91_7_1084_4]
+G c Z b b [to_complex cosine_suite__f32__ty 32 13 91_7_1084_4]
+G c Z b b [polarIP cosine_suite__f32__ty 25 9 91_7_1084_4]
+G c Z b b [epsilon cosine_suite__f32__fl 10 13 92_7_1084_4]
+G c Z b b [from_f64 cosine_suite__f32__fl 13 13 92_7_1084_4]
+G c Z b b [to_f64 cosine_suite__f32__fl 16 13 92_7_1084_4]
+G c Z b b [infinity cosine_suite__f32__fl 19 13 92_7_1084_4]
+G c Z b b [not_a_number cosine_suite__f32__fl 22 13 92_7_1084_4]
+G c Z b b [is_finite cosine_suite__f32__fl 25 13 92_7_1084_4]
+G c Z b b [is_nan cosine_suite__f32__fl 28 13 92_7_1084_4]
+G c Z b b [round cosine_suite__f32__fl 31 13 92_7_1084_4]
+G c Z b b [sqrt cosine_suite__f32__fl 34 13 92_7_1084_4]
+G c Z b b [cos cosine_suite__f32__fl 37 13 92_7_1084_4]
+G c Z b b [ln cosine_suite__f32__fl 40 13 92_7_1084_4]
+G c Z b b [exp cosine_suite__f32__fl 43 13 92_7_1084_4]
+G c Z b b [sin_cos cosine_suite__f32__fl 46 14 92_7_1084_4]
+G c Z b b [atan2 cosine_suite__f32__fl 49 13 92_7_1084_4]
+G c Z b b [hypot cosine_suite__f32__fl 52 13 92_7_1084_4]
+G c Z b b [sqrt cosine_suite__f32__fl__fns 53 13 8_4_92_7_1084_4]
+G c Z b b [log cosine_suite__f32__fl__fns 76 13 8_4_92_7_1084_4]
+G c Z b b [log cosine_suite__f32__fl__fns 80 13 8_4_92_7_1084_4]
+G c Z b b [exp cosine_suite__f32__fl__fns 84 13 8_4_92_7_1084_4]
+G c Z b b [Oexpon cosine_suite__f32__fl__fns 87 13 8_4_92_7_1084_4]
+G c Z b b [sin cosine_suite__f32__fl__fns 95 13 8_4_92_7_1084_4]
+G c Z b b [sin cosine_suite__f32__fl__fns 100 13 8_4_92_7_1084_4]
+G c Z b b [cos cosine_suite__f32__fl__fns 105 13 8_4_92_7_1084_4]
+G c Z b b [cos cosine_suite__f32__fl__fns 110 13 8_4_92_7_1084_4]
+G c Z b b [tan cosine_suite__f32__fl__fns 115 13 8_4_92_7_1084_4]
+G c Z b b [tan cosine_suite__f32__fl__fns 118 13 8_4_92_7_1084_4]
+G c Z b b [cot cosine_suite__f32__fl__fns 123 13 8_4_92_7_1084_4]
+G c Z b b [cot cosine_suite__f32__fl__fns 126 13 8_4_92_7_1084_4]
+G c Z b b [arcsin cosine_suite__f32__fl__fns 132 13 8_4_92_7_1084_4]
+G c Z b b [arcsin cosine_suite__f32__fl__fns 136 13 8_4_92_7_1084_4]
+G c Z b b [arccos cosine_suite__f32__fl__fns 140 13 8_4_92_7_1084_4]
+G c Z b b [arccos cosine_suite__f32__fl__fns 144 13 8_4_92_7_1084_4]
+G c Z b b [arctan cosine_suite__f32__fl__fns 148 13 8_4_92_7_1084_4]
+G c Z b b [arctan cosine_suite__f32__fl__fns 155 13 8_4_92_7_1084_4]
+G c Z b b [arccot cosine_suite__f32__fl__fns 163 13 8_4_92_7_1084_4]
+G c Z b b [arccot cosine_suite__f32__fl__fns 170 13 8_4_92_7_1084_4]
+G c Z b b [sinh cosine_suite__f32__fl__fns 178 13 8_4_92_7_1084_4]
+G c Z b b [cosh cosine_suite__f32__fl__fns 181 13 8_4_92_7_1084_4]
+G c Z b b [tanh cosine_suite__f32__fl__fns 185 13 8_4_92_7_1084_4]
+G c Z b b [coth cosine_suite__f32__fl__fns 189 13 8_4_92_7_1084_4]
+G c Z b b [arcsinh cosine_suite__f32__fl__fns 193 13 8_4_92_7_1084_4]
+G c Z b b [arccosh cosine_suite__f32__fl__fns 196 13 8_4_92_7_1084_4]
+G c Z b b [arctanh cosine_suite__f32__fl__fns 201 13 8_4_92_7_1084_4]
+G c Z b b [arccoth cosine_suite__f32__fl__fns 205 13 8_4_92_7_1084_4]
+G c Z b b [sin cosine_suite__f32__fl__fns__aux 54 13 45_4_8_4_92_7_1084_4]
+G c Z b b [cos cosine_suite__f32__fl__fns__aux 63 13 45_4_8_4_92_7_1084_4]
+G c Z b b [tan cosine_suite__f32__fl__fns__aux 72 13 45_4_8_4_92_7_1084_4]
+G c Z b b [exp cosine_suite__f32__fl__fns__aux 81 13 45_4_8_4_92_7_1084_4]
+G c Z b b [sqrt cosine_suite__f32__fl__fns__aux 90 13 45_4_8_4_92_7_1084_4]
+G c Z b b [log cosine_suite__f32__fl__fns__aux 99 13 45_4_8_4_92_7_1084_4]
+G c Z b b [acos cosine_suite__f32__fl__fns__aux 108 13 45_4_8_4_92_7_1084_4]
+G c Z b b [asin cosine_suite__f32__fl__fns__aux 117 13 45_4_8_4_92_7_1084_4]
+G c Z b b [atan cosine_suite__f32__fl__fns__aux 126 13 45_4_8_4_92_7_1084_4]
+G c Z b b [sinh cosine_suite__f32__fl__fns__aux 135 13 45_4_8_4_92_7_1084_4]
+G c Z b b [cosh cosine_suite__f32__fl__fns__aux 144 13 45_4_8_4_92_7_1084_4]
+G c Z b b [tanh cosine_suite__f32__fl__fns__aux 153 13 45_4_8_4_92_7_1084_4]
+G c Z b b [pow cosine_suite__f32__fl__fns__aux 162 13 45_4_8_4_92_7_1084_4]
+G c Z b b [exp_strict cosine_suite__f32__fl__fns 65 13 8_4_92_7_1084_4]
+G c Z b b [local_atan cosine_suite__f32__fl__fns 69 13 8_4_92_7_1084_4]
+G c Z b b [twice cosine_suite__f32__fl 10 13 92_7_1084_4]
+G c Z b b [real_of cosine_suite__f32__d 19 13 93_7_1084_4]
+G c Z b b [unit cosine_suite__f32__d 22 13 93_7_1084_4]
+G c Z b b [mul cosine_suite__f32__d 25 13 93_7_1084_4]
+G c Z b b [check_std_dev cosine_suite__f32__d 30 14 93_7_1084_4]
+G c Z b b [factor cosine_suite__f32__d 35 13 93_7_1084_4]
+G c Z b b [dft_direct cosine_suite__f32__d 43 14 93_7_1084_4]
+G c Z b b [dft_direct_u cosine_suite__f32__d 58 14 93_7_1084_4]
+G c Z b b [complex_arrayIP cosine_suite__f32__d 14 9 93_7_1084_4]
+G c Z b b [variance_arrayIP cosine_suite__f32__d 16 9 93_7_1084_4]
+G c Z b b [next cosine_suite__f32__d 26 13 93_7_1084_4]
+G c Z b b [root cosine_suite__f32__k 19 13 94_7_1084_4]
+G c Z b b [is_smooth cosine_suite__f32__k 22 13 94_7_1084_4]
+G c Z b b [bluestein_len cosine_suite__f32__k 26 14 94_7_1084_4]
+G c Z b b [work_len cosine_suite__f32__k 29 13 94_7_1084_4]
+G c Z b b [fill_roots cosine_suite__f32__k 32 14 94_7_1084_4]
+G c Z b b [smooth cosine_suite__f32__k 36 14 94_7_1084_4]
+G c Z b b [bluestein cosine_suite__f32__k 44 14 94_7_1084_4]
+G c Z b b [add cosine_suite__f32__k 7 13 94_7_1084_4]
+G c Z b b [radix cosine_suite__f32__k 39 13 94_7_1084_4]
+G c Z b b [combine cosine_suite__f32__k 79 14 94_7_1084_4]
+G c Z b b [chirp cosine_suite__f32__k 176 13 94_7_1084_4]
+G c Z b b [flip cosine_suite__f32__k 179 13 94_7_1084_4]
+G c Z b b [fft_scratch_len cosine_suite__f32__f 26 13 95_7_1084_4]
+G c Z b b [next_fast_len cosine_suite__f32__f 31 14 95_7_1084_4]
+G c Z b b [fft cosine_suite__f32__f 40 14 95_7_1084_4]
+G c Z b b [fft_u cosine_suite__f32__f 55 14 95_7_1084_4]
+G c Z b b [rfft cosine_suite__f32__f 69 14 95_7_1084_4]
+G c Z b b [rfft_u cosine_suite__f32__f 81 14 95_7_1084_4]
+G c Z b b [irfft cosine_suite__f32__f 95 14 95_7_1084_4]
+G c Z b b [irfft_u cosine_suite__f32__f 107 14 95_7_1084_4]
+G c Z b b [real_arrayIP cosine_suite__f32__f 21 9 95_7_1084_4]
+G c Z b b [length_error cosine_suite__f32__f 9 13 95_7_1084_4]
+G c Z b b [invalid cosine_suite__f32__f 16 13 95_7_1084_4]
+G c Z b b [sat cosine_suite__f32__f 21 13 95_7_1084_4]
+G c Z b b [double cosine_suite__f32__f 32 13 95_7_1084_4]
+G c Z b b [check_n cosine_suite__f32__f 89 14 95_7_1084_4]
+G c Z b b [check_exact cosine_suite__f32__f 97 14 95_7_1084_4]
+G c Z b b [check_scratch cosine_suite__f32__f 107 14 95_7_1084_4]
+G c Z b b [check_finite_c cosine_suite__f32__f 116 14 95_7_1084_4]
+G c Z b b [check_finite_r cosine_suite__f32__f 130 14 95_7_1084_4]
+G c Z b b [check_std_dev_r cosine_suite__f32__f 145 14 95_7_1084_4]
+G c Z b b [check_std_dev_c cosine_suite__f32__f 165 14 95_7_1084_4]
+G c Z b b [transform cosine_suite__f32__f 179 14 95_7_1084_4]
+G c Z b b [scale cosine_suite__f32__f 218 14 95_7_1084_4]
+G c Z b b [spread cosine_suite__f32__f 230 14 95_7_1084_4]
+G c Z b b [parts cosine_suite__f32__f 264 14 95_7_1084_4]
+G c Z b b [fftn_scratch_len cosine_suite__f32__a 31 13 97_7_1084_4]
+G c Z b b [fftn cosine_suite__f32__a 42 14 97_7_1084_4]
+G c Z b b [fftn_u cosine_suite__f32__a 58 14 97_7_1084_4]
+G c Z b b [fftfreq cosine_suite__f32__a 75 14 97_7_1084_4]
+G c Z b b [rfftfreq cosine_suite__f32__a 82 14 97_7_1084_4]
+G c Z b b [index_arrayIP cosine_suite__f32__a 25 9 97_7_1084_4]
+G c Z b b [length_error cosine_suite__f32__a 7 13 97_7_1084_4]
+G c Z b b [invalid cosine_suite__f32__a 14 13 97_7_1084_4]
+G c Z b b [axis_len cosine_suite__f32__a 20 13 97_7_1084_4]
+G c Z b b [stride cosine_suite__f32__a 24 13 97_7_1084_4]
+G c Z b b [check_layout cosine_suite__f32__a 35 14 97_7_1084_4]
+G c Z b b [check_exact cosine_suite__f32__a 76 14 97_7_1084_4]
+G c Z b b [check_min cosine_suite__f32__a 86 14 97_7_1084_4]
+G c Z b b [check_finite cosine_suite__f32__a 96 14 97_7_1084_4]
+G c Z b b [along cosine_suite__f32__a 131 14 97_7_1084_4]
+G c Z b b [sum_lines cosine_suite__f32__a 215 14 97_7_1084_4]
+G c Z b b [spread cosine_suite__f32__a 249 14 97_7_1084_4]
+G c Z b b [check_freq cosine_suite__f32__a 356 14 97_7_1084_4]
+G c Z b b [is_extended cosine_suite__f32__c 26 13 99_7_1084_4]
+G c Z b b [denominator cosine_suite__f32__c 30 13 99_7_1084_4]
+G c Z b b [scale cosine_suite__f32__c 34 13 99_7_1084_4]
+G c Z b b [weight cosine_suite__f32__c 39 13 99_7_1084_4]
+G c Z b b [offsets cosine_suite__f32__c 44 14 99_7_1084_4]
+G c Z b b [is_sine cosine_suite__f32__c 47 13 99_7_1084_4]
+G c Z b b [turn cosine_suite__f32__c 50 13 99_7_1084_4]
+G c Z b b [real_scratch_len cosine_suite__f32__c 57 13 99_7_1084_4]
+G c Z b b [real_transform cosine_suite__f32__c 71 14 99_7_1084_4]
+G c Z b b [inverse_real_transform cosine_suite__f32__c 83 14 99_7_1084_4]
+G c Z b b [real_transform_u cosine_suite__f32__c 99 14 99_7_1084_4]
+G c Z b b [length_error cosine_suite__f32__c 15 13 99_7_1084_4]
+G c Z b b [invalid cosine_suite__f32__c 22 13 99_7_1084_4]
+G c Z b b [saturate cosine_suite__f32__c 27 13 99_7_1084_4]
+G c Z b b [check_exact cosine_suite__f32__c 30 14 99_7_1084_4]
+G c Z b b [check_std_dev cosine_suite__f32__c 41 14 99_7_1084_4]
+G c Z b b [check_finite cosine_suite__f32__c 61 14 99_7_1084_4]
+G c Z b b [validate cosine_suite__f32__c 194 14 99_7_1084_4]
+G c Z b b [make cosine_suite__f32__c 241 13 99_7_1084_4]
+G c Z b b [spec_of cosine_suite__f32__c 255 13 99_7_1084_4]
+G c Z b b [angle cosine_suite__f32__c 274 14 99_7_1084_4]
+G c Z b b [Tboolean_array_4BIP cosine_suite__f32__c 231 4 99_7_1084_4]
+G c Z b b [specIP cosine_suite__f32__c 233 9 99_7_1084_4]
+G c Z b b [trig_scale cosine_suite__f32__c 293 13 99_7_1084_4]
+G c Z b b [edge cosine_suite__f32__c 312 13 99_7_1084_4]
+G c Z b b [trig_core cosine_suite__f32__c 325 14 99_7_1084_4]
+G c Z b b [trig_run cosine_suite__f32__c 393 14 99_7_1084_4]
+G c Z b b [trig_run_u cosine_suite__f32__c 423 14 99_7_1084_4]
+G c Z b b [uncertainty cosine_suite__f32__c 557 14 99_7_1084_4]
+G c Z b b [transform_axes_scratch_len cosine_suite__f32__m 38 13 101_7_1084_4]
+G c Z b b [transform_axes cosine_suite__f32__m 53 14 101_7_1084_4]
+G c Z b b [transform_axes_u cosine_suite__f32__m 71 14 101_7_1084_4]
+G c Z b b [fft_batch_scratch_len cosine_suite__f32__m 85 13 101_7_1084_4]
+G c Z b b [fft_batch cosine_suite__f32__m 95 14 101_7_1084_4]
+G c Z b b [fft_batch_u cosine_suite__f32__m 109 14 101_7_1084_4]
+G c Z b b [kind_arrayIP cosine_suite__f32__m 31 9 101_7_1084_4]
+G c Z b b [length_error cosine_suite__f32__m 11 13 101_7_1084_4]
+G c Z b b [invalid cosine_suite__f32__m 18 13 101_7_1084_4]
+G c Z b b [saturate cosine_suite__f32__m 23 13 101_7_1084_4]
+G c Z b b [check_exact cosine_suite__f32__m 26 14 101_7_1084_4]
+G c Z b b [check_min cosine_suite__f32__m 36 14 101_7_1084_4]
+G c Z b b [check_finite cosine_suite__f32__m 46 14 101_7_1084_4]
+G c Z b b [add cosine_suite__f32__m 60 13 101_7_1084_4]
+G c Z b b [stride cosine_suite__f32__m 64 13 101_7_1084_4]
+G c Z b b [axis_count cosine_suite__f32__m 75 13 101_7_1084_4]
+G c Z b b [work_len cosine_suite__f32__m 79 13 101_7_1084_4]
+G c Z b b [check_real_length cosine_suite__f32__m 105 14 101_7_1084_4]
+G c Z b b [check_layout cosine_suite__f32__m 125 14 101_7_1084_4]
+G c Z b b [real_with cosine_suite__f32__m 172 14 101_7_1084_4]
+G c Z b b [transform_line cosine_suite__f32__m 241 14 101_7_1084_4]
+G c Z b b [along cosine_suite__f32__m 298 14 101_7_1084_4]
+G c Z b b [check_common cosine_suite__f32__m 360 14 101_7_1084_4]
+G c Z b b [fourier_square cosine_suite__f32__m 404 14 101_7_1084_4]
+G c Z b b [real_square cosine_suite__f32__m 440 14 101_7_1084_4]
+G c Z b b [square_line cosine_suite__f32__m 479 14 101_7_1084_4]
+G c Z b b [squares_along cosine_suite__f32__m 528 14 101_7_1084_4]
+G c Z b b [row_len cosine_suite__f32__m 662 13 101_7_1084_4]
+G c Z b b [check_offsets cosine_suite__f32__m 666 14 101_7_1084_4]
+G c Z b b [check_batch_scratch cosine_suite__f32__m 710 14 101_7_1084_4]
+G c Z b b [rel_limit cosine_suite__f32__r 10 13 103_7_1084_4]
+G c Z b b [scale_limit cosine_suite__f32__r 13 13 103_7_1084_4]
+G c Z b b [close cosine_suite__f32__r 17 13 103_7_1084_4]
+G c Z b b [compare cosine_suite__f32__r 21 13 103_7_1084_4]
+G c Z b b [is_nan cosine_suite__f32__r 3 13 103_7_1084_4]
+G c Z b b [number cosine_suite__f32__r 22 13 103_7_1084_4]
+G c Z b b [samples cosine_suite__f32 111 16 1084_4]
+G c Z b b [spread cosine_suite__f32 123 16 1084_4]
+G c Z b b [reals_of cosine_suite__f32 132 16 1084_4]
+G c Z b b [complexes cosine_suite__f32 141 16 1084_4]
+G c Z b b [flat cosine_suite__f32 152 16 1084_4]
+G c Z b b [indexes cosine_suite__f32 162 16 1084_4]
+G c Z b b [kind_of cosine_suite__f32 172 16 1084_4]
+G c Z b b [axis_of cosine_suite__f32 175 16 1084_4]
+G c Z b b [axes_of cosine_suite__f32 182 16 1084_4]
+G c Z b b [all_axis_kinds cosine_suite__f32 192 16 1084_4]
+G c Z b b [expect cosine_suite__f32 204 17 1084_4]
+G c Z b b [run_real cosine_suite__f32 212 16 1084_4]
+G c Z b b [run_mixed cosine_suite__f32 225 16 1084_4]
+G c Z b b [check_round_trip cosine_suite__f32 316 17 1084_4]
+G c Z b b [coefficient cosine_suite__f32 372 16 1084_4]
+G c Z b b [check_uncertainty cosine_suite__f32 424 17 1084_4]
+G c Z b b [check_bad_std_dev cosine_suite__f32 495 17 1084_4]
+G c Z b b [check_bad_samples cosine_suite__f32 514 17 1084_4]
+G c Z b b [check_bounds cosine_suite__f32 580 17 1084_4]
+G c Z b b [check_batch cosine_suite__f32 759 17 1084_4]
+G c Z b b [check_std_dev_names cosine_suite__f32 921 17 1084_4]
+G c Z b b [check_variance cosine_suite__f32 952 17 1084_4]
+G c Z b b [create cosine_suite__caller 85 13 1086_4]
+G c Z b b [create cosine_suite__caller 91 14 1086_4]
+G c Z b b [name cosine_suite__caller 98 13 1086_4]
+G c Z b b [run_test cosine_suite__caller 101 14 1086_4]
+G c Z b b [set_up cosine_suite__caller 104 14 1086_4]
+G c Z b b [tear_down cosine_suite__caller 107 14 1086_4]
+G c Z b b [test_caseDF cosine_suite__caller 115 9 1086_4]
+G c Z b b [test_caseIP cosine_suite__caller 115 9 1086_4]
+G c Z b b [new_fixtureR cosine_suite__caller__new_fixtureGP2498 38 13 1086_4]
+G c Z b b [new_fixture cosine_suite__caller 38 13 1086_4]
+G r i none [b cosine_suite 19 1 none] [generic_types ricemath_spectral_core 5 32 none]
+G r i none [b cosine_suite 19 1 none] [generic_float ricemath_spectral_core 5 32 none]
+G r i none [b cosine_suite 19 1 none] [generic_dft ricemath_spectral_core 10 32 none]
+G r i none [b cosine_suite 19 1 none] [generic_kernel ricemath_spectral_core 13 32 none]
+G r i none [b cosine_suite 19 1 none] [generic_fourier ricemath_spectral_core 17 32 none]
+G r i none [b cosine_suite 19 1 none] [generic_axes ricemath_spectral_core 21 32 none]
+G r i none [b cosine_suite 19 1 none] [generic_cosine ricemath_spectral_core 21 32 none]
+G r i none [b cosine_suite 19 1 none] [generic_mixed ricemath_spectral_core 27 32 none]
+G r i none [b cosine_suite 19 1 none] [gen_alloc aunit__memory__utils 40 13 none]
+G r i none [b cosine_suite 19 1 none] [replay standard 7 9 none]
+G r s test_fixture [b cosine_suite 19 1 none] [test_fixtureIP aunit__test_fixtures 88 9 none]
+G r i none [b cosine_suite 19 1 none] [test_caller aunit 78 15 none]
+G r s test_suite [suite cosine_suite 8 13 none] [test_suiteIP aunit__test_suites 82 9 none]
+G r i none [suite cosine_suite 8 13 none] [gen_alloc aunit__memory__utils 40 13 none]
+G r s test_case [suite cosine_suite 8 13 none] [test_caseIP aunit__simple_test_cases 75 9 none]
+G r c none [suite cosine_suite 8 13 none] [format aunit 44 13 none]
+G r c none [suite cosine_suite 8 13 none] [add_test aunit__test_suites 48 14 none]
+G r s test_fixture [fixtureIP cosine_suite 25 9 none] [test_fixtureIP aunit__test_fixtures 88 9 none]
+G r c none [name_of cosine_suite 58 13 none] [image ricemath_spectral_core 19 13 none]
+G r c none [test_cosine_replay cosine_suite__f64 76 17 1083_4] [read fixture_reader 31 13 none]
+G r c none [test_cosine_replay cosine_suite__f64 76 17 1083_4] [field fixture_reader 40 13 none]
+G r c none [test_cosine_replay cosine_suite__f64 76 17 1083_4] [split fixture_reader 49 13 none]
+G r c none [test_cosine_replay cosine_suite__f64 76 17 1083_4] [floats fixture_reader 46 13 none]
+G r s error [test_cosine_replay cosine_suite__f64 76 17 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_cosine_replay cosine_suite__f64 76 17 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_cosine_replay cosine_suite__f64 76 17 1083_4] [message ricemath_spectral_core 47 13 none]
+G r c none [test_cosine_replay cosine_suite__f64 76 17 1083_4] [assert aunit__assertions 48 14 none]
+G r c none [test_cosine_replay cosine_suite__f64 76 17 1083_4] [to_float fixture_reader 43 13 none]
+G r c none [test_mixed_replay cosine_suite__f64 77 17 1083_4] [read fixture_reader 31 13 none]
+G r c none [test_mixed_replay cosine_suite__f64 77 17 1083_4] [field fixture_reader 40 13 none]
+G r c none [test_mixed_replay cosine_suite__f64 77 17 1083_4] [split fixture_reader 49 13 none]
+G r s axis_kind [test_mixed_replay cosine_suite__f64 77 17 1083_4] [axis_kindIP ricemath_spectral_core 76 9 none]
+G r c none [test_mixed_replay cosine_suite__f64 77 17 1083_4] [floats fixture_reader 46 13 none]
+G r s error [test_mixed_replay cosine_suite__f64 77 17 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_mixed_replay cosine_suite__f64 77 17 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_mixed_replay cosine_suite__f64 77 17 1083_4] [message ricemath_spectral_core 47 13 none]
+G r c none [test_mixed_replay cosine_suite__f64 77 17 1083_4] [assert aunit__assertions 48 14 none]
+G r c none [test_mixed_replay cosine_suite__f64 77 17 1083_4] [to_float fixture_reader 43 13 none]
+G r s error [test_inverse_energy cosine_suite__f64 78 17 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_inverse_energy cosine_suite__f64 78 17 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_inverse_energy cosine_suite__f64 78 17 1083_4] [message ricemath_spectral_core 47 13 none]
+G r c none [test_inverse_energy cosine_suite__f64 78 17 1083_4] [assert aunit__assertions 48 14 none]
+G r s error [test_direct_sum cosine_suite__f64 79 17 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_direct_sum cosine_suite__f64 79 17 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_direct_sum cosine_suite__f64 79 17 1083_4] [message ricemath_spectral_core 47 13 none]
+G r c none [test_direct_sum cosine_suite__f64 79 17 1083_4] [assert aunit__assertions 48 14 none]
+G r s error [test_cosine_errors cosine_suite__f64 80 17 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_cosine_errors cosine_suite__f64 80 17 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_cosine_errors cosine_suite__f64 80 17 1083_4] [assert aunit__assertions 48 14 none]
+G r c none [test_cosine_errors cosine_suite__f64 80 17 1083_4] [image ricemath_spectral_core 19 13 none]
+G r c none [test_cosine_errors cosine_suite__f64 80 17 1083_4] [message ricemath_spectral_core 47 13 none]
+G r s error [test_buffer_bounds cosine_suite__f64 81 17 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_buffer_bounds cosine_suite__f64 81 17 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_buffer_bounds cosine_suite__f64 81 17 1083_4] [assert aunit__assertions 48 14 none]
+G r s error [test_extended cosine_suite__f64 82 17 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_extended cosine_suite__f64 82 17 1083_4] [assert aunit__assertions 48 14 none]
+G r c none [test_extended cosine_suite__f64 82 17 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_extended cosine_suite__f64 82 17 1083_4] [message ricemath_spectral_core 47 13 none]
+G r c none [test_extended cosine_suite__f64 82 17 1083_4] [image ricemath_spectral_core 19 13 none]
+G r s error [test_axes_agree cosine_suite__f64 83 17 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_axes_agree cosine_suite__f64 83 17 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_axes_agree cosine_suite__f64 83 17 1083_4] [message ricemath_spectral_core 47 13 none]
+G r c none [test_axes_agree cosine_suite__f64 83 17 1083_4] [assert aunit__assertions 48 14 none]
+G r s error [test_batches cosine_suite__f64 84 17 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_batches cosine_suite__f64 84 17 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_batches cosine_suite__f64 84 17 1083_4] [message ricemath_spectral_core 47 13 none]
+G r c none [test_batches cosine_suite__f64 84 17 1083_4] [assert aunit__assertions 48 14 none]
+G r s error [test_mixed_errors cosine_suite__f64 85 17 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_mixed_errors cosine_suite__f64 85 17 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_mixed_errors cosine_suite__f64 85 17 1083_4] [message ricemath_spectral_core 47 13 none]
+G r c none [test_mixed_errors cosine_suite__f64 85 17 1083_4] [assert aunit__assertions 48 14 none]
+G r c none [test_mixed_errors cosine_suite__f64 85 17 1083_4] [image ricemath_spectral_core 19 13 none]
+G r s error [test_axes_variances cosine_suite__f64 86 17 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_axes_variances cosine_suite__f64 86 17 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_axes_variances cosine_suite__f64 86 17 1083_4] [message ricemath_spectral_core 47 13 none]
+G r c none [test_axes_variances cosine_suite__f64 86 17 1083_4] [assert aunit__assertions 48 14 none]
+G r c none [test_axes_variances cosine_suite__f64 86 17 1083_4] [image ricemath_spectral_core 19 13 none]
+G r c none [check_std_dev cosine_suite__f64__d 30 14 93_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [dft_direct cosine_suite__f64__d 43 14 93_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [dft_direct_u cosine_suite__f64__d 58 14 93_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [next_fast_len cosine_suite__f64__f 31 14 95_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [fft cosine_suite__f64__f 40 14 95_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [fft_u cosine_suite__f64__f 55 14 95_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r s error [fft_u cosine_suite__f64__f 55 14 95_7_1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [rfft cosine_suite__f64__f 69 14 95_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [rfft_u cosine_suite__f64__f 81 14 95_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [irfft cosine_suite__f64__f 95 14 95_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [irfft_u cosine_suite__f64__f 107 14 95_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r s error [irfft_u cosine_suite__f64__f 107 14 95_7_1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [length_error cosine_suite__f64__f 9 13 95_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [invalid cosine_suite__f64__f 16 13 95_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_n cosine_suite__f64__f 89 14 95_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_exact cosine_suite__f64__f 97 14 95_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_scratch cosine_suite__f64__f 107 14 95_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_finite_c cosine_suite__f64__f 116 14 95_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_finite_r cosine_suite__f64__f 130 14 95_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_std_dev_r cosine_suite__f64__f 145 14 95_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r s error [check_std_dev_c cosine_suite__f64__f 165 14 95_7_1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [check_std_dev_c cosine_suite__f64__f 165 14 95_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [transform cosine_suite__f64__f 179 14 95_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [fftn cosine_suite__f64__a 42 14 97_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r s error [fftn_u cosine_suite__f64__a 58 14 97_7_1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [fftn_u cosine_suite__f64__a 58 14 97_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [fftfreq cosine_suite__f64__a 75 14 97_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [rfftfreq cosine_suite__f64__a 82 14 97_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [length_error cosine_suite__f64__a 7 13 97_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [invalid cosine_suite__f64__a 14 13 97_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_layout cosine_suite__f64__a 35 14 97_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_exact cosine_suite__f64__a 76 14 97_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_min cosine_suite__f64__a 86 14 97_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_finite cosine_suite__f64__a 96 14 97_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [along cosine_suite__f64__a 131 14 97_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_freq cosine_suite__f64__a 356 14 97_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [real_transform cosine_suite__f64__c 71 14 99_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [inverse_real_transform cosine_suite__f64__c 83 14 99_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [real_transform_u cosine_suite__f64__c 99 14 99_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [length_error cosine_suite__f64__c 15 13 99_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [invalid cosine_suite__f64__c 22 13 99_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_exact cosine_suite__f64__c 30 14 99_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_std_dev cosine_suite__f64__c 41 14 99_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_finite cosine_suite__f64__c 61 14 99_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [validate cosine_suite__f64__c 194 14 99_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [angle cosine_suite__f64__c 274 14 99_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [trig_core cosine_suite__f64__c 325 14 99_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [trig_run cosine_suite__f64__c 393 14 99_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [trig_run_u cosine_suite__f64__c 423 14 99_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [uncertainty cosine_suite__f64__c 557 14 99_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [transform_axes cosine_suite__f64__m 53 14 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [transform_axes_u cosine_suite__f64__m 71 14 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [fft_batch cosine_suite__f64__m 95 14 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [fft_batch_u cosine_suite__f64__m 109 14 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r s error [fft_batch_u cosine_suite__f64__m 109 14 101_7_1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r s axis_kind [kind_arrayIP cosine_suite__f64__m 31 9 101_7_1083_4] [axis_kindIP ricemath_spectral_core 76 9 none]
+G r c none [length_error cosine_suite__f64__m 11 13 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [invalid cosine_suite__f64__m 18 13 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_exact cosine_suite__f64__m 26 14 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_min cosine_suite__f64__m 36 14 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_finite cosine_suite__f64__m 46 14 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_real_length cosine_suite__f64__m 105 14 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_layout cosine_suite__f64__m 125 14 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [real_with cosine_suite__f64__m 172 14 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [transform_line cosine_suite__f64__m 241 14 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [along cosine_suite__f64__m 298 14 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_common cosine_suite__f64__m 360 14 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [real_square cosine_suite__f64__m 440 14 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [square_line cosine_suite__f64__m 479 14 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [squares_along cosine_suite__f64__m 528 14 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_offsets cosine_suite__f64__m 666 14 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_batch_scratch cosine_suite__f64__m 710 14 101_7_1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [indexes cosine_suite__f64 162 16 1083_4] [split fixture_reader 49 13 none]
+G r c none [axes_of cosine_suite__f64 182 16 1083_4] [split fixture_reader 49 13 none]
+G r s axis_kind [axes_of cosine_suite__f64 182 16 1083_4] [axis_kindIP ricemath_spectral_core 76 9 none]
+G r c none [expect cosine_suite__f64 204 17 1083_4] [message ricemath_spectral_core 47 13 none]
+G r c none [expect cosine_suite__f64 204 17 1083_4] [assert aunit__assertions 48 14 none]
+G r c none [expect cosine_suite__f64 204 17 1083_4] [image ricemath_spectral_core 19 13 none]
+G r s error [run_real cosine_suite__f64 212 16 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [run_real cosine_suite__f64 212 16 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [run_real cosine_suite__f64 212 16 1083_4] [message ricemath_spectral_core 47 13 none]
+G r c none [run_real cosine_suite__f64 212 16 1083_4] [assert aunit__assertions 48 14 none]
+G r s error [run_mixed cosine_suite__f64 225 16 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [run_mixed cosine_suite__f64 225 16 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [run_mixed cosine_suite__f64 225 16 1083_4] [message ricemath_spectral_core 47 13 none]
+G r c none [run_mixed cosine_suite__f64 225 16 1083_4] [assert aunit__assertions 48 14 none]
+G r s error [check_round_trip cosine_suite__f64 316 17 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [check_round_trip cosine_suite__f64 316 17 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_round_trip cosine_suite__f64 316 17 1083_4] [message ricemath_spectral_core 47 13 none]
+G r c none [check_round_trip cosine_suite__f64 316 17 1083_4] [assert aunit__assertions 48 14 none]
+G r s error [check_uncertainty cosine_suite__f64 424 17 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [check_uncertainty cosine_suite__f64 424 17 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_uncertainty cosine_suite__f64 424 17 1083_4] [message ricemath_spectral_core 47 13 none]
+G r c none [check_uncertainty cosine_suite__f64 424 17 1083_4] [assert aunit__assertions 48 14 none]
+G r s error [check_bad_std_dev cosine_suite__f64 495 17 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [check_bad_std_dev cosine_suite__f64 495 17 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_bad_std_dev cosine_suite__f64 495 17 1083_4] [message ricemath_spectral_core 47 13 none]
+G r c none [check_bad_std_dev cosine_suite__f64 495 17 1083_4] [assert aunit__assertions 48 14 none]
+G r c none [check_bad_std_dev cosine_suite__f64 495 17 1083_4] [image ricemath_spectral_core 19 13 none]
+G r s error [check_bad_samples cosine_suite__f64 514 17 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [check_bad_samples cosine_suite__f64 514 17 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_bad_samples cosine_suite__f64 514 17 1083_4] [assert aunit__assertions 48 14 none]
+G r c none [check_bad_samples cosine_suite__f64 514 17 1083_4] [image ricemath_spectral_core 19 13 none]
+G r s error [check_bounds cosine_suite__f64 580 17 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [check_bounds cosine_suite__f64 580 17 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_bounds cosine_suite__f64 580 17 1083_4] [assert aunit__assertions 48 14 none]
+G r s error [check_batch cosine_suite__f64 759 17 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [check_batch cosine_suite__f64 759 17 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_batch cosine_suite__f64 759 17 1083_4] [message ricemath_spectral_core 47 13 none]
+G r c none [check_batch cosine_suite__f64 759 17 1083_4] [assert aunit__assertions 48 14 none]
+G r s error [check_std_dev_names cosine_suite__f64 921 17 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [check_std_dev_names cosine_suite__f64 921 17 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_std_dev_names cosine_suite__f64 921 17 1083_4] [message ricemath_spectral_core 47 13 none]
+G r c none [check_std_dev_names cosine_suite__f64 921 17 1083_4] [assert aunit__assertions 48 14 none]
+G r c none [check_std_dev_names cosine_suite__f64 921 17 1083_4] [image ricemath_spectral_core 19 13 none]
+G r s error [check_variance cosine_suite__f64 952 17 1083_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [check_variance cosine_suite__f64 952 17 1083_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_variance cosine_suite__f64 952 17 1083_4] [message ricemath_spectral_core 47 13 none]
+G r c none [check_variance cosine_suite__f64 952 17 1083_4] [assert aunit__assertions 48 14 none]
+G r c none [test_cosine_replay cosine_suite__f32 76 17 1084_4] [read fixture_reader 31 13 none]
+G r c none [test_cosine_replay cosine_suite__f32 76 17 1084_4] [field fixture_reader 40 13 none]
+G r c none [test_cosine_replay cosine_suite__f32 76 17 1084_4] [split fixture_reader 49 13 none]
+G r c none [test_cosine_replay cosine_suite__f32 76 17 1084_4] [floats fixture_reader 46 13 none]
+G r s error [test_cosine_replay cosine_suite__f32 76 17 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_cosine_replay cosine_suite__f32 76 17 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_cosine_replay cosine_suite__f32 76 17 1084_4] [message ricemath_spectral_core 47 13 none]
+G r c none [test_cosine_replay cosine_suite__f32 76 17 1084_4] [assert aunit__assertions 48 14 none]
+G r c none [test_cosine_replay cosine_suite__f32 76 17 1084_4] [to_float fixture_reader 43 13 none]
+G r c none [test_mixed_replay cosine_suite__f32 77 17 1084_4] [read fixture_reader 31 13 none]
+G r c none [test_mixed_replay cosine_suite__f32 77 17 1084_4] [field fixture_reader 40 13 none]
+G r c none [test_mixed_replay cosine_suite__f32 77 17 1084_4] [split fixture_reader 49 13 none]
+G r s axis_kind [test_mixed_replay cosine_suite__f32 77 17 1084_4] [axis_kindIP ricemath_spectral_core 76 9 none]
+G r c none [test_mixed_replay cosine_suite__f32 77 17 1084_4] [floats fixture_reader 46 13 none]
+G r s error [test_mixed_replay cosine_suite__f32 77 17 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_mixed_replay cosine_suite__f32 77 17 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_mixed_replay cosine_suite__f32 77 17 1084_4] [message ricemath_spectral_core 47 13 none]
+G r c none [test_mixed_replay cosine_suite__f32 77 17 1084_4] [assert aunit__assertions 48 14 none]
+G r c none [test_mixed_replay cosine_suite__f32 77 17 1084_4] [to_float fixture_reader 43 13 none]
+G r s error [test_inverse_energy cosine_suite__f32 78 17 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_inverse_energy cosine_suite__f32 78 17 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_inverse_energy cosine_suite__f32 78 17 1084_4] [message ricemath_spectral_core 47 13 none]
+G r c none [test_inverse_energy cosine_suite__f32 78 17 1084_4] [assert aunit__assertions 48 14 none]
+G r s error [test_direct_sum cosine_suite__f32 79 17 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_direct_sum cosine_suite__f32 79 17 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_direct_sum cosine_suite__f32 79 17 1084_4] [message ricemath_spectral_core 47 13 none]
+G r c none [test_direct_sum cosine_suite__f32 79 17 1084_4] [assert aunit__assertions 48 14 none]
+G r s error [test_cosine_errors cosine_suite__f32 80 17 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_cosine_errors cosine_suite__f32 80 17 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_cosine_errors cosine_suite__f32 80 17 1084_4] [assert aunit__assertions 48 14 none]
+G r c none [test_cosine_errors cosine_suite__f32 80 17 1084_4] [image ricemath_spectral_core 19 13 none]
+G r c none [test_cosine_errors cosine_suite__f32 80 17 1084_4] [message ricemath_spectral_core 47 13 none]
+G r s error [test_buffer_bounds cosine_suite__f32 81 17 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_buffer_bounds cosine_suite__f32 81 17 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_buffer_bounds cosine_suite__f32 81 17 1084_4] [assert aunit__assertions 48 14 none]
+G r s error [test_extended cosine_suite__f32 82 17 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_extended cosine_suite__f32 82 17 1084_4] [assert aunit__assertions 48 14 none]
+G r c none [test_extended cosine_suite__f32 82 17 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_extended cosine_suite__f32 82 17 1084_4] [message ricemath_spectral_core 47 13 none]
+G r c none [test_extended cosine_suite__f32 82 17 1084_4] [image ricemath_spectral_core 19 13 none]
+G r s error [test_axes_agree cosine_suite__f32 83 17 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_axes_agree cosine_suite__f32 83 17 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_axes_agree cosine_suite__f32 83 17 1084_4] [message ricemath_spectral_core 47 13 none]
+G r c none [test_axes_agree cosine_suite__f32 83 17 1084_4] [assert aunit__assertions 48 14 none]
+G r s error [test_batches cosine_suite__f32 84 17 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_batches cosine_suite__f32 84 17 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_batches cosine_suite__f32 84 17 1084_4] [message ricemath_spectral_core 47 13 none]
+G r c none [test_batches cosine_suite__f32 84 17 1084_4] [assert aunit__assertions 48 14 none]
+G r s error [test_mixed_errors cosine_suite__f32 85 17 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_mixed_errors cosine_suite__f32 85 17 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_mixed_errors cosine_suite__f32 85 17 1084_4] [message ricemath_spectral_core 47 13 none]
+G r c none [test_mixed_errors cosine_suite__f32 85 17 1084_4] [assert aunit__assertions 48 14 none]
+G r c none [test_mixed_errors cosine_suite__f32 85 17 1084_4] [image ricemath_spectral_core 19 13 none]
+G r s error [test_axes_variances cosine_suite__f32 86 17 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [test_axes_variances cosine_suite__f32 86 17 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_axes_variances cosine_suite__f32 86 17 1084_4] [message ricemath_spectral_core 47 13 none]
+G r c none [test_axes_variances cosine_suite__f32 86 17 1084_4] [assert aunit__assertions 48 14 none]
+G r c none [test_axes_variances cosine_suite__f32 86 17 1084_4] [image ricemath_spectral_core 19 13 none]
+G r c none [check_std_dev cosine_suite__f32__d 30 14 93_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [dft_direct cosine_suite__f32__d 43 14 93_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [dft_direct_u cosine_suite__f32__d 58 14 93_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [next_fast_len cosine_suite__f32__f 31 14 95_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [fft cosine_suite__f32__f 40 14 95_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [fft_u cosine_suite__f32__f 55 14 95_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r s error [fft_u cosine_suite__f32__f 55 14 95_7_1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [rfft cosine_suite__f32__f 69 14 95_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [rfft_u cosine_suite__f32__f 81 14 95_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [irfft cosine_suite__f32__f 95 14 95_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [irfft_u cosine_suite__f32__f 107 14 95_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r s error [irfft_u cosine_suite__f32__f 107 14 95_7_1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [length_error cosine_suite__f32__f 9 13 95_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [invalid cosine_suite__f32__f 16 13 95_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_n cosine_suite__f32__f 89 14 95_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_exact cosine_suite__f32__f 97 14 95_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_scratch cosine_suite__f32__f 107 14 95_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_finite_c cosine_suite__f32__f 116 14 95_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_finite_r cosine_suite__f32__f 130 14 95_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_std_dev_r cosine_suite__f32__f 145 14 95_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r s error [check_std_dev_c cosine_suite__f32__f 165 14 95_7_1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [check_std_dev_c cosine_suite__f32__f 165 14 95_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [transform cosine_suite__f32__f 179 14 95_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [fftn cosine_suite__f32__a 42 14 97_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r s error [fftn_u cosine_suite__f32__a 58 14 97_7_1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [fftn_u cosine_suite__f32__a 58 14 97_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [fftfreq cosine_suite__f32__a 75 14 97_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [rfftfreq cosine_suite__f32__a 82 14 97_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [length_error cosine_suite__f32__a 7 13 97_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [invalid cosine_suite__f32__a 14 13 97_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_layout cosine_suite__f32__a 35 14 97_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_exact cosine_suite__f32__a 76 14 97_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_min cosine_suite__f32__a 86 14 97_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_finite cosine_suite__f32__a 96 14 97_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [along cosine_suite__f32__a 131 14 97_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_freq cosine_suite__f32__a 356 14 97_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [real_transform cosine_suite__f32__c 71 14 99_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [inverse_real_transform cosine_suite__f32__c 83 14 99_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [real_transform_u cosine_suite__f32__c 99 14 99_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [length_error cosine_suite__f32__c 15 13 99_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [invalid cosine_suite__f32__c 22 13 99_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_exact cosine_suite__f32__c 30 14 99_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_std_dev cosine_suite__f32__c 41 14 99_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_finite cosine_suite__f32__c 61 14 99_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [validate cosine_suite__f32__c 194 14 99_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [angle cosine_suite__f32__c 274 14 99_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [trig_core cosine_suite__f32__c 325 14 99_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [trig_run cosine_suite__f32__c 393 14 99_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [trig_run_u cosine_suite__f32__c 423 14 99_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [uncertainty cosine_suite__f32__c 557 14 99_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [transform_axes cosine_suite__f32__m 53 14 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [transform_axes_u cosine_suite__f32__m 71 14 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [fft_batch cosine_suite__f32__m 95 14 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [fft_batch_u cosine_suite__f32__m 109 14 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r s error [fft_batch_u cosine_suite__f32__m 109 14 101_7_1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r s axis_kind [kind_arrayIP cosine_suite__f32__m 31 9 101_7_1084_4] [axis_kindIP ricemath_spectral_core 76 9 none]
+G r c none [length_error cosine_suite__f32__m 11 13 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [invalid cosine_suite__f32__m 18 13 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_exact cosine_suite__f32__m 26 14 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_min cosine_suite__f32__m 36 14 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_finite cosine_suite__f32__m 46 14 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_real_length cosine_suite__f32__m 105 14 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_layout cosine_suite__f32__m 125 14 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [real_with cosine_suite__f32__m 172 14 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [transform_line cosine_suite__f32__m 241 14 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [along cosine_suite__f32__m 298 14 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_common cosine_suite__f32__m 360 14 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [real_square cosine_suite__f32__m 440 14 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [square_line cosine_suite__f32__m 479 14 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [squares_along cosine_suite__f32__m 528 14 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_offsets cosine_suite__f32__m 666 14 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_batch_scratch cosine_suite__f32__m 710 14 101_7_1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [indexes cosine_suite__f32 162 16 1084_4] [split fixture_reader 49 13 none]
+G r c none [axes_of cosine_suite__f32 182 16 1084_4] [split fixture_reader 49 13 none]
+G r s axis_kind [axes_of cosine_suite__f32 182 16 1084_4] [axis_kindIP ricemath_spectral_core 76 9 none]
+G r c none [expect cosine_suite__f32 204 17 1084_4] [message ricemath_spectral_core 47 13 none]
+G r c none [expect cosine_suite__f32 204 17 1084_4] [assert aunit__assertions 48 14 none]
+G r c none [expect cosine_suite__f32 204 17 1084_4] [image ricemath_spectral_core 19 13 none]
+G r s error [run_real cosine_suite__f32 212 16 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [run_real cosine_suite__f32 212 16 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [run_real cosine_suite__f32 212 16 1084_4] [message ricemath_spectral_core 47 13 none]
+G r c none [run_real cosine_suite__f32 212 16 1084_4] [assert aunit__assertions 48 14 none]
+G r s error [run_mixed cosine_suite__f32 225 16 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [run_mixed cosine_suite__f32 225 16 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [run_mixed cosine_suite__f32 225 16 1084_4] [message ricemath_spectral_core 47 13 none]
+G r c none [run_mixed cosine_suite__f32 225 16 1084_4] [assert aunit__assertions 48 14 none]
+G r s error [check_round_trip cosine_suite__f32 316 17 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [check_round_trip cosine_suite__f32 316 17 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_round_trip cosine_suite__f32 316 17 1084_4] [message ricemath_spectral_core 47 13 none]
+G r c none [check_round_trip cosine_suite__f32 316 17 1084_4] [assert aunit__assertions 48 14 none]
+G r s error [check_uncertainty cosine_suite__f32 424 17 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [check_uncertainty cosine_suite__f32 424 17 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_uncertainty cosine_suite__f32 424 17 1084_4] [message ricemath_spectral_core 47 13 none]
+G r c none [check_uncertainty cosine_suite__f32 424 17 1084_4] [assert aunit__assertions 48 14 none]
+G r s error [check_bad_std_dev cosine_suite__f32 495 17 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [check_bad_std_dev cosine_suite__f32 495 17 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_bad_std_dev cosine_suite__f32 495 17 1084_4] [message ricemath_spectral_core 47 13 none]
+G r c none [check_bad_std_dev cosine_suite__f32 495 17 1084_4] [assert aunit__assertions 48 14 none]
+G r c none [check_bad_std_dev cosine_suite__f32 495 17 1084_4] [image ricemath_spectral_core 19 13 none]
+G r s error [check_bad_samples cosine_suite__f32 514 17 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [check_bad_samples cosine_suite__f32 514 17 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_bad_samples cosine_suite__f32 514 17 1084_4] [assert aunit__assertions 48 14 none]
+G r c none [check_bad_samples cosine_suite__f32 514 17 1084_4] [image ricemath_spectral_core 19 13 none]
+G r s error [check_bounds cosine_suite__f32 580 17 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [check_bounds cosine_suite__f32 580 17 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_bounds cosine_suite__f32 580 17 1084_4] [assert aunit__assertions 48 14 none]
+G r s error [check_batch cosine_suite__f32 759 17 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [check_batch cosine_suite__f32 759 17 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_batch cosine_suite__f32 759 17 1084_4] [message ricemath_spectral_core 47 13 none]
+G r c none [check_batch cosine_suite__f32 759 17 1084_4] [assert aunit__assertions 48 14 none]
+G r s error [check_std_dev_names cosine_suite__f32 921 17 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [check_std_dev_names cosine_suite__f32 921 17 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_std_dev_names cosine_suite__f32 921 17 1084_4] [message ricemath_spectral_core 47 13 none]
+G r c none [check_std_dev_names cosine_suite__f32 921 17 1084_4] [assert aunit__assertions 48 14 none]
+G r c none [check_std_dev_names cosine_suite__f32 921 17 1084_4] [image ricemath_spectral_core 19 13 none]
+G r s error [check_variance cosine_suite__f32 952 17 1084_4] [errorIP ricemath_spectral_core 24 9 none]
+G r c none [check_variance cosine_suite__f32 952 17 1084_4] [to_text ricemath_spectral_core 16 13 none]
+G r c none [check_variance cosine_suite__f32 952 17 1084_4] [message ricemath_spectral_core 47 13 none]
+G r c none [check_variance cosine_suite__f32 952 17 1084_4] [assert aunit__assertions 48 14 none]
+G r i none [create cosine_suite__caller 85 13 1086_4] [gen_alloc aunit__memory__utils 40 13 none]
+G r s test_case [create cosine_suite__caller 85 13 1086_4] [test_caseIP aunit__simple_test_cases 75 9 none]
+G r c none [create cosine_suite__caller 85 13 1086_4] [format aunit 44 13 none]
+G r c none [create cosine_suite__caller 91 14 1086_4] [format aunit 44 13 none]
+G r c none [run_test cosine_suite__caller 101 14 1086_4] [copy_id aunit__assertions 125 14 none]
+G r c none [set_up cosine_suite__caller 104 14 1086_4] [set_up aunit__test_fixtures 80 14 none]
+G r c none [tear_down cosine_suite__caller 107 14 1086_4] [tear_down aunit__test_fixtures 83 14 none]
+G r s test_case [test_caseIP cosine_suite__caller 115 9 1086_4] [test_caseIP aunit__simple_test_cases 75 9 none]
+G r s test_fixture [new_fixtureR cosine_suite__caller__new_fixtureGP2498 38 13 1086_4] [test_fixtureIP aunit__test_fixtures 88 9 none]
+X 1 ada.ads
+16K9*Ada 20e8 53|1r6 2r6 3r6 21r23 55r8 394r43
+X 6 a-contai.ads
+22I9*Count_Type<integer>
+X 8 a-convec.ads
+91R9*Vector<10|43R9> 53|54r40[54|12] 163r42[54|12] 183r42[54|12] 254r49[54|12]
+. 288r50[54|12]
+175V13*Length{6|22I9} 53|164s54[54|12] 184s53[54|12] 251s42[54|15] 285s42[54|15]
+X 13 a-iteint.ads
+24h9 Forward_Iterator
+32h9 Reversible_Iterator<24R9[8|119]>
+X 14 a-numeri.ads
+16K13*Numerics 35e17 53|1w10 2r10 21r27 394r47
+21N4*Pi 53|394r56
+X 21 a-ngelfu.ads
+53V13*Sqrt{long_float} 53|411s46[23|18] 415s28[23|18] 417s25[23|18]
+95V13*Sin{long_float} 53|334s38[23|18] 396s35[23|18]
+105V13*Cos{long_float} 53|396s55[23|18]
+X 23 a-nlelfu.ads
+18K22*Long_Elementary_Functions[21|39] 53|2w19 21r36
+X 25 a-string.ads
+16K13*Strings 35e16 53|3r10 55r12
+X 28 a-strunb.ads
+85K21*Unbounded 772e26 53|3w18 55r20
+120V13*To_String{string} 53|55s30
+246V14*"="{boolean} 8|65i19
+X 35 ada_containers-aunit_lists.ads
+53R9*Cursor
+X 36 aunit.ads
+34K9*AUnit 48e10 52|4r6 8r26 53|4r6 4r34 5r6 6r6 25r24 1086r26 1088r26 1089r20
+. 1090r13
+X 37 aunit-assertions.ads
+44K15*Assertions 155e21 53|4w12 4r40
+48U14*Assert 53|206s10 220s10 238s10 265s19 277s10 297s19 309s10 337s10 339s10
+. 341s13 348s13 446s10 447s10 464s16 467s16 475s10 476s10 510s10 511s10 520s10
+. 521s10 564s16 575s10 609s22 610s22 618s19 619s19 654s13 694s16 698s16 699s16
+. 700s16 725s16 734s16 748s13 779s19 782s19 783s19 796s28 806s28 877s13 914s10
+. 938s13 942s13 977s13 978s13 1014s19 1034s13 1035s13
+101U14*Init_Test
+104U14*Clear_Failures
+107V13*Has_Failures{boolean}
+110R9*Failure_Iter<35|53R9[145]>
+113V13*First_Failure{110R9}
+X 44 aunit-test_caller.ads
+78k15*Test_Caller 121e22 53|5w12 1086r32
+80R9*Test_Case<43|44R9>
+81P9*Test_Case_Access(80R9[53|1086])
+85V13*Create{81P9[53|1086]} 53|1093s17[1086] 1095s17[1086] 1097s17[1086]
+. 1099s17[1086] 1101s17[1086] 1104s17[1086] 1107s17[1086] 1109s17[1086] 1111s17[1086]
+. 1113s17[1086] 1115s17[1086] 1117s17[1086] 1119s17[1086] 1121s17[1086] 1123s17[1086]
+. 1125s17[1086] 1126s26[1086] 1127s26[1086] 1129s17[1086] 1131s17[1086] 1133s17[1086]
+. 1136s17[1086]
+112P9 Fixture_Access(53|25R9)
+X 45 aunit-test_caller.adb
+38V13 New_Fixture[40|40]{44|112P9[53|1086]} 41|38b13[53|1086]
+66P12 Access_Type(44|80R9[53|1086])
+67V16 Alloc[40|40]{66P12[53|1086]} 41|38b13[53|1086]
+X 47 aunit-test_fixtures.ads
+76K15*Test_Fixtures 90e24 53|6w12 25r30
+78R9*Test_Fixture<37|96R9> 88e67 53|25r44
+80U14*Set_Up
+83U14*Tear_Down
+X 49 aunit-test_suites.ads
+41K15*Test_Suites 86e22 52|4w12 8r32 53|1088r32 1089r26 1090r19
+43R9*Test_Suite<50|38R9> 84e14 53|1090r31
+44P9*Access_Test_Suite(43R9) 52|8r44 53|1088r44 1089r38
+48U14*Add_Test 53|1092s9 1094s9 1096s9 1098s9 1100s9 1103s9 1106s9 1108s9
+. 1110s9 1112s9 1114s9 1116s9 1118s9 1120s9 1122s9 1124s9 1126s9 1127s9 1128s9
+. 1130s9 1132s9 1135s9
+X 52 cosine_suite.ads
+6K9*Cosine_Suite 10l5 10e17 53|19b14 1141l5 1141t17
+8V13*Suite{49|44P9} 53|1088b13 1139l8 1139t13
+X 53 cosine_suite.adb
+21K12 Lf=21:36 334r35 396r32 396r52 411r43 415r25 417r22
+23a4 Fixture_Path{string} 248r56 282r56
+25R9 Fixture<47|78R9> 37|101p14 104p14 107p13 113p13 47|80p14 83p14 53|25e73
+. 76r48 77r47 78r49 79r45 80r48 81r48 82r43 83r45 84r42 85r47 86r49 246r48
+. 280r47 354r49 479r45 524r48 629r48 645r43 709r45 816r42 828r47 1041r49
+. 1086r45
+27M9 U64 44r11 45r9 45r44
+29A9 Kind_List(61|50E9)<integer> 34r27 37r30
+31A9 Norm_List(61|70E9)<integer> 40r25
+34a4 Plain_Kinds{29A9} 360r25 484r25 530r22 633r25 713r22
+37a4 Extended_Kinds{29A9} 653r22
+40a4 All_Norms{31A9} 362r30 486r30 634r27 656r27 777r27
+43V13 Noise{long_float} 43b13 43>20 43>36 51l8 51t13 116s35 117s35
+43i20 Seed{natural} 45r14
+43i36 I{natural} 45r49
+44m7 V{27M9} 47m7 47r12 47r19 48m7 48r12 49m7 49r12 49r19 50r27
+53V13 Text{string} 54>7 54>48 167s42 187s36 256s57 258s39 290s62 291s61 293s40
+54r7 V{8|91R9[54|12]} 55r41
+54i48 I{positive} 55r44
+58V13 Name_Of{string} 58>22 207s36 520s42 878s40
+58r22 E{61|24R9} 59r13 60r39 61r39 62r39
+66V13 Count_Text{string} 66b13 66>25 70l8 70t18 326s51
+66i25 N{natural} 67r49
+67a7 Image{string} 69r14 69r21 69r40
+73F12 Real 91r63 92r63 93r60 94r63 96r49 98r46 100r48 102r47 103r32 109r48
+. 526r27 527r27 931r27
+74a7 Label{string} 208r13 272r22 277r29 304r22 309r28 326r12 446r33 447r34
+. 466r19 470r19 475r33 476r58 609r55 613r25 618r52 623r22 733r19 742r19 755r16
+. 779r42 782r42 783r42 796r60 807r52 879r16 977r36 980r16 1021r22 1034r36
+. 1037r16
+75k12 Tests 73z12 74z7 87l8 87e13 89b17 1081l8 1081t13 1083r23 1084r23
+76U17*Test_Cosine_Replay 76=37 246b17 278l11 278t29 1093r50[1083] 1095r50[1084]
+76r37 T{25R9} 246b37 247r31
+77U17*Test_Mixed_Replay 77=36 280b17 310l11 310t28 1097r49[1083] 1099r49[1084]
+77r36 T{25R9} 280b36 281r31
+78U17*Test_Inverse_Energy 78=38 354b17 368l11 368t30 1102r43[1083] 1105r43[1084]
+78r38 T{25R9} 354b38 355r31
+79U17*Test_Direct_Sum 79=34 479b17 493l11 493t26 1107r54[1083] 1109r54[1084]
+79r34 T{25R9} 479b34 480r31
+80U17*Test_Cosine_Errors 80=37 524b17 578l11 578t29 1111r50[1083] 1113r50[1084]
+80r37 T{25R9} 524b37 525r31
+81U17*Test_Buffer_Bounds 81=37 629b17 639l11 639t29 1115r50[1083] 1117r50[1084]
+81r37 T{25R9} 629b37 630r31
+82U17*Test_Extended 82=32 645b17 703l11 703t24 1119r52[1083] 1121r52[1084]
+82r32 T{25R9} 645b32 646r31
+83U17*Test_Axes_Agree 83=34 709b17 757l11 757t26 1123r48[1083] 1125r48[1084]
+83r34 T{25R9} 709b34 710r31
+84U17*Test_Batches 84=31 816b17 826l11 826t23 1126r53[1083] 1127r53[1084]
+84r31 T{25R9} 816b31 817r31
+85U17*Test_Mixed_Errors 85=36 828b17 919l11 919t28 1129r49[1083] 1131r49[1084]
+85r36 T{25R9} 828b36 829r31
+86U17*Test_Axes_Variances 86=38 1041b17 1079l11 1079t30 1134r40[1083] 1137r40[1084]
+86r38 T{25R9} 1041b38 1042r31
+91K15 Ty[76|5] 93r66 94r69 96r55 98r52 100r54 102r53 232r23 949r42 984r32
+. 1036r54
+92K15 Fl[68|5] 93r70 94r73 96r59 98r56 100r58 102r57 116r22 117r22 136r27
+. 146r22 147r22 156r47 157r47 263r34 334r22 342r21 342r41 344r36 345r40 438r22
+. 439r38 442r22 452r47 458r26 462r58 468r24 474r17 526r35 527r35 596r39 596r62
+. 671r25 838r30 931r35 947r23 985r46 986r46 995r56 996r56 1015r27 1016r36
+. 1018r36
+93K15 D[66|10] 94r77 96r63 98r60 100r62 102r61 105r16 106r16 111r51 112r19
+. 123r50 124r19 141r51 142r19 152r26 216r20 226r18 229r31 231r20 234r12 292r36
+. 294r36 329r12 432r12 496r20 515r20 532r26 568r23 595r29 649r26 711r23 715r31
+. 746r26 768r32 769r32 770r23 771r23 772r23 773r23 788r31 789r31 791r27 830r27
+. 834r18 836r12 837r27 842r21 867r23 922r27 927r12 928r18 929r18 933r30 949r15
+. 964r30 965r30 966r21 967r21 969r15 983r23 990r37 1036r22
+94K15 K[72|13] 96r66 98r63 100r65 102r64
+95K15 F[70|17] 98r66 100r68 102r67 107r16 132r50 133r19 213r14 213r65 215r20
+. 257r35 259r35 323r33 324r33 330r33 429r35 430r35 433r35 476r28 495r58 497r20
+. 498r20 510r27 511r28 514r58 516r20 521r27 528r27 533r26 534r26 564r33 569r23
+. 581r30 597r29 598r29 612r42 621r40 622r50 647r35 661r35 662r26 663r26 664r26
+. 694r33 700r34 718r22 719r22 726r19 735r19 792r35 795r28 797r28
+97K15 A[62|21] 102r70 162r44 164r19 227r18 290r36 759r40 760r20 818r27 843r21
+. 862r23 910r32 953r18 1045r50 1056r36
+99K15 C[64|21] 102r73 216r42 219r10 329r34 336r10 338r10 432r34 444r10 445r10
+. 473r10 496r42 501r10 515r42 519r10 532r48 540r16 543r16 554r16 572r13 576r13
+. 582r41 604r25 607r25 616r19 654r21 666r16 668r16 670r16 678r16 681r16 684r16
+. 695r16 696r16
+101K15 M[74|27] 182r44 184r19 192r38 228r18 234r34 237r10 291r36 770r45 778r19
+. 780r19 831r27 832r27 836r34 844r21 850r13 869r13 915r13 923r27 927r34 935r13
+. 939r13 954r18 970r23 976r13 1024r13 1043r27 1057r36 1061r36
+103K15 R[59|7] 266r22 269r25 298r22 301r25
+109f7 Eps{long_float} 363r62 465r46 469r28 657r60 974r53
+111V16 Samples{66|14A9[93]} 111b16 111>25 111>28 120l11 120t18 124s38 711s42
+. 746s45 768s51 830s46 922s46 964s49
+111i25 N{natural} 112r41
+111i28 Seed{natural} 116r42 117r42
+112a10 Result{66|14A9[93]} 114r19 115m13 119r17
+114i14 I{integer} 115r21 116r52 117r52
+123V16 Spread{66|14A9[93]} 123b16 123>24 123>27 130l11 130t17 769s51 965s49
+123i24 N{natural} 124r47
+123i27 Seed{natural} 124r50
+124a10 Result{66|14A9[93]} 126r19 127m13 129r17
+126r14 V{76|9R9[91]} 127m13 127r29 127r45
+132V16 Reals_Of{70|21A9[95]} 132b16 132>26 139l11 139t19 258s21
+132a26 V{54|26A9} 133r38 136r40 136r43
+133a10 Result{70|21A9[95]} 135r19 136m13 138r17
+135i14 I{integer} 136r21 136r53
+141V16 Complexes{66|14A9[93]} 141b16 141>27 150l11 150t20 293s21
+141a27 V{54|26A9} 142r41 146r35 146r38 147r35 147r38
+142a10 Result{66|14A9[93]} 144r19 145m13 149r17
+144i14 I{integer} 145r21 146r53 147r53
+152V16 Flat{54|26A9} 152b16 152>22 160l11 160t15 299s25
+152a22 X{66|14A9[93]} 153r41 155r19 156r30 156r58 157r30 157r58
+153a10 Result{54|26A9} 156m13 157m13 159r17
+155i14 I{integer} 156r26 156r61 157r26 157r61
+162V16 Indexes{62|25A9[97]} 162b16 162>25 170l11 170t18 290s53
+162a25 S{string} 163r59
+163r10 Parts{8|91R9[54|12]} 164r48 167r48
+164a10 Result{62|25A9[97]} 166r19 167m13 169r17
+166i14 I{integer} 167r21 167r55
+172V16 Kind_Of{61|50E9} 172>25 180s50 256s48
+172a25 Name{string} 173r28
+175V16 Axis_Of{61|76R9} 175>25 187s27
+175a25 Name{string} 176r14 178r17 180r59
+182V16 Axes_Of{74|31A9[101]} 182b16 182>25 190l11 190t18 291s52
+182a25 S{string} 183r59
+183r10 Parts{8|91R9[54|12]} 184r47 187r42
+184a10 Result{74|31A9[101]} 186r19 187m13 189r17
+186i14 I{integer} 187r21 187r49
+192V16 All_Axis_Kinds{74|31A9[101]} 1043s43
+204U17 Expect 204b17 204>25 204>36 204>56 204>62 209l11 209t17 503s10 542s16
+. 545s16 563s16 573s13 667s16 669s16 677s16 680s16 683s16 693s16 858s13 937s13
+. 941s13
+204r25 E{61|24R9} 207r13 207r45 208r50
+204e36 Want{61|22E9} 207r22
+204a56 Name{string} 207r50
+204a62 Note{string} 208r27
+212V16 Run_Real{70|21A9[95]} 212b16 213>10 213>28 213>46 222l11 222t19 259s51
+. 732s21 741s21
+213a10 X{70|21A9[95]} 215r39 216r62 219r28
+213e28 Kind{61|50E9} 216r72 219r31
+213e46 Nrm{61|70E9} 219r37
+215a10 Result{70|21A9[95]} 219m42 219r42 221r17
+216a10 Scratch{66|14A9[93]} 219m50 219r50
+217r10 Err{61|24R9} 219m59 220r18 220r57
+225V16 Run_Mixed{66|14A9[93]} 225b16 226>10 227>10 228>10 229>10 240l11 240t20
+. 295s21 716s18 749s16 979s24 991s24
+226a10 X{66|14A9[93]} 231r42 237r28
+227a10 Shape{62|25A9[97]} 234r64 237r31
+228a10 Kinds{74|31A9[101]} 234r71 237r38
+229e10 Nrm{61|70E9} 237r45
+231a10 Result{66|14A9[93]} 237m50 237r50 239r17
+233a10 Scratch{66|14A9[93]} 237m58 237r58
+235r10 Err{61|24R9} 237m67 238r18 238r58
+248r10 Tab{54|21R9} 251r33 252r23 255r35 268r40 270r51
+249i10 Seen{natural} 274m16 274r24 277r18
+251i14 I{integer} 252r28 255r40 268r45 270r56 272r54
+254r19 Args{8|91R9[54|12]} 256r63 258r45
+256e19 Kind{61|50E9} 259r64
+257a19 X{70|21A9[95]} 259r61
+259a19 Got{70|21A9[95]} 260r44 263r45
+260a19 Flat{54|26A9} 262r28 263m22 267r25
+262i23 J{integer} 263r28 263r50
+282r10 Tab{54|21R9} 285r33 286r23 289r35 300r40 302r51
+283i10 Seen{natural} 306m16 306r24 309r18
+285i14 I{integer} 286r28 289r40 300r45 302r56 304r45
+288r19 Args{8|91R9[54|12]} 290r68 291r67 293r46
+290a19 Shape{62|25A9[97]} 295r35
+291a19 Kinds{74|31A9[101]} 295r42
+292a19 X{66|14A9[93]} 295r32
+294a19 Got{66|14A9[93]} 299r31
+316U17 Check_Round_Trip 316b17 317>10 318>10 319>10 320>10 321>10 352l11
+. 352t27 363s22 657s19
+317i10 N{natural} 323r52 324r52 326r63 329r54 330r52 349r70
+318e10 Kind{61|50E9} 326r43 329r57 336r31 338r43
+319e10 Nrm{61|70E9} 336r37 338r49 347r29
+320f10 Tolerance{long_float} 342r65 349r46
+321b10 Energy{boolean} 347r13
+323a10 X{70|21A9[95]} 333r19 334m13 336r28 340r19 342r32 344r47
+324a10 Back{70|21A9[95]} 338m54 338r54 342r52
+325a10 Note{string} 337r33 339r33 343r16 350r16
+327r10 Err{61|24R9} 336m58 337r18 337r56 338m69 339r18 339r56
+328a10 Scratch{66|14A9[93]} 336m49 336r49 338m60 338r60
+330a10 Out_V{70|21A9[95]} 336m42 336r42 338r36 345r51
+331f10 Energy_X{long_float} 344m13 344r25 349r21
+331f20 Energy_Out{long_float} 345m13 345r27 349r32
+333i14 J{integer} 334r16 334r55
+340i14 J{integer} 342r35 342r58 344r50 345r58
+356a10 Lengths(natural) 359r19
+359i14 N{natural} 361r24 363r40
+360e17 Kind{61|50E9} 361r39 363r43
+362e23 Nrm{61|70E9} 363r49
+372V16 Coefficient{long_float} 372b16 373>10 373>13 373>16 373>29 373>47
+. 422l11 422t22 457s24 462s23
+373i10 N{natural} 375r55 399r48 401r34 405r48 407r34
+373i13 J{natural} 376r55 399r30 399r44 400r30 401r30
+373i16 K{natural} 377r55 405r30 405r44 406r30 407r30
+373e29 Kind{61|50E9} 378r40 380r18 385r18 390r18 398r18 404r18
+373e47 Nrm{61|70E9} 411r26 413r13 418r16
+375f10 Nf{long_float} 391r30 392r30 393r30
+376f10 Jf{long_float} 381r35 382r35 383r35
+377f10 Kf{long_float} 386r35 387r35 388r35
+378b10 Sine{boolean} 396r22
+379f10 Ao{long_float} 394r61
+384f10 Bo{long_float} 394r66
+389f10 Den{long_float} 394r71 417r37 419r29
+394f10 Angle{long_float} 396r40 396r60
+395f10 V{long_float} 411m13 411r18 415m16 415r21 417m13 417r18 419m13 419r18
+. 421r17
+397b10 In_End{boolean} 410r13
+403b10 Out_End{boolean} 414r16
+424U17 Check_Uncertainty 424b17 425>10 425>23 425>41 425>53 477l11 477t28
+. 487s22 488s22
+425i10 N{natural} 428r38 429r54 432r54 433r54 448r24 454r30 457r37 462r36
+. 476r47
+425e23 Kind{61|50E9} 432r57 444r31 445r36 457r46 462r45 466r59 470r56 474r37
+425e41 Nrm{61|70E9} 444r37 445r42 457r52 462r51 474r43
+425b53 Broadcast{boolean} 428r16 458r43
+427i10 Count{natural} 430r54
+429a10 X{70|21A9[95]} 437r19 438m13 439r49 444r28 445r30 462r69 474r13
+430a10 S{70|21A9[95]} 441r19 442m13 445r33 458r37
+431a10 Scratch{66|14A9[93]} 444m49 444r49 445m64 445r64 474m65 474r65
+433a10 Output{70|21A9[95]} 445m47 445r47 447r18 468r35 474m48 474r48
+433a18 Plain{70|21A9[95]} 444m42 444r42 447r27
+433a25 Std_Out{70|21A9[95]} 445m55 445r55 452r58 474m56 474r56 476r18
+434r10 Err{61|24R9} 444m58 445m73 446r18 446r57 474m74 475r18
+435f10 Abs_Sum{long_float} 439m13 439r24 469r50
+437i14 J{integer} 438r16 438r47 439r52
+441i14 J{integer} 442r16 442r55
+448i14 K{integer} 452r67 457r43 462r42 468r43
+450f16 Want{long_float} 455m19 456r21 465r30 465r68
+451f16 Value{long_float} 460m19 461r21 468r53
+452f16 Got{long_float} 465r24
+454i20 J{integer} 457r40 458r65 462r39 462r72
+481a10 Lengths(natural) 483r19
+483i14 N{natural} 485r24 487r41 488r41
+484e17 Kind{61|50E9} 485r39 487r44 488r44
+486e23 Nrm{61|70E9} 487r50 488r50
+495U17 Check_Bad_Std_Dev 495b17 495>36 495>54 512l11 512t28 546s16 547s16
+. 548s16 549s16 550s16 551s16 552s16 553s16
+495e36 Kind{61|50E9} 496r65 502r28
+495a54 S{70|21A9[95]} 502r25 505r17 505r38
+496a10 Scratch{66|14A9[93]} 502m61 502r61
+497a10 Output{70|21A9[95]} 502m44 502r44 510r18
+498a10 Std_Out{70|21A9[95]} 502m52 502r52 511r18
+499r10 Err{61|24R9} 502m70 504r13
+514U17 Check_Bad_Samples 514b17 514>36 514>54 522l11 522t28 537s16 538s16
+. 539s16
+514e36 Kind{61|50E9} 515r65 519r31
+514a54 X{70|21A9[95]} 519r28
+515a10 Scratch{66|14A9[93]} 519m55 519r55
+516a10 Output{70|21A9[95]} 519m47 519r47 521r18
+517r10 Err{61|24R9} 519m64 520r18 520r51
+526*10 Nan{73F12} 538r42 548r42 552r47
+527*10 Inf{73F12} 539r47 549r42 553r48
+528a10 Empty{70|21A9[95]} 537r41 546r41
+530e14 Kind{61|50E9} 532r71 537r35 538r35 539r35 541r31 544r31 546r35 547r35
+. 548r35 549r35 550r35 551r35 552r35 553r35 557r19
+532a16 Scratch{66|14A9[93]} 541m64 541r64 544m55 544r55 561m19 561r19
+533a16 Output{70|21A9[95]} 541m47 541r47 544m47 544r47 559m19 559r19 564r24
+534a16 Std_Out{70|21A9[95]} 560m19 560r19
+535r16 Err{61|24R9} 541m73 542r24 544m73 545r24 562m19 563r24
+568a13 Scratch{66|14A9[93]} 572m62 572r62
+569a13 Output{70|21A9[95]} 572m54 572r54
+570r13 Err{61|24R9} 572m71 573r21
+580U17 Check_Bounds 580b17 580>31 580>44 580>62 627l11 627t23 635s19
+580i31 N{natural} 581r49 582r61 584r29 584r40 584r43 592r21 593r38 598r48
+. 622r69
+580e44 Kind{61|50E9} 582r64 592r30 605r31 607r46 617r33
+580e62 Nrm{61|70E9} 605r37 607r52 617r39
+581a10 X{70|21A9[95]} 605r28 607r43 617r22
+582i10 Required{natural} 586r29 586r47 586r57 594r43
+583a10 Counts(natural) 588r23
+585a10 Avail(natural) 589r30
+588i14 Count{natural} 593r30 597r48 612r61 621r59
+589i17 Available{natural} 594r30 595r51
+591b19 Valid{boolean} 609r30 611r25 618r27 620r22
+595a19 Scratch{66|14A9[93]} 605m50 605r50 607m65 607r65 617m61 617r61
+597a19 Output{70|21A9[95]} 602m22 605m42 605r42 607m57 607r57 612r33 615m19
+. 617m44 617r44 621r31
+598a19 Std_Out{70|21A9[95]} 617m52 617r52 622r40
+599r19 Err{61|24R9} 605m59 607m74 609r39 617m70 618r36
+601b23 Inverse{boolean} 603r25
+632i14 N{integer} 635r33
+633e17 Kind{61|50E9} 635r36
+634e20 Nrm{61|70E9} 635r42
+647a10 Empty{70|21A9[95]} 666r34
+648r10 Err{61|24R9} 666m70 667r24 668m75 669r24 676m19 677r24 679m72 680r24
+. 682m68 683r24 692m19 693r24 695m62 697m64 698r24
+649a10 Scr{66|14A9[93]} 666m65 666r65 668m70 668r70 675m19 675r19 679m67
+. 679r67 682m63 682r63 691m19 691r19 695m57 695r57 697m59 697r59
+650a10 Short_Lengths(natural) 655r22
+653e14 Kind{61|50E9} 654r44 657r40 666r41 668r37 672r19 679r34 682r30 687r19
+. 695r37 697r29
+655i17 N{natural} 657r37
+656e20 Nrm{61|70E9} 657r46
+661a16 X{70|21A9[95]} 668r34 679r19 682r19 685r19 695r34 697r19
+662a16 Output{70|21A9[95]} 666m57 666r57 668m53 668r53 674m19 674r19 679m50
+. 679r50 682m46 682r46 689m19 689r19 694r24 697m42 697r42 699r24
+663a16 Plain{70|21A9[95]} 695m50 695r50 699r33
+664a16 Std_Out{70|21A9[95]} 679m58 679r58 682m54 682r54 690m19 690r19 697m50
+. 697r50 700r24
+711a10 X{66|14A9[93]} 717r21 721r25 722r29 723r29
+713e14 Kind{61|50E9} 717r64 732r35 733r60 741r35 742r65
+715a16 Got{66|14A9[93]} 727r22 728r22 729r22 730r22 731r22 736r22 737r22
+. 738r22 739r22 740r22
+718a16 Re{70|21A9[95]} 722m19 732r31
+719a16 Im{70|21A9[95]} 723m19 741r31
+721i20 J{integer} 722r23 722r32 723r23 723r32
+746a13 Y{66|14A9[93]} 750r19 754r18
+759U17 Check_Batch 759b17 759>30 759>55 814l11 814t22 820s10 821s10 822s10
+. 823s10 824s10 825s10
+759a30 Lengths{62|25A9[97]} 760r40 763r19 764r46 784r28 792r54
+759i55 Seed{natural} 768r67 769r66
+760a10 Offsets{62|25A9[97]} 764m13 764r32 766r19 766r28 770r70 778r35 781r29
+. 786r51 787r51
+761i10 Total{natural} 766m10 768r60 769r59 771r45 772r45 773r46
+763i14 I{integer} 764r22 764r41 764r55
+768a13 X{66|14A9[93]} 778r32 781r22 795r35 798r31
+769a13 Sd{66|14A9[93]} 781r25 799r31
+770a13 Scratch{66|14A9[93]} 778m61 778r61 781m60 781r60
+771a13 Out_A{66|14A9[93]} 778m54 778r54 783r27 796r42
+772a13 Out_B{66|14A9[93]} 781m48 781r48 783r35
+773a13 Var{66|16A9[93]} 781m55 781r55 807r36
+774r13 Err{61|24R9} 778m70 779r27 779r72 781m69 782r27 782r74 795m68 805m31
+776e17 Dir{61|68E9} 778r44 781r38 795r49 800r31
+777e20 Nrm{61|70E9} 778r49 781r43 795r54 801r31
+784i23 I{integer} 786r60 787r60 792r63
+786i25 Lo{natural} 788r48 789r49 794r34 795r38 796r49 798r34 799r35 807r41
+787i25 Hi{natural} 788r54 789r55 794r28 795r44 796r55 798r40 799r41 807r47
+788a25 One{66|14A9[93]} 795m59 795r59 796r36 802m31 802r31
+789a25 V1{66|16A9[93]} 803m31 803r31 807r31
+790a25 S1{66|14A9[93]} 795m64 795r64 804m31 804r31
+818a10 Empty{62|25A9[97]} 820r23
+830a10 X{66|14A9[93]} 870r16 882r16 883r16 884r16 885r16 888r13 895r16 897r13
+831a10 Fou{74|31A9[101]} 882r27
+832a10 Two{74|31A9[101]} 836r72 883r27 884r36 885r27 886r29 895r27
+834a10 Out_V{66|14A9[93]} 855m16 855r16 874m16 874r16
+835a10 Sc{66|14A9[93]} 856m16 856r16 882r35 883r35 884r44 886r37 892r13 895r35
+. 901r13
+837a10 Bad{66|14A9[93]} 886r16
+839r10 Err{61|24R9} 857m16 858r21 876m16 878r16 878r49 879r59
+841U20 Call 841b20 842>13 843>13 844>13 845>13 846>13 847>13 848>13 859l14
+. 859t18 882s10 883s10 884s10 885s10 886s10 887s10 895s10 896s10
+842a13 Xs{66|14A9[93]} 851r16
+843a13 Shape{62|25A9[97]} 852r16
+844a13 Kinds{74|31A9[101]} 853r16
+845i13 Count{natural} 855r28
+846i13 Avail{natural} 856r25
+847e13 Want{61|22E9} 858r26
+848a13 Name{string} 858r32 858r58
+861U20 Batch 861b20 862>13 863>13 864>13 865>13 880l14 880t19 904s10 905s10
+. 906s10 907s10 908s10 912s13
+862a13 Offsets{62|25A9[97]} 871r16
+863i13 Count{natural} 874r28
+864i13 Avail{natural} 875r30
+865a13 Name{string} 878r56 879r36
+867a13 Scratch{66|14A9[93]} 875m16 875r16
+910a13 Offsets{62|25A9[97]} 912r20
+921U17 Check_Std_Dev_Names 921b17 950l11 950t30 1052s10
+922a10 X{66|14A9[93]} 936r16 940r16
+923a10 Kinds{74|31A9[101]} 927r72 936r31
+926a10 Sc{66|14A9[93]} 936m60 936r60 940m65 940r65
+928a10 Out_V{66|14A9[93]} 936m48 936r48 940m53 940r53
+929a10 Var{66|16A9[93]} 936m55 936r55 940m60 940r60
+930r10 Err{61|24R9} 936m64 937r21 937r26 938r21 940m69 941r21 941r26 942r21
+931*10 Nan{73F12} 946r34
+933U20 Try 933b20 933>25 943l14 943t17 945s10 946s10 947s10 948s10 949s10
+933a25 Sd{66|14A9[93]} 936r19 940r19
+952U17 Check_Variance 952b17 953>10 954>10 955>10 956>10 1039l11 1039t25
+. 1073s22 1074s22
+953a10 Shape{62|25A9[97]} 960r19 970r53 976r40 979r38 991r38 1027r16
+954a10 Kinds{74|31A9[101]} 970r60 976r47 979r45 991r45 1028r16
+955e10 Nrm{61|70E9} 976r54 979r52 991r52 1029r16
+956i10 Seed{natural} 964r70 965r69
+958i10 Total{natural} 961m13 961r22 964r58 965r57 966r43 967r44 971r33 981r27
+. 983r45 993r36 1008r27 1036r45
+960i14 N{natural} 961r30
+964a13 X{66|14A9[93]} 976r33 979r35 1025r16
+965a13 Sd{66|14A9[93]} 976r36 985r57 986r57
+966a13 Out_V{66|14A9[93]} 976m59 976r59 979r16 1030m16 1030r16
+967a13 Var{66|16A9[93]} 976m66 976r66 1015r38 1016r47 1018r47 1031m16 1031r16
+. 1036r16
+968a13 Sc{66|14A9[93]} 976m71 976r71 1032m16 1032r16
+971a13 Want(long_float) 998m28 999r30 1000m28 1001r30 1002m28 1002r43 1012r40
+. 1012r53 1015r52 1016r61 1019r38
+973r13 Err{61|24R9} 976m75 977r21 977r67 1033m16 1034r21
+974f13 Limit{long_float} 1015r68 1017r34 1020r34
+981i17 J{integer} 985r61 986r61 988r22
+983a19 E{66|14A9[93]} 988m19 991r35
+985f19 P{long_float} 999r54 1001r54 1002r68
+986f19 Q{long_float} 999r68 1001r68 1002r72
+990a22 Col{66|14A9[93]} 995r67 996r67
+993i26 I{integer} 995r72 996r72 998r34 999r36 1000r34 1001r36 1002r34 1002r49
+995f28 Cr{long_float} 999r44 999r49 1001r58 1001r63 1002r57
+996f28 Ci{long_float} 999r58 999r63 1001r44 1001r49 1002r62
+1008i17 I{integer} 1012r46 1012r59 1015r43 1015r58 1016r52 1016r67 1018r52
+. 1019r44
+1010f19 Big{long_float} 1015r76 1017r42 1020r42
+1043a10 Kinds{74|31A9[101]} 1058r22 1058r29 1059r22 1059r29 1060r22 1060r29
+1045V19 Shape_Of{62|25A9[97]} 1045>29 1056s53
+1045i29 I{positive} 1046r19
+1053i14 I{integer} 1056r63 1059r53
+1054i17 Mi{integer} 1058r43 1059r44 1060r44 1073r59 1074r56
+1056a19 Shape{62|25A9[97]} 1061r63 1064r29 1065r25 1073r38 1074r38
+1057a19 Pick{74|31A9[101]} 1061r52
+1061a19 Ks{74|31A9[101]} 1066r33 1067r33 1073r45 1074r45
+1062b19 Skip{boolean} 1069m25 1072r26
+1064i23 Ax{integer} 1065r32 1066r37 1067r37
+1083K12 F64[75] 1093r46 1097r45 1102r39 1107r50 1111r46 1115r46 1119r48 1123r44
+. 1126r49 1129r45 1134r36
+1084K12 F32[75] 1095r46 1099r45 1105r39 1109r50 1113r46 1117r46 1121r48 1125r44
+. 1127r49 1131r45 1137r36
+1086K12 Caller[44|78] 1093r10 1095r10 1097r10 1099r10 1101r10 1104r10 1107r10
+. 1109r10 1111r10 1113r10 1115r10 1117r10 1119r10 1121r10 1123r10 1125r10
+. 1126r19 1127r19 1129r10 1131r10 1133r10 1136r10
+1089p7 S{49|44P9} 1092r7 1094r7 1096r7 1098r7 1100r7 1103r7 1106r7 1108r7
+. 1110r7 1112r7 1114r7 1116r7 1118r7 1120r7 1122r7 1124r7 1126r7 1127r7 1128r7
+. 1130r7 1132r7 1135r7 1138r14
+X 54 fixture_reader.ads
+6K9*Fixture_Reader 53|7w6 7r34 54r11 248r26 282r26 54|51e19
+12K12*Field_Vectors[8|74] 53|54r26 163r28 183r28 254r35 288r36
+21R9*Table 53|248r41 282r41 54|24e14
+23r7*Rows{8|91R9[15]} 53|251r37 285r37
+26A9*Float_Array(long_float)<integer> 53|132r30 141r31 152r50 153r19 260r26
+31V13*Read{21R9} 53|248s50 282s50
+40V13*Field{string} 53|252s16 255s28 268s33 270s44 286s16 289s28 300s33 302s44
+43V13*To_Float{long_float} 53|270s34 302s34
+46V13*Floats{26A9} 53|258s31 268s25 293s32 300s25
+49V13*Split{8|91R9[12]} 53|163s52 183s52 255s21 289s21
+X 59 replay.ads
+7k9*Replay 53|8w6 103r24 59|25e11
+13V13 Scale_Limit{long_float} 53|269s27[103] 301s27[103]
+21V13 Compare{string} 53|266s24[103] 298s24[103]
+X 61 ricemath_spectral_core.ads
+3K9*Ricemath_Spectral_Core 53|9w6 9r34 10r6 11r6 12r6 13r6 14r6 15r6 16r6
+. 17r6 91r25 92r25 93r24 94r24 96r9 98r9 100r9 102r9 61|89e27
+19V13*Image{string} 53|60s32 61s32 62s32
+22E9*Status_Kind 53|204r43 847r21 61|22e68
+22n25*Ok{22E9} 53|220r29 238r29 337r29 339r29 446r29 475r29 520r30 609r50
+. 618r47 698r35 779r38 782r38 878r28 938r33 942r33 977r32 1034r32
+22n29*Invalid_Input{22E9} 53|60r15 507r19 677r29 683r29 883r46 886r48 902r13
+22n44*Length{22E9} 53|61r15 506r19 542r29 545r29 563r29 573r26 667r29 669r29
+. 680r29 693r29 882r46 884r55 885r38 893r13 895r46
+22n52*Overflow{22E9} 53|62r15
+24R9*Error 53|58r26 204r29 217r20 235r20 327r33 434r35 499r20 517r20 535r26
+. 570r23 599r29 648r26 774r23 839r18 930r18 973r21 61|44e14
+24e16*Kind{22E9} 53|59r15 207r15 220r22 238r22 337r22 339r22 446r22 475r22
+. 520r22 609r43 618r40 698r28 779r31 782r31 878r20 937r30 938r25 941r30 942r25
+. 977r25 1034r25
+30r13*Name{11R9} 53|60r41
+34r13*Length_Name{11R9} 53|61r41
+39r13*Function_Name{11R9} 53|62r41
+47V13*Message{string} 53|208s41 220s48 238s49 337s47 339s47 446s48 779s63
+. 782s65 879s50 977s58
+50E9*Real_Kind 53|29r51 172r47 173r11 213r35 256r35 318r22 326r26 373r36
+. 425r30 466r42 470r39 495r43 514r43 580r51 733r43 742r48 61|66e12
+51n7*Dct1{50E9} 53|35r7 195r46 361r46 381r20 386r20 391r20 399r20 405r20
+. 485r46 572r38 592r37 890r73 1067r48
+52n7*Dct2{50E9} 53|35r13 196r46 386r27 406r20 925r47
+53n7*Dct3{50E9} 53|35r19 197r46 381r27 400r20
+54n7*Dct4{50E9} 53|35r25 198r46
+55n7*Dst1{50E9} 53|35r31 199r46 378r48 382r20 387r20 392r20 576r47
+56n7*Dst2{50E9} 53|35r37 200r46 378r55 387r27 407r20
+57n7*Dst3{50E9} 53|35r43 201r46 378r62 382r27 401r20
+58n7*Dst4{50E9} 53|35r49 202r46 378r69
+59n7*Dct5{50E9} 53|38r7 899r48
+60n7*Dct6{50E9} 53|38r13
+61n7*Dct7{50E9} 53|38r19
+62n7*Dct8{50E9} 53|38r25
+63n7*Dst5{50E9} 53|38r31
+64n7*Dst6{50E9} 53|38r37
+65n7*Dst7{50E9} 53|38r43
+66n7*Dst8{50E9} 53|38r49
+68E9*Direction 53|776r24 61|68e40
+68n23*Forward{68E9} 53|179r42 194r38 831r70 833r64 872r16 924r39 940r34
+70E9*Norm 53|31r51 40r49 213r52 229r18 319r22 373r53 418r22 425r47 580r68
+. 955r18 61|70e43
+70n18*Backward{70E9} 53|40r39 259r70 295r49 502r34 519r37 541r37 544r37 558r19
+. 572r44 666r47 668r43 673r19 679r40 682r36 688r19 753r19 854r16 873r16 936r38
+. 940r43 1073r49
+70n28*Ortho{70E9} 53|40r65 347r35 411r32 413r19 695r43 697r35 717r72 732r41
+. 741r41 1074r49
+70n35*Forward{70E9} 53|40r55 418r28
+74n24*No_Transform{74E9} 53|177r26 193r22 752r30 752r55 833r23 890r24 916r35
+. 916r60
+74n38*Fourier{74E9} 53|179r26 194r22 831r54 833r48 924r23
+74n47*Real_Transform{74E9} 53|180r26 195r22 196r22 197r22 198r22 199r22 200r22
+. 201r22 202r22 717r40 890r49 899r24 925r23 1066r49
+76R9*Axis_Kind 53|175r47 61|87e14
+76e20*Class{74E9} 53|177m17 179m17 180m17 193m13 194m13 195m13 196m13 197m13
+. 198m13 199m13 200m13 201m13 202m13 717m31 752m21 752m46 831m45 833m14 833m39
+. 890m15 890m40 899m15 916m26 916m51 924m14 925m14 1066r41
+82e13*Dir{68E9} 53|179m35 194m31 831m63 833m57 924m32
+85e13*Kind{50E9} 53|180m42 195m38 196m38 197m38 198m38 199m38 200m38 201m38
+. 202m38 717m56 890m65 899m40 925m39 1067r41
+X 62 ricemath_spectral_core-generic_axes.ads
+21k32*Generic_Axes 53|10w29 98r32 62|106e40
+25A9 Index_Array(natural)<integer> 53|162r46[97] 164r21[97] 227r20[97] 290r38[97]
+. 759r42[97] 760r22[97] 818r29[97] 843r23[97] 862r25[97] 910r34[97] 953r20[97]
+. 1045r52[97] 1056r38[97]
+X 64 ricemath_spectral_core-generic_cosine.ads
+21k32*Generic_Cosine 53|11w29 100r32 64|109e42
+57V13 Real_Scratch_Len{natural} 53|216s44[99] 329s36[99] 432s36[99] 496s44[99]
+. 515s44[99] 532s50[99] 576s15[99] 582s43[99] 654s23[99]
+71U14 Real_Transform 53|219s12[99] 336s12[99] 444s12[99] 519s12[99] 540s18[99]
+. 543s18[99] 572s15[99] 607s27[99] 666s18[99] 668s18[99] 670s18[99] 695s18[99]
+83U14 Inverse_Real_Transform 53|338s12[99] 604s27[99]
+99U14 Real_Transform_U 53|445s12[99] 473s12[99] 501s12[99] 554s18[99] 616s21[99]
+. 678s18[99] 681s18[99] 684s18[99] 696s18[99]
+X 66 ricemath_spectral_core-generic_dft.ads
+10k32*Generic_Dft 53|12w29 93r47 66|67e39
+14A9 Complex_Array(76|9R9[53|91])<integer> 53|105r18[93] 111r53[93] 112r21[93]
+. 123r52[93] 124r21[93] 141r53[93] 142r21[93] 152r28[93] 216r22[93] 226r20[93]
+. 229r33[93] 231r22[93] 234r14[93] 292r38[93] 294r38[93] 329r14[93] 432r14[93]
+. 496r22[93] 515r22[93] 532r28[93] 568r25[93] 595r31[93] 649r28[93] 711r25[93]
+. 715r33[93] 746r28[93] 768r34[93] 769r34[93] 770r25[93] 771r25[93] 772r25[93]
+. 788r33[93] 791r29[93] 830r29[93] 834r20[93] 836r14[93] 837r29[93] 842r23[93]
+. 867r25[93] 922r29[93] 927r14[93] 928r20[93] 933r32[93] 949r17[93] 964r32[93]
+. 965r32[93] 966r23[93] 969r17[93] 983r25[93] 990r39[93]
+16A9 Variance_Array(76|16R9[53|91])<integer> 53|106r18[93] 773r25[93] 789r33[93]
+. 929r20[93] 967r23[93] 1036r24[93]
+X 68 ricemath_spectral_core-generic_float.ads
+5k32*Generic_Float 53|13w29 92r48 68|54e41
+13V13 From_F64{53|73F12} 53|116s25[92] 117s25[92] 136s30[92] 146s25[92] 147s25[92]
+. 334s25[92] 438s25[92] 442s25[92] 474s20[92]
+16V13 To_F64{long_float} 53|156s50[92] 157s50[92] 263s37[92] 342s24[92] 342s44[92]
+. 344s39[92] 345s43[92] 439s41[92] 452s50[92] 458s29[92] 462s61[92] 468s27[92]
+. 985s49[92] 986s49[92] 995s59[92] 996s59[92] 1015s30[92] 1016s39[92] 1018s39[92]
+19V13 Infinity{53|73F12} 53|527s38[92] 947s26[92]
+22V13 Not_A_Number{53|73F12} 53|526s38[92] 596s42[92] 596s65[92] 671s28[92]
+. 838s33[92] 931s38[92]
+X 70 ricemath_spectral_core-generic_fourier.ads
+17k32*Generic_Fourier 53|14w29 96r32 70|116e43
+21A9 Real_Array(53|73F12)<integer> 53|107r18[95] 132r52[95] 133r21[95] 213r16[95]
+. 213r67[95] 215r22[95] 257r37[95] 259r37[95] 323r35[95] 324r35[95] 330r35[95]
+. 429r37[95] 430r37[95] 433r37[95] 476r30[95] 495r60[95] 497r22[95] 498r22[95]
+. 510r29[95] 511r30[95] 514r60[95] 516r22[95] 521r29[95] 528r29[95] 533r28[95]
+. 534r28[95] 564r35[95] 569r25[95] 581r32[95] 597r31[95] 598r31[95] 612r44[95]
+. 621r42[95] 622r52[95] 647r37[95] 661r37[95] 662r28[95] 663r28[95] 664r28[95]
+. 694r35[95] 700r36[95] 718r24[95] 719r24[95] 726r21[95] 735r21[95]
+26V13 Fft_Scratch_Len{natural} 53|792s37[95]
+40U14 Fft 53|795s30[95]
+55U14 Fft_U 53|797s30[95]
+X 72 ricemath_spectral_core-generic_kernel.ads
+13k32*Generic_Kernel 53|15w29 94r47 72|52e42
+X 74 ricemath_spectral_core-generic_mixed.ads
+27k32*Generic_Mixed 53|16w29 102r32 74|120e41
+31A9 Kind_Array(61|76R9)<integer> 53|182r46[101] 184r21[101] 192r40[101]
+. 228r20[101] 291r38[101] 831r29[101] 832r29[101] 844r23[101] 923r29[101]
+. 954r20[101] 1043r29[101] 1057r38[101] 1061r38[101]
+38V13 Transform_Axes_Scratch_Len{natural} 53|234s36[101] 836s36[101] 915s15[101]
+. 927s36[101] 970s25[101]
+53U14 Transform_Axes 53|237s12[101] 850s15[101]
+71U14 Transform_Axes_U 53|935s15[101] 976s15[101] 1024s15[101]
+85V13 Fft_Batch_Scratch_Len{natural} 53|770s47[101]
+95U14 Fft_Batch 53|778s21[101] 869s15[101]
+109U14 Fft_Batch_U 53|780s21[101] 939s15[101]
+X 76 ricemath_spectral_core-generic_types.ads
+5k32*Generic_Types 53|17w29 91r48 76|35e41
+9R9 Complex
+10*7 Re{53|73F12} 53|116m16[91] 127m19[91] 127r31[91] 146m16[91] 156r64[91]
+. 596m33[91] 722r35[91] 727r30[91] 728r30[91] 729r30[91] 730r30[91] 731r30[91]
+. 838m24[91] 945m17[91] 946m17[91] 947m17[91] 948m27[91] 985r64[91] 988m29[91]
+. 995r75[91] 1026m18[91]
+11*7 Im{53|73F12} 53|117m16[91] 127m35[91] 127r47[91] 147m16[91] 157r64[91]
+. 596m56[91] 723r35[91] 736r30[91] 737r30[91] 738r30[91] 739r30[91] 740r30[91]
+. 838m47[91] 945m29[91] 946m28[91] 947m36[91] 948m38[91] 986r64[91] 988m40[91]
+. 996r75[91] 1026m29[91]
+14r4 Complex_Zero{9R9[53|91]} 53|232r26[91] 949r45[91] 984r35[91]
+16R9 Complex_Variance
+17*7 Re{53|73F12} 53|1015r46[91]
+18*7 Im{53|73F12} 53|1016r55[91]
+19*7 Covariance{53|73F12} 53|1018r55[91]
+22r4 Variance_Zero{16R9[53|91]} 53|1036r57[91]
+X 77 system.ads
+67M9*Address
+X 93 s-memory.ads
+51V13*Alloc{77|67M9} 101i<c,__gnat_malloc>22
+66U14*Free 102i<c,__gnat_free>22
+74V13*Realloc{77|67M9} 103i<c,__gnat_realloc>22
+X 102 s-stalib.adb
+87U14 Break_Start 88i<c,__gnat_break_start>22
+

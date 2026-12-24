@@ -47,6 +47,8 @@ assert_eq!(out[0].re, 3.0);
 
 A pure Go port of every function is in `go/` (package `spectralcore`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
 
+A native Ada 2022 port of every function is in `ada/` (Alire crate `ricemath_spectral_core`, generic over the float type); see [docs/ada.md](docs/ada.md).
+
 - [Excel add-in](docs/excel.md)
 - [Excel XLL](docs/excel-xll.md)
 - Perl binding `Math::RiceMath::SpectralCore` in `perl/`: [docs/perl.md](docs/perl.md)

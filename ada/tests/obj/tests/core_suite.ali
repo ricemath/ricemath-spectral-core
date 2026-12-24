@@ -1,0 +1,291 @@
+V "GNAT Lib v14"
+A -O1
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -gnata
+A -gnatVa
+A -gnatVF
+A -ffp-contract=off
+A -mtune=generic
+A -march=x86-64
+P SS ZX
+
+RN
+RV NO_ACCESS_SUBPROGRAMS
+RV NO_ALLOCATORS
+RV NO_DIRECT_BOOLEAN_OPERATORS
+RV NO_DISPATCH
+RV NO_DISPATCHING_CALLS
+RV NO_EXCEPTION_HANDLERS
+RV NO_EXCEPTIONS
+RV NO_FLOATING_POINT
+RV NO_LOCAL_ALLOCATORS
+RV NO_SECONDARY_STACK
+RV NO_STANDARD_STORAGE_POOLS
+RV NO_DEFAULT_INITIALIZATION
+RV NO_DYNAMIC_SIZED_OBJECTS
+RV NO_IMPLEMENTATION_PRAGMAS
+RV NO_ELABORATION_CODE
+
+U core_suite%b		core_suite.adb		4277ceae OO PF PK
+W ada%s			ada.ads			ada.ali
+Z ada.strings.text_buffers%s  a-sttebu.adb	a-sttebu.ali
+Z ada.tags%s		a-tags.adb		a-tags.ali
+Z ada.unchecked_conversion%s
+W aunit%s		aunit.adb		aunit.ali
+W aunit.assertions%s	aunit-assertions.adb	aunit-assertions.ali
+W aunit.memory%s	aunit-memory.adb	aunit-memory.ali
+Z aunit.memory.utils%s	aunit-memory-utils.adb	aunit-memory-utils.ali  ED
+Z aunit.simple_test_cases%s  aunit-simple_test_cases.adb  aunit-simple_test_cases.ali
+W aunit.test_caller%s	aunit-test_caller.adb	aunit-test_caller.ali  ED
+W aunit.test_fixtures%s	aunit-test_fixtures.adb	aunit-test_fixtures.ali
+W cosine_suite%s	cosine_suite.adb	cosine_suite.ali
+W doc_suite%s		doc_suite.adb		doc_suite.ali
+W fourier_suite%s	fourier_suite.adb	fourier_suite.ali
+W ricemath_spectral_core%s  ricemath_spectral_core.adb  ricemath_spectral_core.ali
+W ricemath_spectral_core.generic_types%s  ricemath_spectral_core-generic_types.ads  ricemath_spectral_core-generic_types.ali
+W spectral_suite%s	spectral_suite.adb	spectral_suite.ali
+Z system%s		system.ads		system.ali
+Z system.finalization_masters%s  s-finmas.adb	s-finmas.ali
+Z system.pool_global%s	s-pooglo.adb		s-pooglo.ali
+Z system.put_images%s	s-putima.adb		s-putima.ali
+Z system.secondary_stack%s  s-secsta.adb	s-secsta.ali
+Z system.soft_links%s	s-soflin.adb		s-soflin.ali
+Z system.standard_library%s  s-stalib.adb	s-stalib.ali
+Z system.storage_elements%s  s-stoele.ads	s-stoele.ali
+Z system.storage_pools%s  s-stopoo.adb		s-stopoo.ali
+Z system.storage_pools.subpools%s  s-stposu.adb	s-stposu.ali
+
+U core_suite%s		core_suite.ads		6f66b402 EE NE OO PK
+Z ada.strings.text_buffers%s  a-sttebu.adb	a-sttebu.ali
+W aunit%s		aunit.adb		aunit.ali
+W aunit.test_suites%s	aunit-test_suites.adb	aunit-test_suites.ali
+
+D ada.ads		20250523110204 76789da1 ada%s
+D a-calend.ads		20261209135821 478f26d5 ada.calendar%s
+D a-except.ads		20250523110204 e7970cd9 ada.exceptions%s
+D a-finali.ads		20250523110204 bf4f806b ada.finalization%s
+D a-inteio.ads		20250523110204 f64b89a4 ada.integer_text_io%s
+D a-ioexce.ads		20250523110204 40018c65 ada.io_exceptions%s
+D a-stream.ads		20250523110204 119b8fb3 ada.streams%s
+D a-string.ads		20250523110204 90ac6797 ada.strings%s
+D a-sttebu.ads		20250523110204 f1ad67a2 ada.strings.text_buffers%s
+D a-stuten.ads		20250523110204 c6ced0ae ada.strings.utf_encoding%s
+D a-tags.ads		20250523110204 9eaa38c6 ada.tags%s
+D a-textio.ads		20250523110204 34ef47de ada.text_io%s
+D a-tiinio.ads		20250523110204 76699c8f ada.text_io.integer_io%s
+D a-unccon.ads		20250523110204 0e9b276f ada.unchecked_conversion%s
+D ada_containers.ads	20240312145141 11329e00 ada_containers%s
+D ada_containers-aunit_lists.ads  20240312145141 d9ebc89a ada_containers.aunit_lists%s
+D aunit.ads		20240312145141 76cdf7c6 aunit%s
+D aunit-assertions.ads	20240312145141 b7f9ecd6 aunit.assertions%s
+D aunit-io.ads		20240312145141 fb5ed18b aunit.io%s
+D aunit-memory.ads	20240312145141 a0315146 aunit.memory%s
+D aunit-memory-utils.ads  20240312145141 5b1e3d11 aunit.memory.utils%s
+D aunit-memory-utils.adb  20240312145141 c00242e3 aunit.memory.utils%b
+D aunit-options.ads	20240312145141 6e5a02a6 aunit.options%s
+D aunit-simple_test_cases.ads  20240312145141 4111c32f aunit.simple_test_cases%s
+D aunit-test_caller.ads	20240312145141 956cfce4 aunit.test_caller%s
+D aunit-test_caller.adb	20240312145141 0f783ccd aunit.test_caller%b
+D aunit-test_filters.ads  20240312145141 f10b2127 aunit.test_filters%s
+D aunit-test_fixtures.ads  20240312145141 faadeab5 aunit.test_fixtures%s
+D aunit-test_results.ads  20240312145141 b44de7dc aunit.test_results%s
+D aunit-test_suites.ads	20240312145141 6821dc24 aunit.test_suites%s
+D aunit-tests.ads	20240312145141 1da11d49 aunit.tests%s
+D aunit-time_measure.ads  20240312145141 d9c247b0 aunit.time_measure%s
+D core_suite.ads	20261224003915 07476826 core_suite%s
+D core_suite.adb	20261224004403 f095fb6e core_suite%b
+D cosine_suite.ads	20261224003915 78726fa7 cosine_suite%s
+D doc_suite.ads		20261224004327 3fdcab65 doc_suite%s
+D fourier_suite.ads	20261224003915 17c2622c fourier_suite%s
+D gnat.ads		20250523110204 b5988c27 gnat%s
+D g-souinf.ads		20250523110204 470146ee gnat.source_info%s
+D interfac.ads		20250523110204 9111f9c1 interfaces%s
+D i-cstrea.ads		20250523110204 ffd01b9d interfaces.c_streams%s
+D ricemath_spectral_core.ads  20261224003915 5a5241ef ricemath_spectral_core%s
+D ricemath_spectral_core-generic_types.ads  20261224003915 45a91605 ricemath_spectral_core.generic_types%s
+D spectral_suite.ads	20261224003915 220a5665 spectral_suite%s
+D system.ads		20250523110204 14286b0f system%s
+D s-crtl.ads		20250523110204 beb39b9e system.crtl%s
+D s-exctab.ads		20250523110204 91bef6ef system.exception_table%s
+D s-ficobl.ads		20250523110204 dc5161d4 system.file_control_block%s
+D s-finmas.ads		20250523110204 28987ac5 system.finalization_masters%s
+D s-finroo.ads		20250523110204 4ff27390 system.finalization_root%s
+D s-memory.ads		20250523110204 18949c1a system.memory%s
+D s-parame.ads		20261209135821 a1aeab5c system.parameters%s
+D s-pooglo.ads		20250523110204 91708d21 system.pool_global%s
+D s-putima.ads		20250523110204 17291fe4 system.put_images%s
+D s-secsta.ads		20250523110204 578279f5 system.secondary_stack%s
+D s-soflin.ads		20250523110204 df77073e system.soft_links%s
+D s-stache.ads		20250523110204 0b81c1fe system.stack_checking%s
+D s-stalib.ads		20250523110204 1c9580f6 system.standard_library%s
+D s-stalib.adb		20250523110204 eb464a47 system.standard_library%b
+D s-stoele.ads		20250523110204 ccded4e8 system.storage_elements%s
+D s-stopoo.ads		20250523110204 e9fa2dd8 system.storage_pools%s
+D s-stposu.ads		20250523110204 e251976f system.storage_pools.subpools%s
+D s-traent.ads		20250523110204 c81cbf8c system.traceback_entries%s
+D s-unstyp.ads		20250523110204 fa2a7f59 system.unsigned_types%s
+D s-wchcon.ads		20250523110204 d9032363 system.wch_con%s
+G a e
+G c b b b [b core_suite 11 1 none]
+G c Z s b [suite core_suite 4 13 none]
+G c Z b b [complexIP core_suite__f 9 9 13_4]
+G c Z b b [complex_varianceIP core_suite__f 16 9 13_4]
+G c Z b b [to_complex core_suite__f 32 13 13_4]
+G c Z b b [polarIP core_suite__f 25 9 13_4]
+G c Z b b [complexIP core_suite__l 9 9 14_4]
+G c Z b b [complex_varianceIP core_suite__l 16 9 14_4]
+G c Z b b [to_complex core_suite__l 32 13 14_4]
+G c Z b b [polarIP core_suite__l 25 9 14_4]
+G c Z b b [fixtureDF core_suite 16 9 none]
+G c Z b b [fixtureIP core_suite 16 9 none]
+G c Z b b [test_version core_suite 18 14 none]
+G c Z b b [test_texts core_suite 25 14 none]
+G c Z b b [test_constants core_suite 50 14 none]
+G c Z b b [create core_suite__caller 85 13 67_4]
+G c Z b b [create core_suite__caller 91 14 67_4]
+G c Z b b [name core_suite__caller 98 13 67_4]
+G c Z b b [run_test core_suite__caller 101 14 67_4]
+G c Z b b [set_up core_suite__caller 104 14 67_4]
+G c Z b b [tear_down core_suite__caller 107 14 67_4]
+G c Z b b [test_caseDF core_suite__caller 115 9 67_4]
+G c Z b b [test_caseIP core_suite__caller 115 9 67_4]
+G c Z b b [new_fixtureR core_suite__caller__new_fixtureGP2498 38 13 67_4]
+G c Z b b [new_fixture core_suite__caller 38 13 67_4]
+G r i none [b core_suite 11 1 none] [test_caller aunit 78 15 none]
+G r i none [b core_suite 11 1 none] [gen_alloc aunit__memory__utils 40 13 none]
+G r s test_fixture [b core_suite 11 1 none] [test_fixtureIP aunit__test_fixtures 88 9 none]
+G r i none [b core_suite 11 1 none] [generic_types ricemath_spectral_core 5 32 none]
+G r s test_suite [suite core_suite 4 13 none] [test_suiteIP aunit__test_suites 82 9 none]
+G r i none [suite core_suite 4 13 none] [gen_alloc aunit__memory__utils 40 13 none]
+G r s test_case [suite core_suite 4 13 none] [test_caseIP aunit__simple_test_cases 75 9 none]
+G r c none [suite core_suite 4 13 none] [format aunit 44 13 none]
+G r c none [suite core_suite 4 13 none] [add_test aunit__test_suites 48 14 none]
+G r c none [suite core_suite 4 13 none] [suite spectral_suite 8 13 none]
+G r c none [suite core_suite 4 13 none] [add_test aunit__test_suites 46 14 none]
+G r c none [suite core_suite 4 13 none] [suite fourier_suite 8 13 none]
+G r c none [suite core_suite 4 13 none] [suite cosine_suite 8 13 none]
+G r c none [suite core_suite 4 13 none] [suite doc_suite 7 13 none]
+G r s test_fixture [fixtureIP core_suite 16 9 none] [test_fixtureIP aunit__test_fixtures 88 9 none]
+G r c none [test_version core_suite 18 14 none] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_version core_suite 18 14 none] [image ricemath_spectral_core 19 13 none]
+G r c none [test_version core_suite 18 14 none] [assert aunit__assertions 48 14 none]
+G r c none [test_texts core_suite 25 14 none] [to_text ricemath_spectral_core 16 13 none]
+G r c none [test_texts core_suite 25 14 none] [message ricemath_spectral_core 47 13 none]
+G r c none [test_texts core_suite 25 14 none] [assert aunit__assertions 48 14 none]
+G r c none [test_constants core_suite 50 14 none] [assert aunit__assertions 48 14 none]
+G r i none [create core_suite__caller 85 13 67_4] [gen_alloc aunit__memory__utils 40 13 none]
+G r s test_case [create core_suite__caller 85 13 67_4] [test_caseIP aunit__simple_test_cases 75 9 none]
+G r c none [create core_suite__caller 85 13 67_4] [format aunit 44 13 none]
+G r c none [create core_suite__caller 91 14 67_4] [format aunit 44 13 none]
+G r c none [run_test core_suite__caller 101 14 67_4] [copy_id aunit__assertions 125 14 none]
+G r c none [set_up core_suite__caller 104 14 67_4] [set_up aunit__test_fixtures 80 14 none]
+G r c none [tear_down core_suite__caller 107 14 67_4] [tear_down aunit__test_fixtures 83 14 none]
+G r s test_case [test_caseIP core_suite__caller 115 9 67_4] [test_caseIP aunit__simple_test_cases 75 9 none]
+G r s test_fixture [new_fixtureR core_suite__caller__new_fixtureGP2498 38 13 67_4] [test_fixtureIP aunit__test_fixtures 88 9 none]
+X 16 ada_containers-aunit_lists.ads
+53R9*Cursor
+X 17 aunit.ads
+34K9*AUnit 48e10 33|1r6 4r26 34|1r6 2r6 3r6 3r34 16r24 67r26 69r26 70r20
+. 71r13
+X 18 aunit-assertions.ads
+44K15*Assertions 155e21 34|3w12 3r40
+48U14*Assert 34|21s7 39s7 40s7 41s7 45s7 46s7 53s7 54s7 55s7 60s7
+101U14*Init_Test
+104U14*Clear_Failures
+107V13*Has_Failures{boolean}
+110R9*Failure_Iter<16|53R9[145]>
+113V13*First_Failure{110R9}
+X 25 aunit-test_caller.ads
+78k15*Test_Caller 121e22 34|1w12 67r32
+80R9*Test_Case<24|44R9>
+81P9*Test_Case_Access(80R9[34|67])
+85V13*Create{81P9[34|67]} 34|73s26[67] 74s26[67] 75s26[67]
+112P9 Fixture_Access(34|16R9)
+X 26 aunit-test_caller.adb
+38V13 New_Fixture[21|40]{25|112P9[34|67]} 22|38b13[34|67]
+66P12 Access_Type(25|80R9[34|67])
+67V16 Alloc[21|40]{66P12[34|67]} 22|38b13[34|67]
+X 28 aunit-test_fixtures.ads
+76K15*Test_Fixtures 90e24 34|2w12 16r30
+78R9*Test_Fixture<18|96R9> 88e67 34|16r44
+80U14*Set_Up
+83U14*Tear_Down
+X 30 aunit-test_suites.ads
+41K15*Test_Suites 86e22 33|1w12 4r32 34|69r32 70r26 71r19
+43R9*Test_Suite<31|38R9> 84e14 34|71r31
+44P9*Access_Test_Suite(43R9) 33|4r44 34|69r44 70r38
+46U14*Add_Test 34|76s9 77s9 78s9 79s9
+48U14*Add_Test 34|73s9 74s9 75s9
+X 33 core_suite.ads
+3K9*Core_Suite 5l5 5e15 34|11b14 83l5 83t15
+4V13*Suite{30|44P9} 34|69b13 81l8 81t13
+X 34 core_suite.adb
+13K12 F[43|5] 53r15 53r43 56r10 57r14 58r14
+14K12 L[43|5] 54r15 54r43 61r10 62r14 63r14
+16R9 Fixture<28|78R9> 18|101p14 104p14 107p13 113p13 28|80p14 83p14 34|16e73
+. 18r39 25r37 50r41 67r45
+18U14 Test_Version 18b14 18=28 23l8 23t20 73r45
+18r28 T{16R9} 19r28
+25U14 Test_Texts 25b14 25=26 48l8 48t18 74r49
+25r26 T{16R9} 26r28
+27r7 Invalid{42|24R9} 39r24
+31r7 Len{42|24R9} 40r24
+36r7 Over{42|24R9} 45r24
+50U14 Test_Constants 50b14 50=30 65l8 65t22 75r47
+50r30 T{16R9} 51r28
+67K12 Caller[25|78] 73r19 74r19 75r19
+70p7 S{30|44P9} 73r7 74r7 75r7 76r7 77r7 78r7 79r7 80r14
+X 35 cosine_suite.ads
+6K9*Cosine_Suite 34|6w6 78r19 35|10e17
+8V13*Suite{30|44P9} 34|78s32
+X 36 doc_suite.ads
+5K9*Doc_Suite 34|7w6 79r19 36|9e14
+7V13*Suite{30|44P9} 34|79s29
+X 37 fourier_suite.ads
+6K9*Fourier_Suite 34|8w6 77r19 37|10e18
+8V13*Suite{30|44P9} 34|77s33
+X 42 ricemath_spectral_core.ads
+3K9*Ricemath_Spectral_Core 34|4w6 4r34 5r6 13r21 14r21 42|89e27
+7a4*Version{string} 34|22r26
+16V13*To_Text{11R9} 34|22s17 29s20 30s20 33s25 37s45 42s55
+19V13*Image{string} 34|22s10
+22n29*Invalid_Input{22E9} 34|28r20
+22n44*Length{22E9} 34|32r25
+22n52*Overflow{22E9} 34|37r18 42r28
+22n62*Write{22E9} 34|47r28
+24R9*Error 34|27r26 31r26 36r26 42|44e14
+24e16*Kind{22E9} 34|28m10 32m10 37m10 42m20 47m20
+30r13*Name{11R9} 34|29m10
+31r13*Reason{11R9} 34|30m10
+34r13*Length_Name{11R9} 34|33m10
+35i13*Expected{natural} 34|34m10
+36i13*Found{natural} 34|35m10
+39r13*Function_Name{11R9} 34|37m28 42m38
+47V13*Message{string} 34|39s15 40s15 42s10 45s15 47s10
+X 43 ricemath_spectral_core-generic_types.ads
+5k32*Generic_Types 34|5w29 13r44 14r44 43|35e41
+9R9*Complex
+10f7*Re{float} 34|53r30[13] 54r30[14]
+11f7*Im{float} 34|53r58[13] 54r58[14]
+14r4*Complex_Zero{9R9[34|13]} 34|53r17[13] 53r45[13] 54r17[14] 54r45[14]
+16R9*Complex_Variance
+17f7*Re{float} 34|56r26[13] 61r26[14]
+18f7*Im{float} 34|57r30[13] 62r30[14]
+19f7*Covariance{float} 34|58r30[13] 63r30[14]
+22r4*Variance_Zero{16R9[34|13]} 34|56r12[13] 57r16[13] 58r16[13] 61r12[14]
+. 62r16[14] 63r16[14]
+X 44 spectral_suite.ads
+6K9*Spectral_Suite 34|9w6 76r19 44|10e19
+8V13*Suite{30|44P9} 34|76s34
+X 45 system.ads
+67M9*Address
+X 51 s-memory.ads
+51V13*Alloc{45|67M9} 101i<c,__gnat_malloc>22
+66U14*Free 102i<c,__gnat_free>22
+74V13*Realloc{45|67M9} 103i<c,__gnat_realloc>22
+X 59 s-stalib.adb
+87U14 Break_Start 88i<c,__gnat_break_start>22
+
