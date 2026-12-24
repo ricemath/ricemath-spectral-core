@@ -6,7 +6,7 @@ package spectralcore_test
 import (
 	"fmt"
 
-	spectralcore "github.com/ricemath/ricemath-spectral-core/go"
+	spectralcore "ricemath.com/spectral-core"
 )
 
 // ExampleRfftnScratchLen shows the scratch length of Rfftn for a 2 by 4 array.

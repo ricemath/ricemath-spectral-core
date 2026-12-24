@@ -8,7 +8,7 @@ This library finds the frequencies that are hidden in a list of numbers, for lis
 
 The package is not published. Use it from a clone of the repository.
 
-- Module path: `github.com/ricemath/ricemath-spectral-core/go`
+- Module path: `ricemath.com/spectral-core`
 - Package name: `spectralcore`
 - Go version: 1.24 or newer
 - Dependencies: the Go standard library only
@@ -16,8 +16,8 @@ The package is not published. Use it from a clone of the repository.
 Add these lines to the `go.mod` file of your program. Change the path in the `replace` line to the `go/` folder of your clone.
 
 ```text
-require github.com/ricemath/ricemath-spectral-core/go v0.0.0
-replace github.com/ricemath/ricemath-spectral-core/go => ../ricemath-spectral-core/go
+require ricemath.com/spectral-core v0.0.0
+replace ricemath.com/spectral-core => ../ricemath-spectral-core/go
 ```
 
 ## Quick start
@@ -109,7 +109,7 @@ Every function takes the type set `Float`: `float32` and `float64`. The Go funct
 | [`WalshHadamard`](#walshhadamard) | `walsh_hadamard` | Computes the Walsh-Hadamard transform of real samples, in natural or sequency order. |
 | [`InverseWalshHadamard`](#inversewalshhadamard) | `inverse_walsh_hadamard` | Goes back from the result of `WalshHadamard` with the same `order` and `norm`. |
 
-All functions that write results take the output slices from you. They do not allocate. They report errors as Go `error` values (see Errors). In the examples, `c` is `spectralcore.NewComplex[float64]`. The examples need `import "fmt"` and `import spectralcore "github.com/ricemath/ricemath-spectral-core/go"`.
+All functions that write results take the output slices from you. They do not allocate. They report errors as Go `error` values (see Errors). In the examples, `c` is `spectralcore.NewComplex[float64]`. The examples need `import "fmt"` and `import spectralcore "ricemath.com/spectral-core"`.
 
 ### Plain definition and uncertainty
 

@@ -15,8 +15,8 @@ import (
 	"sync"
 	"testing"
 
-	sc "github.com/ricemath/ricemath-spectral-core/go"
-	"github.com/ricemath/ricemath-spectral-core/go/internal/fixture"
+	sc "ricemath.com/spectral-core"
+	"ricemath.com/spectral-core/internal/fixture"
 )
 
 type (
