@@ -19,7 +19,7 @@ package body Core_Suite is
       pragma Unreferenced (T);
    begin
       Assert
-        (Image (To_Text (Version)) = "0.0.0", "Version equals Cargo.toml");
+        (Image (To_Text (Version)) = "0.1.0", "Version equals Cargo.toml");
    end Test_Version;
 
    procedure Test_Texts (T : in out Fixture) is

@@ -1416,7 +1416,7 @@ The results follow the Rust crate and its fixtures. The `_U` forms give an exact
 
 ## Release notes
 
-Version 0.0.0: all public functions of the Rust crate are ported. The crate is not yet in the Alire index.
+Version 0.1.0: all public functions of the Rust crate are ported. The crate is not yet in the Alire index.
 
 ## Help
 

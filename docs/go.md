@@ -16,7 +16,7 @@ The package is not published. Use it from a clone of the repository.
 Add these lines to the `go.mod` file of your program. Change the path in the `replace` line to the `go/` folder of your clone.
 
 ```text
-require ricemath.com/spectral-core v0.0.0
+require ricemath.com/spectral-core v0.1.0
 replace ricemath.com/spectral-core => ../ricemath-spectral-core/go
 ```
 

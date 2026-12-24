@@ -1061,7 +1061,7 @@ The results have the same bits as the Rust core. The replay test checks this for
 
 ## Release notes
 
-This is version 0.0.0. It is not on CPAN.
+This is version 0.1.0. It is not on CPAN.
 
 ## Help
 
