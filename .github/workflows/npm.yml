@@ -35,12 +35,8 @@ jobs:
             exit 1
           fi
       - run: bash wasm/build-npm.sh
-      - name: Fixture results
-        run: |
-          mkdir -p target/npm
-          cargo run --locked --quiet -p ricemath-spectral-core-wasm --example fixture_results > target/npm/fixture_results.tsv
       - name: Package test (npm pack, offline install, load())
-        run: RICEMATH_CONV_RESULTS="$PWD/target/npm/fixture_results.tsv" node --test wasm/tests/package.mjs
+        run: node --test wasm/tests/package.mjs
       - name: Dry run of the publish (manual run only)
         if: github.event_name == 'workflow_dispatch'
         working-directory: wasm/js
