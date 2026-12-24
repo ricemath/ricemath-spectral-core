@@ -93,6 +93,10 @@ Choices are enums: `Direction` (`Forward`, `Inverse`), `Norm` (`Backward`, `Orth
 | `Irfft`, `IrfftU` | `n / 2 + 1` complex values, `n`, `norm` | `n` real values |
 | `RealTransform`, `RealTransformU` | real `x`, `kind`, `norm` | cosine or sine transform: real array of the same length |
 | `InverseRealTransform` | real `x`, `kind`, `norm` | the inverse cosine or sine transform |
+| `Hartley`, `HartleyU`, `InverseHartley` | real `x`, `norm` | Hartley transform (sum of x[j] * (cos + sin)(2 pi j k / n)): real array of the same length |
+| `WalshHadamard`, `InverseWalshHadamard` | real `x` (length a power of 2), `order`, `norm` | Walsh-Hadamard transform, natural or sequency order: real array of the same length |
+| `Mdct`, `Imdct` | real `x`, `window` (length 2N) | MDCT of 2N samples to N coefficients, and back to 2N samples (overlap-add by N) |
+| `Rfftn`, `RfftnU`, `Irfftn`, `IrfftnU` | real `x` (or half spectrum), `shape`, `axes`, `norm` | real transform over some axes; the last axis has n / 2 + 1 bins |
 | `Fftn`, `FftnU` | complex `x`, `shape`, `axes`, `direction`, `norm` | transform over some axes: complex array of the same shape |
 | `TransformAxes`, `TransformAxesU` | complex `x`, `shape`, `kinds`, `norm` | a different transform on each axis |
 | `FftBatch`, `FftBatchU` | complex `x`, `offsets`, `direction`, `norm` | rows of unequal length; row i is the complex values `offsets[i]` to `offsets[i + 1]` |

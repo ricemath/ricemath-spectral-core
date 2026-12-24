@@ -25,6 +25,7 @@ internal static class Program
             }
 
             Errors();
+            RealFamily();
             Example();
             Threads(lines, total);
             Coverage(root);
@@ -222,6 +223,110 @@ internal static class Program
 
         // The process is still alive and the library still works after an error.
         Near(SpectralCore.Fft(new double[] { 1, 0, 2, 0, 3, 0, 4, 0 }), [10, 0, -2, 2, -2, 0, -2, -2], 4, 10, "after error");
+    }
+
+    private static void RealFamily()
+    {
+        double[] x = [0.5, -1.25, 2.0, 3.5, -0.75, 1.0, 0.0, 2.25];
+        int n = x.Length;
+        double pi2 = 2.0 * Math.PI / n;
+
+        // Hartley against its definition, then the round trip.
+        double[] hartley = new double[n];
+        for (int k = 0; k < n; k++)
+        {
+            for (int j = 0; j < n; j++)
+            {
+                hartley[k] += x[j] * (Math.Cos(pi2 * j * k) + Math.Sin(pi2 * j * k));
+            }
+        }
+
+        Near(SpectralCore.Hartley(x), hartley, 64, 10, "hartley");
+        Near(SpectralCore.InverseHartley(SpectralCore.Hartley(x)), x, 64, 10, "hartley round trip");
+        Near(Widen(SpectralCore.Hartley(Narrow(x))), hartley, 64 * 1.0e8, 10, "hartley f32");
+        RealU hu = SpectralCore.HartleyU(x, [0.1]);
+        Near(hu.Value, hartley, 64, 10, "hartley_u value");
+
+        // Walsh-Hadamard in natural order against the sign of the popcount of j & k.
+        double[] wht = new double[n];
+        for (int k = 0; k < n; k++)
+        {
+            for (int j = 0; j < n; j++)
+            {
+                wht[k] += (int.PopCount(j & k) % 2 == 0 ? 1.0 : -1.0) * x[j];
+            }
+        }
+
+        Near(SpectralCore.WalshHadamard(x), wht, 8, 10, "walsh_hadamard");
+        foreach (WalshOrder order in new[] { WalshOrder.Natural, WalshOrder.Sequency })
+        {
+            Near(SpectralCore.InverseWalshHadamard(SpectralCore.WalshHadamard(x, order), order), x, 16, 10, "walsh round trip");
+        }
+
+        Near(Widen(SpectralCore.WalshHadamard(Narrow(x))), wht, 16 * 1.0e8, 10, "walsh f32");
+
+        // MDCT against its definition; overlap-add of two blocks restores the middle.
+        int h = 4;
+        double[] window = Enumerable.Range(0, 2 * h).Select(i => Math.Sin(Math.PI * (i + 0.5) / (2 * h))).ToArray();
+        double[] block = x;
+        double[] want = new double[h];
+        for (int k = 0; k < h; k++)
+        {
+            for (int i = 0; i < 2 * h; i++)
+            {
+                want[k] += window[i] * block[i] * Math.Cos(Math.PI / h * (i + 0.5 + (h / 2.0)) * (k + 0.5));
+            }
+        }
+
+        Near(SpectralCore.Mdct(block, window), want, 64, 10, "mdct");
+        double[] sig = [.. x, 1.5, -2.0, 0.25, 4.0];
+        double[] acc = new double[sig.Length];
+        for (int b = 0; b < 2; b++)
+        {
+            double[] y = SpectralCore.Imdct(SpectralCore.Mdct(sig.AsSpan(b * h, 2 * h), window), window);
+            for (int i = 0; i < y.Length; i++)
+            {
+                acc[(b * h) + i] += y[i];
+            }
+        }
+
+        Near(acc[h..(2 * h)], sig[h..(2 * h)], 64, 10, "mdct overlap-add");
+        Near(Widen(SpectralCore.Mdct(Narrow(block), Narrow(window))), want, 64 * 1.0e8, 10, "mdct f32");
+
+        // Rfftn against Fftn on the same data, and the round trip.
+        int[] shape = [2, 4];
+        int[] axes = [0, 1];
+        double[] data = x;
+        double[] cx = new double[2 * n];
+        for (int i = 0; i < n; i++)
+        {
+            cx[2 * i] = data[i];
+        }
+
+        double[] full = SpectralCore.Fftn(cx, shape, axes);
+        double[] half = SpectralCore.Rfftn(data, shape, axes);
+        double[] wantHalf = new double[2 * 2 * 3];
+        for (int r = 0; r < 2; r++)
+        {
+            for (int c = 0; c < 3; c++)
+            {
+                wantHalf[2 * ((r * 3) + c)] = full[2 * ((r * 4) + c)];
+                wantHalf[(2 * ((r * 3) + c)) + 1] = full[(2 * ((r * 4) + c)) + 1];
+            }
+        }
+
+        Near(half, wantHalf, 32, 10, "rfftn");
+        Near(SpectralCore.Irfftn(half, shape, axes), data, 32, 10, "irfftn round trip");
+        Near(Widen(SpectralCore.Irfftn(SpectralCore.Rfftn(Narrow(data), shape, axes), shape, axes)), data, 32 * 1.0e8, 10, "rfftn f32");
+        Near(SpectralCore.RfftnU(data, [0.1], shape, axes).Value, wantHalf, 32, 10, "rfftn_u value");
+        Near(SpectralCore.IrfftnU(half, [0.1, 0.1], shape, axes).Value, data, 32, 10, "irfftn_u value");
+
+        // One invalid input for each family: the error carries a kind, and the library works after it.
+        Expect(() => SpectralCore.Hartley(Array.Empty<double>()), "an empty hartley input");
+        Expect(() => SpectralCore.WalshHadamard(new double[6]), "a length that is not a power of 2");
+        Expect(() => SpectralCore.Mdct(new double[4], new double[3]), "a window of the wrong length");
+        Expect(() => SpectralCore.Rfftn(new double[8], [3, 4], [0, 1]), "a shape that does not fit the data");
+        Near(SpectralCore.WalshHadamard(x), wht, 8, 10, "after errors");
     }
 
     private static void Example()
