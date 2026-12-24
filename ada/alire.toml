@@ -1,5 +1,21 @@
 name = "ricemath_spectral_core"
 description = "Spectral transforms with checked inputs and errors as values"
+long-description = """
+This library finds the frequencies that are hidden in a list of numbers. It works for lists of any length. It can also tell you how sure you can be of each result.
+
+Use it when you need a Fourier transform, a cosine or sine transform, or a transform over the axes of a table, and you want every bad input to give a clear error value instead of a wrong answer.
+
+Main functions: Fft, Rfft, Irfft, Fftn, Fftfreq, Real_Transform, Transform_Axes, Fft_Batch and Polar. Each one has a form with uncertainty that also gives the variance of each result.
+
+The package is generic over the float type, so it works with Float and Long_Float. It is Ada 2022 and uses no allocation.
+
+More information: https://ricemath.com/spectralcore
+"""
 version = "0.0.0"
+website = "https://ricemath.com/spectralcore"
+authors = ["Kevin J. Rice"]
+maintainers = ["Kevin J. Rice <info@ricemath.com>"]
+maintainers-logins = ["justanyone"]
 licenses = "MIT OR Apache-2.0"
+tags = ["fft", "dsp", "spectral", "dct", "numerics", "uncertainty"]
 project-files = ["ricemath_spectral_core.gpr"]
