@@ -1,0 +1,15 @@
+with "../ricemath_spectral_core.gpr";
+project Examples is
+   Build_Dir := external ("RICEMATH_ADA_OBJ", "obj");
+   for Source_Dirs use (".");
+   for Object_Dir use Build_Dir & "/examples";
+   for Exec_Dir use Build_Dir;
+   for Main use ("quick_start.adb");
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-ffp-contract=off",
+         "-O1");
+   end Compiler;
+end Examples;
