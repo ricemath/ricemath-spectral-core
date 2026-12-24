@@ -55,8 +55,8 @@ package body Trig_Suite is
          return R;
       end Sig;
 
-      procedure Close
-        (A, B : F.Real_Array; Limit : Long_Float; What : String) is
+      procedure Close (A, B : F.Real_Array; Limit : Long_Float; What : String)
+      is
       begin
          Assert (A'Length = B'Length, What & ": length");
          for I in 0 .. A'Length - 1 loop
@@ -69,14 +69,14 @@ package body Trig_Suite is
 
       procedure Test_Hartley (T : in out Fixture) is
          pragma Unreferenced (T);
-         N    : constant := 7;
-         X    : constant F.Real_Array := Sig (N);
-         Y, Z : F.Real_Array (1 .. N);
-         Want : F.Real_Array (1 .. N);
-         O    : F.Real_Array (1 .. N);
-         Err  : Error;
+         N      : constant := 7;
+         X      : constant F.Real_Array := Sig (N);
+         Y, Z   : F.Real_Array (1 .. N);
+         Want   : F.Real_Array (1 .. N);
+         O      : F.Real_Array (1 .. N);
+         Err    : Error;
          S1, S2 : F.Real_Array (1 .. 2);
-         Sd   : constant F.Real_Array := [Fl.From_F64 (0.5)];
+         Sd     : constant F.Real_Array := [Fl.From_F64 (0.5)];
       begin
          Tr.Hartley (X, Backward, Y, Err);
          Assert (Err.Kind = Ok, "hartley ok");
@@ -86,8 +86,13 @@ package body Trig_Suite is
                A   : Long_Float;
             begin
                for J in 0 .. N - 1 loop
-                  A := 2.0 * Ada.Numerics.Pi * Long_Float (J * K) / Long_Float (N);
-                  Sum := Sum + Fl.To_F64 (X (J + 1)) * (Lf.Cos (A) + Lf.Sin (A));
+                  A :=
+                    2.0
+                    * Ada.Numerics.Pi
+                    * Long_Float (J * K)
+                    / Long_Float (N);
+                  Sum :=
+                    Sum + Fl.To_F64 (X (J + 1)) * (Lf.Cos (A) + Lf.Sin (A));
                end loop;
                Want (K + 1) := Fl.From_F64 (Sum);
             end;
@@ -104,8 +109,8 @@ package body Trig_Suite is
             Ex, Eo : Long_Float := 0.0;
          begin
             for I in 1 .. N loop
-               Ex := Ex + Fl.To_F64 (X (I)) ** 2;
-               Eo := Eo + Fl.To_F64 (O (I)) ** 2;
+               Ex := Ex + Fl.To_F64 (X (I))**2;
+               Eo := Eo + Fl.To_F64 (O (I))**2;
             end loop;
             Assert (abs (Ex - Eo) <= 1.0e-4 * Ex, "ortho energy");
          end;
@@ -125,33 +130,41 @@ package body Trig_Suite is
 
       procedure Test_Walsh (T : in out Fixture) is
          pragma Unreferenced (T);
-         X      : constant F.Real_Array :=
-           [Fl.From_F64 (1.0), Fl.From_F64 (2.0), Fl.From_F64 (3.0),
+         X   : constant F.Real_Array :=
+           [Fl.From_F64 (1.0),
+            Fl.From_F64 (2.0),
+            Fl.From_F64 (3.0),
             Fl.From_F64 (4.0)];
-         Nat    : F.Real_Array (1 .. 4);
-         Seq    : F.Real_Array (1 .. 4);
-         Err    : Error;
+         Nat : F.Real_Array (1 .. 4);
+         Seq : F.Real_Array (1 .. 4);
+         Err : Error;
       begin
          Tr.Walsh_Hadamard (X, Natural_Order, Backward, Nat, Err);
          Assert (Err.Kind = Ok, "natural ok");
          Tr.Walsh_Hadamard (X, Sequency, Backward, Seq, Err);
          Close
            (Nat,
-            [Fl.From_F64 (10.0), Fl.From_F64 (-2.0), Fl.From_F64 (-4.0),
+            [Fl.From_F64 (10.0),
+             Fl.From_F64 (-2.0),
+             Fl.From_F64 (-4.0),
              Fl.From_F64 (0.0)],
-            Tol, "natural rows");
+            Tol,
+            "natural rows");
          Close
            (Seq,
-            [Fl.From_F64 (10.0), Fl.From_F64 (-4.0), Fl.From_F64 (0.0),
+            [Fl.From_F64 (10.0),
+             Fl.From_F64 (-4.0),
+             Fl.From_F64 (0.0),
              Fl.From_F64 (-2.0)],
-            Tol, "sequency rows");
+            Tol,
+            "sequency rows");
          for Order in Walsh_Order loop
             for Exp in 0 .. 6 loop
                declare
-                  N    : constant Positive := 2 ** Exp;
-                  V    : constant F.Real_Array := Sig (N);
+                  N       : constant Positive := 2**Exp;
+                  V       : constant F.Real_Array := Sig (N);
                   Y, Z, O : F.Real_Array (1 .. N);
-                  Ex, Eo : Long_Float := 0.0;
+                  Ex, Eo  : Long_Float := 0.0;
                begin
                   for Nrm of All_Norms loop
                      Tr.Walsh_Hadamard (V, Order, Nrm, Y, Err);
@@ -161,8 +174,8 @@ package body Trig_Suite is
                   end loop;
                   Tr.Walsh_Hadamard (V, Order, Ortho, O, Err);
                   for I in 1 .. N loop
-                     Ex := Ex + Fl.To_F64 (V (I)) ** 2;
-                     Eo := Eo + Fl.To_F64 (O (I)) ** 2;
+                     Ex := Ex + Fl.To_F64 (V (I))**2;
+                     Eo := Eo + Fl.To_F64 (O (I))**2;
                   end loop;
                   Assert (abs (Ex - Eo) <= 1.0e-4 * Ex, "walsh energy");
                end;
@@ -183,7 +196,8 @@ package body Trig_Suite is
             W (I) :=
               Fl.From_F64
                 (Lf.Sin
-                   (Ada.Numerics.Pi * (Long_Float (I - 1) + 0.5)
+                   (Ada.Numerics.Pi
+                    * (Long_Float (I - 1) + 0.5)
                     / Long_Float (2 * N)));
          end loop;
          for B in 0 .. 3 loop
@@ -206,8 +220,10 @@ package body Trig_Suite is
                              + Fl.To_F64 (W (I + 1))
                                * Fl.To_F64 (Block (I + 1))
                                * Lf.Cos
-                                   (Ada.Numerics.Pi / Long_Float (N)
-                                    * (Long_Float (I) + 0.5
+                                   (Ada.Numerics.Pi
+                                    / Long_Float (N)
+                                    * (Long_Float (I)
+                                       + 0.5
                                        + Long_Float (N) / 2.0)
                                     * (Long_Float (K) + 0.5));
                         end loop;
@@ -225,7 +241,9 @@ package body Trig_Suite is
             end;
          end loop;
          Close
-           (Acc (N + 1 .. 4 * N), Sg (N + 1 .. 4 * N), Tol * 4.0,
+           (Acc (N + 1 .. 4 * N),
+            Sg (N + 1 .. 4 * N),
+            Tol * 4.0,
             "overlap-add");
       end Test_Mdct;
 
@@ -234,8 +252,7 @@ package body Trig_Suite is
          Empty : constant F.Real_Array (1 .. 0) := [];
          One   : constant F.Real_Array := [1.0, 1.0, 1.0, 1.0];
          W4    : constant F.Real_Array := [1.0, 1.0, 1.0, 1.0];
-         Nan   : constant F.Real_Array :=
-           [1.0, Fl.Not_A_Number, 1.0, 1.0];
+         Nan   : constant F.Real_Array := [1.0, Fl.Not_A_Number, 1.0, 1.0];
          O4    : F.Real_Array (1 .. 4) := [others => 7.0];
          O3    : F.Real_Array (1 .. 3) := [others => 7.0];
          O2    : F.Real_Array (1 .. 2) := [others => 7.0];
@@ -248,8 +265,7 @@ package body Trig_Suite is
          Assert (Err.Kind = Invalid_Input, "hartley not finite");
          Tr.Hartley (One, Backward, O3, Err);
          Assert (Err.Kind = Length, "hartley out length");
-         Tr.Walsh_Hadamard
-           ([1.0, 1.0, 1.0], Natural_Order, Backward, O3, Err);
+         Tr.Walsh_Hadamard ([1.0, 1.0, 1.0], Natural_Order, Backward, O3, Err);
          Assert
            (Err.Kind = Invalid_Input and then Image (Err.Name) = "x",
             "walsh not a power of two");

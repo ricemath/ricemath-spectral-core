@@ -299,8 +299,7 @@ package body Ricemath_Spectral_Core.Generic_Trig is
    --  The row of the Walsh matrix in natural order for output position S.
    function Row
      (S : Natural; Bits : Natural; Inverse : Boolean) return Natural;
-   function Row
-     (S : Natural; Bits : Natural; Inverse : Boolean) return Natural
+   function Row (S : Natural; Bits : Natural; Inverse : Boolean) return Natural
    is
       function Rev (V : Natural) return Natural;
       function Rev (V : Natural) return Natural is
@@ -370,8 +369,7 @@ package body Ricemath_Spectral_Core.Generic_Trig is
       Copy : constant F.Real_Array := Data;
    begin
       for S in 0 .. Data'Length - 1 loop
-         Data (Data'First + S) :=
-           Copy (Copy'First + Row (S, Bits, Inverse));
+         Data (Data'First + S) := Copy (Copy'First + Row (S, Bits, Inverse));
       end loop;
    end Permute;
 
