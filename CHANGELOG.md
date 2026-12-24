@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The test and wheel workflows call `platform-tests.yml` and `platform-wheels.yml` of this repository. A test checks each `uses:` line.
+
 ## 0.1.0 - 2026-12-24
 
 - The new transforms (`rfftn`, `irfftn`, types V to VIII, Hartley, MDCT, Walsh-Hadamard, with `_u` forms) are in the Fortran, COBOL and Java bindings, with pages and tests. Ada has none of them yet.
