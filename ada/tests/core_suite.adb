@@ -7,6 +7,7 @@ with Cosine_Suite;
 with Doc_Suite;
 with Fourier_Suite;
 with Spectral_Suite;
+with Trig_Suite;
 
 package body Core_Suite is
 
@@ -75,6 +76,7 @@ package body Core_Suite is
       S.Add_Test (Caller.Create ("Constants", Test_Constants'Access));
       S.Add_Test (Spectral_Suite.Suite);
       S.Add_Test (Fourier_Suite.Suite);
+      S.Add_Test (Trig_Suite.Suite);
       S.Add_Test (Cosine_Suite.Suite);
       S.Add_Test (Doc_Suite.Suite);
       return S;
