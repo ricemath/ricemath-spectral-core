@@ -79,9 +79,9 @@ def list_items(lines: list[str], key: str) -> list[str]:
 def check_spec(path: Path, faults: list[str], covered: set[tuple[str, str]]) -> None:
     """Check one spec file and add its functions to `covered`."""
     lines = path.read_text(encoding="utf-8").splitlines()
-    for key in KEYS:
-        if top_value(lines, key) is None:
-            faults.append(f"{path.name}: key {key} is missing")
+    faults.extend(
+        f"{path.name}: key {key} is missing" for key in KEYS if top_value(lines, key) is None
+    )
     module = (top_value(lines, "module") or "").strip('"')
     names = list_items(lines, "functions")
     if not names:
