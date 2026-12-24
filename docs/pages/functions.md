@@ -393,6 +393,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **In R:** `hartley`, `inverse_hartley`, `hartley_u`; see `r/README.md`.
 
+**In Ada:** `T.Hartley` of `Generic_Trig`; see `docs/ada.md`.
+
 ### mdct
 
 **In plain words:** Computes the modified discrete cosine transform of a block of `2N` samples. It gives `N` coefficients.
@@ -419,6 +421,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **In R:** `mdct`, `imdct`; see `r/README.md`.
 
+**In Ada:** `T.Mdct` of `Generic_Trig`; see `docs/ada.md`.
+
 ### walsh_hadamard
 
 **In plain words:** Computes the Walsh-Hadamard transform: sums and differences of the samples, with only plus and minus signs.
@@ -430,6 +434,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 **It fails when:** `x` is empty, not finite, or its length is not a power of two (all name `x`), or `out` has another length than `x`.
 
 **How it fits:** [inverse_walsh_hadamard](#inverse_walsh_hadamard) undoes it for the same `order` and `norm`.
+
+**In Ada:** `T.Walsh_Hadamard` of `Generic_Trig`; see `docs/ada.md`.
 
 ## Arrays, frequencies and shifts
 
