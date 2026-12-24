@@ -1,0 +1,36 @@
+name: "hartley"
+module: "src/trig.rs"
+status: implemented
+functions:
+  - "hartley"
+  - "inverse_hartley"
+  - "hartley_u"
+signatures: |
+  pub fn hartley<T: Float>(x: &[T], norm: Norm, out: &mut [T]) -> Result<(), Error>
+  pub fn inverse_hartley<T: Float>(x: &[T], norm: Norm, out: &mut [T]) -> Result<(), Error>
+  pub fn hartley_u<T: Float>(
+      x: &[T],
+      std_dev: &[T],
+      norm: Norm,
+      out: &mut [T],
+      std_out: &mut [T],
+  ) -> Result<(), Error>
+summary: "The discrete Hartley transform by the defining sum, its inverse and the exact uncertainty form."
+fixture: "none"
+formula: "y[k] = sum_j x[j] * (cos(2*pi*j*k/n) + sin(2*pi*j*k/n)). Backward norm: no scale. Forward norm: scale 1/n. Ortho norm: scale 1/sqrt(n). The cost is n^2."
+range_note: "x not empty and finite; out has the length of x; std_dev of the right length, finite and not negative."
+citations: []
+validation:
+  - route: "P"
+    what: "definition, inverse and energy"
+    test: "tests/trig.rs::hartley_definition_inverse_energy"
+  - route: "P"
+    what: "matches the definition"
+    test: "tests/trig.rs::trig_matches_definition"
+  - route: "P"
+    what: "uncertainty matches unit responses"
+    test: "tests/trig.rs::trig_uncertainty_matches_unit_responses"
+types:
+  - "Norm"
+  - "Float"
+  - "Error"

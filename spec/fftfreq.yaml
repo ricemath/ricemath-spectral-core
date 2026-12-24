@@ -1,0 +1,25 @@
+name: "fftfreq"
+module: "src/axes.rs"
+status: implemented
+functions:
+  - "fftfreq"
+signatures: |
+  pub fn fftfreq<T: Float>(spacing: T, out: &mut [T]) -> Result<(), Error>
+summary: "The frequency of each bin of fft."
+fixture: "tests/fixtures/values.tsv function=fftfreq"
+formula: "0, 1, ..., (n - 1) / 2, -(n / 2), ..., -1 each divided by n * spacing, with n = out.len()."
+range_note: "out not empty and at most 2^32 - 1 items; spacing finite and not 0."
+citations:
+  - source: "numpy documentation of the conventions (PROVENANCE.md, Methods)"
+    locator: "missing"
+    read: "none"
+validation:
+  - route: "O"
+    what: "fixture rows fftfreq, f64 and f32"
+    test: "tests/axes.rs::fixture_rows_agree_in_f64_and_f32"
+  - route: "P"
+    what: "exact values on every row"
+    test: "tests/axes.rs::both_frequency_functions_agree_on_every_row"
+types:
+  - "Float"
+  - "Error"

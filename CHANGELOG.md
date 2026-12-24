@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Each public function has a spec file in `spec/`. `tools/check_specs.py` checks them. The example `validation_report` replays the fixtures and writes `docs/validation-report.json`; the gate makes it again and compares.
 - The Ada crate has `Generic_Trig` with `Hartley`, `Inverse_Hartley`, `Hartley_U`, `Mdct`, `Imdct`, `Walsh_Hadamard` and `Inverse_Walsh_Hadamard`, tests for f32 and f64, and a page in `docs/ada.md`. `Rfftn` and `Irfftn` are not in Ada yet.
 - The C# binding has `Hartley`, `InverseHartley`, `HartleyU`, `WalshHadamard`, `InverseWalshHadamard`, `Mdct`, `Imdct`, `Rfftn`, `RfftnU`, `Irfftn` and `IrfftnU`, with 32-bit forms where the C library has them (not the `_u` 32-bit forms), tests and README rows.
 - The test and wheel workflows call `platform-tests.yml` and `platform-wheels.yml` of this repository. A test checks each `uses:` line.

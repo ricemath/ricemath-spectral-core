@@ -1,0 +1,63 @@
+name: "real_transform"
+module: "src/cosine.rs"
+status: implemented
+functions:
+  - "real_transform"
+  - "inverse_real_transform"
+  - "real_transform_u"
+  - "real_scratch_len"
+signatures: |
+  pub fn real_transform<T: Float>(
+      x: &[T],
+      kind: RealKind,
+      norm: Norm,
+      out: &mut [T],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn inverse_real_transform<T: Float>(
+      x: &[T],
+      kind: RealKind,
+      norm: Norm,
+      out: &mut [T],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn real_transform_u<T: Float>(
+      x: &[T],
+      std_dev: &[T],
+      kind: RealKind,
+      norm: Norm,
+      out: &mut [T],
+      std_out: &mut [T],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn real_scratch_len(n: usize, kind: RealKind) -> usize
+summary: "The cosine and sine transforms of type I to IV of real samples, their inverse, the exact uncertainty form and the scratch length."
+fixture: "tests/fixtures/values.tsv function=real_transform"
+formula: "Kernel 2*cos(pi*(j+a)*(k+b)/d) or 2*sin(...), with (a,b) = (0,0), (1/2,0), (0,1/2), (1/2,1/2) for cosine I to IV and (1,1), (1/2,1), (1,1/2), (1/2,1/2) for sine I to IV. The Fourier length is 2*(n-1) for DCT-I, 2*(n+1) for DST-I and 2*n for the others. Inverse: types II and III are exchanged, types I and IV invert themselves. Uncertainty: std_out[k] = sqrt(sum_j (A[k,j]*std_dev[j])^2)."
+range_note: "n at least 1 (DCT-I at least 2); values finite; scratch has real_scratch_len items; std_dev has one finite nonnegative value or one per sample."
+citations:
+  - source: "scipy documentation of the conventions (PROVENANCE.md, Methods)"
+    locator: "missing"
+    read: "none"
+  - source: "Makhoul 1980 (PROVENANCE.md, Methods)"
+    locator: "missing"
+    read: "none"
+validation:
+  - route: "O"
+    what: "fixture rows real_transform, f64 and f32"
+    test: "tests/cosine.rs::fixtures_f64_and_f32"
+  - route: "P"
+    what: "inverse and ortho energy"
+    test: "tests/cosine.rs::inverse_and_ortho_energy"
+  - route: "P"
+    what: "uncertainty against the direct sum, identical values"
+    test: "tests/cosine.rs::uncertainty_direct_sum_and_identical_values"
+  - route: "P"
+    what: "buffer boundaries of all entry points"
+    test: "tests/cosine.rs::buffer_boundaries_for_all_entry_points"
+types:
+  - "RealKind"
+  - "Complex"
+  - "Norm"
+  - "Float"
+  - "Error"

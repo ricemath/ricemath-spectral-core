@@ -1,0 +1,18 @@
+name: "next_fast_len"
+module: "src/fourier.rs"
+status: implemented
+functions:
+  - "next_fast_len"
+signatures: |
+  pub fn next_fast_len(n: usize) -> Result<usize, Error>
+summary: "The next length that is a product of 2, 3 and 5 and not below n."
+fixture: "tests/fixtures/values.tsv function=next_fast_len"
+formula: "The least m with m >= n and m = 2^a 3^b 5^c."
+range_note: "n at least 1 (0 gives an error that names n); an error when the result does not fit in usize."
+citations: []
+validation:
+  - route: "O"
+    what: "fixture rows next_fast_len, exact"
+    test: "tests/fourier.rs::next_fast_len_replays_the_fixtures"
+types:
+  - "Error"

@@ -1,0 +1,19 @@
+name: "complex"
+module: "src/complex.rs"
+status: implemented
+functions:
+  - "new"
+signatures: |
+      pub const fn new(re: T, im: T) -> Self
+summary: "The constructor of the complex number type."
+fixture: "none"
+formula: "The number re + i im."
+range_note: "No restriction on the parts."
+citations: []
+validation:
+  - route: "P"
+    what: "used by every fixture replay test"
+    test: "tests/dft.rs::the_direct_sums_replay_the_fixtures"
+types:
+  - "Complex"
+  - "Float"
