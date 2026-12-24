@@ -1,4 +1,6 @@
-"""Checks the spec files in spec/ against the public functions of the source (standard library only).
+"""Check the spec files in spec/ against the public functions of the source.
+
+Standard library only.
 
 Run from anywhere: python3 -I tools/check_specs.py
 
@@ -39,27 +41,27 @@ KEYS = [
     "validation",
     "types",
 ]
-PUB_FN = re.compile(r"^\s*pub (?:const )?fn ([a-z_0-9]+)\b", re.M)
+PUB_FN = re.compile(r"^\s*pub (?:const )?fn ([a-z_0-9]+)\b", re.MULTILINE)
 # The test code of a source file is not public: it starts at a cfg(test) module.
-TEST_MODULE = re.compile(r"^#\[cfg\(test\)\]\s*\nmod ", re.M)
+TEST_MODULE = re.compile(r"^#\[cfg\(test\)\]\s*\nmod ", re.MULTILINE)
 
 
-def public_functions(text):
-    """The names of the `pub fn` items outside a test module."""
+def public_functions(text: str) -> set[str]:
+    """Return the names of the `pub fn` items outside a test module."""
     cut = TEST_MODULE.search(text)
     return set(PUB_FN.findall(text[: cut.start()] if cut else text))
 
 
-def top_value(lines, key):
-    """The text after `key:` on its own line, or None when the key is missing."""
+def top_value(lines: list[str], key: str) -> str | None:
+    """Return the text after `key:` on its own line, or None when the key is missing."""
     for line in lines:
         if line.startswith(key + ":"):
             return line[len(key) + 1 :].strip()
     return None
 
 
-def list_items(lines, key):
-    """The items of a block list under a top-level key."""
+def list_items(lines: list[str], key: str) -> list[str]:
+    """Return the items of a block list under a top-level key."""
     items, inside = [], False
     for line in lines:
         if line.startswith(key + ":"):
