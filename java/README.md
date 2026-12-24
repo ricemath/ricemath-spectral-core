@@ -11,11 +11,11 @@ Maven:
 <dependency>
   <groupId>com.ricemath</groupId>
   <artifactId>ricemath-spectral-core</artifactId>
-  <version>0.0.0</version>
+  <version>0.1.0</version>
 </dependency>
 ```
 
-Gradle: `implementation("com.ricemath:ricemath-spectral-core:0.0.0")`.
+Gradle: `implementation("com.ricemath:ricemath-spectral-core:0.1.0")`.
 
 The jar holds the C library for these platforms: linux-x86_64, linux-aarch64, macos-x86_64, macos-aarch64, windows-x86_64, windows-aarch64. Other platforms: build the C library and set the property below. Run with `--enable-native-access=ALL-UNNAMED`.
 

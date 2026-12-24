@@ -1,6 +1,6 @@
 {
   "name": "@ricemath/spectral-core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Discrete Fourier, cosine and sine transforms with exact output uncertainties, for JavaScript and TypeScript.",
   "license": "MIT OR Apache-2.0",
   "type": "module",

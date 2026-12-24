@@ -10,7 +10,7 @@ use Math::RiceMath::SpectralCore qw(
     fftfreq_f32 rfftfreq_f32 next_fast_len_f32 polar_f32
 );
 
-our $VERSION = '0.0.0';
+our $VERSION = '0.1.0';
 
 my $ENV_NAME = 'RICEMATH_SPECTRAL_CORE_RESULTS';
 

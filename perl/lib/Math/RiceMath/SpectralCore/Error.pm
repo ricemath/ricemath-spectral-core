@@ -8,7 +8,7 @@ use overload
     'bool'   => sub {1},
     fallback => 1;
 
-our $VERSION = '0.0.0';
+our $VERSION = '0.1.0';
 
 my @FIELDS    = qw(status kind kind_name field reason position message);
 my %KIND_NAME = (

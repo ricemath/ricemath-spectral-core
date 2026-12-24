@@ -3,7 +3,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.ricemath</groupId>
   <artifactId>ricemath-spectral-core</artifactId>
-  <version>0.0.0</version>
+  <version>0.1.0</version>
   <packaging>jar</packaging>
   <name>ricemath-spectral-core</name>
   <description>Discrete Fourier, cosine and sine transforms for f32 and f64 with numpy conventions and exact output uncertainties. The jar holds the C library for each platform.</description>

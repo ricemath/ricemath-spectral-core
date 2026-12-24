@@ -55,9 +55,9 @@ fn release_page_names_each_registry_its_tag_and_its_check() {
         "npm",
         "CPAN",
         "pkg.go.dev",
-        "`v0.0.0`",
-        "`npm-v0.0.0`",
-        "`perl-v0.0.0`",
+        "`v0.1.0`",
+        "`npm-v0.1.0`",
+        "`perl-v0.1.0`",
         "Check",
     ] {
         assert!(page.contains(word), "docs/release-first.md lacks {word}");

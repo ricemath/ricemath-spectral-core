@@ -2,7 +2,7 @@
 #ifndef RICEMATH_SPECTRALCORE_MEX_TABLE_H
 #define RICEMATH_SPECTRALCORE_MEX_TABLE_H
 
-#define RM_MEX_VERSION "0.0.0"
+#define RM_MEX_VERSION "0.1.0"
 #define RM_MEX_MAX_SLOTS 16
 
 typedef struct rm_mex_entry {

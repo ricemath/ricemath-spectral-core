@@ -5,7 +5,7 @@
     <OutputType>Library</OutputType>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>RiceMath.SpectralCore</PackageId>
-    <Version>0.0.0</Version>
+    <Version>0.1.0</Version>
     <Authors>RiceMath</Authors>
     <Description>Fourier, cosine and sine transforms with exact output uncertainties. Calls the C library of ricemath-spectral-core.</Description>
     <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>

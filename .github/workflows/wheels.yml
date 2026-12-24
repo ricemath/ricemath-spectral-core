@@ -2,7 +2,7 @@ name: wheels
 
 on:
   push:
-    tags: ['v*']
+    tags: ['py-v*']
   workflow_dispatch:
 
 permissions:
@@ -23,7 +23,7 @@ jobs:
   publish:
     name: publish
     needs: platform-wheels
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/py-v')
     runs-on: ubuntu-24.04
     environment: pypi
     permissions:
