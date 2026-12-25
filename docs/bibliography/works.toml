@@ -1,0 +1,43 @@
+# One table for each work. See README.md in this folder.
+
+[cooley1965]
+kind = "paper"
+authors = ["Cooley, J. W.", "Tukey, J. W."]
+title = "An algorithm for the machine calculation of complex Fourier series"
+year = 1965
+container = "Mathematics of Computation"
+volume = "19"
+issue = "90"
+pages = "297-301"
+doi = "10.1090/s0025-5718-1965-0178586-1"
+checked = "Crossref register, 2026-12-25 (publication data only)"
+
+[bluestein1970]
+kind = "paper"
+authors = ["Bluestein, L. I."]
+title = "A linear filtering approach to the computation of the discrete Fourier transform"
+year = 1970
+checked = "no"
+
+[makhoul1980]
+kind = "paper"
+authors = ["Makhoul, J."]
+title = "A fast cosine transform in one and two dimensions"
+year = 1980
+checked = "no"
+
+[numpy-fft]
+kind = "web"
+authors = ["NumPy developers"]
+title = "numpy.fft documentation (conventions)"
+year = 2026
+publisher = "NumPy"
+checked = "no"
+
+[scipy-fft]
+kind = "web"
+authors = ["SciPy developers"]
+title = "scipy.fft documentation (conventions)"
+year = 2026
+publisher = "SciPy"
+checked = "no"
