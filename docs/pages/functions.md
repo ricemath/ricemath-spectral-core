@@ -794,3 +794,11 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 **How it fits:** [fft_batch](#fft_batch) gives the same values without variances. [fft_u](#fft_u) is the case of one row.
 
 <!-- user-page -->
+
+## Language coverage
+
+Each language folder has each function of the C header. `tools/check_language_functions.py` checks this, and the gate runs it. The exceptions are in [language-coverage.md](../language-coverage.md):
+
+- R, the Excel add-in and the Excel XLL have no 32-bit number type, so they have no `*_f32` function.
+- Python and WebAssembly take the standard uncertainties as the option `std_dev` of the plain function: this is their form of each `_u` function.
+- Ada has no `rfftn_u` and no `irfftn_u` yet (with their `_f32` forms). The check reports them.

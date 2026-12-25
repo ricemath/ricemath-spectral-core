@@ -1762,7 +1762,7 @@ end;
 0.00 0.00
 ```
 
-**Method:** One line at a time through the scratch list. The uncertainty form `Rfftn_U` of Rust is open for a later row.
+**Method:** One line at a time through the scratch list. The uncertainty form `Rfftn_U` of Rust is absent from the Ada crate. `tools/check_language_functions.py` reports it.
 
 ### Irfftn
 
@@ -1817,7 +1817,7 @@ end;
 4.00
 ```
 
-**Method:** One line at a time through the scratch list. The uncertainty form `Irfftn_U` of Rust is open for a later row.
+**Method:** One line at a time through the scratch list. The uncertainty form `Irfftn_U` of Rust is absent from the Ada crate. `tools/check_language_functions.py` reports it.
 
 ### Polar
 
