@@ -3,7 +3,16 @@
 
 Fourier, cosine and sine transforms for Java, with exact output uncertainties. It follows the numpy conventions. It calls the C library of `ricemath-spectral-core` with the Foreign Function and Memory API (`java.lang.foreign`). It has no JNI code and no other package. Java 22 or later. Licence: MIT OR Apache-2.0. 
 
-## Dependency
+## Install
+
+Until then, build it from the source:
+
+1. Build the C library: `cargo build --release -p ricemath-spectral-core-capi`. It makes `target/release/libricemath_spectral_core_capi.so` (`.dylib` on macOS, `ricemath_spectral_core_capi.dll` on Windows).
+2. Compile the package: `javac --release 22 -d classes $(find java/src/main/java -name '*.java')`.
+3. Make the jar: `jar --create --file ricemath-spectral-core.jar -C classes .`
+4. Run your program with `--enable-native-access=ALL-UNNAMED`, put the jar on the class path, and set the system property `ricemath.spectral-core.lib` to the path of the C library, for example `-Dricemath.spectral-core.lib=target/release/libricemath_spectral_core_capi.so`.
+
+When the package is on Maven Central, this command installs it:
 
 Maven:
 
@@ -17,13 +26,7 @@ Maven:
 
 Gradle: `implementation("com.ricemath:ricemath-spectral-core:0.1.0")`.
 
-The jar holds the C library for these platforms: linux-x86_64, linux-aarch64, macos-x86_64, macos-aarch64, windows-x86_64, windows-aarch64. Other platforms: build the C library and set the property below. Run with `--enable-native-access=ALL-UNNAMED`.
-
-## Install from source
-
-1. Build the C library: `cargo build --release --manifest-path capi/Cargo.toml`. It makes `target/release/libricemath_spectral_core_capi.so` (`.dylib` on macOS, `ricemath_spectral_core_capi.dll` on Windows).
-2. Compile the package: `javac --release 22 -d classes $(find java/src/main/java -name '*.java')`.
-3. Run your program with `--enable-native-access=ALL-UNNAMED`.
+The jar will hold the C library for these platforms: linux-x86_64, linux-aarch64, macos-x86_64, macos-aarch64, windows-x86_64, windows-aarch64. Other platforms: build the C library and set the property above.
 
 The library is found in this order: the system property `ricemath.spectral-core.lib` (the path of the file), the environment variable `RICEMATH_SPECTRAL_CORE_LIB`, a library packed in the jar, the system library path. When none works, the error message names the property and the file name to use.
 
