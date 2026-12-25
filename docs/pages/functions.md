@@ -459,7 +459,7 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **In Java:** `rfftn`, `irfftn`, `hartley`, `inverseHartley`, `mdct`, `imdct`, `walshHadamard`, `inverseWalshHadamard` and the `U` forms, and `Kind.DCT5` to `Kind.DST8`; see `java/README.md`.
 
-**In Ada:** `Hartley`, `Inverse_Hartley`, `Hartley_U`, `Mdct`, `Imdct`, `Walsh_Hadamard` and `Inverse_Walsh_Hadamard` of `Generic_Trig`; see `docs/ada.md`. `rfftn` and `irfftn` are not in the Ada crate yet: the crate has `Fftn` for complex data only.
+**In Ada:** `Hartley`, `Inverse_Hartley`, `Hartley_U`, `Mdct`, `Imdct`, `Walsh_Hadamard` and `Inverse_Walsh_Hadamard` of `Generic_Trig`, and `Rfftn` and `Irfftn` of `Generic_Axes`; see `docs/ada.md`.
 
 ### fftn_scratch_len
 

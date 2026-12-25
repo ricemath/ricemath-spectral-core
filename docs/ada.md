@@ -1657,9 +1657,114 @@ end;
 4.00
 ```
 
+### Rfftn_Scratch_Len
+
+**In plain words:** Tells how long the work list of `Rfftn` must be.
+
+**Call:** `Len := A.Rfftn_Scratch_Len (Shape, Axes);`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `Shape`, `Axes` | `A.Index_Array` | samples; none | As `Fftn_Scratch_Len` | |
+
+**Errors:** None.
+
+**Example:**
+
+```ada
+Put_Line (Natural'Image (A.Rfftn_Scratch_Len ([2, 3], [0, 1])));
+```
+
+```text
+ 12
+```
+
+**Method:** It is `Fftn_Scratch_Len`.
+
+### Irfftn_Scratch_Len
+
+**In plain words:** Tells how long the work list of `Irfftn` must be.
+
+**Call:** `Len := A.Irfftn_Scratch_Len (Shape, Axes);`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `Shape` | `A.Index_Array` | samples | Shape of the real result | |
+| `Axes` | `A.Index_Array` | none | Axes; the last is the real axis | |
+
+**Errors:** None. The result is 0 when there is no axis.
+
+**Example:**
+
+```ada
+Put_Line (Natural'Image (A.Irfftn_Scratch_Len ([2, 3], [0, 1])));
+```
+
+```text
+ 16
+```
+
+**Method:** The items of the half spectrum, plus `Fftn_Scratch_Len`.
+
 ### Rfftn, Irfftn
 
-These two functions are not in the Ada crate yet. The Rust functions `rfftn` and `irfftn` are open for a later row; the Ada crate has `Fftn` for complex data of any shape.
+**In plain words:** `Rfftn` computes the Fourier transform of a real table over one or more axes. It keeps only `n / 2 + 1` bins on the last axis of `Axes`. `Irfftn` goes back to the real table.
+
+**Call:** `A.Rfftn (X, Shape, Axes, Nrm, Output, Scratch, Err);` and `A.Irfftn (X, Shape, Axes, Nrm, Output, Scratch, Err);`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `X` | `F.Real_Array` (`Rfftn`); `D.Complex_Array` (`Irfftn`) | any | The real table, or the half spectrum | Finite; the length is the product of `Shape`, or the half product |
+| `Shape` | `A.Index_Array` | samples | Shape of the real table | Each from 1 |
+| `Axes` | `A.Index_Array` | none | Axes to transform; the last is the real axis | At least one; no repeat |
+| `Nrm` | `Norm` | none | Norm | |
+| `Output` | `D.Complex_Array` (`Rfftn`); `F.Real_Array` (`Irfftn`) | same as `X` | The result | Half product, or product |
+| `Scratch` | `D.Complex_Array` | none | Work list | At least `Rfftn_Scratch_Len` or `Irfftn_Scratch_Len` |
+
+**Result:** `Rfftn` is `Rfft` along the last axis of `Axes`, then `Fft` along the other axes. `Irfftn` does the inverse. The norm factor applies once for each axis.
+
+**Errors:**
+
+| Error | Cause | Fix |
+| --- | --- | --- |
+| `Invalid_Input "shape"` | A length is 0 | Use lengths from 1 |
+| `Overflow "shape"` | The product is above `Natural'Last` | Use a smaller table |
+| `Invalid_Input "axes"` | No axis, an axis not in the shape, or twice | Fix the axes |
+| `Length "x"`, `"out"`, `"scratch"` | A list has the wrong length | Use the length in the error |
+| `Invalid_Input "x"` | A value is not finite | Fix the data |
+
+**Example:**
+
+```ada
+declare
+   X    : constant F.Real_Array := [1.0, 2.0, 3.0, 4.0];
+   Bins : D.Complex_Array (1 .. 4);
+   Back : F.Real_Array (1 .. 4);
+   Work : D.Complex_Array (1 .. A.Irfftn_Scratch_Len ([2, 2], [0, 1]));
+   Err  : Error;
+begin
+   A.Rfftn (X, [2, 2], [0, 1], Backward, Bins, Work, Err);
+   A.Irfftn (Bins, [2, 2], [0, 1], Backward, Back, Work, Err);
+   for V of Back loop
+      Put_Line (Show (V));
+   end loop;
+end;
+```
+
+```text
+1.00
+2.00
+3.00
+4.00
+```
+
+**Method:** One line at a time through the scratch list. The uncertainty forms `Rfftn_U` and `Irfftn_U` of Rust are open for a later row.
 
 ### Polar
 

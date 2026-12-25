@@ -227,16 +227,14 @@ package body Ricemath_Spectral_Core.Generic_Axes is
             N : constant Natural := Shape (Shape'First + I);
          begin
             Half :=
-              Half
-              * Wide (if I = Axes (Axes'Last) then N / 2 + 1 else N);
+              Half * Wide (if I = Axes (Axes'Last) then N / 2 + 1 else N);
             if Half > Wide (Natural'Last) then
                return Natural'Last;
             end if;
          end;
       end loop;
       declare
-         Sum : constant Wide :=
-           Half + Wide (Fftn_Scratch_Len (Shape, Axes));
+         Sum : constant Wide := Half + Wide (Fftn_Scratch_Len (Shape, Axes));
       begin
          return
            (if Sum > Wide (Natural'Last) then Natural'Last else Natural (Sum));
@@ -245,8 +243,7 @@ package body Ricemath_Spectral_Core.Generic_Axes is
 
    --  The shape with the last axis cut to the bins of a real transform.
    function Half_Of (Shape : Index_Array; Last : Natural) return Index_Array;
-   function Half_Of (Shape : Index_Array; Last : Natural) return Index_Array
-   is
+   function Half_Of (Shape : Index_Array; Last : Natural) return Index_Array is
       Result : Index_Array := Shape;
    begin
       Result (Shape'First + Last) := Shape (Shape'First + Last) / 2 + 1;
@@ -311,11 +308,11 @@ package body Ricemath_Spectral_Core.Generic_Axes is
          return;
       end if;
       declare
-         Last : constant Natural := Axes (Axes'Last);
-         N    : constant Natural := Axis_Len (Shape, Last);
-         M    : constant Natural := N / 2 + 1;
-         Step : constant Natural := Stride (Shape, Last);
-         S0   : constant Natural := Scratch'First;
+         Last   : constant Natural := Axes (Axes'Last);
+         N      : constant Natural := Axis_Len (Shape, Last);
+         M      : constant Natural := N / 2 + 1;
+         Step   : constant Natural := Stride (Shape, Last);
+         S0     : constant Natural := Scratch'First;
          Line   : D.Complex_Array renames Scratch (S0 .. S0 + N - 1);
          Result : D.Complex_Array renames Scratch (S0 + N .. S0 + 2 * N - 1);
          Work   : D.Complex_Array renames Scratch (S0 + 2 * N .. Scratch'Last);
@@ -340,8 +337,8 @@ package body Ricemath_Spectral_Core.Generic_Axes is
                      begin
                         Output (Output'First + At_Idx + K * Step) :=
                           (Re => V.Re,
-                           Im => (if K = 0 or else 2 * K = N then 0.0
-                                  else V.Im));
+                           Im =>
+                             (if K = 0 or else 2 * K = N then 0.0 else V.Im));
                      end;
                   end loop;
                end;
@@ -407,8 +404,7 @@ package body Ricemath_Spectral_Core.Generic_Axes is
          end if;
          declare
             Line   : D.Complex_Array renames Rest (R0 .. R0 + N - 1);
-            Result : D.Complex_Array renames
-              Rest (R0 + N .. R0 + 2 * N - 1);
+            Result : D.Complex_Array renames Rest (R0 + N .. R0 + 2 * N - 1);
             Work   : D.Complex_Array renames Rest (R0 + 2 * N .. Rest'Last);
          begin
             for Start in 0 .. Half - 1 loop
@@ -423,7 +419,8 @@ package body Ricemath_Spectral_Core.Generic_Axes is
                         Line (R0 + I) :=
                           (if K = 0 or else 2 * K = N
                            then (Re => V.Re, Im => 0.0)
-                           elsif Flip then (Re => V.Re, Im => -V.Im)
+                           elsif Flip
+                           then (Re => V.Re, Im => -V.Im)
                            else V);
                      end;
                   end loop;

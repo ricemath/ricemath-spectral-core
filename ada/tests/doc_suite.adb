@@ -91,7 +91,8 @@ package body Doc_Suite is
       Page  : constant String := Read_File (Page_Path);
       Names : constant String :=
         " Dft_Direct Dft_Direct_U Fft_Scratch_Len Next_Fast_Len Fft Fft_U"
-        & " Rfft Rfft_U Irfft Irfft_U Fftn_Scratch_Len Fftn Fftn_U Fftfreq"
+        & " Rfft Rfft_U Irfft Irfft_U Fftn_Scratch_Len Fftn Fftn_U Rfftn_Scratch_Len"
+        & " Irfftn_Scratch_Len Rfftn Irfftn Fftfreq"
         & " Rfftfreq Fftshift Ifftshift Real_Scratch_Len Real_Transform"
         & " Inverse_Real_Transform Real_Transform_U"
         & " Transform_Axes_Scratch_Len Transform_Axes Transform_Axes_U"
