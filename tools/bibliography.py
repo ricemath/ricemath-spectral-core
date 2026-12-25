@@ -221,7 +221,7 @@ def check_specs(reg):
     return errs
 
 
-def citation(key, w):
+def citation(w):
     authors = "; ".join(w.get("authors", []))
     parts = [f"{authors} ({w.get('year', '')}). {w.get('title', '')}."]
     where = ", ".join(str(w[k]) for k in ("container", "publisher") if k in w)
@@ -260,7 +260,7 @@ def page(reg):
            'A work that nobody read has the state "not read"; its functions stay in the gap list '
            "unless a full derivation closes them."), ""]
     for key, w in sorted(reg.works.items()):
-        out += [f"## {key}", "", citation(key, w), "", f"Publication data checked: {w.get('checked', 'no')}.", "",
+        out += [f"## {key}", "", citation(w), "", f"Publication data checked: {w.get('checked', 'no')}.", "",
                 f"Read state: {GAP_WORDS[reg.work_read(key)]}.", ""]
         names = users(reg, key)
         out += ["Functions: " + (", ".join(f"`{n}`" for n in names) if names else "none") + ".", ""]
