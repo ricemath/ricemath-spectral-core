@@ -1058,7 +1058,8 @@ package body Fourier_Suite is
                Fvar  : D.Variance_Array (1 .. Total);
                Bins  : D.Complex_Array (1 .. Half);
                Var   : D.Variance_Array (1 .. Half);
-               Work  : D.Complex_Array (1 .. A.Irfftn_Scratch_Len (Shape, Axes));
+               Work  :
+                 D.Complex_Array (1 .. A.Irfftn_Scratch_Len (Shape, Axes));
                Err   : Error;
                Worst : Long_Float := 0.0;
             begin
@@ -1071,7 +1072,16 @@ package body Fourier_Suite is
                   Csd (I) := (Re => Sd (I), Im => 0.0);
                end loop;
                A.Fftn_U
-                 (Cx, Csd, Shape, Axes, Forward, Backward, Full, Fvar, Work, Err);
+                 (Cx,
+                  Csd,
+                  Shape,
+                  Axes,
+                  Forward,
+                  Backward,
+                  Full,
+                  Fvar,
+                  Work,
+                  Err);
                Assert (Err.Kind = Ok, Label & ": fftn_u: " & Message (Err));
                A.Rfftn_U (X, Sd, Shape, Axes, Backward, Bins, Var, Work, Err);
                Assert (Err.Kind = Ok, Label & ": rfftn_u: " & Message (Err));
@@ -1092,9 +1102,8 @@ package body Fourier_Suite is
                                (Fl.To_F64
                                   (abs (Var (I + 1).Im - Fvar (Idx).Im)),
                                 Fl.To_F64
-                                  (abs
-                                     (Var (I + 1).Covariance
-                                      - Fvar (Idx).Covariance)))));
+                                  (abs (Var (I + 1).Covariance
+                                        - Fvar (Idx).Covariance)))));
                   end;
                end loop;
                Assert (Worst < Tol, Label & ": rfftn_u equals fftn_u");
@@ -1138,7 +1147,8 @@ package body Fourier_Suite is
          A.Rfftn_U
            (Real, [1 => -1.0], [6], [0], Backward, Bins, Var, Work, Err);
          Assert (Err.Kind = Invalid_Input, "rfftn_u: negative std_dev");
-         A.Rfftn_U (Real, [0.1, 0.2], [6], [0], Backward, Bins, Var, Work, Err);
+         A.Rfftn_U
+           (Real, [0.1, 0.2], [6], [0], Backward, Bins, Var, Work, Err);
          Assert (Err.Kind = Length, "rfftn_u: std_dev length");
          A.Rfftn_U
            (Real, Sd1, [6], [0], Backward, Bins, Var (1 .. 3), Work, Err);
@@ -1149,8 +1159,15 @@ package body Fourier_Suite is
            (Bins, Zero, [6], [0], Backward, Out6, Dev6 (1 .. 5), Work, Err);
          Assert (Err.Kind = Length, "irfftn_u: out_std_dev length");
          A.Irfftn_U
-           (Bins, [1 => (Re => -1.0, Im => 0.0)], [6], [0], Backward,
-            Out6, Dev6, Work, Err);
+           (Bins,
+            [1 => (Re => -1.0, Im => 0.0)],
+            [6],
+            [0],
+            Backward,
+            Out6,
+            Dev6,
+            Work,
+            Err);
          Assert (Err.Kind = Invalid_Input, "irfftn_u: negative std_dev");
       end Test_Real_Axes_U;
 
