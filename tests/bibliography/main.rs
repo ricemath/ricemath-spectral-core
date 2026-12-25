@@ -62,7 +62,8 @@ fn fails_with(case: &str, files: &[(&str, &str)], needle: &str) {
     assert!(text.contains(needle), "{case}: {text}");
 }
 
-const DEFINITION: &str = "[\"alpha\"]\nkind = \"definition\"\nmethod = \"docs/methods/a.md#alpha\"\n";
+const DEFINITION: &str =
+    "[\"alpha\"]\nkind = \"definition\"\nmethod = \"docs/methods/a.md#alpha\"\n";
 
 #[test]
 fn a_function_with_no_entry_fails_and_is_named() {
@@ -123,7 +124,9 @@ fn a_complete_function_in_the_gap_list_fails() {
 
 #[test]
 fn a_name_that_is_not_in_src_fails() {
-    let both = format!("{DEFINITION}\n[\"beta\"]\nkind = \"definition\"\nmethod = \"docs/methods/a.md#alpha\"\n");
+    let both = format!(
+        "{DEFINITION}\n[\"beta\"]\nkind = \"definition\"\nmethod = \"docs/methods/a.md#alpha\"\n"
+    );
     fails_with(
         "nosuch",
         &[("docs/bibliography/functions.toml", &both)],
@@ -175,12 +178,18 @@ fn a_direct_ref_without_a_locator_fails() {
 
 #[test]
 fn a_generated_file_that_was_edited_fails() {
-    let root = sample("edited", &[("docs/bibliography/functions.toml", DEFINITION)]);
+    let root = sample(
+        "edited",
+        &[("docs/bibliography/functions.toml", DEFINITION)],
+    );
     assert!(check_after_write(&root).0);
     fs::write(root.join("docs/bibliography/works.bib"), "edited\n").unwrap();
     let (ok, text) = tool(&root, "--check");
     assert!(!ok);
-    assert!(text.contains("works.bib: differs from the generated text"), "{text}");
+    assert!(
+        text.contains("works.bib: differs from the generated text"),
+        "{text}"
+    );
 }
 
 #[test]
