@@ -102,7 +102,7 @@ def candidates(name: str, lang: str) -> set[str]:
         forms = {b + w for w in UNCERTAINTY_WORDS}
     if f32 and F32[lang] == "suffix":
         forms = {f + s for f in forms for s in ("f32", "32", "float", "single")}
-    out = set(forms)
+    out = forms.copy()
     for f in forms:
         out.update(f + e for e in IGNORED_ENDINGS)
     return out
@@ -128,6 +128,37 @@ def read_exceptions(path: Path) -> list[tuple[str, str, str]]:
     return rows
 
 
+def exception_errors(lang: str, funcs: list[str], mine: dict[str, str]) -> list[str]:
+    """Return the errors of the exception rows of one language."""
+    errors: list[str] = []
+    for fn, why in mine.items():
+        if BAD_REASONS.search(why):
+            errors.append(f"{lang}: exception for {fn} has a bad reason: {why}")
+        if not why:
+            errors.append(f"{lang}: exception for {fn} has no reason")
+        if fn == F32_WILDCARD:
+            if F32[lang] != "none":
+                errors.append(f"{lang}: exception {F32_WILDCARD} is not necessary (the language has a 32-bit type)")
+        elif fn not in funcs:
+            errors.append(f"{lang}: exception for {fn} names no function of the header")
+    return errors
+
+
+def lang_errors(lang: str, called: list[str], funcs: list[str], words: set[str], mine: dict[str, str]) -> tuple[list[str], int]:
+    """Return (error lines, number of found functions) of one language."""
+    errors = exception_errors(lang, funcs, mine)
+    covered = 0
+    for fn in called:
+        wildcard = fn.endswith("_f32") and F32[lang] == "none" and F32_WILDCARD in mine
+        if present(fn, lang, words):
+            covered += 1
+            if fn in mine:
+                errors.append(f"{lang}: exception for {fn} is not necessary (the function is there)")
+        elif fn not in mine and not wildcard:
+            errors.append(f"{lang}: missing function {fn}")
+    return errors, covered
+
+
 def check(root: Path, coverage: Path, only: str | None = None) -> tuple[list[str], list[str]]:
     """Return (error lines, one report line for each language)."""
     errors: list[str] = []
@@ -139,43 +170,28 @@ def check(root: Path, coverage: Path, only: str | None = None) -> tuple[list[str
     rows = read_exceptions(coverage) if coverage.exists() else []
     if not coverage.exists():
         errors.append(f"{coverage} is missing")
-    used: set[tuple[str, str, str]] = set()
     for lang in SOURCES:
         if only and lang != only:
             continue
-        words = tokens(root, lang)
         mine = {fn: why for (lg, fn, why) in rows if lg == lang}
-        for fn, why in mine.items():
-            if BAD_REASONS.search(why):
-                errors.append(f"{lang}: exception for {fn} has a bad reason: {why}")
-            if not why:
-                errors.append(f"{lang}: exception for {fn} has no reason")
-        covered = 0
-        for fn in called:
-            if present(fn, lang, words):
-                covered += 1
-                if fn in mine:
-                    errors.append(f"{lang}: exception for {fn} is not necessary (the function is there)")
-                continue
-            is_f32 = fn.endswith("_f32")
-            if fn in mine:
-                alt = mine[fn]
-                used.add((lang, fn, alt))
-                if norm(alt) in words or not re.fullmatch(r"[A-Za-z0-9_]+", alt):
-                    continue
-                continue
-            if is_f32 and F32[lang] == "none" and F32_WILDCARD in mine:
-                used.add((lang, F32_WILDCARD, mine[F32_WILDCARD]))
-                continue
-            errors.append(f"{lang}: missing function {fn}")
-        for fn in mine:
-            if fn == F32_WILDCARD:
-                if F32[lang] != "none":
-                    errors.append(f"{lang}: exception {F32_WILDCARD} is not necessary (the language has a 32-bit type)")
-            elif fn not in funcs:
-                errors.append(f"{lang}: exception for {fn} names no function of the header")
+        errs, covered = lang_errors(lang, called, funcs, tokens(root, lang), mine)
+        errors.extend(errs)
         report.append(f"{lang}: {covered} of {len(called)} functions found, {len(mine)} exception line(s)")
     return errors, report
+
+
+def remove_function(folder: Path, fn: str) -> None:
+    """Replace each word that spells the function `fn` in the files of a folder."""
+    target = norm(fn)
+    names = (target, norm(PREFIX) + target)
+
+    def repl(m: re.Match) -> str:
+        return "removed_word" if norm(m.group(0)) in names else m.group(0)
+
+    for f in folder.rglob("*"):
+        if f.is_file():
+            text = f.read_text(encoding="utf-8", errors="replace")
+            f.write_text(re.sub(r"[A-Za-z][A-Za-z0-9_]*", repl, text), encoding="utf-8")
 
 
 def self_test(root: Path, coverage: Path) -> int:
@@ -186,16 +202,7 @@ def self_test(root: Path, coverage: Path) -> int:
             t = Path(tmp)
             shutil.copytree(root / "capi/include", t / "capi/include")
             shutil.copytree(root / lang, t / lang)
-            target = norm(fn)
-            for f in (t / lang).rglob("*"):
-                if f.is_file():
-                    text = f.read_text(encoding="utf-8", errors="replace")
-                    text = re.sub(
-                        r"[A-Za-z][A-Za-z0-9_]*",
-                        lambda m: "removed_word" if norm(m.group(0)) in (target, norm(PREFIX) + target) else m.group(0),
-                        text,
-                    )
-                    f.write_text(text, encoding="utf-8")
+            remove_function(t / lang, fn)
             errs, _ = check(t, coverage, only=lang)
             if not any(e.startswith(f"{lang}: missing function {fn}") for e in errs):
                 print(f"self-test FAILED: removing {fn} from {lang} was not found")
