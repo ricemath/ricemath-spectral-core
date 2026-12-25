@@ -611,10 +611,10 @@ package body Ricemath_Spectral_Core.Generic_Axes is
       Value := (Re => 1.0, Im => 0.0);
       for Ax in 0 .. Shape'Length - 1 loop
          declare
-            N  : constant Natural := Axis_Len (Shape, Ax);
-            Kd : constant Natural :=
+            N       : constant Natural := Axis_Len (Shape, Ax);
+            Kd      : constant Natural :=
               K / Stride (Half, Ax) mod Axis_Len (Half, Ax);
-            Jd : constant Natural := J / Stride (Shape, Ax) mod N;
+            Jd      : constant Natural := J / Stride (Shape, Ax) mod N;
             In_Axes : Boolean := False;
          begin
             for A of Axes loop
@@ -625,8 +625,8 @@ package body Ricemath_Spectral_Core.Generic_Axes is
                  D.Mul
                    (Value,
                     D.Unit
-                      (Natural (Wide (Times) * Wide (Kd) * Wide (Jd)
-                                mod Wide (N)),
+                      (Natural
+                         (Wide (Times) * Wide (Kd) * Wide (Jd) mod Wide (N)),
                        N,
                        Dir));
             elsif Kd /= Jd then
@@ -685,8 +685,8 @@ package body Ricemath_Spectral_Core.Generic_Axes is
       Scratch  : in out D.Complex_Array;
       Err      : out Error)
    is
-      Total  : Natural;
-      Half   : Natural;
+      Total : Natural;
+      Half  : Natural;
    begin
       Check_Real (Shape, Axes, Total, Half, Err);
       Check_Exact ("x", Total, X'Length, Err);
@@ -780,8 +780,7 @@ package body Ricemath_Spectral_Core.Generic_Axes is
       declare
          Last : constant Natural := Axes (Axes'Last);
          N    : constant Natural := Axis_Len (Shape, Last);
-         Step : constant Natural :=
-           Stride (Half_Of (Shape, Last), Last);
+         Step : constant Natural := Stride (Half_Of (Shape, Last), Last);
          C    : constant Real := Scale (Shape, Axes, Inverse, Nrm);
       begin
          for J in 0 .. Total - 1 loop
