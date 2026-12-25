@@ -9,10 +9,7 @@ import re
 import sys
 from pathlib import Path
 
-EXCEPTIONS = {
-    "rfftn_u": "the uncertainty form of Rfftn is open for a later row",
-    "irfftn_u": "the uncertainty form of Irfftn is open for a later row",
-}
+EXCEPTIONS: dict[str, str] = {}
 
 
 def rust_names(text: str) -> set[str]:

@@ -1762,7 +1762,7 @@ end;
 0.00 0.00
 ```
 
-**Method:** One line at a time through the scratch list. The uncertainty form `Rfftn_U` of Rust is absent from the Ada crate. `tools/check_language_functions.py` reports it.
+**Method:** One line at a time through the scratch list.
 
 ### Irfftn
 
@@ -1817,7 +1817,97 @@ end;
 4.00
 ```
 
-**Method:** One line at a time through the scratch list. The uncertainty form `Irfftn_U` of Rust is absent from the Ada crate. `tools/check_language_functions.py` reports it.
+**Method:** One line at a time through the scratch list.
+
+
+### Rfftn_U
+
+**In plain words:** The same as `Rfftn`, and it also gives the variance of each bin.
+
+**Call:** `A.Rfftn_U (X, Std_Dev, Shape, Axes, Nrm, Output, Variance, Scratch, Err);`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `X`, `Shape`, `Axes`, `Nrm` | | | As `Rfftn` | |
+| `Std_Dev` | `F.Real_Array` | same as `X` | Standard uncertainty of each sample | One item or the product of `Shape`; finite, not negative |
+| `Output` | `D.Complex_Array` | same as `X` | The result | Half product |
+| `Variance` | `D.Variance_Array` | square of `X` | Variance of each bin | Half product |
+| `Scratch` | `D.Complex_Array` | none | Work list | At least `Rfftn_Scratch_Len` |
+
+**Result:** `Output` of `Rfftn`, and the exact variance of each bin. The errors of the samples are independent.
+
+**Errors:**
+
+| Error | Cause | Fix |
+| --- | --- | --- |
+| `Length` or `Invalid_Input "std_dev"` | Wrong length, negative or not finite | Use finite values from 0 |
+| `Length "variance"` | Wrong length | Use the half product |
+| Those of `Rfftn` | | |
+
+**Example:**
+
+```ada
+declare
+   X    : constant F.Real_Array := [1.0, 2.0, 3.0, 4.0];
+   Sd   : constant F.Real_Array := [1 => 0.5];
+   Bins : D.Complex_Array (1 .. 4);
+   Var  : D.Variance_Array (1 .. 4);
+   Work : D.Complex_Array (1 .. A.Rfftn_Scratch_Len ([2, 2], [0, 1]));
+   Err  : Error;
+begin
+   A.Rfftn_U (X, Sd, [2, 2], [0, 1], Backward, Bins, Var, Work, Err);
+   Put_Line (Show (Var (1).Re));
+end;
+```
+
+**Method:** The sum over the samples for each bin, so the work is the number of bins times the number of samples.
+
+### Irfftn_U
+
+**In plain words:** The same as `Irfftn`, and it also gives the standard uncertainty of each sample.
+
+**Call:** `A.Irfftn_U (X, Std_Dev, Shape, Axes, Nrm, Output, Out_Std_Dev, Scratch, Err);`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `X`, `Shape`, `Axes`, `Nrm` | | | As `Irfftn` | |
+| `Std_Dev` | `D.Complex_Array` | same as `X` | Standard uncertainty of each part of each bin | One item or the half product; finite, not negative |
+| `Output` | `F.Real_Array` | same as `X` | The result | Product of `Shape` |
+| `Out_Std_Dev` | `F.Real_Array` | same as `X` | Standard uncertainty of each sample | Product of `Shape` |
+| `Scratch` | `D.Complex_Array` | none | Work list | At least `Irfftn_Scratch_Len` |
+
+**Result:** `Output` of `Irfftn`, and the exact standard uncertainty of each sample.
+
+**Errors:**
+
+| Error | Cause | Fix |
+| --- | --- | --- |
+| `Length` or `Invalid_Input "std_dev"` | Wrong length, negative or not finite | Use finite values from 0 |
+| `Length "out_std_dev"` | Wrong length | Use the product of `Shape` |
+| Those of `Irfftn` | | |
+
+**Example:**
+
+```ada
+declare
+   Bins : constant D.Complex_Array :=
+     [Cx (10.0, 0.0), Cx (-2.0, 0.0), Cx (-4.0, 0.0), Cx (0.0, 0.0)];
+   Sd   : constant D.Complex_Array := [1 => Cx (0.0, 0.0)];
+   Back : F.Real_Array (1 .. 4);
+   Dev  : F.Real_Array (1 .. 4);
+   Work : D.Complex_Array (1 .. A.Irfftn_Scratch_Len ([2, 2], [0, 1]));
+   Err  : Error;
+begin
+   A.Irfftn_U (Bins, Sd, [2, 2], [0, 1], Backward, Back, Dev, Work, Err);
+   Put_Line (Show (Dev (1)));
+end;
+```
+
+**Method:** The sum over the bins for each sample.
 
 ### Polar
 
