@@ -30,6 +30,10 @@ fn work_len(n: usize) -> usize {
 /// assert_eq!(fft_scratch_len(8), 16);
 /// assert!(fft_scratch_len(7) > 7);
 /// ```
+///
+/// # References
+///
+/// method in docs/methods/fourier.md#fft_scratch_len
 #[must_use]
 pub fn fft_scratch_len(n: usize) -> usize {
     work_len(n).saturating_add(n)
@@ -53,6 +57,10 @@ pub fn fft_scratch_len(n: usize) -> usize {
 /// assert!(next_fast_len(0).is_err());
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// method in docs/methods/fourier.md#next_fast_len
 pub fn next_fast_len(n: usize) -> Result<usize, Error> {
     if n == 0 {
         return Err(Error::InvalidInput {
@@ -190,6 +198,15 @@ fn scale<T: Float>(values: &mut [Complex<T>], c: T) {
 /// assert_eq!(out[0].re, 7.0);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// method in docs/methods/fourier.md#fft
+/// cooley1965 (not read, algorithm)
+/// bluestein1970 (not read, algorithm)
+/// numpy-fft (not read, see-also)
+/// in the gap list: only a paper that nobody read here (cooley1965, bluestein1970)
+/// no derivation
 pub fn fft<T: Float>(
     x: &[Complex<T>],
     direction: Direction,
@@ -272,6 +289,11 @@ fn parts<T: Float>(std_dev: &[Complex<T>], j: usize) -> (T, T) {
 /// assert_eq!(variance[0].re, 25.0);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// same as `fft`
+/// in the gap list: same-as fft, which is not complete
 pub fn fft_u<T: Float>(
     x: &[Complex<T>],
     std_dev: &[Complex<T>],
@@ -327,6 +349,12 @@ pub fn fft_u<T: Float>(
 /// assert_eq!((out[0].re, out[2].re), (10.0, -2.0));
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// method in docs/methods/fourier.md#rfft
+/// numpy-fft (not read, see-also)
+/// in the gap list: only the numpy documentation, not read
 pub fn rfft<T: Float>(
     x: &[T],
     norm: Norm,
@@ -378,6 +406,11 @@ pub fn rfft<T: Float>(
 /// assert_eq!(variance[0].re, 0.5);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// same as `rfft`
+/// in the gap list: same-as rfft, which is not complete
 pub fn rfft_u<T: Float>(
     x: &[T],
     std_dev: &[T],
@@ -449,6 +482,12 @@ fn whole<T: Float>(x: &[Complex<T>], n: usize, i: usize) -> Complex<T> {
 /// assert_eq!(out, [1.0, 2.0, 3.0, 4.0]);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// method in docs/methods/fourier.md#irfft
+/// numpy-fft (not read, see-also)
+/// in the gap list: only the numpy documentation, not read
 pub fn irfft<T: Float>(
     x: &[Complex<T>],
     norm: Norm,
@@ -501,6 +540,11 @@ pub fn irfft<T: Float>(
 /// assert!((u[0] - 0.5_f64.sqrt()).abs() < 1e-12);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// same as `irfft`
+/// in the gap list: same-as irfft, which is not complete
 pub fn irfft_u<T: Float>(
     x: &[Complex<T>],
     std_dev: &[Complex<T>],

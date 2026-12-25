@@ -82,6 +82,10 @@ pub(crate) fn factor<T: Float>(n: usize, direction: Direction, norm: Norm) -> T 
 /// assert_eq!(out[0].re, 3.0);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// method in docs/methods/dft.md#dft_direct
 pub fn dft_direct<T: Float>(
     x: &[Complex<T>],
     direction: Direction,
@@ -143,6 +147,10 @@ pub fn dft_direct<T: Float>(
 /// assert_eq!(variance[0].re, 25.0);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// same as `dft_direct`
 pub fn dft_direct_u<T: Float>(
     x: &[Complex<T>],
     std_dev: &[Complex<T>],

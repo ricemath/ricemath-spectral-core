@@ -80,6 +80,10 @@ fn denominator(n: usize, kind: RealKind) -> usize {
 /// use ricemath_spectral_core::{RealKind, real_scratch_len};
 /// assert_eq!(real_scratch_len(4, RealKind::Dct2), 32);
 /// ```
+///
+/// # References
+///
+/// method in docs/methods/cosine.md#real_scratch_len
 #[must_use]
 pub fn real_scratch_len(n: usize, kind: RealKind) -> usize {
     if extended(kind) {
@@ -250,6 +254,14 @@ fn turn<T: Float>(angle: T) -> Complex<T> {
 /// assert_eq!(out[0], 6.0);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// method in docs/methods/cosine.md#real_transform
+/// makhoul1980 (not read, algorithm)
+/// scipy-fft (not read, see-also)
+/// in the gap list: only the scipy documentation and makhoul1980, not read
+/// no derivation
 pub fn real_transform<T: Float>(
     x: &[T],
     kind: RealKind,
@@ -306,6 +318,11 @@ pub fn real_transform<T: Float>(
 /// assert_eq!(out, [1.0, 2.0]);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// same as `real_transform`
+/// in the gap list: same-as real_transform, which is not complete
 pub fn inverse_real_transform<T: Float>(
     x: &[T],
     kind: RealKind,
@@ -359,6 +376,11 @@ pub fn inverse_real_transform<T: Float>(
 /// assert_eq!(std_out, [0.0; 2]);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// same as `real_transform`
+/// in the gap list: same-as real_transform, which is not complete
 pub fn real_transform_u<T: Float>(
     x: &[T],
     std_dev: &[T],

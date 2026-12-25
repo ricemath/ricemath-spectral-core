@@ -121,6 +121,10 @@ fn step_of(shape: &[usize], lay: &Layout, axis: usize, half: bool) -> usize {
 /// use ricemath_spectral_core::{fftn_scratch_len, rfftn_scratch_len};
 /// assert_eq!(rfftn_scratch_len(&[3, 4], &[0, 1]), fftn_scratch_len(&[3, 4], &[0, 1]));
 /// ```
+///
+/// # References
+///
+/// method in docs/methods/realn.md#rfftn_scratch_len
 #[must_use]
 pub fn rfftn_scratch_len(shape: &[usize], axes: &[usize]) -> usize {
     fftn_scratch_len(shape, axes)
@@ -139,6 +143,10 @@ pub fn rfftn_scratch_len(shape: &[usize], axes: &[usize]) -> usize {
 /// use ricemath_spectral_core::{fftn_scratch_len, irfftn_scratch_len};
 /// assert_eq!(irfftn_scratch_len(&[3, 4], &[0, 1]), 9 + fftn_scratch_len(&[3, 4], &[0, 1]));
 /// ```
+///
+/// # References
+///
+/// method in docs/methods/realn.md#irfftn_scratch_len
 #[must_use]
 pub fn irfftn_scratch_len(shape: &[usize], axes: &[usize]) -> usize {
     let copy = match axes.last() {
@@ -218,6 +226,12 @@ fn pass<T: Float>(
 /// assert_eq!(out[1].re, -2.0);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// method in docs/methods/realn.md#rfftn
+/// numpy-fft (not read, see-also)
+/// in the gap list: only the numpy documentation, not read
 pub fn rfftn<T: Float>(
     x: &[T],
     shape: &[usize],
@@ -326,6 +340,11 @@ fn kernel<T: Float>(
 /// assert_eq!(var[0].re, 1.0);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// same as `rfftn`
+/// in the gap list: same-as rfftn, which is not complete
 pub fn rfftn_u<T: Float>(
     x: &[T],
     std_dev: &[T],
@@ -406,6 +425,12 @@ pub fn rfftn_u<T: Float>(
 /// assert_eq!(back, x);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// method in docs/methods/realn.md#irfftn
+/// numpy-fft (not read, see-also)
+/// in the gap list: only the numpy documentation, not read
 pub fn irfftn<T: Float>(
     x: &[Complex<T>],
     shape: &[usize],
@@ -494,6 +519,11 @@ pub fn irfftn<T: Float>(
 /// assert_eq!(u, [0.0; 4]);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// same as `irfftn`
+/// in the gap list: same-as irfftn, which is not complete
 pub fn irfftn_u<T: Float>(
     x: &[Complex<T>],
     std_dev: &[Complex<T>],

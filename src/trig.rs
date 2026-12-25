@@ -240,6 +240,10 @@ fn hartley_core<T: Float>(x: &[T], sd: Option<&[T]>, norm: Norm, inverse: bool, 
 ///
 /// # Errors
 /// `x` empty or not finite; `out` of a different length from `x`.
+///
+/// # References
+///
+/// method in docs/methods/trig.md#hartley
 pub fn hartley<T: Float>(x: &[T], norm: Norm, out: &mut [T]) -> Result<(), Error> {
     check_trig(x, out)?;
     hartley_core(x, None, norm, false, out);
@@ -250,6 +254,10 @@ pub fn hartley<T: Float>(x: &[T], norm: Norm, out: &mut [T]) -> Result<(), Error
 ///
 /// # Errors
 /// The same as [`hartley`].
+///
+/// # References
+///
+/// method in docs/methods/trig.md#inverse_hartley
 pub fn inverse_hartley<T: Float>(x: &[T], norm: Norm, out: &mut [T]) -> Result<(), Error> {
     check_trig(x, out)?;
     hartley_core(x, None, norm, true, out);
@@ -260,6 +268,10 @@ pub fn inverse_hartley<T: Float>(x: &[T], norm: Norm, out: &mut [T]) -> Result<(
 ///
 /// # Errors
 /// The errors of [`hartley`]; `std_dev` of a wrong length or not finite and not negative; `std_out` of a different length from `x`.
+///
+/// # References
+///
+/// same as `hartley`
 pub fn hartley_u<T: Float>(
     x: &[T],
     std_dev: &[T],
@@ -301,6 +313,10 @@ fn check_mdct<T: Float>(
 ///
 /// # Errors
 /// `x` of zero or odd length; `window` of a different length from `x`; `out` of a length other than `N`; a value not finite.
+///
+/// # References
+///
+/// method in docs/methods/trig.md#mdct
 pub fn mdct<T: Float>(x: &[T], window: &[T], out: &mut [T]) -> Result<(), Error> {
     check_mdct(x.len(), window, x, out, "x", x.len() / 2)?;
     let n = x.len() / 2;
@@ -321,6 +337,10 @@ pub fn mdct<T: Float>(x: &[T], window: &[T], out: &mut [T]) -> Result<(), Error>
 ///
 /// # Errors
 /// `x` empty; `window` of a length other than `2N`; `out` of a length other than `2N`; a value not finite.
+///
+/// # References
+///
+/// method in docs/methods/trig.md#imdct
 pub fn imdct<T: Float>(x: &[T], window: &[T], out: &mut [T]) -> Result<(), Error> {
     let n = x.len();
     check_mdct(2 * n, window, x, out, "x", 2 * n)?;
@@ -438,6 +458,10 @@ fn permute<T: Float>(out: &mut [T], bits: u32, inverse: bool) {
 ///
 /// # Errors
 /// `x` empty, not finite, or of a length that is not a power of two; `out` of a different length from `x`.
+///
+/// # References
+///
+/// method in docs/methods/trig.md#walsh_hadamard
 pub fn walsh_hadamard<T: Float>(
     x: &[T],
     order: WalshOrder,
@@ -451,6 +475,10 @@ pub fn walsh_hadamard<T: Float>(
 ///
 /// # Errors
 /// The same as [`walsh_hadamard`].
+///
+/// # References
+///
+/// method in docs/methods/trig.md#inverse_walsh_hadamard
 pub fn inverse_walsh_hadamard<T: Float>(
     x: &[T],
     order: WalshOrder,
