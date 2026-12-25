@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Fail when a public Rust function has no section in docs/ada.md and no reason.
 
 The Rust names come from the `pub use` lines of src/lib.rs. Each name
@@ -18,7 +17,7 @@ EXCEPTIONS = {
 def rust_names(text):
     names = set()
     pattern = r"^pub use [^{;]*\{([^}]*)\};|^pub use [\w:]+::(\w+);"
-    for m in re.finditer(pattern, text, re.M | re.S):
+    for m in re.finditer(pattern, text, re.MULTILINE | re.DOTALL):
         for n in re.split(r"[,\s]+", m.group(1) or m.group(2)):
             if n and n[0].islower():
                 names.add(n)
@@ -27,7 +26,7 @@ def rust_names(text):
 
 def ada_heads(text):
     heads = set()
-    for line in re.findall(r"^### (.+)$", text, re.M):
+    for line in re.findall(r"^### (.+)$", text, re.MULTILINE):
         heads.update(x.strip() for x in line.split(","))
     return heads
 
@@ -48,7 +47,7 @@ def main():
     if missing:
         print("Ada coverage: no section and no reason for: " + ", ".join(missing))
         return 1
-    print("Ada coverage: ok (%d functions)" % len(names))
+    print(f"Ada coverage: ok ({len(names)} functions)")
     return 0
 
 
