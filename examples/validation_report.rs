@@ -16,9 +16,10 @@ mod common;
 
 use core::fmt::Write as _;
 use ricemath_spectral_core::{
-    AxisKind, Complex, ComplexVariance, Direction, Float, Norm, RealKind, fft, fft_scratch_len,
-    fft_u, fftfreq, fftn, fftn_scratch_len, next_fast_len, polar, real_scratch_len, real_transform,
-    rfft, rfftfreq, transform_axes, transform_axes_scratch_len,
+    AxisKind, Complex, ComplexVariance, Direction, Float, Norm, RealKind, dft_direct, fft,
+    fft_scratch_len, fft_u, fftfreq, fftn, fftn_scratch_len, inverse_real_transform, irfft,
+    next_fast_len, polar, real_scratch_len, real_transform, rfft, rfftfreq, transform_axes,
+    transform_axes_scratch_len,
 };
 use std::io::Write as _;
 
@@ -326,6 +327,56 @@ fn run_next_fast_len() -> Result<usize, String> {
     Ok(rows.len())
 }
 
+/// `dft_direct`: the direct sum against the `dft` fixture rows.
+fn run_dft_direct<T: Float>() -> Result<(usize, f64), String> {
+    let rows = common::rows("dft");
+    let mut worst = 0.0_f64;
+    for r in &rows {
+        let x = complex::<T>(arg(r, 2)?);
+        let mut out = vec![Complex::ZERO; x.len()];
+        let (way, norm) = (direction(arg(r, 0)?), norm_of(arg(r, 1)?));
+        dft_direct(&x, way, norm, &mut out).map_err(|e| e.to_string())?;
+        let want: Vec<f64> = common::list(r.value);
+        worst = worst.max(worst_of(&parts(&out), &want, Some(fixture_scale(r)?))?);
+    }
+    Ok((rows.len(), worst))
+}
+
+/// `irfft`: the inverse of each `rfft` fixture row gives back the real input of the row.
+fn run_irfft<T: Float>() -> Result<(usize, f64), String> {
+    let rows = common::rows("rfft");
+    let mut worst = 0.0_f64;
+    for r in &rows {
+        let want: Vec<f64> = common::list(arg(r, 0)?);
+        let x = complex::<T>(r.value);
+        let mut out = vec![T::ZERO; want.len()];
+        let mut scratch = vec![Complex::ZERO; fft_scratch_len(want.len())];
+        irfft(&x, Norm::Backward, &mut out, &mut scratch).map_err(|e| e.to_string())?;
+        worst = worst.max(worst_of(&out, &want, Some(fixture_scale(r)?))?);
+    }
+    Ok((rows.len(), worst))
+}
+
+/// `inverse_real_transform`: the inverse of each `real_transform` row gives back its input.
+fn run_inverse_real<T: Float>() -> Result<(usize, f64), String> {
+    let rows = common::rows("real_transform");
+    let mut worst = 0.0_f64;
+    for r in &rows {
+        let kind = real_kind(arg(r, 0)?)?;
+        let want: Vec<f64> = common::list(arg(r, 1)?);
+        let x: Vec<T> = common::list::<f64>(r.value)
+            .into_iter()
+            .map(T::from_f64)
+            .collect();
+        let mut out = vec![T::ZERO; x.len()];
+        let mut scratch = vec![Complex::ZERO; real_scratch_len(x.len(), kind)];
+        inverse_real_transform(&x, kind, Norm::Backward, &mut out, &mut scratch)
+            .map_err(|e| e.to_string())?;
+        worst = worst.max(worst_of(&out, &want, Some(fixture_scale(r)?))?);
+    }
+    Ok((rows.len(), worst))
+}
+
 /// The records of one function in both types.
 fn both(
     name: &'static str,
@@ -377,6 +428,23 @@ fn records() -> Result<Vec<Record>, String> {
         "rfftfreq",
         run_freq::<f64>("rfftfreq"),
         run_freq::<f32>("rfftfreq"),
+    )?);
+    all.extend(both(
+        "dft_direct",
+        run_dft_direct::<f64>(),
+        run_dft_direct::<f32>(),
+    )?);
+    all.extend(both("fft", run_dft::<f64>(), run_dft::<f32>())?);
+    all.extend(both(
+        "inverse_real_transform",
+        run_inverse_real::<f64>(),
+        run_inverse_real::<f32>(),
+    )?);
+    all.extend(both("irfft", run_irfft::<f64>(), run_irfft::<f32>())?);
+    all.extend(both(
+        "transform_axes",
+        run_mixed::<f64>(),
+        run_mixed::<f32>(),
     )?);
     Ok(all)
 }
