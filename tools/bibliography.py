@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Bibliography register: --check fails when it is wrong, --write makes the generated files.
 
 Standard library only. Run from anywhere: python3 -I tools/bibliography.py --check
@@ -342,7 +341,7 @@ def rewrite_functions_page(reg, text):
 
 
 def readme_text(reg, text):
-    total = sum(1 for n in reg.src)
+    total = len(reg.src)
     done = sum(1 for n in reg.src if reg.complete(n))
     line = (f"{START}\nSources: {done} of {total} public functions show a complete source and method; "
             f"{len(reg.gaps)} stay in the gap list. See [the bibliography](docs/pages/bibliography.md).\n{END}")
