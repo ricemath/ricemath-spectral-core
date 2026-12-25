@@ -350,6 +350,7 @@ def main():
     files = expected(reg)
     if args.write:
         for rel, text in files.items():
+            (reg.root / rel).parent.mkdir(parents=True, exist_ok=True)
             (reg.root / rel).write_text(text)
         print(f"bibliography: wrote {len(files)} files")
         return 0
