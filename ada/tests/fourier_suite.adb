@@ -1083,15 +1083,18 @@ package body Fourier_Suite is
                        + I / Step mod M * Step
                        + I mod Step;
                   begin
-                     for Pair of
-                       [(Var (I + 1).Re, Fvar (Idx).Re),
-                        (Var (I + 1).Im, Fvar (Idx).Im),
-                        (Var (I + 1).Covariance, Fvar (Idx).Covariance)]
-                     loop
-                        Worst :=
+                     Worst :=
+                       Long_Float'Max
+                         (Worst,
                           Long_Float'Max
-                            (Worst, Fl.To_F64 (abs (Pair (1) - Pair (2))));
-                     end loop;
+                            (Fl.To_F64 (abs (Var (I + 1).Re - Fvar (Idx).Re)),
+                             Long_Float'Max
+                               (Fl.To_F64
+                                  (abs (Var (I + 1).Im - Fvar (Idx).Im)),
+                                Fl.To_F64
+                                  (abs
+                                     (Var (I + 1).Covariance
+                                      - Fvar (Idx).Covariance)))));
                   end;
                end loop;
                Assert (Worst < Tol, Label & ": rfftn_u equals fftn_u");
