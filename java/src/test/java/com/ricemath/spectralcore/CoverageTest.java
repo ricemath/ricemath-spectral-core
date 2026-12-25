@@ -12,12 +12,14 @@ import java.util.regex.Pattern;
 /** Each function of the C header has a Java method or an entry in the exception list. Argument: the repository root. */
 public final class CoverageTest {
     /** Functions with no Java method, with the reason. The same list is in java/README.md. */
-    private static final Map<String, String> EXCEPTIONS = Map.of(
-        "fft_scratch_len", "the methods size their own buffers",
-        "real_scratch_len", "the methods size their own buffers",
-        "fftn_scratch_len", "the methods size their own buffers",
-        "transform_axes_scratch_len", "the methods size their own buffers",
-        "fft_batch_scratch_len", "the methods size their own buffers");
+    private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
+        Map.entry("fft_scratch_len", "the methods size their own buffers"),
+        Map.entry("real_scratch_len", "the methods size their own buffers"),
+        Map.entry("fftn_scratch_len", "the methods size their own buffers"),
+        Map.entry("transform_axes_scratch_len", "the methods size their own buffers"),
+        Map.entry("fft_batch_scratch_len", "the methods size their own buffers"),
+        Map.entry("rfftn_scratch_len", "the methods size their own buffers"),
+        Map.entry("irfftn_scratch_len", "the methods size their own buffers"));
 
     private CoverageTest() {
     }

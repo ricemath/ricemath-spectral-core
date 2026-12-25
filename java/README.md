@@ -11,11 +11,11 @@ Maven:
 <dependency>
   <groupId>com.ricemath</groupId>
   <artifactId>ricemath-spectral-core</artifactId>
-  <version>0.0.0</version>
+  <version>0.1.0</version>
 </dependency>
 ```
 
-Gradle: `implementation("com.ricemath:ricemath-spectral-core:0.0.0")`.
+Gradle: `implementation("com.ricemath:ricemath-spectral-core:0.1.0")`.
 
 The jar holds the C library for these platforms: linux-x86_64, linux-aarch64, macos-x86_64, macos-aarch64, windows-x86_64, windows-aarch64. Other platforms: build the C library and set the property below. Run with `--enable-native-access=ALL-UNNAMED`.
 
@@ -94,7 +94,21 @@ Choices are enums of `SpectralCore`: `Direction` (`FORWARD`, `INVERSE`), `Norm` 
 | `rfftfreq` | `n`, `spacing` | `n / 2 + 1` frequencies |
 | `fftshift`, `ifftshift` | complex `x`, `shape`, `axes` | a shifted copy of `x` |
 | `polar` | `re`, `im`, `varRe`, `varIm`, `covariance` | `Polar` (`PolarF` for `float`): amplitude and phase (radians) with standard uncertainties, by the first derivative. It throws for a value that is zero within its uncertainty. |
+| `rfftn`, `rfftnU` | real `x`, `shape`, `axes`, `norm` | the half spectrum as `re, im` pairs. The last of `axes` has `n / 2 + 1` bins. `rfftnU` also takes `stdDev` and gives the variances. |
+| `irfftn`, `irfftnU` | half spectrum `x`, `shape` of the real result, `axes`, `norm` | the real values. `irfftnU` gives `RealU` (`RealUF` for `float`). |
+| `hartley`, `inverseHartley`, `hartleyU` | real `x`, `norm` | the real Hartley transform, `sum x(j) (cos + sin)(2 pi j k / n)`, and its inverse. `hartleyU` gives `RealU`. |
+| `mdct`, `imdct` | `x`, `window` of `2n` values | `n` coefficients, or `2n` windowed samples for `imdct`. The window is the caller's. |
+| `walshHadamard`, `inverseWalshHadamard` | real `x` of power-of-two length, `Order`, `norm` | the Walsh-Hadamard transform in natural or sequency order. |
+| `realTransform` | `Kind` `DCT5` to `DCT8`, `DST5` to `DST8` | the types V to VIII, besides types I to IV. |
 | `nextFastLen` | `n` | the next length that is a product of 2, 3 and 5 |
+
+Examples that `NewTransformsTest` checks:
+
+- `walshHadamard(new double[] {1, 0, 0, 0}, Order.NATURAL, Norm.BACKWARD)` gives `{1, 1, 1, 1}`.
+- `hartley(new double[] {1, 0, 0, 0}, Norm.BACKWARD)` gives `{1, 1, 1, 1}`.
+- `rfftn(new double[] {1, 2, 3, 4}, new int[] {2, 2}, new int[] {0, 1}, Norm.BACKWARD)` gives the pairs `(10, 0), (-2, 0), (-4, 0), (0, 0)`.
+
+A bad input throws `SpectralException`. `Kind.INVALID_INPUT` names a length that is not a power of two for `walshHadamard`, an axis outside the shape, or a negative standard uncertainty. `Kind.LENGTH` names a wrong `window` length for `mdct` or a shape that does not fit `x`.
 
 The real transforms use the unnormalised form of `scipy.fft`.
 
@@ -107,6 +121,8 @@ The C library has no callback, so no Java method needs a functional interface. T
 - `fftn_scratch_len`
 - `transform_axes_scratch_len`
 - `fft_batch_scratch_len`
+- `rfftn_scratch_len`
+- `irfftn_scratch_len`
 
 ## Release notes
 

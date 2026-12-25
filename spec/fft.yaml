@@ -1,0 +1,59 @@
+name: "fft"
+module: "src/fourier.rs"
+status: implemented
+functions:
+  - "fft"
+  - "fft_u"
+  - "fft_scratch_len"
+signatures: |
+  pub fn fft<T: Float>(
+      x: &[Complex<T>],
+      direction: Direction,
+      norm: Norm,
+      out: &mut [Complex<T>],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn fft_u<T: Float>(
+      x: &[Complex<T>],
+      std_dev: &[Complex<T>],
+      direction: Direction,
+      norm: Norm,
+      out: &mut [Complex<T>],
+      variance: &mut [ComplexVariance<T>],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn fft_scratch_len(n: usize) -> usize
+summary: "The complex Fourier transform of any length with numpy conventions, its exact variance form, and the scratch length."
+fixture: "tests/fixtures/values.tsv function=dft"
+formula: "out[k] = c * sum over j of x[j] e^(-+2 pi i j k / N); c comes from norm. The index product is reduced modulo N before each angle. fft_u: the squares of the kernel are a kernel at twice the frequency, so variance is exact. Bluestein's method is used when N has a prime factor above 5."
+range_note: "N at least 1; input values finite; out and scratch lengths as stated by fft_scratch_len; a value that grows beyond the float range gives an error that names x."
+citations:
+  - source: "Cooley and Tukey 1965 (PROVENANCE.md, Methods)"
+    locator: "missing"
+    read: "none"
+  - source: "Bluestein 1970 (PROVENANCE.md, Methods)"
+    locator: "missing"
+    read: "none"
+  - source: "numpy documentation of the conventions (PROVENANCE.md, Methods)"
+    locator: "missing"
+    read: "none"
+validation:
+  - route: "O"
+    what: "fixture rows dft and dft_u, f64 and f32"
+    test: "tests/fourier.rs::the_fast_transforms_replay_the_fixtures"
+  - route: "P"
+    what: "agreement with the direct sum for lengths 1 to 200"
+    test: "tests/fourier.rs::fft_agrees_with_the_direct_sum_for_lengths_1_to_200"
+  - route: "P"
+    what: "large and prime lengths against the direct sum"
+    test: "tests/fourier.rs::large_and_prime_lengths_agree_with_the_direct_sum"
+  - route: "P"
+    what: "fft_u variances against the direct sum"
+    test: "tests/fourier.rs::fft_u_variances_agree_with_the_direct_sum"
+types:
+  - "Complex"
+  - "ComplexVariance"
+  - "Direction"
+  - "Norm"
+  - "Float"
+  - "Error"

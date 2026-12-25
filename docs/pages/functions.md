@@ -305,6 +305,18 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 
 **How it fits:** [inverse_real_transform](#inverse_real_transform) undoes it. [real_transform_u](#real_transform_u) adds uncertainties. [transform_axes](#transform_axes) applies it to one axis of an array. It runs one [fft](#fft) inside.
 
+**In Go:** `RealTransform with types V to VIII`; see `docs/go.md`.
+
+**In Perl:** `real_transform` with `kind` 4 to 7 (types V to VIII); see `docs/perl.md`.
+
+**In MATLAB:** `ricemath.spectralcore.real_transform` and the related names; see `docs/matlab.md`.
+
+**In Excel (Office add-in):** `SPECTRALCORE.REAL_TRANSFORM`, `SPECTRALCORE.INVERSE_REAL_TRANSFORM` and `SPECTRALCORE.REAL_TRANSFORM_U` with `kind` 4 to 7; see `docs/excel.md`.
+
+**In Excel (XLL):** `SPECTRALCORE.REAL_TRANSFORM`, `SPECTRALCORE.INVERSE_REAL_TRANSFORM` and `SPECTRALCORE.REAL_TRANSFORM_U` with `kind` 4 to 7; see `docs/excel-xll.md`.
+
+**In R:** `real_transform`, `inverse_real_transform` and `real_transform_u` with `kind` 4 to 7; see `r/README.md`.
+
 ### inverse_real_transform
 
 **In plain words:** Undoes [real_transform](#real_transform): it gives back the samples from the coefficients. Use the same `kind` and `norm` as for the forward call.
@@ -367,6 +379,22 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **How it fits:** [inverse_hartley](#inverse_hartley) undoes it: it is the same sum with the scale of the other direction. [hartley_u](#hartley_u) adds uncertainties (inputs `std_dev`, `std_out` as for [trig_transform_u](#trig_transform_u)).
 
+**In C#:** `Hartley`, `InverseHartley` (64-bit and 32-bit) and `HartleyU` (64-bit only). Input real, output real of the same length. See `csharp/README.md`.
+
+**In Go:** `Hartley, InverseHartley, HartleyU`; see `docs/go.md`.
+
+**In Perl:** `hartley`, `inverse_hartley`, `hartley_u`; see `docs/perl.md`.
+
+**In MATLAB:** `ricemath.spectralcore.hartley` and the related names; see `docs/matlab.md`.
+
+**In Excel (Office add-in):** `HARTLEY`, `INVERSE_HARTLEY`, `HARTLEY_U`; see `docs/excel.md`.
+
+**In Excel (XLL):** `HARTLEY`, `INVERSE_HARTLEY`, `HARTLEY_U`; see `docs/excel-xll.md`.
+
+**In R:** `hartley`, `inverse_hartley`, `hartley_u`; see `r/README.md`.
+
+**In Ada:** `T.Hartley`, `T.Inverse_Hartley` and `T.Hartley_U` of `Generic_Trig`; see `docs/ada.md`.
+
 ### mdct
 
 **In plain words:** Computes the modified discrete cosine transform of a block of `2N` samples. It gives `N` coefficients.
@@ -378,6 +406,22 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 **It fails when:** `x` has zero or an odd length, `window` has another length than `x`, `out` does not have length `N`, or a value is not finite.
 
 **How it fits:** [imdct](#imdct) gives a block of `2N` samples from `N` coefficients: `y[n] = 2/N * window[n] * sum_k X[k] * cos(...)`. Add the blocks with an overlap of `N` samples. If the window obeys `w[n]^2 + w[n+N]^2 = 1` (Princen-Bradley, for example a sine window), the sum gives back the signal in the parts where two blocks meet.
+
+**In C#:** `Mdct(x, window)`: `2N` real samples in, `N` coefficients out. `Imdct(x, window)` gives `2N` samples back. A window of the wrong length throws `SpectralCoreException`. See `csharp/README.md`.
+
+**In Go:** `Mdct` and `Imdct`; see `docs/go.md`.
+
+**In Perl:** `mdct`, `imdct`; see `docs/perl.md`.
+
+**In MATLAB:** `ricemath.spectralcore.mdct` and the related names; see `docs/matlab.md`.
+
+**In Excel (Office add-in):** `MDCT`, `IMDCT`; see `docs/excel.md`.
+
+**In Excel (XLL):** `MDCT`, `IMDCT`; see `docs/excel-xll.md`.
+
+**In R:** `mdct`, `imdct`; see `r/README.md`.
+
+**In Ada:** `T.Mdct` and `T.Imdct` of `Generic_Trig`; see `docs/ada.md`.
 
 ### walsh_hadamard
 
@@ -391,7 +435,31 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **How it fits:** [inverse_walsh_hadamard](#inverse_walsh_hadamard) undoes it for the same `order` and `norm`.
 
+**In Ada:** `T.Walsh_Hadamard` and `T.Inverse_Walsh_Hadamard` of `Generic_Trig`; see `docs/ada.md`.
+
 ## Arrays, frequencies and shifts
+
+**In C#:** `WalshHadamard(x, order, norm)` and `InverseWalshHadamard`. The length must be a power of 2, else `SpectralCoreException` (kind `Length`). Example: `WalshHadamard([1, 2, 3, 4])` gives `[10, -2, -4, 0]`. See `csharp/README.md`.
+
+**In Go:** `WalshHadamard` and `InverseWalshHadamard`; see `docs/go.md`.
+
+**In Perl:** `walsh_hadamard`, `inverse_walsh_hadamard`; see `docs/perl.md`.
+
+**In MATLAB:** `ricemath.spectralcore.walsh_hadamard` and the related names; see `docs/matlab.md`.
+
+**In Excel (Office add-in):** `WALSH_HADAMARD`, `INVERSE_WALSH_HADAMARD`; see `docs/excel.md`.
+
+**In Excel (XLL):** `WALSH_HADAMARD`, `INVERSE_WALSH_HADAMARD`; see `docs/excel-xll.md`.
+
+**In R:** `walsh_hadamard`, `inverse_walsh_hadamard`; see `r/README.md`.
+
+**In Fortran:** `rfftn`, `irfftn`, `hartley`, `inverse_hartley`, `mdct`, `imdct`, `walsh_hadamard`, `inverse_walsh_hadamard`, and `RM_DCT5` to `RM_DST8` for `real_transform`; see `fortran/README.md`.
+
+**In COBOL:** the paragraphs `rm-rfftn`, `rm-irfftn`, `rm-hartley`, `rm-mdct`, `rm-walsh-hadamard` and their `-u`, `-f32` and inverse forms, and `rm-dct5` to `rm-dst8`; see `cobol/README.md`.
+
+**In Java:** `rfftn`, `irfftn`, `hartley`, `inverseHartley`, `mdct`, `imdct`, `walshHadamard`, `inverseWalshHadamard` and the `U` forms, and `Kind.DCT5` to `Kind.DST8`; see `java/README.md`.
+
+**In Ada:** `Hartley`, `Inverse_Hartley`, `Hartley_U`, `Mdct`, `Imdct`, `Walsh_Hadamard` and `Inverse_Walsh_Hadamard` of `Generic_Trig`; see `docs/ada.md`. `rfftn` and `irfftn` are not in the Ada crate yet: the crate has `Fftn` for complex data only.
 
 ### fftn_scratch_len
 
@@ -485,6 +553,20 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **How it fits:** [irfftn](#irfftn) goes back. [rfft](#rfft) is the case of one axis. [rfftn_u](#rfftn_u) adds uncertainties.
 
+**In C#:** `Rfftn(x, shape, axes, norm)`: real input, the complex half spectrum out as re, im pairs. The last axis has `n / 2 + 1` bins. See `csharp/README.md`.
+
+**In Go:** `Rfftn, RfftnU`; see `docs/go.md`.
+
+**In Perl:** `rfftn`, `rfftn_u`; see `docs/perl.md`.
+
+**In MATLAB:** MATLAB has no call for it: the output size depends on the shape, so the MEX gateway cannot give a fixed size; see `docs/matlab.md`.
+
+**In Excel (Office add-in):** `RFFTN`, `RFFTN_U`; see `docs/excel.md`.
+
+**In Excel (XLL):** `RFFTN`, `RFFTN_U`; see `docs/excel-xll.md`.
+
+**In R:** `rfftn`, `rfftn_u`; see `r/README.md`.
+
 ### rfftn_u
 
 **In plain words:** Does the work of [rfftn](#rfftn) and also gives the variance of each result. Use it when the real array has measurement errors.
@@ -501,6 +583,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **How it fits:** [rfftn](#rfftn) gives the same values without variances. [fftn_u](#fftn_u) is the form for complex data.
 
+**In C#:** `RfftnU` (64-bit only). See `csharp/README.md`.
+
 ### irfftn
 
 **In plain words:** Goes back from the half spectrum of [rfftn](#rfftn) to the real array.
@@ -515,6 +599,20 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **How it fits:** [rfftn](#rfftn) is the forward function. [irfft](#irfft) is the case of one axis. [irfftn_u](#irfftn_u) adds uncertainties.
 
+**In C#:** `Irfftn(x, shape, axes, norm)`: `shape` is the shape of the real result. See `csharp/README.md`.
+
+**In Go:** `Irfftn, IrfftnU`; see `docs/go.md`.
+
+**In Perl:** `irfftn`, `irfftn_u`; see `docs/perl.md`.
+
+**In MATLAB:** MATLAB has no call for it: the output size depends on the shape, so the MEX gateway cannot give a fixed size; see `docs/matlab.md`.
+
+**In Excel (Office add-in):** `IRFFTN`, `IRFFTN_U`; see `docs/excel.md`.
+
+**In Excel (XLL):** `IRFFTN`, `IRFFTN_U`; see `docs/excel-xll.md`.
+
+**In R:** `irfftn`, `irfftn_u`; see `r/README.md`.
+
 ### irfftn_u
 
 **In plain words:** Does the work of [irfftn](#irfftn) and also gives the standard uncertainty of each sample. Use it when the bins have errors.
@@ -528,6 +626,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 **Method:** The sums of the squared uncertainties of the bins, each times the squared kernel, with weight 2 for a bin that stands for itself and its mirror.
 
 **How it fits:** [irfftn](#irfftn) gives the same samples without uncertainties. [rfftn_u](#rfftn_u) is the forward function.
+
+**In C#:** `IrfftnU` (64-bit only). See `csharp/README.md`.
 
 ### fftfreq
 

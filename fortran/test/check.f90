@@ -38,6 +38,7 @@ program check
   call test_uncertainty()
   call test_other()
   call test_errors()
+  call test_new_transforms()
   call test_single_precision()
   if (failures > 0) then
     print '(a,i0,a)', 'FAILED: ', failures, ' check(s)'
@@ -335,6 +336,77 @@ contains
     if (stat /= 0 .or. abs(real(bout(1)) - 3.0_dp) > 1.0e-14_dp .or. abs(real(bout(3)) - 12.0_dp) > 1.0e-14_dp) &
       call fail('fft_batch')
   end subroutine test_other
+
+  subroutine test_new_transforms()
+    real(dp) :: xr(8), h(8), back(8), w(8), sd(8), osd(8), co(8), rr(8), win(8), m(4), im(8)
+    complex(dp) :: f(8), spec(6), full(8), half(8)
+    real(dp) :: var(3, 6)
+    integer :: stat, k, kind
+    character(len=200) :: msg
+    xr = [1.0_dp, -2.0_dp, 0.5_dp, 4.0_dp, 3.0_dp, -1.0_dp, 2.0_dp, 0.25_dp]
+    ! Hartley agrees with the Fourier transform: H = Re F - Im F.
+    call hartley(xr, h, stat)
+    if (stat /= 0) call fail('hartley status')
+    f = cmplx(xr, 0.0_dp, dp)
+    call fft(f, full, stat)
+    if (any(abs(h - (real(full, dp) - aimag(full))) > 1.0e-12_dp)) call fail('hartley against fft')
+    call inverse_hartley(h, back, stat)
+    if (stat /= 0 .or. any(abs(back - xr) > 1.0e-12_dp)) call fail('inverse_hartley round trip')
+    sd = 0.1_dp
+    call hartley(xr, h, stat, std_dev=sd, out_std_dev=osd)
+    if (stat /= 0 .or. any(osd <= 0.0_dp)) call fail('hartley_u')
+    ! Walsh-Hadamard: the transform of a unit impulse is all ones, and it inverts.
+    co = 0.0_dp; co(1) = 1.0_dp
+    call walsh_hadamard(co, w, stat)
+    if (stat /= 0 .or. any(abs(w - 1.0_dp) > 1.0e-14_dp)) call fail('walsh_hadamard impulse')
+    do k = RM_WALSH_NATURAL, RM_WALSH_SEQUENCY
+      call walsh_hadamard(xr, w, stat, order=k, norm=RM_NORM_ORTHO)
+      call inverse_walsh_hadamard(w, back, stat, order=k, norm=RM_NORM_ORTHO)
+      if (stat /= 0 .or. any(abs(back - xr) > 1.0e-12_dp)) call fail('walsh_hadamard round trip')
+    end do
+    ! Cosine and sine transforms of types V to VIII invert.
+    do kind = RM_DCT5, RM_DST8
+      call real_transform(xr, w, kind, stat)
+      if (stat /= 0) call fail('real_transform type V to VIII status')
+      call inverse_real_transform(w, back, kind, stat)
+      if (stat /= 0 .or. any(abs(back - xr) > 1.0e-10_dp)) call fail('real_transform type V to VIII round trip')
+    end do
+    ! MDCT of 2n samples gives n coefficients; the inverse gives 2n samples.
+    do k = 1, 8
+      win(k) = sin(acos(-1.0_dp) * (real(k, dp) - 0.5_dp) / 8.0_dp)
+    end do
+    call mdct(xr, win, m, stat)
+    if (stat /= 0) call fail('mdct status')
+    call imdct(m, win, im, stat)
+    if (stat /= 0) call fail('imdct status')
+    call mdct(xr, win(1:4), m, stat, msg=msg)
+    if (stat == 0) call fail('mdct window length: ' // trim(msg))
+    ! rfftn over both axes of a 2 by 4 array agrees with fftn.
+    rr = [1.0_dp, 2.0_dp, 3.0_dp, 4.0_dp, 5.0_dp, 6.0_dp, 7.0_dp, 8.0_dp]
+    call rfftn(rr, [2, 4], [0, 1], spec, stat)
+    if (stat /= 0) call fail('rfftn status')
+    call fftn(cmplx(rr, 0.0_dp, dp), [2, 4], [0, 1], half, stat)
+    if (any(abs(spec(1:3) - half(1:3)) > 1.0e-12_dp) .or. any(abs(spec(4:6) - half(5:7)) > 1.0e-12_dp)) &
+      call fail('rfftn against fftn')
+    call irfftn(spec, [2, 4], [0, 1], back, stat)
+    if (stat /= 0 .or. any(abs(back - rr) > 1.0e-12_dp)) call fail('irfftn round trip')
+    call rfftn(rr, [2, 4], [0, 1], spec, stat, std_dev=0.5_dp * [1, 1, 1, 1, 1, 1, 1, 1], variance=var)
+    if (stat /= 0 .or. any(var(1, :) < 0.0_dp)) call fail('rfftn_u')
+    call irfftn(spec, [2, 4], [0, 1], back, stat, std_dev=cmplx(0.5_dp, 0.0_dp, dp) * [1, 1, 1, 1, 1, 1], &
+      out_std_dev=osd)
+    if (stat /= 0 .or. any(osd < 0.0_dp)) call fail('irfftn_u')
+    ! Errors.
+    call walsh_hadamard(xr(1:3), w(1:3), stat, msg=msg)
+    if (stat == 0) call fail('walsh_hadamard length 3')
+    call hartley(xr, h(1:3), stat)
+    if (stat /= RM_LENGTH) call fail('hartley output length')
+    call hartley(xr, h, stat, norm=9, msg=msg)
+    if (stat /= RM_INVALID_INPUT .or. index(msg, 'norm') == 0) call fail('hartley bad norm')
+    call rfftn(rr, [3, 3], [0], spec, stat)
+    if (stat == 0) call fail('rfftn shape mismatch')
+    call hartley(xr, h, stat, std_dev=sd)
+    if (stat /= RM_INVALID_INPUT) call fail('hartley std_dev without out_std_dev')
+  end subroutine test_new_transforms
 
   subroutine test_errors()
     complex(dp) :: x(4), out(4), small(2)

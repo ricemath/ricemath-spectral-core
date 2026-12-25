@@ -4,6 +4,7 @@
 # "GATE GREEN".
 set -euo pipefail
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/rlang/bin:$PATH"
+[ -d "$HOME/.local/opt/gnatcheck/gate-bin" ] && export PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
@@ -81,6 +82,21 @@ else
   echo "STOP: javac, java and javadoc (JDK 22 or later) are required for the Java package; install a JDK" >&2
   exit 1
 fi
+step "C# package: dotnet build, dotnet format, console tests"
+if have dotnet; then
+  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+  bash csharp/test.sh
+else
+  echo "STOP: dotnet (.NET SDK 10 or later) is required for the C# package; install the SDK" >&2
+  exit 1
+fi
+step "C# package: dotnet pack, then the replay against the package only"
+if have dotnet; then
+  cargo build --offline --locked $J --release -p ricemath-spectral-core-capi
+  bash csharp/pack-test.sh
+else
+  echo "SKIPPED: dotnet is not installed"
+fi
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
 step "shell lint v1"
@@ -88,6 +104,13 @@ for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
 step "cargo test"
 cargo test --offline --locked $J --workspace
+
+step "validation report: made again and equal to docs/validation-report.json"
+cargo run --offline --locked $J --quiet --example validation_report -- target/validation-report.json
+cmp docs/validation-report.json target/validation-report.json
+
+step "spec files: one for each public function (standard-library check)"
+python3 -I tools/check_specs.py
 
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline --locked $J --no-default-features
@@ -178,6 +201,27 @@ if have_go "no Go cross builds"; then
   done
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
+
+step "Ada: required tools (gnat, gprbuild, gnatformat, gnatcheck, gnatprove, AUnit)"
+for tool in gnat gprbuild gnatformat gnatcheck gnatprove; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: $tool is required for the Ada steps and is not installed" >&2; exit 1; }
+done
+gprls -P ada/tests/ricemath_spectral_core_tests.gpr >/dev/null 2>&1 || { echo "ERROR: AUnit is required for the Ada steps and is not installed" >&2; exit 1; }
+export RICEMATH_ADA_OBJ="$PWD/target/ada"
+export GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}/usr/share/gpr"
+step "Ada: build with warnings as errors"
+gprbuild -q -P ada/ricemath_spectral_core.gpr
+step "Ada: gnatformat --check"
+(cd ada && gnatformat --check -P ricemath_spectral_core.gpr && gnatformat --check -P tests/ricemath_spectral_core_tests.gpr)
+step "Ada: gnatcheck"
+(cd ada && gnatcheck -P ricemath_spectral_core.gpr -rules -from=gnatcheck.rules)
+step "Ada: gnatprove level 2 (silver) on the SPARK units"
+(cd ada && gnatprove -P ricemath_spectral_core.gpr --level=2 -j2 --warnings=error)
+step "Ada: AUnit tests for Float and Long_Float"
+gprbuild -q -P ada/tests/ricemath_spectral_core_tests.gpr
+"$RICEMATH_ADA_OBJ/test_runner" | tee "$RICEMATH_ADA_OBJ/test.out"
+grep -q 'Failed Assertions: 0' "$RICEMATH_ADA_OBJ/test.out"
+grep -q 'Unexpected Errors: 0' "$RICEMATH_ADA_OBJ/test.out"
 step "Fortran binding: gfortran and fpm, fixtures and C results"
 if ! command -v gfortran >/dev/null 2>&1 || ! command -v fpm >/dev/null 2>&1; then
   echo "ERROR: gfortran and fpm are required (in \$HOME/.local/rlang/bin or on PATH)"
@@ -250,5 +294,39 @@ mkdir -p target/xll/run target/xll/tmp
 chmod 700 target/xll/run
 XDG_RUNTIME_DIR="$PWD/target/xll/run" TMPDIR="$PWD/target/xll/tmp" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" \
   wine target/xll/harness.exe target/xll/ricemath_spectralcore.xll target/xll/fixture_results.tsv tests/fixtures
+
+# MATLAB/Octave steps (matlab/). A missing optional tool prints SKIPPED.
+step "MATLAB: generated files match the C header"
+python3 -I tools/matlab/gen_mex.py --check
+step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
+if grep -rnE 'mh:ignore_style *$|mh:ignore_style *--? *$|pragma Justify\( *[a-z_]+ *, *"[a-z_]+" *\) *;' matlab --include='*.m' --include='*.cfg' 2>/dev/null; then
+  echo "FAILED: a lint exception in matlab/ has no reason" >&2; exit 1
+fi
+for t in mh_style mh_lint mh_metric; do
+  if have "$t"; then
+    if [ "$t" = mh_metric ]; then "$t" --ci matlab; else "$t" matlab; fi
+  fi
+done
+step "MATLAB: MEX gateway C lint"
+if have mkoctfile; then
+  M_INC="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $(mkoctfile -p OCTINCLUDEDIR)"
+  M_W="-Wall -Wextra -Wpedantic -Werror"
+  # shellcheck disable=SC2086
+  gcc -std=c99 $M_W -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $M_INC -c matlab/src/mex_core.c -o /dev/null
+  # shellcheck disable=SC2086
+  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_INC; fi
+  # shellcheck disable=SC2086
+  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c; fi
+fi
+step "MATLAB: mkoctfile --mex build and Octave tests"
+if have octave && have mkoctfile; then
+  M_START=$SECONDS
+  cargo build --offline --locked $J --release -p ricemath-spectral-core-capi
+  mkdir -p target/matlab
+  CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_spectral_core_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_spectralcore_mex.mex
+  cargo run --offline --locked $J --quiet -p ricemath-spectral-core-wasm --example fixture_results > target/matlab/fixture_results.tsv
+  RICEMATH_SPECTRAL_CORE_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+  echo "MATLAB steps: $((SECONDS - M_START)) s"
+fi
 
 printf '\nGATE GREEN\n'

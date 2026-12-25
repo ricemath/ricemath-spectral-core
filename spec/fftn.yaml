@@ -1,0 +1,56 @@
+name: "fftn"
+module: "src/axes.rs"
+status: implemented
+functions:
+  - "fftn"
+  - "fftn_u"
+  - "fftn_scratch_len"
+signatures: |
+  pub fn fftn<T: Float>(
+      x: &[Complex<T>],
+      shape: &[usize],
+      axes: &[usize],
+      direction: Direction,
+      norm: Norm,
+      out: &mut [Complex<T>],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn fftn_u<T: Float>(
+      x: &[Complex<T>],
+      std_dev: &[Complex<T>],
+      shape: &[usize],
+      axes: &[usize],
+      (direction, norm): (Direction, Norm),
+      out: &mut [Complex<T>],
+      variance: &mut [ComplexVariance<T>],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn fftn_scratch_len(shape: &[usize], axes: &[usize]) -> usize
+summary: "The Fourier transform along chosen axes of an N-d array in C order, its variance form and the scratch length."
+fixture: "tests/fixtures/values.tsv function=fftn"
+formula: "The one-axis transform of fft along each of axes, each axis scaled by norm with its own length; the axes can come in any order and no axis can occur two times; with no axes the result is a copy of x. Scratch length: two lines and the scratch of one line, for the longest axis."
+range_note: "Each length of shape from 1 to 2^32 - 1; x finite; out and x have the items of the shape; scratch has fftn_scratch_len items."
+citations:
+  - source: "numpy documentation of the conventions (PROVENANCE.md, Methods)"
+    locator: "missing"
+    read: "none"
+validation:
+  - route: "O"
+    what: "fixture rows fftn, f64 and f32"
+    test: "tests/axes.rs::fixture_rows_agree_in_f64_and_f32"
+  - route: "P"
+    what: "one axis at a time equals all axes together"
+    test: "tests/axes.rs::one_axis_at_a_time_equals_all_axes_together"
+  - route: "P"
+    what: "round trip"
+    test: "tests/axes.rs::the_round_trip_returns_the_input"
+  - route: "P"
+    what: "variances against the direct sum"
+    test: "tests/axes.rs::variances_agree_with_the_direct_sum_and_values_have_the_same_bits"
+types:
+  - "Complex"
+  - "ComplexVariance"
+  - "Direction"
+  - "Norm"
+  - "Float"
+  - "Error"

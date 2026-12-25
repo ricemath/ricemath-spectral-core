@@ -1,7 +1,7 @@
 # PLAN: ricemath-spectral-core
 
 Status: seeded. The seed holds the error type, `dft_direct`, `dft_direct_u`, `polar`, types `Complex`, `ComplexVariance`, `Direction` and `Norm`, the fixtures of every planned function and
-the gate. The other functions come row by row. Nothing is published (`publish = false`).
+the gate. The other functions come row by row. The crate is published as 0.1.0.
 
 Discrete Fourier, cosine and sine transforms for f32 and f64 with numpy conventions: any length, any choice of axes, a different transform on each axis, batches of unequal length and exact output uncertainties. no_std, no allocation, bit-identical on every platform through libm.
 

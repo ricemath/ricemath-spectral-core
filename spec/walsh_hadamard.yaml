@@ -1,0 +1,36 @@
+name: "walsh_hadamard"
+module: "src/trig.rs"
+status: implemented
+functions:
+  - "walsh_hadamard"
+  - "inverse_walsh_hadamard"
+signatures: |
+  pub fn walsh_hadamard<T: Float>(
+      x: &[T],
+      order: WalshOrder,
+      norm: Norm,
+      out: &mut [T],
+  ) -> Result<(), Error>
+  pub fn inverse_walsh_hadamard<T: Float>(
+      x: &[T],
+      order: WalshOrder,
+      norm: Norm,
+      out: &mut [T],
+  ) -> Result<(), Error>
+summary: "The Walsh-Hadamard transform for a length that is a power of two, and its inverse."
+fixture: "none"
+formula: "y[k] = sum_j (-1)^popcount(j & k) * x[j] in natural order; in sequency order the rows are sorted by their number of sign changes. Backward norm: no scale. Forward norm: scale 1/n. Ortho norm: scale 1/sqrt(n)."
+range_note: "x not empty, finite, and of a length that is a power of two; out has the length of x."
+citations: []
+validation:
+  - route: "P"
+    what: "rows, inverse and energy"
+    test: "tests/trig.rs::walsh_hadamard_rows_inverse_energy"
+  - route: "P"
+    what: "errors"
+    test: "tests/trig.rs::trig_errors"
+types:
+  - "WalshOrder"
+  - "Norm"
+  - "Float"
+  - "Error"

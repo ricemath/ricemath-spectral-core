@@ -23,6 +23,9 @@
 01 rm-ndim usage binary-double unsigned.
 01 rm-axes usage pointer.
 01 rm-axes-len usage binary-double unsigned.
+01 rm-window usage pointer.
+01 rm-window-len usage binary-double unsigned.
+01 rm-order usage binary-long signed.
 01 rm-spacing usage comp-2.
 01 rm-spacing32 usage comp-1.
 01 rm-n usage binary-double unsigned.

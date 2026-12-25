@@ -84,7 +84,7 @@ Goes back from the bins of `rfft` to real samples.
 
 ### real_transform
 
-A cosine or sine transform of type I to IV. `kind` is `"dct1"` to `"dct4"` or `"dst1"` to `"dst4"`.
+A cosine or sine transform of type I to VIII. `kind` is `"dct1"` to `"dct8"` or `"dst1"` to `"dst8"`.
 
 **Inputs:** `x`, real samples; `kind`; `norm`; optional `std_dev`.
 **Result:** A real vector of the same length and unit. With `std_dev`: a list with `value` and `std_dev`.
@@ -104,7 +104,7 @@ The Fourier transform along the axes that you choose, for an array with several 
 
 ### transform_axes
 
-A different transform on each axis. `kinds` has one name for each axis: `"none"`, `"fft"`, `"ifft"`, `"dct1"` to `"dct4"` or `"dst1"` to `"dst4"`.
+A different transform on each axis. `kinds` has one name for each axis: `"none"`, `"fft"`, `"ifft"`, `"dct1"` to `"dct8"` or `"dst1"` to `"dst8"`.
 
 **Inputs:** `x`, `shape`, `kinds`, `norm`, optional `std_dev`.
 **Result:** A complex vector. With `std_dev`: a list with `value` and `variance`.
@@ -115,6 +115,54 @@ The Fourier transform of rows of unequal length. Row `i` holds the samples from 
 
 **Inputs:** `x`, `offsets`, `direction`, `norm`, optional `std_dev`.
 **Result:** A complex vector with the rows one after the other. With `std_dev`: a list with `value` and `variance`.
+
+### rfftn
+
+The Fourier transform of a real array along the axes that you choose. The last axis in `axes` keeps `n %/% 2 + 1` bins.
+
+**Inputs:** `x`, real samples (`prod(shape)` of them, last axis fastest); `shape`; `axes`, counted from 0; `norm`; optional `std_dev` in the unit of `x`.
+**Result:** A complex vector of the half spectrum. With `std_dev`: a list with `value` and `variance`.
+**Errors:** A `spectral_error` for an empty shape, an axis outside the shape, an axis that occurs two times, or a wrong length.
+**Example:** `rfftn(c(1, 2, 3, 4), c(2, 2), c(0, 1))` gives the real parts `10, -2, -4, 0`.
+
+### irfftn
+
+Goes back from the half spectrum of `rfftn` to real samples. `shape` is the shape of the real result.
+
+**Inputs:** `x`, complex bins; `shape`; `axes`; `norm`; optional complex `std_dev`.
+**Result:** A real vector of `prod(shape)` values. With `std_dev`: a list with `value` and `std_dev`.
+**Example:** `irfftn(rfftn(c(1, 2, 3, 4), c(2, 2), c(0, 1)), c(2, 2), c(0, 1))` gives `1, 2, 3, 4`.
+
+### hartley and inverse_hartley
+
+The Hartley transform of real samples: each output is the sum of `x[j] * (cos(2 pi j k / n) + sin(2 pi j k / n))`. `inverse_hartley` undoes it for the same `norm`.
+
+**Inputs:** `x`, real samples; `norm`; optional `std_dev` (`hartley` only).
+**Result:** A real vector of the same length. With `std_dev`: a list with `value` and `std_dev`.
+**Errors:** A `spectral_error` for an empty or not finite `x`.
+**Example:** `hartley(c(1, 0, 0, 0))` gives `1, 1, 1, 1`.
+
+### mdct and imdct
+
+`mdct(x, window)` turns a block of `2N` samples into `N` values. `imdct(x, window)` turns `N` values into `2N` windowed samples. Blocks that overlap by `N` add to the signal when the window obeys `w[n]^2 + w[n + N]^2 = 1`.
+
+**Inputs:** `x`; `window`, real, of `2N` values.
+**Result:** A real vector.
+**Errors:** A `spectral_error` for an odd or empty `x`, or a `window` of the wrong length.
+**Example:** `length(mdct(c(1, 2, 3, 4), c(1, 1, 1, 1)))` is `2`.
+
+### walsh_hadamard and inverse_walsh_hadamard
+
+The Walsh-Hadamard transform of real samples. The count is a power of 2. `order` is `"natural"` or `"sequency"`. The inverse takes the same `order` and `norm`.
+
+**Inputs:** `x`; `order`; `norm`.
+**Result:** A real vector of the same length.
+**Errors:** A `spectral_error` for a count that is not a power of 2, or an `order` that is not a name above.
+**Example:** `walsh_hadamard(c(1, 1, 1, 1))` gives `4, 0, 0, 0`.
+
+### Cells and scratch lengths
+
+R makes the scratch memory of each call itself, so `rfftn_scratch_len` and `irfftn_scratch_len` are not in the R package. The functions that use a scratch call the C library with a scratch of the right size.
 
 ### fftfreq and rfftfreq
 

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Each public function has a spec file in `spec/`. `tools/check_specs.py` checks them. The example `validation_report` replays the fixtures and writes `docs/validation-report.json`; the gate makes it again and compares.
+- The Ada crate has `Generic_Trig` with `Hartley`, `Inverse_Hartley`, `Hartley_U`, `Mdct`, `Imdct`, `Walsh_Hadamard` and `Inverse_Walsh_Hadamard`, tests for f32 and f64, and a page in `docs/ada.md`. `Rfftn` and `Irfftn` are not in Ada yet.
+- The C# binding has `Hartley`, `InverseHartley`, `HartleyU`, `WalshHadamard`, `InverseWalshHadamard`, `Mdct`, `Imdct`, `Rfftn`, `RfftnU`, `Irfftn` and `IrfftnU`, with 32-bit forms where the C library has them (not the `_u` 32-bit forms), tests and README rows.
+- The test and wheel workflows call `platform-tests.yml` and `platform-wheels.yml` of this repository. A test checks each `uses:` line.
+
+## 0.1.0 - 2026-12-24
+
+- The new transforms (`rfftn`, `irfftn`, types V to VIII, Hartley, MDCT, Walsh-Hadamard, with `_u` forms) are in the Fortran, COBOL and Java bindings, with pages and tests. Ada has none of them yet.
+- The new transforms (`rfftn`, `irfftn`, types V to VIII, Hartley, MDCT, Walsh-Hadamard, with `_u` forms) are in the Perl, MATLAB, Excel, excel-xll and R bindings, with fixture replays and pages.
+- The new transforms (`Rfftn`, `Irfftn`, types V to VIII, Hartley, MDCT, Walsh-Hadamard, with `_u` forms where Rust has them) are in the Go module, with fixture tests and examples in `docs/go.md`.
+- The new transforms (`rfftn`, `irfftn`, types V to VIII, Hartley, MDCT, Walsh-Hadamard) are in the C library, the wasm package and the Python package.
+- NuGet package `RiceMath.SpectralCore` with the C library for six platforms, and the workflow `nuget.yml`. See `csharp/README.md`.
+
 - More transforms: cosine and sine types V to VIII (new values of `RealKind`, used through `real_transform`), the Hartley transform, the MDCT with its inverse, and the Walsh-Hadamard transform in natural and sequency order, with `_u` forms. See `docs/pages/functions.md`.
 
 - Real transforms along chosen axes of an N-d array: `rfftn`, `irfftn`, their `_u` forms, `rfftn_scratch_len` and `irfftn_scratch_len`. They give the half spectrum of real data.

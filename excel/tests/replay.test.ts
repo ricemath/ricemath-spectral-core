@@ -17,6 +17,10 @@ const UNBOUND = [
   "fft_batch_scratch_len",
 ];
 
+// Wrapper members with no custom function. The test fails when a member lacks a function and
+// is not listed, and when a listed name gets a custom function or leaves the wrapper.
+const NO_CUSTOM_FUNCTION_YET: string[] = [];
+
 const EPS = Number.EPSILON;
 const DIRS = ["forward", "inverse"];
 const NORMS = ["backward", "ortho", "forward"];
@@ -259,11 +263,14 @@ await test("next_fast_len rows give equal text", (): void => {
   }
 });
 
-await test("every member of the wrapper has a custom function", (): void => {
+await test("every member of the wrapper has a custom function or is listed", (): void => {
   const given = Object.keys(wrapper.functions);
   const table = fns as unknown as Record<string, unknown>;
-  const missing = given.filter((name) => typeof table[name.toUpperCase()] !== "function");
+  const has = (name: string): boolean => typeof table[name.toUpperCase()] === "function";
+  const missing = given.filter((name) => !has(name) && !NO_CUSTOM_FUNCTION_YET.includes(name));
   assert.deepEqual(missing, [], `members without a custom function: ${missing.join(", ")}`);
+  const stale = NO_CUSTOM_FUNCTION_YET.filter((n) => !given.includes(n) || has(n));
+  assert.deepEqual(stale, [], `listed names that are not unbound: ${stale.join(", ")}`);
 });
 
 await test("the list of unbound names matches the wrapper", (): void => {

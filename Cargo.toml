@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-spectral-core"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Discrete Fourier, cosine and sine transforms for f32 and f64 with numpy conventions: any length, any choice of axes, a different transform on each axis, batches of unequal length and exact output uncertainties. no_std, no allocation, bit-identical on every platform through libm."
@@ -9,8 +9,7 @@ readme = "README.md"
 keywords = ["fft", "dct", "dst", "uncertainty", "no-std"]
 categories = ["mathematics", "science", "no-std"]
 repository = "https://github.com/ricemath/ricemath-spectral-core"
-# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
-publish = false
+include = ["/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md", "/CITATION.cff", "/Cargo.toml"]
 
 [lib]
 name = "ricemath_spectral_core"

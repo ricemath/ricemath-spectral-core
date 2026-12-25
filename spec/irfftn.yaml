@@ -1,0 +1,48 @@
+name: "irfftn"
+module: "src/realn.rs"
+status: implemented
+functions:
+  - "irfftn"
+  - "irfftn_u"
+  - "irfftn_scratch_len"
+signatures: |
+  pub fn irfftn<T: Float>(
+      x: &[Complex<T>],
+      shape: &[usize],
+      axes: &[usize],
+      norm: Norm,
+      out: &mut [T],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn irfftn_u<T: Float>(
+      x: &[Complex<T>],
+      std_dev: &[Complex<T>],
+      shape: &[usize],
+      axes: &[usize],
+      norm: Norm,
+      out: &mut [T],
+      out_std_dev: &mut [T],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>
+  pub fn irfftn_scratch_len(shape: &[usize], axes: &[usize]) -> usize
+summary: "The inverse real Fourier transform along several axes, its uncertainty form and the scratch length."
+fixture: "none"
+formula: "As numpy irfftn with s and axes: shape is the shape of the real result; the half spectrum has length n / 2 + 1 on the real axis. The imaginary part of bins 0 and n / 2 (even n) is not used. In the uncertainty form a bin of the real axis that is not 0 or n / 2 has weight 2; the other bins have weight 1 and only their real part counts."
+range_note: "shape and axes rules of fftn; x finite; scratch has irfftn_scratch_len items."
+citations:
+  - source: "numpy documentation of the conventions (PROVENANCE.md, Methods)"
+    locator: "missing"
+    read: "none"
+validation:
+  - route: "P"
+    what: "round trip for odd and even n"
+    test: "tests/realn.rs::round_trip_odd_and_even"
+  - route: "P"
+    what: "input errors"
+    test: "tests/realn.rs::input_errors"
+types:
+  - "Complex"
+  - "ComplexVariance"
+  - "Norm"
+  - "Float"
+  - "Error"

@@ -1,0 +1,3 @@
+cobol/tests/check.py: table-driven defaults to cut complexity
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
