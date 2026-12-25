@@ -5,7 +5,14 @@ Fourier, cosine and sine transforms for .NET, with exact output uncertainties. I
 
 ## Install
 
-Add the assembly `RiceMath.SpectralCore` to your project and put the C library beside your program. The loader looks for the library in this order:
+Build from the source. These steps work today:
+
+1. Build the C library: `cargo build --release -p ricemath-spectral-core-capi`. It makes `target/release/libricemath_spectral_core_capi.so` (`.dylib` on macOS, `ricemath_spectral_core_capi.dll` on Windows).
+2. Build the assembly: `dotnet build csharp/src/RiceMath.SpectralCore.csproj`.
+3. Add it to your project: `dotnet add reference csharp/src/RiceMath.SpectralCore.csproj`.
+4. Set the environment variable `RICEMATH_SPECTRAL_CORE_LIB` to the path of the C library.
+
+The loader looks for the library in this order:
 
 1. The file named by the environment variable `RICEMATH_SPECTRAL_CORE_LIB`.
 2. The library of the package, in `runtimes/<rid>/native/`, or beside the program.
@@ -134,6 +141,8 @@ Fourier, cosine and sine transforms with exact output uncertainties.
 The package holds the C library. You install no other library.
 
 ## Install
+
+When the package is on NuGet, this command installs it:
 
 ```
 dotnet add package RiceMath.SpectralCore

@@ -6,16 +6,16 @@ This library finds the frequencies that are hidden in a list of numbers, for lis
 
 ## Install
 
-Add the crate to your Alire project:
-
-```text
-alr with ricemath_spectral_core
-```
-
-To use a clone of the repository, run this in your project folder. Change the path to the `ada/` folder of your clone.
+The crate is not in the Alire index yet, so `alr with ricemath_spectral_core` does not work alone. Make a copy of this repository. Then run this in your project folder. Change the path to the `ada/` folder of your copy.
 
 ```text
 alr with ricemath_spectral_core --use=../ricemath-spectral-core/ada
+```
+
+You can also build with the project file `ada/ricemath_spectral_core.gpr`:
+
+```text
+gprbuild -P ../ricemath-spectral-core/ada/ricemath_spectral_core.gpr
 ```
 
 The crate needs no other crate. The packages are generic over the float type. You make one instance of each package for `Float` or `Long_Float`.
