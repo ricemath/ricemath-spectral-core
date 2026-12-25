@@ -926,13 +926,14 @@ package body Fourier_Suite is
                Total := Total * N;
             end loop;
             declare
-               X     : constant F.Real_Array := Reals (Total, Seed);
-               Step  : Natural := 1;
-               Half  : constant Natural :=
-                 Total / Shape (Shape'First + Last)
+               X    : constant F.Real_Array := Reals (Total, Seed);
+               Step : Natural := 1;
+               Half : constant Natural :=
+                 Total
+                 / Shape (Shape'First + Last)
                  * (Shape (Shape'First + Last) / 2 + 1);
-               Cx    : D.Complex_Array (1 .. Total);
-               M     : constant Natural := Shape (Shape'First + Last) / 2 + 1;
+               Cx   : D.Complex_Array (1 .. Total);
+               M    : constant Natural := Shape (Shape'First + Last) / 2 + 1;
             begin
                for I in Last + 1 .. Shape'Length - 1 loop
                   Step := Step * Shape (Shape'First + I);
@@ -945,14 +946,16 @@ package body Fourier_Suite is
                      Full  : constant D.Complex_Array :=
                        Run_N (Cx, Shape, Axes, Forward, Nrm);
                      Bins  : D.Complex_Array (1 .. Half);
-                     Work  : D.Complex_Array
-                       (1 .. A.Irfftn_Scratch_Len (Shape, Axes));
+                     Work  :
+                       D.Complex_Array
+                         (1 .. A.Irfftn_Scratch_Len (Shape, Axes));
                      Back  : F.Real_Array (1 .. Total);
                      Err   : Error;
                      Worst : Long_Float := 0.0;
                   begin
                      A.Rfftn (X, Shape, Axes, Nrm, Bins, Work, Err);
-                     Assert (Err.Kind = Ok, Label & ": rfftn: " & Message (Err));
+                     Assert
+                       (Err.Kind = Ok, Label & ": rfftn: " & Message (Err));
                      for I in 0 .. Half - 1 loop
                         declare
                            Outer : constant Natural := I / (Step * M);
@@ -1245,10 +1248,8 @@ package body Fourier_Suite is
         (Caller.Create ("f64 axes variances", F64.Test_Axes_Variances'Access));
       S.Add_Test
         (Caller.Create ("f32 axes variances", F32.Test_Axes_Variances'Access));
-      S.Add_Test
-        (Caller.Create ("f64 real axes", F64.Test_Real_Axes'Access));
-      S.Add_Test
-        (Caller.Create ("f32 real axes", F32.Test_Real_Axes'Access));
+      S.Add_Test (Caller.Create ("f64 real axes", F64.Test_Real_Axes'Access));
+      S.Add_Test (Caller.Create ("f32 real axes", F32.Test_Real_Axes'Access));
       return S;
    end Suite;
 
