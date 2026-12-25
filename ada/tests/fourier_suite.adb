@@ -958,13 +958,13 @@ package body Fourier_Suite is
                            Outer : constant Natural := I / (Step * M);
                            K     : constant Natural := I / Step mod M;
                            Inner : constant Natural := I mod Step;
-                           W     : constant Types.Complex :=
+                           W     : constant Ty.Complex :=
                              Full
                                (1
                                 + Outer * Step * Shape (Shape'First + Last)
                                 + K * Step
                                 + Inner);
-                           G     : constant Types.Complex := Bins (I + 1);
+                           G     : constant Ty.Complex := Bins (I + 1);
                         begin
                            Worst :=
                              Long_Float'Max
