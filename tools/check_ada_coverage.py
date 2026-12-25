@@ -7,6 +7,7 @@ reason.
 """
 import re
 import sys
+from pathlib import Path
 
 EXCEPTIONS = {
     "rfftn_u": "the uncertainty form of Rfftn is open for a later row",
@@ -14,7 +15,8 @@ EXCEPTIONS = {
 }
 
 
-def rust_names(text):
+def rust_names(text: str) -> set[str]:
+    """Return the public lower-case names re-exported by lib.rs."""
     names = set()
     pattern = r"^pub use [^{;]*\{([^}]*)\};|^pub use [\w:]+::(\w+);"
     for m in re.finditer(pattern, text, re.MULTILINE | re.DOTALL):
@@ -24,26 +26,24 @@ def rust_names(text):
     return names
 
 
-def ada_heads(text):
+def ada_heads(text: str) -> set[str]:
+    """Return the names of the `###` headings of the Ada page."""
     heads = set()
     for line in re.findall(r"^### (.+)$", text, re.MULTILINE):
         heads.update(x.strip() for x in line.split(","))
     return heads
 
 
-def main():
-    with open("src/lib.rs", encoding="utf-8") as f:
-        names = rust_names(f.read())
-    with open("docs/ada.md", encoding="utf-8") as f:
-        heads = ada_heads(f.read())
-    missing = []
-    for n in sorted(names):
-        ada = "_".join(p.capitalize() for p in n.split("_"))
-        if ada not in heads and n not in EXCEPTIONS:
-            missing.append(n)
-    for n in sorted(EXCEPTIONS):
-        if n not in names:
-            missing.append(n + " (stale exception)")
+def main() -> int:
+    """Compare the Rust list with the Ada page; return the exit code."""
+    names = rust_names(Path("src/lib.rs").read_text(encoding="utf-8"))
+    heads = ada_heads(Path("docs/ada.md").read_text(encoding="utf-8"))
+    missing = [
+        n
+        for n in sorted(names)
+        if "_".join(p.capitalize() for p in n.split("_")) not in heads and n not in EXCEPTIONS
+    ]
+    missing.extend(n + " (stale exception)" for n in sorted(EXCEPTIONS) if n not in names)
     if missing:
         print("Ada coverage: no section and no reason for: " + ", ".join(missing))
         return 1
