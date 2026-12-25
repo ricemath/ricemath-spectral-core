@@ -1,1 +1,2 @@
 Plan: run tools/gate.sh, fix ruff-baseline mismatch (review finding), confirm Ada rfftn/irfftn present.
+- 2026-12-25T06:15:58Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-cd8df7c7e19c48e3a43883eea6ed23ed.md, tools/check_ada_coverage.py.
