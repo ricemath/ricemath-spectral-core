@@ -17,8 +17,9 @@ mod common;
 use core::fmt::Write as _;
 use ricemath_spectral_core::{
     AxisKind, Complex, ComplexVariance, Direction, Float, Norm, RealKind, dft_direct, fft,
-    fft_scratch_len, fft_u, inverse_real_transform, irfft, fftfreq, fftn, fftn_scratch_len, next_fast_len, polar, real_scratch_len, real_transform,
-    rfft, rfftfreq, transform_axes, transform_axes_scratch_len,
+    fft_scratch_len, fft_u, fftfreq, fftn, fftn_scratch_len, inverse_real_transform, irfft,
+    next_fast_len, polar, real_scratch_len, real_transform, rfft, rfftfreq, transform_axes,
+    transform_axes_scratch_len,
 };
 use std::io::Write as _;
 
