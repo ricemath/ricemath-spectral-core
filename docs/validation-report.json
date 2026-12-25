@@ -17,5 +17,15 @@
   {"name":"rfft","type":"f64","rows":14,"error_rows":0,"worst":0.4090312358090597},
   {"name":"rfft","type":"f32","rows":14,"error_rows":0,"worst":0.7491820228576792},
   {"name":"rfftfreq","type":"f64","rows":8,"error_rows":0,"worst":0.0},
-  {"name":"rfftfreq","type":"f32","rows":8,"error_rows":0,"worst":0.12499999953433871}
+  {"name":"rfftfreq","type":"f32","rows":8,"error_rows":0,"worst":0.12499999953433871},
+  {"name":"dft_direct","type":"f64","rows":84,"error_rows":0,"worst":0.49625895996788916},
+  {"name":"dft_direct","type":"f32","rows":84,"error_rows":0,"worst":0.7731014681251961},
+  {"name":"fft","type":"f64","rows":84,"error_rows":0,"worst":0.9728366900715737},
+  {"name":"fft","type":"f32","rows":84,"error_rows":0,"worst":1.215435609413962},
+  {"name":"inverse_real_transform","type":"f64","rows":56,"error_rows":0,"worst":0.6018808777429467},
+  {"name":"inverse_real_transform","type":"f32","rows":56,"error_rows":0,"worst":0.5804988662131519},
+  {"name":"irfft","type":"f64","rows":14,"error_rows":0,"worst":0.24223151706184579},
+  {"name":"irfft","type":"f32","rows":14,"error_rows":0,"worst":0.16213944834526228},
+  {"name":"transform_axes","type":"f64","rows":3,"error_rows":0,"worst":0.9709378635952766},
+  {"name":"transform_axes","type":"f32","rows":3,"error_rows":0,"worst":0.7159545744650986}
 ]
