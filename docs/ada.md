@@ -1710,24 +1710,24 @@ Put_Line (Natural'Image (A.Irfftn_Scratch_Len ([2, 3], [0, 1])));
 
 **Method:** The items of the half spectrum, plus `Fftn_Scratch_Len`.
 
-### Rfftn, Irfftn
+### Rfftn
 
-**In plain words:** `Rfftn` computes the Fourier transform of a real table over one or more axes. It keeps only `n / 2 + 1` bins on the last axis of `Axes`. `Irfftn` goes back to the real table.
+**In plain words:** Computes the Fourier transform of a real table over one or more axes. It keeps only `n / 2 + 1` bins on the last axis of `Axes`.
 
-**Call:** `A.Rfftn (X, Shape, Axes, Nrm, Output, Scratch, Err);` and `A.Irfftn (X, Shape, Axes, Nrm, Output, Scratch, Err);`
+**Call:** `A.Rfftn (X, Shape, Axes, Nrm, Output, Scratch, Err);`
 
 **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
-| `X` | `F.Real_Array` (`Rfftn`); `D.Complex_Array` (`Irfftn`) | any | The real table, or the half spectrum | Finite; the length is the product of `Shape`, or the half product |
+| `X` | `F.Real_Array` | any | The input | Finite; length is the product of `Shape` |
 | `Shape` | `A.Index_Array` | samples | Shape of the real table | Each from 1 |
 | `Axes` | `A.Index_Array` | none | Axes to transform; the last is the real axis | At least one; no repeat |
 | `Nrm` | `Norm` | none | Norm | |
-| `Output` | `D.Complex_Array` (`Rfftn`); `F.Real_Array` (`Irfftn`) | same as `X` | The result | Half product, or product |
-| `Scratch` | `D.Complex_Array` | none | Work list | At least `Rfftn_Scratch_Len` or `Irfftn_Scratch_Len` |
+| `Output` | `D.Complex_Array` | same as `X` | The result | Half product: the last axis has `n / 2 + 1` items |
+| `Scratch` | `D.Complex_Array` | none | Work list | At least `Rfftn_Scratch_Len` |
 
-**Result:** `Rfftn` is `Rfft` along the last axis of `Axes`, then `Fft` along the other axes. `Irfftn` does the inverse. The norm factor applies once for each axis.
+**Result:** `Rfft` along the last axis of `Axes`, then `Fft` along the other axes. The norm factor applies once for each axis.
 
 **Errors:**
 
@@ -1745,11 +1745,64 @@ Put_Line (Natural'Image (A.Irfftn_Scratch_Len ([2, 3], [0, 1])));
 declare
    X    : constant F.Real_Array := [1.0, 2.0, 3.0, 4.0];
    Bins : D.Complex_Array (1 .. 4);
+   Work : D.Complex_Array (1 .. A.Rfftn_Scratch_Len ([2, 2], [0, 1]));
+   Err  : Error;
+begin
+   A.Rfftn (X, [2, 2], [0, 1], Backward, Bins, Work, Err);
+   for V of Bins loop
+      Put_Line (Show (V.Re) & " " & Show (V.Im));
+   end loop;
+end;
+```
+
+```text
+10.00 0.00
+-2.00 0.00
+-4.00 0.00
+0.00 0.00
+```
+
+**Method:** One line at a time through the scratch list. The uncertainty form `Rfftn_U` of Rust is open for a later row.
+
+### Irfftn
+
+**In plain words:** Goes back from the half spectrum of `Rfftn` to the real table. `Shape` is the shape of the real result.
+
+**Call:** `A.Irfftn (X, Shape, Axes, Nrm, Output, Scratch, Err);`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `X` | `D.Complex_Array` | any | The input | Finite; length is the half product |
+| `Shape` | `A.Index_Array` | samples | Shape of the real table | Each from 1 |
+| `Axes` | `A.Index_Array` | none | Axes to transform; the last is the real axis | At least one; no repeat |
+| `Nrm` | `Norm` | none | Norm | |
+| `Output` | `F.Real_Array` | same as `X` | The result | Product of `Shape` |
+| `Scratch` | `D.Complex_Array` | none | Work list | At least `Irfftn_Scratch_Len` |
+
+**Result:** `Fft` backward along the other axes, then `Irfft` along the last axis. The imaginary part of the bins 0 and `n / 2` is ignored.
+
+**Errors:**
+
+| Error | Cause | Fix |
+| --- | --- | --- |
+| `Invalid_Input "shape"` | A length is 0 | Use lengths from 1 |
+| `Overflow "shape"` | The product is above `Natural'Last` | Use a smaller table |
+| `Invalid_Input "axes"` | No axis, an axis not in the shape, or twice | Fix the axes |
+| `Length "x"`, `"out"`, `"scratch"` | A list has the wrong length | Use the length in the error |
+| `Invalid_Input "x"` | A value is not finite | Fix the data |
+
+**Example:**
+
+```ada
+declare
+   Bins : constant D.Complex_Array :=
+     [Cx (10.0, 0.0), Cx (-2.0, 0.0), Cx (-4.0, 0.0), Cx (0.0, 0.0)];
    Back : F.Real_Array (1 .. 4);
    Work : D.Complex_Array (1 .. A.Irfftn_Scratch_Len ([2, 2], [0, 1]));
    Err  : Error;
 begin
-   A.Rfftn (X, [2, 2], [0, 1], Backward, Bins, Work, Err);
    A.Irfftn (Bins, [2, 2], [0, 1], Backward, Back, Work, Err);
    for V of Back loop
       Put_Line (Show (V));
@@ -1764,7 +1817,7 @@ end;
 4.00
 ```
 
-**Method:** One line at a time through the scratch list. The uncertainty forms `Rfftn_U` and `Irfftn_U` of Rust are open for a later row.
+**Method:** One line at a time through the scratch list. The uncertainty form `Irfftn_U` of Rust is open for a later row.
 
 ### Polar
 
