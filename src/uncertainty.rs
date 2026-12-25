@@ -60,6 +60,12 @@ pub struct Polar<T> {
 /// assert!(polar(Complex::new(0.01, 0.0), variance).is_err());
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// method in docs/methods/uncertainty.md#polar
+/// in the gap list: no source named
+/// the first-order propagation is not derived here
 pub fn polar<T: Float>(value: Complex<T>, variance: ComplexVariance<T>) -> Result<Polar<T>, Error> {
     let ComplexVariance { re, im, covariance } = variance;
     if !(value.re.is_finite() && value.im.is_finite()) {

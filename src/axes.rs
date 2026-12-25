@@ -68,6 +68,10 @@ fn stride(shape: &[usize], axis: usize) -> usize {
 /// use ricemath_spectral_core::{fft_scratch_len, fftn_scratch_len};
 /// assert_eq!(fftn_scratch_len(&[3, 4], &[0, 1]), 8 + fft_scratch_len(4));
 /// ```
+///
+/// # References
+///
+/// method in `docs/methods/axes.md#fftn_scratch_len`
 #[must_use]
 pub fn fftn_scratch_len(shape: &[usize], axes: &[usize]) -> usize {
     axes.iter()
@@ -151,6 +155,12 @@ fn along<T: Float>(
 /// assert_eq!(out[3].re, 0.0);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// method in docs/methods/axes.md#fftn
+/// numpy-fft (not read, see-also)
+/// in the gap list: only the numpy documentation, not read
 pub fn fftn<T: Float>(
     x: &[Complex<T>],
     shape: &[usize],
@@ -222,6 +232,11 @@ fn check_exact_min(name: &'static str, expected: usize, found: usize) -> Result<
 /// assert_eq!(variance[0].re, 4.0);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// same as `fftn`
+/// in the gap list: same-as fftn, which is not complete
 pub fn fftn_u<T: Float>(
     x: &[Complex<T>],
     std_dev: &[Complex<T>],
@@ -338,6 +353,11 @@ pub fn fftn_u<T: Float>(
 /// assert_eq!(out, [0.0, 0.2, 0.4, -0.4, -0.2]);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// method in docs/methods/axes.md#fftfreq
+/// numpy-fft (not read, see-also)
 pub fn fftfreq<T: Float>(spacing: T, out: &mut [T]) -> Result<(), Error> {
     let n = out.len();
     check_freq(n, spacing, "out")?;
@@ -395,6 +415,11 @@ fn check_freq<T: Float>(n: usize, spacing: T, name: &'static str) -> Result<(), 
 /// assert_eq!(out, [0.0, 0.5, 1.0]);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// method in docs/methods/axes.md#rfftfreq
+/// numpy-fft (not read, see-also)
 pub fn rfftfreq<T: Float>(n: usize, spacing: T, out: &mut [T]) -> Result<(), Error> {
     check_freq(n, spacing, "n")?;
     check_exact("out", n / 2 + 1, out.len())?;
@@ -454,6 +479,11 @@ fn roll<T>(x: &mut [T], shape: &[usize], axes: &[usize], inverse: bool) -> Resul
 /// assert_eq!(x, [-4, -3, -2, -1, 0, 1, 2, 3]);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// method in docs/methods/axes.md#fftshift
+/// numpy-fft (not read, see-also)
 pub fn fftshift<T>(x: &mut [T], shape: &[usize], axes: &[usize]) -> Result<(), Error> {
     roll(x, shape, axes, false)
 }
@@ -477,6 +507,11 @@ pub fn fftshift<T>(x: &mut [T], shape: &[usize], axes: &[usize]) -> Result<(), E
 /// assert_eq!(x, [0, 1, 2, -2, -1]);
 /// # Ok::<(), ricemath_spectral_core::Error>(())
 /// ```
+///
+/// # References
+///
+/// method in docs/methods/axes.md#ifftshift
+/// numpy-fft (not read, see-also)
 pub fn ifftshift<T>(x: &mut [T], shape: &[usize], axes: &[usize]) -> Result<(), Error> {
     roll(x, shape, axes, true)
 }

@@ -109,6 +109,8 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 
 **How it fits:** [fft](#fft) gives the same result much faster. [dft_direct_u](#dft_direct_u) adds uncertainties.
 
+**Sources:** method in docs/methods/dft.md#dft_direct.
+
 ### dft_direct_u
 
 **In plain words:** Does the work of [dft_direct](#dft_direct) and also gives the uncertainty of each result. Use it when the samples have measurement errors.
@@ -125,6 +127,8 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 
 **How it fits:** [fft_u](#fft_u) does the same with a fast method. [polar](#polar) turns `out[k]` and `variance[k]` into an amplitude and a phase.
 
+**Sources:** same as `dft_direct`.
+
 ### polar
 
 **In plain words:** Turns a complex result and its variance into an amplitude and a phase, each with an uncertainty. Use it to read a bin as a size and an angle.
@@ -140,6 +144,8 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 **More detail:** A phase is meaningless when the value lies inside its own error cloud. The function checks this and gives an error instead of a number. The uncertainty of the amplitude is the uncertainty along the direction of `value`. The uncertainty of the phase is the uncertainty across that direction, divided by the amplitude. The method is the first-order [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty) in [polar coordinates](https://en.wikipedia.org/wiki/Polar_coordinate_system).
 
 **How it fits:** Feed it one bin of `out` and `variance` from [fft_u](#fft_u), [dft_direct_u](#dft_direct_u) or [rfft_u](#rfft_u).
+
+**Sources:** method in docs/methods/uncertainty.md#polar; in the gap list: no source named; the first-order propagation is not derived here.
 
 ## Fourier transforms of any length
 
@@ -159,6 +165,8 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 
 **How it fits:** Call it before [fft](#fft), [rfft](#rfft) or [irfft](#irfft). [next_fast_len](#next_fast_len) shows the lengths that need no extra work.
 
+**Sources:** method in docs/methods/fourier.md#fft_scratch_len.
+
 ### next_fast_len
 
 **In plain words:** Finds the next length, not below `n`, that a fast transform likes best.
@@ -174,6 +182,8 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 **More detail:** A length with only the factors 2, 3 and 5 uses the fast radix steps of [fft](#fft). Other lengths use [Bluestein's method](https://en.wikipedia.org/wiki/Chirp_Z-transform), which needs more scratch. If you can pad your data with zeros, this length is a good target. The padded transform has other bins than the unpadded one.
 
 **How it fits:** The result is a good `n` for [fft](#fft) and [fft_scratch_len](#fft_scratch_len).
+
+**Sources:** method in docs/methods/fourier.md#next_fast_len.
 
 ### fft
 
@@ -191,6 +201,8 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 
 **How it fits:** [rfft](#rfft) is the form for real samples. [fft_u](#fft_u) adds uncertainties. [fftn](#fftn) works on several axes and [fft_batch](#fft_batch) on rows of unequal length. [dft_direct](#dft_direct) is the slow reference.
 
+**Sources:** method in docs/methods/fourier.md#fft; cooley1965 (not read, algorithm); bluestein1970 (not read, algorithm); numpy-fft (not read, see-also); in the gap list: only a paper that nobody read here (cooley1965, bluestein1970); no derivation.
+
 ### fft_u
 
 **In plain words:** Does the work of [fft](#fft) and also gives the variance of each result. Use it when the samples have measurement errors.
@@ -206,6 +218,8 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 **More detail:** The transform is linear, so the variance of each bin is a sum of squares of kernel values times the squares of sample uncertainties. The sum of the squares of a Fourier kernel is again a Fourier kernel, at twice the frequency. So one more fast transform gives all variances, with no `N × N` sum. The errors of two samples are independent. The rule is the [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty).
 
 **How it fits:** [polar](#polar) turns a bin and its variance into amplitude and phase. [rfft_u](#rfft_u) is the form for real samples. [dft_direct_u](#dft_direct_u) is the slow reference.
+
+**Sources:** same as `fft`; in the gap list: same-as fft, which is not complete.
 
 ### rfft
 
@@ -223,6 +237,8 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 
 **How it fits:** [irfft](#irfft) goes back to the samples. [rfftfreq](#rfftfreq) gives the frequency of each bin. [fft](#fft) takes complex samples and returns all `N` bins. [rfft_u](#rfft_u) adds uncertainties.
 
+**Sources:** method in docs/methods/fourier.md#rfft; numpy-fft (not read, see-also); in the gap list: only the numpy documentation, not read.
+
 ### rfft_u
 
 **In plain words:** Does the work of [rfft](#rfft) and also gives the variance of each bin. Use it when the real samples have measurement errors.
@@ -238,6 +254,8 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 **More detail:** The errors of two samples are independent. Each bin is a linear sum of the samples, so its variance follows from the sum of squares and is exact. The variance of the real part, of the imaginary part and their covariance are all given for each bin.
 
 **How it fits:** [fft_u](#fft_u) is the form for complex samples. [polar](#polar) reads a bin as amplitude and phase. [irfft_u](#irfft_u) carries uncertainty back to the samples.
+
+**Sources:** same as `rfft`; in the gap list: same-as rfft, which is not complete.
 
 ### irfft
 
@@ -255,6 +273,8 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 
 **How it fits:** It undoes [rfft](#rfft) when `norm` is the same in both calls. [rfftfreq](#rfftfreq) gives the frequency of each input bin. [irfft_u](#irfft_u) adds uncertainties.
 
+**Sources:** method in docs/methods/fourier.md#irfft; numpy-fft (not read, see-also); in the gap list: only the numpy documentation, not read.
+
 ### irfft_u
 
 **In plain words:** Does the work of [irfft](#irfft) and also gives the standard uncertainty of each sample. Use it when the bins have errors.
@@ -270,6 +290,8 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 **More detail:** The errors of the bins are independent, as you give them. The mirror bins of the whole spectrum are not independent copies, and the function takes this into account. The result is the exact standard uncertainty of each real sample.
 
 **How it fits:** [rfft_u](#rfft_u) is the matching forward function. [irfft](#irfft) gives the same samples without uncertainties.
+
+**Sources:** same as `irfft`; in the gap list: same-as irfft, which is not complete.
 
 ## Cosine and sine transforms
 
@@ -288,6 +310,8 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 **More detail:** The real transforms run through one complex Fourier transform. That transform needs an input buffer, an output buffer and its own scratch. This function adds the three sizes.
 
 **How it fits:** Call it before [real_transform](#real_transform), [inverse_real_transform](#inverse_real_transform) or [real_transform_u](#real_transform_u). It uses [fft_scratch_len](#fft_scratch_len).
+
+**Sources:** method in docs/methods/cosine.md#real_scratch_len.
 
 ### real_transform
 
@@ -317,6 +341,8 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 
 **In R:** `real_transform`, `inverse_real_transform` and `real_transform_u` with `kind` 4 to 7; see `r/README.md`.
 
+**Sources:** method in docs/methods/cosine.md#real_transform; makhoul1980 (not read, algorithm); scipy-fft (not read, see-also); in the gap list: only the scipy documentation and makhoul1980, not read; no derivation.
+
 ### inverse_real_transform
 
 **In plain words:** Undoes [real_transform](#real_transform): it gives back the samples from the coefficients. Use the same `kind` and `norm` as for the forward call.
@@ -333,6 +359,8 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 
 **How it fits:** [real_transform](#real_transform) is the forward function. [real_scratch_len](#real_scratch_len) gives the scratch size.
 
+**Sources:** same as `real_transform`; in the gap list: same-as real_transform, which is not complete.
+
 ### real_transform_u
 
 **In plain words:** Does the work of [real_transform](#real_transform) and also gives the standard uncertainty of each coefficient. Use it when the samples have errors.
@@ -348,6 +376,8 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 **More detail:** The transform is linear with a matrix `A`, so `std_out[k]` is the square root of the sum over `j` of `(A[k,j] × std_dev[j])^2`. The squares of a cosine and a sine are `(1 + cos(2t)) / 2` and `(1 - cos(2t)) / 2`. So the sum becomes a Fourier transform at twice the frequency, and costs `O(n log n)`. The errors of two samples are independent. The rule is the [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty).
 
 **How it fits:** [real_transform](#real_transform) gives the same values without uncertainties. [transform_axes_u](#transform_axes_u) does the same on chosen axes of an array.
+
+**Sources:** same as `real_transform`; in the gap list: same-as real_transform, which is not complete.
 
 ## More transform types
 
@@ -395,6 +425,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **In Ada:** `T.Hartley`, `T.Inverse_Hartley` and `T.Hartley_U` of `Generic_Trig`; see `docs/ada.md`.
 
+**Sources:** method in docs/methods/trig.md#hartley.
+
 ### mdct
 
 **In plain words:** Computes the modified discrete cosine transform of a block of `2N` samples. It gives `N` coefficients.
@@ -423,6 +455,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **In Ada:** `T.Mdct` and `T.Imdct` of `Generic_Trig`; see `docs/ada.md`.
 
+**Sources:** method in docs/methods/trig.md#mdct.
+
 ### walsh_hadamard
 
 **In plain words:** Computes the Walsh-Hadamard transform: sums and differences of the samples, with only plus and minus signs.
@@ -436,6 +470,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 **How it fits:** [inverse_walsh_hadamard](#inverse_walsh_hadamard) undoes it for the same `order` and `norm`.
 
 **In Ada:** `T.Walsh_Hadamard` and `T.Inverse_Walsh_Hadamard` of `Generic_Trig`; see `docs/ada.md`.
+
+**Sources:** method in docs/methods/trig.md#walsh_hadamard.
 
 ## Arrays, frequencies and shifts
 
@@ -477,6 +513,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **How it fits:** Call it before [fftn](#fftn) or [fftn_u](#fftn_u). It is built from [fft_scratch_len](#fft_scratch_len).
 
+**Sources:** method in docs/methods/axes.md#fftn_scratch_len.
+
 ### fftn
 
 **In plain words:** Finds the frequencies along the axes that you choose of an array with several axes, such as an image or a data cube.
@@ -492,6 +530,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 **More detail:** A multidimensional transform is a one-axis transform along each axis in turn. Each axis is scaled by `norm` with its own length, so the whole factor is the one of NumPy `fftn` with the same `norm`. The array is a slice in C order: the last index changes fastest. The method is the [multidimensional transform](https://en.wikipedia.org/wiki/Multidimensional_transform).
 
 **How it fits:** [transform_axes](#transform_axes) lets each axis have a different transform. [fftshift](#fftshift) moves the zero frequency to the middle for a plot. [fftn_u](#fftn_u) adds uncertainties.
+
+**Sources:** method in docs/methods/axes.md#fftn; numpy-fft (not read, see-also); in the gap list: only the numpy documentation, not read.
 
 ### fftn_u
 
@@ -509,6 +549,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **How it fits:** [fft_u](#fft_u) is the case of one axis. [transform_axes_u](#transform_axes_u) allows a different transform on each axis.
 
+**Sources:** same as `fftn`; in the gap list: same-as fftn, which is not complete.
+
 ### rfftn_scratch_len
 
 **In plain words:** Tells how long the `scratch` slice must be for [rfftn](#rfftn) and [rfftn_u](#rfftn_u).
@@ -523,6 +565,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **How it fits:** Call it before [rfftn](#rfftn) or [rfftn_u](#rfftn_u).
 
+**Sources:** method in docs/methods/realn.md#rfftn_scratch_len.
+
 ### irfftn_scratch_len
 
 **In plain words:** Tells how long the `scratch` slice must be for [irfftn](#irfftn) and [irfftn_u](#irfftn_u).
@@ -536,6 +580,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 **Method:** A count of one copy of the half spectrum and of the longest line.
 
 **How it fits:** Call it before [irfftn](#irfftn) or [irfftn_u](#irfftn_u). A slice of this length also serves [rfftn](#rfftn).
+
+**Sources:** method in docs/methods/realn.md#irfftn_scratch_len.
 
 ### rfftn
 
@@ -567,6 +613,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **In R:** `rfftn`, `rfftn_u`; see `r/README.md`.
 
+**Sources:** method in docs/methods/realn.md#rfftn; numpy-fft (not read, see-also); in the gap list: only the numpy documentation, not read.
+
 ### rfftn_u
 
 **In plain words:** Does the work of [rfftn](#rfftn) and also gives the variance of each result. Use it when the real array has measurement errors.
@@ -584,6 +632,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 **How it fits:** [rfftn](#rfftn) gives the same values without variances. [fftn_u](#fftn_u) is the form for complex data.
 
 **In C#:** `RfftnU` (64-bit only). See `csharp/README.md`.
+
+**Sources:** same as `rfftn`; in the gap list: same-as rfftn, which is not complete.
 
 ### irfftn
 
@@ -613,6 +663,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **In R:** `irfftn`, `irfftn_u`; see `r/README.md`.
 
+**Sources:** method in docs/methods/realn.md#irfftn; numpy-fft (not read, see-also); in the gap list: only the numpy documentation, not read.
+
 ### irfftn_u
 
 **In plain words:** Does the work of [irfftn](#irfftn) and also gives the standard uncertainty of each sample. Use it when the bins have errors.
@@ -628,6 +680,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 **How it fits:** [irfftn](#irfftn) gives the same samples without uncertainties. [rfftn_u](#rfftn_u) is the forward function.
 
 **In C#:** `IrfftnU` (64-bit only). See `csharp/README.md`.
+
+**Sources:** same as `irfftn`; in the gap list: same-as irfftn, which is not complete.
 
 ### fftfreq
 
@@ -645,6 +699,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **How it fits:** [rfftfreq](#rfftfreq) is the list for [rfft](#rfft). [fftshift](#fftshift) sorts the list, and the spectrum, from the lowest to the highest frequency.
 
+**Sources:** method in docs/methods/axes.md#fftfreq; numpy-fft (not read, see-also).
+
 ### rfftfreq
 
 **In plain words:** Lists the frequency of each bin of [rfft](#rfft), so that you can label a spectrum.
@@ -660,6 +716,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 **More detail:** The length of `out` alone does not give `n`, because two values of `n` give the same number of bins. So `n` is an argument. All frequencies are zero or positive.
 
 **How it fits:** Use it with [rfft](#rfft) and [irfft](#irfft). [fftfreq](#fftfreq) is the list for [fft](#fft), which also has negative frequencies.
+
+**Sources:** method in docs/methods/axes.md#rfftfreq; numpy-fft (not read, see-also).
 
 ### fftshift
 
@@ -677,6 +735,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **How it fits:** Apply it to the output of [fft](#fft) or [fftn](#fftn), and to the list of [fftfreq](#fftfreq), to keep the two in the same order. [ifftshift](#ifftshift) undoes it.
 
+**Sources:** method in docs/methods/axes.md#fftshift; numpy-fft (not read, see-also).
+
 ### ifftshift
 
 **In plain words:** Undoes [fftshift](#fftshift): it moves the zero frequency back to the first item of each chosen axis, in place.
@@ -692,6 +752,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 **More detail:** Use it when a spectrum is in the centred order and you want the order that [fft](#fft) uses, for example before an inverse transform. For an even length, [fftshift](#fftshift) and `ifftshift` give the same result; for an odd length they differ by one place.
 
 **How it fits:** It is the inverse of [fftshift](#fftshift). Use it before [fft](#fft) or [fftn](#fftn) on a centred spectrum.
+
+**Sources:** method in docs/methods/axes.md#ifftshift; numpy-fft (not read, see-also).
 
 ## Mixed axes and batches
 
@@ -711,6 +773,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **How it fits:** Call it before [transform_axes](#transform_axes) or [transform_axes_u](#transform_axes_u). It uses [fft_scratch_len](#fft_scratch_len) and [real_scratch_len](#real_scratch_len).
 
+**Sources:** method in docs/methods/mixed.md#transform_axes_scratch_len.
+
 ### transform_axes
 
 **In plain words:** Applies a different transform on each axis of an array: a Fourier transform on one axis, a cosine transform on another, none on a third.
@@ -729,6 +793,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **How it fits:** With the same Fourier transform on every axis it matches [fftn](#fftn). `AxisKind` names the choices. [transform_axes_u](#transform_axes_u) adds uncertainties.
 
+**Sources:** method in docs/methods/mixed.md#transform_axes; in the gap list: no source named; the method section is not a full derivation.
+
 ### transform_axes_u
 
 **In plain words:** Does the work of [transform_axes](#transform_axes) and also gives the variance of each result. Use it when the array has measurement errors.
@@ -744,6 +810,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 **More detail:** The kernel of the whole transform is the product of the kernels of the axes, so its squares are products too. The cost is, for each axis of length `n`, `n` times the items for a Fourier axis, and `n log n` times the items for a real axis. The errors of two samples are independent. The result is exact.
 
 **How it fits:** [transform_axes](#transform_axes) gives the same values without variances. [fftn_u](#fftn_u) is the case with a Fourier transform on each axis.
+
+**Sources:** same as `transform_axes`; in the gap list: same-as transform_axes, which is not complete.
 
 ### fft_batch_scratch_len
 
@@ -761,6 +829,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **How it fits:** Call it before [fft_batch](#fft_batch) or [fft_batch_u](#fft_batch_u). It uses [fft_scratch_len](#fft_scratch_len).
 
+**Sources:** method in docs/methods/mixed.md#fft_batch_scratch_len.
+
 ### fft_batch
 
 **In plain words:** Transforms many rows of unequal length in one call. Each row gets its own Fourier transform.
@@ -776,6 +846,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 **More detail:** Each row has the bits of [fft](#fft) on that row alone, with its own length for `norm`. This helps with data such as recordings of different durations, where you do not want to pad each one to the same length.
 
 **How it fits:** For rows of equal length in an array, [fftn](#fftn) is the usual choice. [fft_batch_u](#fft_batch_u) adds uncertainties.
+
+**Sources:** method in docs/methods/mixed.md#fft_batch; in the gap list: no source named; the method section is not a full derivation.
 
 ### fft_batch_u
 
@@ -794,6 +866,8 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 **How it fits:** [fft_batch](#fft_batch) gives the same values without variances. [fft_u](#fft_u) is the case of one row.
 
 <!-- user-page -->
+
+**Sources:** same as `fft_batch`; in the gap list: same-as fft_batch, which is not complete.
 
 ## Language coverage
 

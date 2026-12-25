@@ -5,6 +5,7 @@ Read `PLAN.md` first.
 ## 1. Sources
 
 1. Read only the sources that `PROVENANCE.md` permits. Before you add a source, check its licence and add it.
+   Owner decision of 2026-12-25. Use only public academic papers, government publications, and open source works whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard (ISO, IEC, ASTM and others), a draft or a copy of one, or code with a licence that conflicts with MIT or Apache-2.0. Trace each formula and number to a source that was read; a number from memory is not a source. A free paper gives us the formula, not the right to copy its text, tables or figures.
 2. FFTW, ducc0, NFFT3 and every other GPL or LGPL code: do not read, run or copy it.
 3. Write the code new from the mathematics. The Rust library depends on `libm` only.
 4. Code, comments and documents name no build machine, no development branch and no person other than the
@@ -24,6 +25,12 @@ Read `PLAN.md` first.
    `src/lib.rs`, `src/float.rs` when it needs one more operation, private helper modules in `src/`, the function list of `README.md` and `CHANGELOG.md`. A row text can name more files.
 2. A new file goes in a folder, not in the repository root. At most 30 new files in a row.
 3. Start with the failing test.
+
+## 3a. Bibliography
+
+1. A new public function comes with its entry in `docs/bibliography/functions.toml` and its method section in `docs/methods/`. The form is in `docs/bibliography/README.md`.
+2. `python3 -I tools/bibliography.py --check` must pass; the gate runs it. Write the formula as "the formula is published in ...", never as "public domain".
+3. A function whose only named source is a paid standard stays in `docs/missing-citations.txt` with the reason "only a paid standard; closed by the owner's decision of 2026-12-25". Do not extend it.
 
 ## 4. Quality
 
