@@ -121,56 +121,84 @@ class Register:
         return best
 
 
-def check_register(reg):
+def _missing_entries(reg):
+    wild = [n[:-1] for n in reg.funcs if n.endswith("::*")]
+    return [
+        f'{name}: public function has no entry; add ["{name}"] to docs/bibliography/functions.toml '
+        "or a line `name<TAB>reason` to docs/missing-citations.txt"
+        for name in sorted(reg.src)
+        if name not in reg.funcs and name not in reg.gaps and not any(name.startswith(w) for w in wild)
+    ]
+
+
+def _ref_errors(reg, name, r):
+    work = r.get("work")
+    read = r.get("read")
     errs = []
-    for name in sorted(reg.src):
-        if name not in reg.funcs and name not in reg.gaps and not any(
-            n.endswith("::*") and name.startswith(n[:-1]) for n in reg.funcs
-        ):
-            errs.append(f'{name}: public function has no entry; add ["{name}"] to docs/bibliography/functions.toml '
-                        "or a line `name<TAB>reason` to docs/missing-citations.txt")
-    for name in sorted(reg.funcs):
-        e = reg.funcs[name]
-        if not reg.known(name):
-            errs.append(f"{name}: no such public function in src/; remove or rename the entry")
-        if e.get("kind") not in KINDS:
-            errs.append(f"{name}: kind must be one of {sorted(KINDS)}")
-        if e.get("kind") == "same-as":
-            if e.get("of") not in reg.funcs:
-                errs.append(f"{name}: same-as needs `of` = the name of a function with an entry")
-        elif not reg.method_ok(name):
-            errs.append(f'{name}: method heading missing; write `method = "docs/methods/<module>.md#<heading>"` '
-                        "and add that heading")
-        for r in e.get("refs", []):
-            work = r.get("work")
-            if work not in reg.works:
-                errs.append(f"{name}: ref names work {work!r}, which is not in works.toml")
-            if r.get("read") not in READS:
-                errs.append(f"{name}: ref to {work!r} needs read = direct, via or none")
-            if r.get("read") == "via" and r.get("via") not in reg.works:
-                errs.append(f"{name}: ref to {work!r} has read = via; write `via` = the key of the work that was read")
-            if r.get("read") in ("direct", "via") and r.get("locator", "") in ("", "missing"):
-                errs.append(f"{name}: ref to {work!r} is read {r.get('read')} but has no locator; write the page, "
-                            "section or equation")
-    for name in sorted(reg.gaps):
-        if not reg.known(name):
-            errs.append(f"{name}: gap name does not exist in src/")
-        if name not in reg.first:
-            errs.append(f"{name}: gap name is not in docs/bibliography/first-gaps.txt; the gap list only gets shorter")
-        if reg.complete(name):
-            errs.append(f"{name}: function is complete; remove it from docs/missing-citations.txt")
-    for name in sorted(reg.funcs):
-        if name in reg.src and not reg.complete(name) and name not in reg.gaps:
-            errs.append(f"{name}: function is not complete; write its source and locator or add it to "
-                        "docs/missing-citations.txt with a reason")
-    for key, w in sorted(reg.works.items()):
-        if w.get("kind") not in WORK_KINDS:
-            errs.append(f"work {key}: kind must be one of {sorted(WORK_KINDS)}")
-        for field in ("authors", "title", "year", "checked"):
-            if field not in w:
-                errs.append(f"work {key}: field {field} is missing")
-    errs += check_specs(reg)
+    if work not in reg.works:
+        errs.append(f"{name}: ref names work {work!r}, which is not in works.toml")
+    if read not in READS:
+        errs.append(f"{name}: ref to {work!r} needs read = direct, via or none")
+    if read == "via" and r.get("via") not in reg.works:
+        errs.append(f"{name}: ref to {work!r} has read = via; write `via` = the key of the work that was read")
+    if read in ("direct", "via") and r.get("locator", "") in ("", "missing"):
+        errs.append(f"{name}: ref to {work!r} is read {read} but has no locator; write the page, "
+                    "section or equation")
     return errs
+
+
+def _entry_errors(reg, name):
+    e = reg.funcs[name]
+    errs = []
+    if not reg.known(name):
+        errs.append(f"{name}: no such public function in src/; remove or rename the entry")
+    if e.get("kind") not in KINDS:
+        errs.append(f"{name}: kind must be one of {sorted(KINDS)}")
+    if e.get("kind") == "same-as":
+        if e.get("of") not in reg.funcs:
+            errs.append(f"{name}: same-as needs `of` = the name of a function with an entry")
+    elif not reg.method_ok(name):
+        errs.append(f'{name}: method heading missing; write `method = "docs/methods/<module>.md#<heading>"` '
+                    "and add that heading")
+    for r in e.get("refs", []):
+        errs += _ref_errors(reg, name, r)
+    return errs
+
+
+def _gap_errors(reg, name):
+    errs = []
+    if not reg.known(name):
+        errs.append(f"{name}: gap name does not exist in src/")
+    if name not in reg.first:
+        errs.append(f"{name}: gap name is not in docs/bibliography/first-gaps.txt; the gap list only gets shorter")
+    if reg.complete(name):
+        errs.append(f"{name}: function is complete; remove it from docs/missing-citations.txt")
+    return errs
+
+
+def _work_errors(key, w):
+    errs = []
+    if w.get("kind") not in WORK_KINDS:
+        errs.append(f"work {key}: kind must be one of {sorted(WORK_KINDS)}")
+    errs += [f"work {key}: field {f} is missing" for f in ("authors", "title", "year", "checked") if f not in w]
+    return errs
+
+
+def check_register(reg):
+    errs = _missing_entries(reg)
+    for name in sorted(reg.funcs):
+        errs += _entry_errors(reg, name)
+    for name in sorted(reg.gaps):
+        errs += _gap_errors(reg, name)
+    errs += [
+        f"{name}: function is not complete; write its source and locator or add it to "
+        "docs/missing-citations.txt with a reason"
+        for name in sorted(reg.funcs)
+        if name in reg.src and not reg.complete(name) and name not in reg.gaps
+    ]
+    for key, w in sorted(reg.works.items()):
+        errs += _work_errors(key, w)
+    return errs + check_specs(reg)
 
 
 def check_specs(reg):
@@ -205,7 +233,7 @@ def citation(key, w):
     if "doi" in w:
         parts.append(f"doi:{w['doi']}.")
     if "url" in w:
-        parts.append(f"{w['url']}")
+        parts.append(str(w["url"]))
     return " ".join(parts)
 
 
@@ -272,7 +300,7 @@ def rewrite_rs(reg, path, entries):
         top = i
         while top > 0 and re.match(r"\s*(///|#\[)", lines[top - 1]):
             top -= 1
-        indent = re.match(r"\s*", lines[i]).group(0)
+        indent = lines[i][: len(lines[i]) - len(lines[i].lstrip())]
         docs_end = top
         while docs_end < i and lines[docs_end].lstrip().startswith("///"):
             docs_end += 1
