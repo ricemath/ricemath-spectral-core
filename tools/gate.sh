@@ -14,6 +14,9 @@ step() { printf '\n== %s\n' "$*"; }
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
+step "bibliography register"
+python3 -I tools/bibliography.py --check
+
 step "cargo fmt --check"
 cargo fmt --all --check
 
