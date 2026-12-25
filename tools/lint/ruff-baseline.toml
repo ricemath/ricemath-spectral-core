@@ -1,6 +1,6 @@
 extend = "ruff.toml"
 
 [lint.extend-per-file-ignores]
-"tools/bibliography.py" = ["ANN001", "ANN201", "ARG001", "C901", "D101", "D102", "D103", "D107", "D401", "E501", "EXE001", "PERF401", "PLR0912"]
+"tools/bibliography.py" = ["ANN001", "ANN201", "ANN202", "D101", "D102", "D103", "D107", "D401", "E501", "PERF401"]
 "tools/lint/check_lints.py" = ["S603"]
 "tools/oracle/gen_fixtures.py" = ["S311"]
