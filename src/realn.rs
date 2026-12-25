@@ -124,7 +124,7 @@ fn step_of(shape: &[usize], lay: &Layout, axis: usize, half: bool) -> usize {
 ///
 /// # References
 ///
-/// method in docs/methods/realn.md#rfftn_scratch_len
+/// method in `docs/methods/realn.md#rfftn_scratch_len`
 #[must_use]
 pub fn rfftn_scratch_len(shape: &[usize], axes: &[usize]) -> usize {
     fftn_scratch_len(shape, axes)
@@ -146,7 +146,7 @@ pub fn rfftn_scratch_len(shape: &[usize], axes: &[usize]) -> usize {
 ///
 /// # References
 ///
-/// method in docs/methods/realn.md#irfftn_scratch_len
+/// method in `docs/methods/realn.md#irfftn_scratch_len`
 #[must_use]
 pub fn irfftn_scratch_len(shape: &[usize], axes: &[usize]) -> usize {
     let copy = match axes.last() {

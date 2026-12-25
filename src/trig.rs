@@ -257,7 +257,7 @@ pub fn hartley<T: Float>(x: &[T], norm: Norm, out: &mut [T]) -> Result<(), Error
 ///
 /// # References
 ///
-/// method in docs/methods/trig.md#inverse_hartley
+/// method in `docs/methods/trig.md#inverse_hartley`
 pub fn inverse_hartley<T: Float>(x: &[T], norm: Norm, out: &mut [T]) -> Result<(), Error> {
     check_trig(x, out)?;
     hartley_core(x, None, norm, true, out);
@@ -461,7 +461,7 @@ fn permute<T: Float>(out: &mut [T], bits: u32, inverse: bool) {
 ///
 /// # References
 ///
-/// method in docs/methods/trig.md#walsh_hadamard
+/// method in `docs/methods/trig.md#walsh_hadamard`
 pub fn walsh_hadamard<T: Float>(
     x: &[T],
     order: WalshOrder,
@@ -478,7 +478,7 @@ pub fn walsh_hadamard<T: Float>(
 ///
 /// # References
 ///
-/// method in docs/methods/trig.md#inverse_walsh_hadamard
+/// method in `docs/methods/trig.md#inverse_walsh_hadamard`
 pub fn inverse_walsh_hadamard<T: Float>(
     x: &[T],
     order: WalshOrder,

@@ -83,7 +83,7 @@ fn denominator(n: usize, kind: RealKind) -> usize {
 ///
 /// # References
 ///
-/// method in docs/methods/cosine.md#real_scratch_len
+/// method in `docs/methods/cosine.md#real_scratch_len`
 #[must_use]
 pub fn real_scratch_len(n: usize, kind: RealKind) -> usize {
     if extended(kind) {
@@ -257,7 +257,7 @@ fn turn<T: Float>(angle: T) -> Complex<T> {
 ///
 /// # References
 ///
-/// method in docs/methods/cosine.md#real_transform
+/// method in `docs/methods/cosine.md#real_transform`
 /// makhoul1980 (not read, algorithm)
 /// scipy-fft (not read, see-also)
 /// in the gap list: only the scipy documentation and makhoul1980, not read
@@ -322,7 +322,7 @@ pub fn real_transform<T: Float>(
 /// # References
 ///
 /// same as `real_transform`
-/// in the gap list: same-as real_transform, which is not complete
+/// in the gap list: same-as `real_transform`, which is not complete
 pub fn inverse_real_transform<T: Float>(
     x: &[T],
     kind: RealKind,
@@ -380,7 +380,7 @@ pub fn inverse_real_transform<T: Float>(
 /// # References
 ///
 /// same as `real_transform`
-/// in the gap list: same-as real_transform, which is not complete
+/// in the gap list: same-as `real_transform`, which is not complete
 pub fn real_transform_u<T: Float>(
     x: &[T],
     std_dev: &[T],

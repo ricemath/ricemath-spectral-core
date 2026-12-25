@@ -85,7 +85,7 @@ pub(crate) fn factor<T: Float>(n: usize, direction: Direction, norm: Norm) -> T 
 ///
 /// # References
 ///
-/// method in docs/methods/dft.md#dft_direct
+/// method in `docs/methods/dft.md#dft_direct`
 pub fn dft_direct<T: Float>(
     x: &[Complex<T>],
     direction: Direction,

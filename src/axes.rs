@@ -71,7 +71,7 @@ fn stride(shape: &[usize], axis: usize) -> usize {
 ///
 /// # References
 ///
-/// method in docs/methods/axes.md#fftn_scratch_len
+/// method in `docs/methods/axes.md#fftn_scratch_len`
 #[must_use]
 pub fn fftn_scratch_len(shape: &[usize], axes: &[usize]) -> usize {
     axes.iter()

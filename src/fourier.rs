@@ -33,7 +33,7 @@ fn work_len(n: usize) -> usize {
 ///
 /// # References
 ///
-/// method in docs/methods/fourier.md#fft_scratch_len
+/// method in `docs/methods/fourier.md#fft_scratch_len`
 #[must_use]
 pub fn fft_scratch_len(n: usize) -> usize {
     work_len(n).saturating_add(n)
@@ -60,7 +60,7 @@ pub fn fft_scratch_len(n: usize) -> usize {
 ///
 /// # References
 ///
-/// method in docs/methods/fourier.md#next_fast_len
+/// method in `docs/methods/fourier.md#next_fast_len`
 pub fn next_fast_len(n: usize) -> Result<usize, Error> {
     if n == 0 {
         return Err(Error::InvalidInput {

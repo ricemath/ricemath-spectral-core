@@ -70,12 +70,12 @@ def methods_headings(root):
     heads = {}
     for path in sorted((root / "docs" / "methods").glob("*.md")):
         rel = path.relative_to(root).as_posix()
-        heads[rel] = {slug(m.group(1)) for m in re.finditer(r"^#+\s+(.*)$", path.read_text(), re.M)}
+        heads[rel] = {slug(m.group(1)) for m in re.finditer(r"^#+\s+(.*)$", path.read_text(), re.MULTILINE)}
     return heads
 
 
 class Register:
-    def __init__(self, root):
+    def __init__(self, root) -> None:
         self.root = root
         b = root / "docs" / "bibliography"
         self.works = load_toml(b / "works.toml")
@@ -127,7 +127,7 @@ def check_register(reg):
         if name not in reg.funcs and name not in reg.gaps and not any(
             n.endswith("::*") and name.startswith(n[:-1]) for n in reg.funcs
         ):
-            errs.append(f"{name}: public function has no entry; add [\"{name}\"] to docs/bibliography/functions.toml "
+            errs.append(f'{name}: public function has no entry; add ["{name}"] to docs/bibliography/functions.toml '
                         "or a line `name<TAB>reason` to docs/missing-citations.txt")
     for name in sorted(reg.funcs):
         e = reg.funcs[name]
@@ -139,7 +139,7 @@ def check_register(reg):
             if e.get("of") not in reg.funcs:
                 errs.append(f"{name}: same-as needs `of` = the name of a function with an entry")
         elif not reg.method_ok(name):
-            errs.append(f"{name}: method heading missing; write `method = \"docs/methods/<module>.md#<heading>\"` "
+            errs.append(f'{name}: method heading missing; write `method = "docs/methods/<module>.md#<heading>"` '
                         "and add that heading")
         for r in e.get("refs", []):
             work = r.get("work")
@@ -229,9 +229,9 @@ def users(reg, key):
 
 
 def page(reg):
-    out = ["# Bibliography", "", "Each work, the functions that use it and its read state. "
-           "A work that nobody read has the state \"not read\"; its functions stay in the gap list "
-           "unless a full derivation closes them.", ""]
+    out = ["# Bibliography", "", ("Each work, the functions that use it and its read state. "
+           'A work that nobody read has the state "not read"; its functions stay in the gap list '
+           "unless a full derivation closes them."), ""]
     for key, w in sorted(reg.works.items()):
         out += [f"## {key}", "", citation(key, w), "", f"Publication data checked: {w.get('checked', 'no')}.", "",
                 f"Read state: {GAP_WORDS[reg.work_read(key)]}.", ""]
@@ -260,7 +260,8 @@ def sources_text(reg, name):
 
 def rustdoc_block(reg, name):
     lines = ["/// # References", "///"]
-    lines += [f"/// {s}" for s in sources_text(reg, name).split("; ")]
+    for part in sources_text(reg, name).split("; "):
+        lines.append("/// " + re.sub(r"(?<!`)\b[\w/.#-]*_[\w/.#-]*\b(?!`)", lambda m: f"`{m.group(0)}`", part))
     return lines
 
 
@@ -307,7 +308,7 @@ def rewrite_functions_page(reg, text):
         name = m.group(1)
         if name in reg.funcs or name in reg.gaps:
             body += ["", f"**Sources:** {sources_text(reg, name)}."]
-        out += body + [""]
+        out += [*body, ""]
         i = j
     return "\n".join(out).rstrip("\n") + "\n"
 
@@ -318,7 +319,7 @@ def readme_text(reg, text):
     line = (f"{START}\nSources: {done} of {total} public functions show a complete source and method; "
             f"{len(reg.gaps)} stay in the gap list. See [the bibliography](docs/pages/bibliography.md).\n{END}")
     if START in text and END in text:
-        return re.sub(re.escape(START) + r".*?" + re.escape(END), lambda _: line, text, flags=re.S)
+        return re.sub(re.escape(START) + r".*?" + re.escape(END), lambda _: line, text, flags=re.DOTALL)
     return text.rstrip("\n") + "\n\n" + line + "\n"
 
 
@@ -340,7 +341,7 @@ def expected(reg):
     return files
 
 
-def main():
+def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--write", action="store_true")

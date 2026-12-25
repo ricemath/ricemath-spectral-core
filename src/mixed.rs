@@ -235,7 +235,7 @@ fn work_len(n: usize, kind: AxisKind) -> usize {
 ///
 /// # References
 ///
-/// method in docs/methods/mixed.md#transform_axes_scratch_len
+/// method in `docs/methods/mixed.md#transform_axes_scratch_len`
 #[must_use]
 pub fn transform_axes_scratch_len(shape: &[usize], kinds: &[AxisKind]) -> usize {
     shape
@@ -361,7 +361,7 @@ fn along<T: Float>(
 ///
 /// # References
 ///
-/// method in docs/methods/mixed.md#transform_axes
+/// method in `docs/methods/mixed.md#transform_axes`
 /// in the gap list: no source named
 /// the method section is not a full derivation
 pub fn transform_axes<T: Float>(
@@ -433,7 +433,7 @@ pub fn transform_axes<T: Float>(
 /// # References
 ///
 /// same as `transform_axes`
-/// in the gap list: same-as transform_axes, which is not complete
+/// in the gap list: same-as `transform_axes`, which is not complete
 pub fn transform_axes_u<T: Float>(
     x: &[Complex<T>],
     std_dev: &[Complex<T>],
@@ -638,7 +638,7 @@ fn check_offsets(offsets: &[usize], total: usize) -> Result<usize, Error> {
 ///
 /// # References
 ///
-/// method in docs/methods/mixed.md#fft_batch_scratch_len
+/// method in `docs/methods/mixed.md#fft_batch_scratch_len`
 #[must_use]
 pub fn fft_batch_scratch_len(offsets: &[usize]) -> usize {
     offsets
@@ -695,7 +695,7 @@ fn row<'a, S>(x: &'a [S], offsets: &[usize], i: usize) -> &'a [S] {
 ///
 /// # References
 ///
-/// method in docs/methods/mixed.md#fft_batch
+/// method in `docs/methods/mixed.md#fft_batch`
 /// in the gap list: no source named
 /// the method section is not a full derivation
 pub fn fft_batch<T: Float>(
@@ -771,7 +771,7 @@ pub fn fft_batch<T: Float>(
 /// # References
 ///
 /// same as `fft_batch`
-/// in the gap list: same-as fft_batch, which is not complete
+/// in the gap list: same-as `fft_batch`, which is not complete
 pub fn fft_batch_u<T: Float>(
     x: &[Complex<T>],
     std_dev: &[Complex<T>],
