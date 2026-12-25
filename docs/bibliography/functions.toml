@@ -1,0 +1,202 @@
+# One table for each public function. See README.md in this folder.
+
+# ---- src/axes.rs
+["fftn_scratch_len"]
+kind = "definition"
+method = "docs/methods/axes.md#fftn_scratch_len"
+
+["fftn"]
+kind = "algorithm"
+method = "docs/methods/axes.md#fftn"
+refs = [{ work = "numpy-fft", locator = "missing", read = "none", role = "see-also" }]
+note = "The numpy documentation is named in spec/fftn.yaml with read none."
+
+["fftn_u"]
+kind = "same-as"
+of = "fftn"
+
+["fftfreq"]
+kind = "definition"
+method = "docs/methods/axes.md#fftfreq"
+refs = [{ work = "numpy-fft", locator = "missing", read = "none", role = "see-also" }]
+
+["rfftfreq"]
+kind = "definition"
+method = "docs/methods/axes.md#rfftfreq"
+refs = [{ work = "numpy-fft", locator = "missing", read = "none", role = "see-also" }]
+
+["fftshift"]
+kind = "definition"
+method = "docs/methods/axes.md#fftshift"
+refs = [{ work = "numpy-fft", locator = "missing", read = "none", role = "see-also" }]
+
+["ifftshift"]
+kind = "definition"
+method = "docs/methods/axes.md#ifftshift"
+refs = [{ work = "numpy-fft", locator = "missing", read = "none", role = "see-also" }]
+
+# ---- src/complex.rs
+["Complex::new"]
+kind = "definition"
+method = "docs/methods/complex.md#complexnew"
+
+# ---- src/cosine.rs
+["real_scratch_len"]
+kind = "definition"
+method = "docs/methods/cosine.md#real_scratch_len"
+
+["real_transform"]
+kind = "published"
+method = "docs/methods/cosine.md#real_transform"
+refs = [
+  { work = "makhoul1980", locator = "missing", read = "none", role = "algorithm" },
+  { work = "scipy-fft", locator = "missing", read = "none", role = "see-also" },
+]
+note = "Both works are named in spec/real_transform.yaml with read none."
+
+["inverse_real_transform"]
+kind = "same-as"
+of = "real_transform"
+
+["real_transform_u"]
+kind = "same-as"
+of = "real_transform"
+
+# ---- src/dft.rs
+["dft_direct"]
+kind = "definition"
+method = "docs/methods/dft.md#dft_direct"
+
+["dft_direct_u"]
+kind = "same-as"
+of = "dft_direct"
+
+# ---- src/fourier.rs
+["fft_scratch_len"]
+kind = "definition"
+method = "docs/methods/fourier.md#fft_scratch_len"
+
+["next_fast_len"]
+kind = "definition"
+method = "docs/methods/fourier.md#next_fast_len"
+
+["fft"]
+kind = "published"
+method = "docs/methods/fourier.md#fft"
+refs = [
+  { work = "cooley1965", locator = "missing", read = "none", role = "algorithm" },
+  { work = "bluestein1970", locator = "missing", read = "none", role = "algorithm" },
+  { work = "numpy-fft", locator = "missing", read = "none", role = "see-also" },
+]
+note = "The three works are named in spec/fft.yaml with read none. The Cooley-Tukey publication data were checked in the Crossref register on 2026-12-25; that does not show that the paper was read."
+
+["fft_u"]
+kind = "same-as"
+of = "fft"
+
+["rfft"]
+kind = "algorithm"
+method = "docs/methods/fourier.md#rfft"
+refs = [{ work = "numpy-fft", locator = "missing", read = "none", role = "see-also" }]
+
+["rfft_u"]
+kind = "same-as"
+of = "rfft"
+
+["irfft"]
+kind = "algorithm"
+method = "docs/methods/fourier.md#irfft"
+refs = [{ work = "numpy-fft", locator = "missing", read = "none", role = "see-also" }]
+
+["irfft_u"]
+kind = "same-as"
+of = "irfft"
+
+# ---- src/mixed.rs
+["transform_axes_scratch_len"]
+kind = "definition"
+method = "docs/methods/mixed.md#transform_axes_scratch_len"
+
+["transform_axes"]
+kind = "algorithm"
+method = "docs/methods/mixed.md#transform_axes"
+note = "No work is named."
+
+["transform_axes_u"]
+kind = "same-as"
+of = "transform_axes"
+
+["fft_batch_scratch_len"]
+kind = "definition"
+method = "docs/methods/mixed.md#fft_batch_scratch_len"
+
+["fft_batch"]
+kind = "algorithm"
+method = "docs/methods/mixed.md#fft_batch"
+note = "No work is named."
+
+["fft_batch_u"]
+kind = "same-as"
+of = "fft_batch"
+
+# ---- src/realn.rs
+["rfftn_scratch_len"]
+kind = "definition"
+method = "docs/methods/realn.md#rfftn_scratch_len"
+
+["irfftn_scratch_len"]
+kind = "definition"
+method = "docs/methods/realn.md#irfftn_scratch_len"
+
+["rfftn"]
+kind = "algorithm"
+method = "docs/methods/realn.md#rfftn"
+refs = [{ work = "numpy-fft", locator = "missing", read = "none", role = "see-also" }]
+
+["rfftn_u"]
+kind = "same-as"
+of = "rfftn"
+
+["irfftn"]
+kind = "algorithm"
+method = "docs/methods/realn.md#irfftn"
+refs = [{ work = "numpy-fft", locator = "missing", read = "none", role = "see-also" }]
+
+["irfftn_u"]
+kind = "same-as"
+of = "irfftn"
+
+# ---- src/trig.rs
+["hartley"]
+kind = "definition"
+method = "docs/methods/trig.md#hartley"
+
+["inverse_hartley"]
+kind = "definition"
+method = "docs/methods/trig.md#inverse_hartley"
+
+["hartley_u"]
+kind = "same-as"
+of = "hartley"
+
+["mdct"]
+kind = "definition"
+method = "docs/methods/trig.md#mdct"
+
+["imdct"]
+kind = "definition"
+method = "docs/methods/trig.md#imdct"
+
+["walsh_hadamard"]
+kind = "definition"
+method = "docs/methods/trig.md#walsh_hadamard"
+
+["inverse_walsh_hadamard"]
+kind = "definition"
+method = "docs/methods/trig.md#inverse_walsh_hadamard"
+
+# ---- src/uncertainty.rs
+["polar"]
+kind = "algorithm"
+method = "docs/methods/uncertainty.md#polar"
+note = "No work is named; the doc comment names first-order propagation of uncertainty."

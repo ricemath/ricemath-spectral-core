@@ -1,0 +1,20 @@
+fft	only a paper that nobody read here (cooley1965, bluestein1970); no derivation
+fft_u	same-as fft, which is not complete
+rfft	only the numpy documentation, not read
+rfft_u	same-as rfft, which is not complete
+irfft	only the numpy documentation, not read
+irfft_u	same-as irfft, which is not complete
+real_transform	only the scipy documentation and makhoul1980, not read; no derivation
+inverse_real_transform	same-as real_transform, which is not complete
+real_transform_u	same-as real_transform, which is not complete
+fftn	only the numpy documentation, not read
+fftn_u	same-as fftn, which is not complete
+rfftn	only the numpy documentation, not read
+rfftn_u	same-as rfftn, which is not complete
+irfftn	only the numpy documentation, not read
+irfftn_u	same-as irfftn, which is not complete
+transform_axes	no source named; the method section is not a full derivation
+transform_axes_u	same-as transform_axes, which is not complete
+fft_batch	no source named; the method section is not a full derivation
+fft_batch_u	same-as fft_batch, which is not complete
+polar	no source named; the first-order propagation is not derived here
