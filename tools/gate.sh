@@ -209,6 +209,8 @@ done
 gprls -P ada/tests/ricemath_spectral_core_tests.gpr >/dev/null 2>&1 || { echo "ERROR: AUnit is required for the Ada steps and is not installed" >&2; exit 1; }
 export RICEMATH_ADA_OBJ="$PWD/target/ada"
 export GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}/usr/share/gpr"
+step "Ada: every public Rust function has a section or a reason"
+python3 -I tools/check_ada_coverage.py
 step "Ada: build with warnings as errors"
 gprbuild -q -P ada/ricemath_spectral_core.gpr
 step "Ada: gnatformat --check"

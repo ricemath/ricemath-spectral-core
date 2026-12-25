@@ -1,0 +1,55 @@
+"""Fail when a public Rust function has no section in docs/ada.md and no reason.
+
+The Rust names come from the `pub use` lines of src/lib.rs. Each name
+becomes an Ada name (`next_fast_len` -> `Next_Fast_Len`). The Ada page must
+have a `### Name` heading for it, or the name must be in EXCEPTIONS with a
+reason.
+"""
+import re
+import sys
+from pathlib import Path
+
+EXCEPTIONS = {
+    "rfftn_u": "the uncertainty form of Rfftn is open for a later row",
+    "irfftn_u": "the uncertainty form of Irfftn is open for a later row",
+}
+
+
+def rust_names(text: str) -> set[str]:
+    """Return the public lower-case names re-exported by lib.rs."""
+    names = set()
+    pattern = r"^pub use [^{;]*\{([^}]*)\};|^pub use [\w:]+::(\w+);"
+    for m in re.finditer(pattern, text, re.MULTILINE | re.DOTALL):
+        for n in re.split(r"[,\s]+", m.group(1) or m.group(2)):
+            if n and n[0].islower():
+                names.add(n)
+    return names
+
+
+def ada_heads(text: str) -> set[str]:
+    """Return the names of the `###` headings of the Ada page."""
+    heads = set()
+    for line in re.findall(r"^### (.+)$", text, re.MULTILINE):
+        heads.update(x.strip() for x in line.split(","))
+    return heads
+
+
+def main() -> int:
+    """Compare the Rust list with the Ada page; return the exit code."""
+    names = rust_names(Path("src/lib.rs").read_text(encoding="utf-8"))
+    heads = ada_heads(Path("docs/ada.md").read_text(encoding="utf-8"))
+    missing = [
+        n
+        for n in sorted(names)
+        if "_".join(p.capitalize() for p in n.split("_")) not in heads and n not in EXCEPTIONS
+    ]
+    missing.extend(n + " (stale exception)" for n in sorted(EXCEPTIONS) if n not in names)
+    if missing:
+        print("Ada coverage: no section and no reason for: " + ", ".join(missing))
+        return 1
+    print(f"Ada coverage: ok ({len(names)} functions)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

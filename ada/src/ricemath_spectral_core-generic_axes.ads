@@ -67,6 +67,50 @@ is
       Scratch  : in out D.Complex_Array;
       Err      : out Error);
 
+   --  The scratch length of Rfftn: that of Fftn. Errors: none.
+   function Rfftn_Scratch_Len
+     (Shape : Index_Array; Axes : Index_Array) return Natural;
+
+   --  The scratch length of Irfftn: the items of the half spectrum, and
+   --  Fftn_Scratch_Len. 0 when there is no axis or the last axis is not in
+   --  the shape. Saturates at Natural'Last. Errors: none.
+   function Irfftn_Scratch_Len
+     (Shape : Index_Array; Axes : Index_Array) return Natural;
+
+   --  The transform of a real array along the axes. The last axis of Axes
+   --  is the real axis: it keeps n / 2 + 1 bins.
+   --  Formula: Rfft along the last axis, then Fft along the other axes in
+   --  the order of Axes; the norm factor applies once for each axis. The
+   --  bins 0 and n / 2 of the real axis are real. Units: those of X.
+   --  Errors (Err): those of Fftn; Invalid_Input "axes" (at least one axis
+   --  is needed); Length "x" (expected the product of the shape), "out"
+   --  (expected the product with the last axis cut to n / 2 + 1),
+   --  "scratch" (expected Rfftn_Scratch_Len). Output is then unchanged.
+   procedure Rfftn
+     (X       : F.Real_Array;
+      Shape   : Index_Array;
+      Axes    : Index_Array;
+      Nrm     : Norm;
+      Output  : in out D.Complex_Array;
+      Scratch : in out D.Complex_Array;
+      Err     : out Error);
+
+   --  The inverse of Rfftn: a real array from its half spectrum. Shape is
+   --  the shape of the real result.
+   --  Formula: Fft backward along the other axes, then Irfft along the last
+   --  axis. Units: those of X. Errors (Err): those of Rfftn, with Length
+   --  "x" (expected the half spectrum), "out" (expected the product of the
+   --  shape) and "scratch" (expected Irfftn_Scratch_Len); Invalid_Input
+   --  "x" (must be finite). Output is then unchanged.
+   procedure Irfftn
+     (X       : D.Complex_Array;
+      Shape   : Index_Array;
+      Axes    : Index_Array;
+      Nrm     : Norm;
+      Output  : in out F.Real_Array;
+      Scratch : in out D.Complex_Array;
+      Err     : out Error);
+
    --  The frequencies of Fft for Output'Length samples of the given spacing.
    --  Formula: out (k) = k / (n d) for k <= (n - 1) / 2, else (k - n) / (n d).
    --  Units: 1 / the unit of Spacing. Errors (Err): Length "out" (expected

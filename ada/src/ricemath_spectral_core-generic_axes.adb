@@ -210,6 +210,239 @@ package body Ricemath_Spectral_Core.Generic_Axes is
       Along (Output, Shape, Axes, Dir, Nrm, Scratch, Err);
    end Fftn;
 
+   function Rfftn_Scratch_Len
+     (Shape : Index_Array; Axes : Index_Array) return Natural
+   is (Fftn_Scratch_Len (Shape, Axes));
+
+   function Irfftn_Scratch_Len
+     (Shape : Index_Array; Axes : Index_Array) return Natural
+   is
+      Half : Wide := 1;
+   begin
+      if Axes'Length = 0 or else Axes (Axes'Last) >= Shape'Length then
+         return 0;
+      end if;
+      for I in 0 .. Shape'Length - 1 loop
+         declare
+            N : constant Natural := Shape (Shape'First + I);
+         begin
+            Half :=
+              Half * Wide (if I = Axes (Axes'Last) then N / 2 + 1 else N);
+            if Half > Wide (Natural'Last) then
+               return Natural'Last;
+            end if;
+         end;
+      end loop;
+      declare
+         Sum : constant Wide := Half + Wide (Fftn_Scratch_Len (Shape, Axes));
+      begin
+         return
+           (if Sum > Wide (Natural'Last) then Natural'Last else Natural (Sum));
+      end;
+   end Irfftn_Scratch_Len;
+
+   --  The shape with the last axis cut to the bins of a real transform.
+   function Half_Of (Shape : Index_Array; Last : Natural) return Index_Array;
+   function Half_Of (Shape : Index_Array; Last : Natural) return Index_Array is
+      Result : Index_Array := Shape;
+   begin
+      Result (Shape'First + Last) := Shape (Shape'First + Last) / 2 + 1;
+      return Result;
+   end Half_Of;
+
+   --  The checks of Rfftn and Irfftn; Total and Half are the items of the
+   --  real array and of the half spectrum.
+   procedure Check_Real
+     (Shape : Index_Array;
+      Axes  : Index_Array;
+      Total : out Natural;
+      Half  : out Natural;
+      Err   : out Error);
+   procedure Check_Real
+     (Shape : Index_Array;
+      Axes  : Index_Array;
+      Total : out Natural;
+      Half  : out Natural;
+      Err   : out Error) is
+   begin
+      Half := 0;
+      Check_Layout (Shape, Axes, Total, Err);
+      if Err.Kind = Ok and then Axes'Length = 0 then
+         Err := Invalid ("axes", "at least one axis is needed");
+      end if;
+      if Err.Kind = Ok then
+         declare
+            N : constant Natural := Axis_Len (Shape, Axes (Axes'Last));
+         begin
+            Half := Total / N * (N / 2 + 1);
+         end;
+      end if;
+   end Check_Real;
+
+   procedure Rfftn
+     (X       : F.Real_Array;
+      Shape   : Index_Array;
+      Axes    : Index_Array;
+      Nrm     : Norm;
+      Output  : in out D.Complex_Array;
+      Scratch : in out D.Complex_Array;
+      Err     : out Error)
+   is
+      Total : Natural;
+      Half  : Natural;
+   begin
+      Check_Real (Shape, Axes, Total, Half, Err);
+      Check_Exact ("x", Total, X'Length, Err);
+      Check_Exact ("out", Half, Output'Length, Err);
+      Check_Min
+        ("scratch", Rfftn_Scratch_Len (Shape, Axes), Scratch'Length, Err);
+      if Err.Kind = Ok then
+         for V of X loop
+            if not Fl.Is_Finite (V) then
+               Err := Invalid ("x", "must be finite");
+               exit;
+            end if;
+         end loop;
+      end if;
+      if Err.Kind /= Ok then
+         return;
+      end if;
+      declare
+         Last   : constant Natural := Axes (Axes'Last);
+         N      : constant Natural := Axis_Len (Shape, Last);
+         M      : constant Natural := N / 2 + 1;
+         Step   : constant Natural := Stride (Shape, Last);
+         S0     : constant Natural := Scratch'First;
+         Line   : D.Complex_Array renames Scratch (S0 .. S0 + N - 1);
+         Result : D.Complex_Array renames Scratch (S0 + N .. S0 + 2 * N - 1);
+         Work   : D.Complex_Array renames Scratch (S0 + 2 * N .. Scratch'Last);
+      begin
+         for Start in 0 .. Total - 1 loop
+            if (Start / Step) mod N = 0 then
+               for I in 0 .. N - 1 loop
+                  Line (S0 + I) :=
+                    (Re => X (X'First + Start + I * Step), Im => 0.0);
+               end loop;
+               F.Fft (Line, Forward, Nrm, Result, Work, Err);
+               if Err.Kind /= Ok then
+                  return;
+               end if;
+               declare
+                  At_Idx : constant Natural :=
+                    Start / (Step * N) * (Step * M) + Start mod Step;
+               begin
+                  for K in 0 .. M - 1 loop
+                     declare
+                        V : constant Types.Complex := Result (S0 + N + K);
+                     begin
+                        Output (Output'First + At_Idx + K * Step) :=
+                          (Re => V.Re,
+                           Im =>
+                             (if K = 0 or else 2 * K = N then 0.0 else V.Im));
+                     end;
+                  end loop;
+               end;
+            end if;
+         end loop;
+         if Axes'Length > 1 then
+            Along
+              (Output,
+               Half_Of (Shape, Last),
+               Axes (Axes'First .. Axes'Last - 1),
+               Forward,
+               Nrm,
+               Scratch,
+               Err);
+         end if;
+      end;
+   end Rfftn;
+
+   procedure Irfftn
+     (X       : D.Complex_Array;
+      Shape   : Index_Array;
+      Axes    : Index_Array;
+      Nrm     : Norm;
+      Output  : in out F.Real_Array;
+      Scratch : in out D.Complex_Array;
+      Err     : out Error)
+   is
+      Total : Natural;
+      Half  : Natural;
+   begin
+      Check_Real (Shape, Axes, Total, Half, Err);
+      Check_Exact ("x", Half, X'Length, Err);
+      Check_Exact ("out", Total, Output'Length, Err);
+      Check_Min
+        ("scratch", Irfftn_Scratch_Len (Shape, Axes), Scratch'Length, Err);
+      Check_Finite (X, Err);
+      if Err.Kind /= Ok then
+         return;
+      end if;
+      declare
+         Last : constant Natural := Axes (Axes'Last);
+         N    : constant Natural := Axis_Len (Shape, Last);
+         M    : constant Natural := N / 2 + 1;
+         Step : constant Natural := Stride (Shape, Last);
+         S0   : constant Natural := Scratch'First;
+         Copy : D.Complex_Array renames Scratch (S0 .. S0 + Half - 1);
+         Rest : D.Complex_Array renames Scratch (S0 + Half .. Scratch'Last);
+         R0   : constant Natural := Rest'First;
+      begin
+         Copy := X;
+         if Axes'Length > 1 then
+            Along
+              (Copy,
+               Half_Of (Shape, Last),
+               Axes (Axes'First .. Axes'Last - 1),
+               Inverse,
+               Nrm,
+               Rest,
+               Err);
+            if Err.Kind /= Ok then
+               return;
+            end if;
+         end if;
+         declare
+            Line   : D.Complex_Array renames Rest (R0 .. R0 + N - 1);
+            Result : D.Complex_Array renames Rest (R0 + N .. R0 + 2 * N - 1);
+            Work   : D.Complex_Array renames Rest (R0 + 2 * N .. Rest'Last);
+         begin
+            for Start in 0 .. Half - 1 loop
+               if (Start / Step) mod M = 0 then
+                  for I in 0 .. N - 1 loop
+                     declare
+                        Flip : constant Boolean := 2 * I > N;
+                        K    : constant Natural := (if Flip then N - I else I);
+                        V    : constant Types.Complex :=
+                          Copy (S0 + Start + K * Step);
+                     begin
+                        Line (R0 + I) :=
+                          (if K = 0 or else 2 * K = N
+                           then (Re => V.Re, Im => 0.0)
+                           elsif Flip
+                           then (Re => V.Re, Im => -V.Im)
+                           else V);
+                     end;
+                  end loop;
+                  F.Fft (Line, Inverse, Nrm, Result, Work, Err);
+                  if Err.Kind /= Ok then
+                     return;
+                  end if;
+                  declare
+                     At_Idx : constant Natural :=
+                       Start / (Step * M) * (Step * N) + Start mod Step;
+                  begin
+                     for I in 0 .. N - 1 loop
+                        Output (Output'First + At_Idx + I * Step) :=
+                          Result (R0 + N + I).Re;
+                     end loop;
+                  end;
+               end if;
+            end loop;
+         end;
+      end;
+   end Irfftn;
+
    --  Each item of Variance.Re becomes the sum over the lines through it,
    --  for all the axes.
    procedure Sum_Lines

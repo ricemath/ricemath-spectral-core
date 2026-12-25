@@ -72,6 +72,7 @@ package body Fourier_Suite is
       procedure Test_Axes_Rules (T : in out Fixture);
       procedure Test_Axes_Agree (T : in out Fixture);
       procedure Test_Axes_Variances (T : in out Fixture);
+      procedure Test_Real_Axes (T : in out Fixture);
    end Tests;
 
    package body Tests is
@@ -912,6 +913,124 @@ package body Fourier_Suite is
          Check_Shift (6, [1, 6], [0, 1], []);
       end Test_Axes_Agree;
 
+      --  Rfftn equals Fftn on the half spectrum, and Irfftn inverts it: the
+      --  cases of tests/realn.rs.
+      procedure Test_Real_Axes (T : in out Fixture) is
+         pragma Unreferenced (T);
+
+         procedure Check (Shape, Axes : A.Index_Array; Seed : Natural) is
+            Total : Natural := 1;
+            Last  : constant Natural := Axes (Axes'Last);
+         begin
+            for N of Shape loop
+               Total := Total * N;
+            end loop;
+            declare
+               X    : constant F.Real_Array := Reals (Total, Seed);
+               Step : Natural := 1;
+               Half : constant Natural :=
+                 Total
+                 / Shape (Shape'First + Last)
+                 * (Shape (Shape'First + Last) / 2 + 1);
+               Cx   : D.Complex_Array (1 .. Total);
+               M    : constant Natural := Shape (Shape'First + Last) / 2 + 1;
+            begin
+               for I in Last + 1 .. Shape'Length - 1 loop
+                  Step := Step * Shape (Shape'First + I);
+               end loop;
+               for I in X'Range loop
+                  Cx (I) := (Re => X (I), Im => 0.0);
+               end loop;
+               for Nrm in Norm loop
+                  declare
+                     Full  : constant D.Complex_Array :=
+                       Run_N (Cx, Shape, Axes, Forward, Nrm);
+                     Bins  : D.Complex_Array (1 .. Half);
+                     Work  :
+                       D.Complex_Array
+                         (1 .. A.Irfftn_Scratch_Len (Shape, Axes));
+                     Back  : F.Real_Array (1 .. Total);
+                     Err   : Error;
+                     Worst : Long_Float := 0.0;
+                  begin
+                     A.Rfftn (X, Shape, Axes, Nrm, Bins, Work, Err);
+                     Assert
+                       (Err.Kind = Ok, Label & ": rfftn: " & Message (Err));
+                     for I in 0 .. Half - 1 loop
+                        declare
+                           Outer : constant Natural := I / (Step * M);
+                           K     : constant Natural := I / Step mod M;
+                           Inner : constant Natural := I mod Step;
+                           W     : constant Ty.Complex :=
+                             Full
+                               (1
+                                + Outer * Step * Shape (Shape'First + Last)
+                                + K * Step
+                                + Inner);
+                           G     : constant Ty.Complex := Bins (I + 1);
+                        begin
+                           Worst :=
+                             Long_Float'Max
+                               (Worst,
+                                Long_Float'Max
+                                  (Fl.To_F64 (abs (G.Re - W.Re)),
+                                   Fl.To_F64 (abs (G.Im - W.Im))));
+                        end;
+                     end loop;
+                     Assert (Worst < Tol, Label & ": rfftn equals fftn");
+                     A.Irfftn (Bins, Shape, Axes, Nrm, Back, Work, Err);
+                     Assert
+                       (Err.Kind = Ok, Label & ": irfftn: " & Message (Err));
+                     for I in X'Range loop
+                        Assert
+                          (Fl.To_F64 (abs (X (I) - Back (I))) < Tol,
+                           Label & ": rfftn round trip");
+                     end loop;
+                  end;
+               end loop;
+            end;
+         end Check;
+
+         Err  : Error;
+         Real : constant F.Real_Array := Reals (6, 3);
+         Bins : D.Complex_Array (1 .. 4);
+         Work : D.Complex_Array (1 .. 40);
+         Out6 : F.Real_Array (1 .. 6);
+      begin
+         Check ([3, 4], [0, 1], 7);
+         Check ([4, 5], [0, 1], 7);
+         Check ([4, 5], [1, 0], 7);
+         Check ([2, 3, 6], [0, 2], 7);
+         Check ([7], [0], 7);
+         Check ([1, 1], [0, 1], 7);
+         Check ([3, 5], [0, 1], 11);
+         Check ([4, 3], [1, 0], 11);
+         Check ([2, 3, 4], [1, 2], 11);
+         Check ([1], [0], 11);
+         A.Rfftn (Real, [6], [0], Backward, Bins, Work, Err);
+         Assert (Err.Kind = Ok, "rfftn: ok");
+         A.Rfftn (Real, [6], [], Backward, Bins, Work, Err);
+         Assert (Err.Kind = Invalid_Input, "rfftn: no axis");
+         A.Rfftn (Real, [6], [1], Backward, Bins, Work, Err);
+         Assert (Err.Kind = Invalid_Input, "rfftn: axis not in shape");
+         A.Rfftn (Real, [6], [0, 0], Backward, Bins, Work, Err);
+         Assert (Err.Kind = Invalid_Input, "rfftn: repeated axis");
+         A.Rfftn (Real, [5], [0], Backward, Bins, Work, Err);
+         Assert (Err.Kind = Length, "rfftn: x length");
+         A.Rfftn (Real, [6], [0], Backward, Bins (1 .. 3), Work, Err);
+         Assert (Err.Kind = Length, "rfftn: out length");
+         A.Rfftn (Real, [6], [0], Backward, Bins, Work (1 .. 2), Err);
+         Assert (Err.Kind = Length, "rfftn: scratch length");
+         A.Irfftn (Bins, [6], [0], Backward, Out6, Work (1 .. 2), Err);
+         Assert (Err.Kind = Length, "irfftn: scratch length");
+         A.Irfftn (Bins (1 .. 3), [6], [0], Backward, Out6, Work, Err);
+         Assert (Err.Kind = Length, "irfftn: x length");
+         A.Irfftn (Bins, [6], [0], Backward, Out6 (1 .. 5), Work, Err);
+         Assert (Err.Kind = Length, "irfftn: out length");
+         A.Irfftn (Bins, [6], [], Backward, Out6, Work, Err);
+         Assert (Err.Kind = Invalid_Input, "irfftn: no axis");
+      end Test_Real_Axes;
+
       --  The variance of each result by one unit sample at a time.
       procedure Direct_Variance
         (X, Sd       : D.Complex_Array;
@@ -1129,6 +1248,8 @@ package body Fourier_Suite is
         (Caller.Create ("f64 axes variances", F64.Test_Axes_Variances'Access));
       S.Add_Test
         (Caller.Create ("f32 axes variances", F32.Test_Axes_Variances'Access));
+      S.Add_Test (Caller.Create ("f64 real axes", F64.Test_Real_Axes'Access));
+      S.Add_Test (Caller.Create ("f32 real axes", F32.Test_Real_Axes'Access));
       return S;
    end Suite;
 
