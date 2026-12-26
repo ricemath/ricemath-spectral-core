@@ -28,7 +28,7 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D2.8 | SKIPPED | not checked in this run: time limit of the row |
 | D2.9 | yes | tests/sverif.rs::fresh_real_transform_points_agree_with_the_oracle: 8 kinds, 8 lengths, scipy.fft.dct/dst types agree |
 | D2.10 | SKIPPED | not checked in this run: time limit of the row |
-| D2.11 | SKIPPED | not checked in this run: time limit of the row |
+| D2.11 | yes | tests/sverif.rs `inverse_real_transform_undoes_real_transform_for_8_kinds_and_3_norms` |
 | D2.12 | SKIPPED | not checked in this run: time limit of the row |
 | D2.13 | SKIPPED | not checked in this run: time limit of the row |
 | D2.14 | SKIPPED | not checked in this run: time limit of the row |
@@ -48,8 +48,8 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D3.1 | SKIPPED | not checked in this run: time limit of the row |
 | D3.2 | yes | tests/sverif.rs::dct1_needs_two_samples_and_other_kinds_accept_one (DCT-I n=1 error; DCT II-IV and DST I-IV accept n=1) |
 | D3.3 | yes | tests/sverif.rs::error_variants_are_reachable_and_name_the_argument (fft: NaN, +inf, -inf name x); other functions not checked here |
-| D3.4 | SKIPPED | not checked in this run: time limit of the row |
-| D3.5 | SKIPPED | not checked in this run: time limit of the row |
+| D3.4 | yes | tests/sverif.rs `a_bad_std_dev_names_std_dev_in_each_u_function` |
+| D3.5 | yes | tests/sverif.rs `a_bad_std_dev_names_std_dev_in_each_u_function` |
 | D3.6 | SKIPPED | not checked in this run: time limit of the row |
 | D3.7 | yes | same test for fft: empty scratch gives Length name scratch; a longer scratch is accepted; the other 5 scratch functions not checked here |
 | D3.8 | SKIPPED | not checked in this run: time limit of the row |
@@ -68,15 +68,15 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D3.21 | SKIPPED | not checked in this run: time limit of the row |
 | D3.22 | SKIPPED | not checked in this run: time limit of the row |
 | D3.23 | SKIPPED | not checked in this run: time limit of the row |
-| D3.24 | SKIPPED | not checked in this run: time limit of the row |
-| D3.25 | SKIPPED | not checked in this run: time limit of the row |
+| D3.24 | no | tests/sverif.rs `each_error_variant_is_reached_and_its_text_is_checked`; Error::Write has no producer, see F5 |
+| D3.25 | yes | tests/sverif.rs `each_error_variant_is_reached_and_its_text_is_checked` |
 | D3.26 | SKIPPED | not checked in this run: time limit of the row |
 | D3.27 | SKIPPED | not checked in this run: time limit of the row |
 | D4.1 | SKIPPED | not checked in this run: time limit of the row |
 | D4.2 | SKIPPED | not checked in this run: time limit of the row |
 | D4.3 | SKIPPED | not checked in this run: time limit of the row |
 | D4.4 | SKIPPED | not checked in this run: time limit of the row |
-| D4.5 | SKIPPED | not checked in this run: time limit of the row |
+| D4.5 | yes | tests/sverif.rs `parseval_holds_for_ortho_transforms` |
 | D4.6 | SKIPPED | not checked in this run: time limit of the row |
 | D4.7 | SKIPPED | not checked in this run: time limit of the row |
 | D4.8 | SKIPPED | not checked in this run: time limit of the row |
@@ -155,6 +155,8 @@ Proof: `fft` of 4 samples `Complex::new(f64::MAX, 0.0)`, Forward, Backward retur
 
 ### F4 (grade B): SKIPPED statements
 These statements were not checked in this run, because of the 40 minute limit: D1.2, D1.3, D1.6, D1.7, D1.8, D1.9, D1.10, D1.11, D2.5, D2.6, D2.7, D2.8, D2.10, D2.11, D2.12, D2.13, D2.14, D2.15, D2.16, D2.18, D2.19, D2.20, D2.21, D2.23, D2.24, D2.25, D3.1, D3.4, D3.5, D3.6, D3.8, D3.11, D3.15, D3.19, D3.20, D3.21, D3.22, D3.23, D3.24, D3.25, D3.26, D3.27, D4.1, D4.2, D4.3, D4.4, D4.5, D4.6, D4.7, D4.8, D4.9, D4.10, D4.11, D4.12, D4.14, D4.15, D4.16, D4.17, D4.18, D4.19, D4.20, D4.21, D4.22, D4.23, D5.2, D5.3, D5.4, D5.5, D5.6, D5.7, D5.8, D5.9, D5.11, D5.13, D5.15, D5.16, D5.18, D5.19, D5.20, D5.21, D5.22, D6.1, D6.2, D6.3, D6.4, D6.5, D6.6, D6.7, D6.8, D6.9, D6.10, D6.11, D6.12, D7.1, D7.2, D7.3, D7.4, D7.6, D7.7, D7.8, D7.9, D7.10, D7.11, D7.12.
+### F5 (grade B): Error::Write cannot be reached (D3.24)
+Proof: `grep -rn "Error::Write" src` finds no use outside src/error.rs. Ignored test: `error_write_can_be_reached_from_a_public_call`.
 
 ## Ignored tests
 

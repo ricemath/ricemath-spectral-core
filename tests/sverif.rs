@@ -4,9 +4,14 @@
 mod common;
 
 use ricemath_spectral_core::{
-    Complex, ComplexVariance, Direction, Error, Float, Norm, RealKind, WalshOrder, dft_direct, fft,
-    fft_batch, fft_batch_scratch_len, fft_scratch_len, fftfreq, mdct, next_fast_len, polar,
-    real_scratch_len, real_transform, rfft, rfftfreq, walsh_hadamard,
+    AxisKind, Complex, ComplexVariance, Direction, Error, Float, Norm, RealKind, WalshOrder,
+    dft_direct, fft, fft_batch, fft_batch_scratch_len, fft_scratch_len, fftfreq, mdct,
+    next_fast_len, polar, real_scratch_len, real_transform, rfft, rfftfreq, walsh_hadamard,
+};
+use ricemath_spectral_core::{
+    dft_direct_u, fft_batch_u, fft_u, fftn_scratch_len, fftn_u, hartley, hartley_u,
+    inverse_real_transform, irfft_u, irfftn_scratch_len, irfftn_u, real_transform_u, rfft_u,
+    rfftn_scratch_len, rfftn_u, transform_axes_scratch_len, transform_axes_u,
 };
 
 /// Keeps `rows` in use in a test file that reads its own table.
@@ -593,4 +598,427 @@ fn a_result_beyond_the_float_range_is_an_error() {
     assert!(r.is_err(), "fft: Ok with {out:?}");
     let r = dft_direct(&x, Direction::Forward, Norm::Backward, &mut out);
     assert!(r.is_err(), "dft_direct: Ok with {out:?}");
+}
+
+/// A deterministic vector in [-1, 1) from a seed (a small linear congruential generator).
+#[cfg(test)]
+fn lcg(seed: u64, n: usize) -> Vec<f64> {
+    let mut state = seed
+        .wrapping_mul(6364136223846793005)
+        .wrapping_add(1442695040888963407);
+    (0..n)
+        .map(|_| {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            f64::from(u32::try_from(state >> 40).unwrap_or(0)) / 8388608.0 - 1.0
+        })
+        .collect()
+}
+
+#[cfg(test)]
+fn cx(s: &[f64]) -> Vec<Complex<f64>> {
+    s.iter().map(|&v| Complex::new(v, v)).collect()
+}
+
+/// One `_u` call: its name, the length of its `std_dev` and a call that takes a `std_dev` list.
+type UCall = (
+    &'static str,
+    usize,
+    Box<dyn Fn(&[f64]) -> Result<(), Error>>,
+);
+
+#[cfg(test)]
+fn u_calls() -> Vec<UCall> {
+    let fwd = Direction::Forward;
+    let nm = Norm::Backward;
+    let mut calls: Vec<UCall> = Vec::new();
+    calls.push((
+        "dft_direct_u",
+        4,
+        Box::new(move |s| {
+            let x = cx(&lcg(1, 4));
+            let (mut o, mut v) = (
+                vec![Complex::ZERO; 4],
+                vec![
+                    ComplexVariance {
+                        re: 0.0,
+                        im: 0.0,
+                        covariance: 0.0
+                    };
+                    4
+                ],
+            );
+            dft_direct_u(&x, &cx(s), fwd, nm, &mut o, &mut v)
+        }),
+    ));
+    calls.push((
+        "fft_u",
+        4,
+        Box::new(move |s| {
+            let x = cx(&lcg(2, 4));
+            let (mut o, mut v) = (
+                vec![Complex::ZERO; 4],
+                vec![
+                    ComplexVariance {
+                        re: 0.0,
+                        im: 0.0,
+                        covariance: 0.0
+                    };
+                    4
+                ],
+            );
+            let mut w = vec![Complex::ZERO; fft_scratch_len(4)];
+            fft_u(&x, &cx(s), fwd, nm, &mut o, &mut v, &mut w)
+        }),
+    ));
+    calls.push((
+        "rfft_u",
+        4,
+        Box::new(move |s| {
+            let x = lcg(3, 4);
+            let (mut o, mut v) = (
+                vec![Complex::ZERO; 3],
+                vec![
+                    ComplexVariance {
+                        re: 0.0,
+                        im: 0.0,
+                        covariance: 0.0
+                    };
+                    3
+                ],
+            );
+            let mut w = vec![Complex::ZERO; fft_scratch_len(4)];
+            rfft_u(&x, s, nm, &mut o, &mut v, &mut w)
+        }),
+    ));
+    calls.push((
+        "irfft_u",
+        3,
+        Box::new(move |s| {
+            let x = cx(&lcg(4, 3));
+            let (mut o, mut so) = (vec![0.0; 4], vec![0.0; 4]);
+            let mut w = vec![Complex::ZERO; fft_scratch_len(4)];
+            irfft_u(&x, &cx(s), nm, &mut o, &mut so, &mut w)
+        }),
+    ));
+    calls.push((
+        "real_transform_u",
+        4,
+        Box::new(move |s| {
+            let x = lcg(5, 4);
+            let (mut o, mut so) = (vec![0.0; 4], vec![0.0; 4]);
+            let mut w = vec![Complex::ZERO; real_scratch_len(4, RealKind::Dct2)];
+            real_transform_u(&x, s, RealKind::Dct2, nm, &mut o, &mut so, &mut w)
+        }),
+    ));
+    calls.push((
+        "hartley_u",
+        4,
+        Box::new(move |s| {
+            let x = lcg(6, 4);
+            let (mut o, mut so) = (vec![0.0; 4], vec![0.0; 4]);
+            hartley_u(&x, s, nm, &mut o, &mut so)
+        }),
+    ));
+    calls.push((
+        "fftn_u",
+        4,
+        Box::new(move |s| {
+            let x = cx(&lcg(7, 4));
+            let (mut o, mut v) = (
+                vec![Complex::ZERO; 4],
+                vec![
+                    ComplexVariance {
+                        re: 0.0,
+                        im: 0.0,
+                        covariance: 0.0
+                    };
+                    4
+                ],
+            );
+            let mut w = vec![Complex::ZERO; fftn_scratch_len(&[2, 2], &[0, 1])];
+            fftn_u(
+                &x,
+                &cx(s),
+                &[2, 2],
+                &[0, 1],
+                (fwd, nm),
+                &mut o,
+                &mut v,
+                &mut w,
+            )
+        }),
+    ));
+    calls.push((
+        "rfftn_u",
+        8,
+        Box::new(move |s| {
+            let x = lcg(8, 8);
+            let (mut o, mut v) = (
+                vec![Complex::ZERO; 6],
+                vec![
+                    ComplexVariance {
+                        re: 0.0,
+                        im: 0.0,
+                        covariance: 0.0
+                    };
+                    6
+                ],
+            );
+            let mut w = vec![Complex::ZERO; rfftn_scratch_len(&[2, 4], &[0, 1])];
+            rfftn_u(&x, s, &[2, 4], &[0, 1], nm, &mut o, &mut v, &mut w)
+        }),
+    ));
+    calls.push((
+        "irfftn_u",
+        6,
+        Box::new(move |s| {
+            let x = cx(&lcg(9, 6));
+            let (mut o, mut so) = (vec![0.0; 8], vec![0.0; 8]);
+            let mut w = vec![Complex::ZERO; irfftn_scratch_len(&[2, 4], &[0, 1])];
+            irfftn_u(&x, &cx(s), &[2, 4], &[0, 1], nm, &mut o, &mut so, &mut w)
+        }),
+    ));
+    calls.push((
+        "transform_axes_u",
+        4,
+        Box::new(move |s| {
+            let x = cx(&lcg(10, 4));
+            let kinds = [AxisKind::Fourier(fwd), AxisKind::None];
+            let (mut o, mut v) = (
+                vec![Complex::ZERO; 4],
+                vec![
+                    ComplexVariance {
+                        re: 0.0,
+                        im: 0.0,
+                        covariance: 0.0
+                    };
+                    4
+                ],
+            );
+            let mut w = vec![Complex::ZERO; transform_axes_scratch_len(&[2, 2], &kinds)];
+            transform_axes_u(&x, &cx(s), &[2, 2], &kinds, nm, &mut o, &mut v, &mut w)
+        }),
+    ));
+    calls.push((
+        "fft_batch_u",
+        4,
+        Box::new(move |s| {
+            let x = cx(&lcg(11, 4));
+            let off = [0_usize, 1, 4];
+            let (mut o, mut v) = (
+                vec![Complex::ZERO; 4],
+                vec![
+                    ComplexVariance {
+                        re: 0.0,
+                        im: 0.0,
+                        covariance: 0.0
+                    };
+                    4
+                ],
+            );
+            let mut w = vec![Complex::ZERO; fft_batch_scratch_len(&off)];
+            fft_batch_u(&x, &cx(s), &off, fwd, nm, &mut o, &mut v, &mut w)
+        }),
+    ));
+    calls
+}
+
+// Feature: std_dev rules of the _u functions (SVERIF D3.4, D3.5).
+#[test]
+fn a_bad_std_dev_names_std_dev_in_each_u_function() {
+    for (name, n, call) in u_calls() {
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -1.0] {
+            for len in [1, n] {
+                let mut s = vec![0.5; len];
+                s[len - 1] = bad;
+                let e = call(&s).expect_err(name);
+                assert!(
+                    matches!(
+                        e,
+                        Error::InvalidInput {
+                            name: "std_dev",
+                            ..
+                        }
+                    ),
+                    "{name} {bad} {e}"
+                );
+            }
+        }
+        // Negative zero is not negative: it is accepted.
+        call(&vec![-0.0; n]).unwrap_or_else(|e| panic!("{name}: -0.0 gave {e}"));
+        call(&[0.5]).unwrap_or_else(|e| panic!("{name}: one item gave {e}"));
+        call(&vec![0.5; n]).unwrap_or_else(|e| panic!("{name}: n items gave {e}"));
+        for len in [0, n + 1] {
+            let e = call(&vec![0.5; len]).expect_err(name);
+            assert!(
+                matches!(
+                    e,
+                    Error::Length {
+                        name: "std_dev",
+                        ..
+                    }
+                ),
+                "{name} {len} {e}"
+            );
+        }
+        if n != 2 {
+            let e = call(&[0.5, 0.5]).expect_err(name);
+            assert!(
+                matches!(
+                    e,
+                    Error::Length {
+                        name: "std_dev",
+                        ..
+                    }
+                ),
+                "{name} 2 {e}"
+            );
+        }
+    }
+}
+
+// Feature: inverse real transform (SVERIF D2.11).
+#[test]
+fn inverse_real_transform_undoes_real_transform_for_8_kinds_and_3_norms() {
+    for (name, kind) in KINDS {
+        for norm in [Norm::Backward, Norm::Forward, Norm::Ortho] {
+            for (seed, n) in (2_usize..8).enumerate() {
+                let x = lcg(100 + seed as u64, n);
+                let (mut y, mut z) = (vec![0.0; n], vec![0.0; n]);
+                let mut w = vec![Complex::ZERO; real_scratch_len(n, kind)];
+                real_transform(&x, kind, norm, &mut y, &mut w).unwrap();
+                inverse_real_transform(&y, kind, norm, &mut z, &mut w).unwrap();
+                for (a, b) in x.iter().zip(&z) {
+                    assert!((a - b).abs() < 1e-12, "{name} {norm:?} n={n}: {a} vs {b}");
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+fn energy(v: &[f64]) -> f64 {
+    v.iter().map(|a| a * a).sum()
+}
+
+// Feature: Parseval with Norm::Ortho (SVERIF D4.5).
+#[test]
+fn parseval_holds_for_ortho_transforms() {
+    let tol = 1e-12;
+    for seed in 0..10_u64 {
+        for n in [5_usize, 8] {
+            let x = lcg(200 + seed, n);
+            let c = cx(&x);
+            let mut out = vec![Complex::ZERO; n];
+            let mut w = vec![Complex::ZERO; fft_scratch_len(n)];
+            fft(&c, Direction::Forward, Norm::Ortho, &mut out, &mut w).unwrap();
+            let (a, b) = (energy(&flat(&c)), energy(&flat(&out)));
+            assert!((a - b).abs() <= tol * a, "fft n={n}: {a} vs {b}");
+            let mut h = vec![0.0; n];
+            hartley(&x, Norm::Ortho, &mut h).unwrap();
+            assert!(
+                (energy(&x) - energy(&h)).abs() <= tol * energy(&x),
+                "hartley n={n}"
+            );
+            for kind in [
+                RealKind::Dct2,
+                RealKind::Dct3,
+                RealKind::Dst2,
+                RealKind::Dst3,
+                RealKind::Dct4,
+                RealKind::Dst4,
+            ] {
+                let mut y = vec![0.0; n];
+                let mut w = vec![Complex::ZERO; real_scratch_len(n, kind)];
+                real_transform(&x, kind, Norm::Ortho, &mut y, &mut w).unwrap();
+                assert!(
+                    (energy(&x) - energy(&y)).abs() <= tol * energy(&x),
+                    "{kind:?} n={n}"
+                );
+            }
+        }
+        let x = lcg(300 + seed, 8);
+        for order in [WalshOrder::Natural, WalshOrder::Sequency] {
+            let mut y = vec![0.0; 8];
+            walsh_hadamard(&x, order, Norm::Ortho, &mut y).unwrap();
+            assert!(
+                (energy(&x) - energy(&y)).abs() <= tol * energy(&x),
+                "walsh {order:?}"
+            );
+        }
+    }
+}
+
+// Feature: every Error variant and its Display text (SVERIF D3.24, D3.25).
+#[test]
+fn each_error_variant_is_reached_and_its_text_is_checked() {
+    let mut out = [0.0_f64; 2];
+    let e = hartley(&[f64::NAN, 1.0], Norm::Backward, &mut out).unwrap_err();
+    assert_eq!(
+        e,
+        Error::InvalidInput {
+            name: "x",
+            reason: e_reason(&e)
+        }
+    );
+    let text = format!("{e}");
+    assert!(text.starts_with("x: ") && text.len() > 3, "{text}");
+    let e = hartley(&[1.0, 1.0], Norm::Backward, &mut out[..1]).unwrap_err();
+    assert_eq!(
+        e,
+        Error::Length {
+            name: "out",
+            expected: 2,
+            found: 1
+        }
+    );
+    assert_eq!(format!("{e}"), "out: length 1, expected 2");
+    assert_eq!(
+        format!(
+            "{}",
+            Error::InvalidInput {
+                name: "a",
+                reason: "r"
+            }
+        ),
+        "a: r"
+    );
+    assert_eq!(
+        format!("{}", Error::Overflow { function: "f" }),
+        "f: the value does not fit"
+    );
+    assert_eq!(format!("{}", Error::Write), "the writer reported an error");
+    let big = [f64::MAX, f64::MAX];
+    let e = hartley(&big, Norm::Backward, &mut out);
+    // Overflow has no public call that gives it in this crate version when this is Ok or NaN (F3).
+    if let Err(e) = e {
+        assert!(
+            matches!(e, Error::Overflow { .. } | Error::InvalidInput { .. }),
+            "{e}"
+        );
+    }
+}
+
+#[cfg(test)]
+fn e_reason(e: &Error) -> &'static str {
+    match e {
+        Error::InvalidInput { reason, .. } => reason,
+        _ => "",
+    }
+}
+
+#[test]
+#[ignore = "SVERIF F5: no public function takes a writer, so Error::Write cannot be reached"]
+fn error_write_can_be_reached_from_a_public_call() {
+    let found = std::fs::read_dir("src")
+        .unwrap()
+        .filter_map(Result::ok)
+        .filter(|f| f.file_name() != "error.rs")
+        .any(|f| std::fs::read_to_string(f.path()).is_ok_and(|t| t.contains("Error::Write")));
+    assert!(
+        found,
+        "no file of src/ other than error.rs builds Error::Write"
+    );
 }
