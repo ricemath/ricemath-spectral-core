@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Alpine job keeps the star of the `.crate` glob expanded (`set +f`) and prints the count when it finds no single file. The emulated job registers the QEMU emulators with `tonistiigi/binfmt` before the cross tests, and the s390x and powerpc64le jobs fail when the binfmt version is missing or older than 8. `tests/platform_alpine_and_emulator.rs` checks both and is left out of the package.
 - The gate and the platform workflow test the unpacked crate package, with no python3, node or git. Tests that read the repository or start a program (`bibliography`, `c_release_workflow`, `first_release_files`, `language_coverage`, `maven_workflow`, `nuget_workflow`, `validation_report_coverage`, `workflow_uses`, `package_tested_as_shipped`) are left out of the package and still run in the gate through `cargo test`.
 - The Python type check passes, and the gate fails when mypy is missing.
 - `tools/check_language_functions.py` compares each language folder with the functions of the C header, with a self-test; `docs/language-coverage.md` lists the exceptions. The gate runs both.

@@ -9,7 +9,7 @@ readme = "README.md"
 keywords = ["fft", "dct", "dst", "uncertainty", "no-std"]
 categories = ["mathematics", "science", "no-std"]
 repository = "https://github.com/ricemath/ricemath-spectral-core"
-include = ["/src/**", "/tests/**", "!/tests/bibliography/**", "!/tests/c_release_workflow.rs", "!/tests/first_release_files.rs", "!/tests/language_coverage.rs", "!/tests/maven_workflow.rs", "!/tests/nuget_workflow.rs", "!/tests/validation_report_coverage.rs", "!/tests/workflow_uses.rs", "!/tests/package_tested_as_shipped.rs", "/examples/**", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md", "/CITATION.cff", "/Cargo.toml"]
+include = ["/src/**", "/tests/**", "!/tests/bibliography/**", "!/tests/c_release_workflow.rs", "!/tests/first_release_files.rs", "!/tests/language_coverage.rs", "!/tests/maven_workflow.rs", "!/tests/nuget_workflow.rs", "!/tests/validation_report_coverage.rs", "!/tests/workflow_uses.rs", "!/tests/package_tested_as_shipped.rs", "!/tests/platform_alpine_and_emulator.rs","/examples/**", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md", "/CITATION.cff", "/Cargo.toml"]
 
 [lib]
 name = "ricemath_spectral_core"

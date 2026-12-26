@@ -160,6 +160,16 @@ jobs:
         with:
           tool: cross
       - run: cargo fetch --locked
+      - name: Register QEMU emulators with binfmt
+        run: docker run --privileged --rm tonistiigi/binfmt --install all
+      - name: Check binfmt version for big-endian and PowerPC
+        if: matrix.target == 's390x-unknown-linux-gnu' || matrix.target == 'powerpc64le-unknown-linux-gnu'
+        shell: bash
+        run: |
+          version="$(docker run --rm --privileged tonistiigi/binfmt --version 2>&1 || true)"
+          major="$(printf '%s\n' "$version" | grep -Eo 'v?[0-9]+\.[0-9]+' | head -n 1 | sed -E 's/^v?([0-9]+)\..*/\1/')"
+          if [ -z "$major" ]; then echo "no binfmt version found: $version"; exit 1; fi
+          if [ "$major" -lt 8 ]; then echo "binfmt major version $major is older than 8"; exit 1; fi
       - name: Test root package under cross and QEMU
         shell: bash
         env:
