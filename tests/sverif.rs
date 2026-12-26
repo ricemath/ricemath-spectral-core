@@ -26,6 +26,7 @@ const KINDS: [(&str, RealKind); 8] = [
 /// One data row of `tests/sverif/generated/fresh_points.tsv`.
 struct Point {
     args: Vec<&'static str>,
+    raw: &'static str,
     value: Vec<f64>,
     upstream: Vec<f64>,
     scale: f64,
@@ -41,7 +42,12 @@ fn points(function: &str) -> Vec<Point> {
             let c: Vec<&str> = line.split('\t').collect();
             (c[0] == function).then(|| Point {
                 args: c[1].split(';').collect(),
-                value: common::list(c[2]),
+                raw: c[2],
+                value: if c[0] == "next_fast_len" {
+                    vec![]
+                } else {
+                    common::list(c[2])
+                },
                 upstream: if c[3] == "-" {
                     vec![]
                 } else {
@@ -202,7 +208,7 @@ fn fresh_frequency_points_agree_with_the_oracle() {
 fn fresh_next_fast_len_points_are_exact() {
     for p in points("next_fast_len") {
         let n: usize = p.args[0].parse().unwrap();
-        let want = p.value[0] as usize;
+        let want: usize = p.raw.parse().unwrap();
         assert_eq!(next_fast_len(n).unwrap(), want, "n = {n}");
     }
 }
