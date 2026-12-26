@@ -604,14 +604,14 @@ fn a_result_beyond_the_float_range_is_an_error() {
 #[cfg(test)]
 fn lcg(seed: u64, n: usize) -> Vec<f64> {
     let mut state = seed
-        .wrapping_mul(6364136223846793005)
-        .wrapping_add(1442695040888963407);
+        .wrapping_mul(6_364_136_223_846_793_005)
+        .wrapping_add(1_442_695_040_888_963_407);
     (0..n)
         .map(|_| {
             state = state
-                .wrapping_mul(6364136223846793005)
-                .wrapping_add(1442695040888963407);
-            f64::from(u32::try_from(state >> 40).unwrap_or(0)) / 8388608.0 - 1.0
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            f64::from(u32::try_from(state >> 40).unwrap_or(0)) / 8_388_608.0 - 1.0
         })
         .collect()
 }
@@ -629,7 +629,7 @@ type UCall = (
 );
 
 #[cfg(test)]
-fn u_calls() -> Vec<UCall> {
+fn u_calls_0() -> Vec<UCall> {
     let fwd = Direction::Forward;
     let nm = Norm::Backward;
     let mut calls: Vec<UCall> = Vec::new();
@@ -702,6 +702,14 @@ fn u_calls() -> Vec<UCall> {
             irfft_u(&x, &cx(s), nm, &mut o, &mut so, &mut w)
         }),
     ));
+    calls
+}
+
+#[cfg(test)]
+fn u_calls_1() -> Vec<UCall> {
+    let fwd = Direction::Forward;
+    let nm = Norm::Backward;
+    let mut calls: Vec<UCall> = Vec::new();
     calls.push((
         "real_transform_u",
         4,
@@ -770,6 +778,14 @@ fn u_calls() -> Vec<UCall> {
             rfftn_u(&x, s, &[2, 4], &[0, 1], nm, &mut o, &mut v, &mut w)
         }),
     ));
+    calls
+}
+
+#[cfg(test)]
+fn u_calls_2() -> Vec<UCall> {
+    let fwd = Direction::Forward;
+    let nm = Norm::Backward;
+    let mut calls: Vec<UCall> = Vec::new();
     calls.push((
         "irfftn_u",
         6,
@@ -822,6 +838,14 @@ fn u_calls() -> Vec<UCall> {
             fft_batch_u(&x, &cx(s), &off, fwd, nm, &mut o, &mut v, &mut w)
         }),
     ));
+    calls
+}
+
+#[cfg(test)]
+fn u_calls() -> Vec<UCall> {
+    let mut calls = u_calls_0();
+    calls.extend(u_calls_1());
+    calls.extend(u_calls_2());
     calls
 }
 
