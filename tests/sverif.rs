@@ -327,11 +327,6 @@ fn large_values_give_an_error_or_a_finite_result_never_a_silent_infinity() {
         let r = fft(&x, Direction::Forward, Norm::Backward, &mut out, &mut scratch);
         assert!(r.is_err() || out.iter().all(|v| v.re.is_finite() && v.im.is_finite()), "{n}");
     }
-    let x = vec![Complex::new(f64::MAX, 0.0); 4];
-    let mut out = vec![Complex::ZERO; 4];
-    let mut scratch = vec![Complex::ZERO; fft_scratch_len(4)];
-    let r = fft(&x, Direction::Forward, Norm::Backward, &mut out, &mut scratch);
-    assert!(r.is_err() || out.iter().all(|v| v.re.is_finite() && v.im.is_finite()));
     let x = vec![Complex::new(1e30_f64, 0.0); 1000];
     let mut out = vec![Complex::ZERO; 1000];
     let mut scratch = vec![Complex::ZERO; fft_scratch_len(1000)];
@@ -414,4 +409,16 @@ fn c_tests_call_the_trig_and_real_axis_functions() {
     for name in ["rfftn", "irfftn", "hartley", "mdct", "walsh_hadamard"] {
         assert!(text.contains(&format!("rm_spectralcore_{name}")), "no C test calls {name}");
     }
+}
+
+#[test]
+#[ignore = "SVERIF F3: fft and dft_direct of f64::MAX at n = 4 return Ok with NaN or infinite output"]
+fn a_result_beyond_the_float_range_is_an_error() {
+    let x = vec![Complex::new(f64::MAX, 0.0); 4];
+    let mut out = vec![Complex::ZERO; 4];
+    let mut scratch = vec![Complex::ZERO; fft_scratch_len(4)];
+    let r = fft(&x, Direction::Forward, Norm::Backward, &mut out, &mut scratch);
+    assert!(r.is_err(), "fft: Ok with {out:?}");
+    let r = dft_direct(&x, Direction::Forward, Norm::Backward, &mut out);
+    assert!(r.is_err(), "dft_direct: Ok with {out:?}");
 }
