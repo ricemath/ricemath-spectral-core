@@ -3,10 +3,10 @@
 //! This file reads the repository and runs `sh`, so `Cargo.toml` leaves it out of the package.
 #![cfg(test)]
 
+use core::sync::atomic::{AtomicUsize, Ordering};
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
 
@@ -46,11 +46,8 @@ fn temp_case_dir(files: usize) -> PathBuf {
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join("target/package")).expect("temp folder");
     for i in 0..files {
-        fs::write(
-            dir.join(format!("target/package/demo-0.{i}.0.crate")),
-            b"x",
-        )
-        .expect("write crate");
+        fs::write(dir.join(format!("target/package/demo-0.{i}.0.crate")), b"x")
+            .expect("write crate");
     }
     dir
 }
@@ -108,8 +105,11 @@ fn emulated_job_registers_binfmt_before_the_cross_tests() {
     let install = job
         .find("tonistiigi/binfmt --install all")
         .expect("binfmt install step");
-    let test = job.find("cross test --release").expect("cross test step");
-    assert!(install < test, "emulator step comes before the test step");
+    let cross_at = job.find("cross test --release").expect("cross test step");
+    assert!(
+        install < cross_at,
+        "emulator step comes before the test step"
+    );
 }
 
 #[test]
@@ -120,8 +120,12 @@ fn big_endian_and_powerpc_check_binfmt_version_eight_or_later() {
     let check = job
         .find("docker run --rm --privileged tonistiigi/binfmt --version")
         .expect("version step");
-    let test = job.find("cross test --release").expect("cross test step");
-    assert!(check < test, "version check comes before the test step");
-    assert!(job.contains("s390x-unknown-linux-gnu' || matrix.target == 'powerpc64le-unknown-linux-gnu'"));
+    let cross_at = job.find("cross test --release").expect("cross test step");
+    assert!(check < cross_at, "version check comes before the test step");
+    assert!(
+        job.contains(
+            "s390x-unknown-linux-gnu' || matrix.target == 'powerpc64le-unknown-linux-gnu'"
+        )
+    );
     assert!(job.contains("-lt 8"));
 }
