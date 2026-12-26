@@ -9,6 +9,9 @@ use ricemath_spectral_core::{
     real_scratch_len, real_transform, rfft, rfftfreq, walsh_hadamard,
 };
 
+/// Keeps `rows` in use in a test file that reads its own table.
+const _: fn(&str) -> Vec<common::Row> = common::rows;
+
 const KINDS: [(&str, RealKind); 8] = [
     ("dct1", RealKind::Dct1),
     ("dct2", RealKind::Dct2),

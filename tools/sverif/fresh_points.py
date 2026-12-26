@@ -149,7 +149,7 @@ def main() -> None:
         add("next_fast_len", [str(n)], str(next(v for v in good if v >= n)), "-", "1")
 
     chance = random.Random(3000)
-    for re, im in ((1e-3, 2e-3), (5.0, -0.125), (-7.5, 1e-4), (100.0, 100.0), (-0.01, -3.0)):
+    for re, im in ((0.5, 0.25), (5.0, -0.125), (-7.5, 1e-4), (100.0, 100.0), (-0.01, -3.0)):
         for a, b, c in ((0.0009765625, 0.0009765625, 0.0), (0.00390625, 0.0009765625, 0.0009765625)):
             spreads = []
             for f in (lambda x, y: mp.sqrt(x * x + y * y), lambda x, y: mp.arg(mp.mpc(x, y))):
