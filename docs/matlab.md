@@ -1,6 +1,7 @@
 # MATLAB and Octave functions of ricemath-spectral-core
 
-**Languages:** MATLAB and Octave | [C](c-api.md) | [Go](go.md) | [Perl](perl.md) | [Excel](excel.md) | [README](../README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-spectral-core/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-spectral-core/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-spectral-core/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-spectral-core/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-spectral-core/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-spectral-core/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-spectral-core/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-spectral-core/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-spectral-core/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/pages/under-construction.md#vb)
+
 
 This library finds the frequencies that are hidden in a list of numbers, for example the tones in a recording or the repeat pattern in a measurement. It does this for lists of any length, and it can also tell you how sure you can be of each result. The functions in this document call the C library. They do no numeric work in MATLAB code.
 
@@ -1507,7 +1508,6 @@ Use `help ricemath.spectralcore.fft` in MATLAB or Octave for the text of one fun
 
 https://justanyone.com
 
-<!-- user-page -->
 
 ### `walsh_hadamard`
 
@@ -1538,3 +1538,10 @@ out = ricemath.spectralcore.walsh_hadamard([1; 1; 1; 1], 0, 0);
 ```
 
 **Method:** A butterfly of sums and differences on log2(N) levels.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-spectral-core/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-spectral-core/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
