@@ -13,7 +13,8 @@ fn job(text: &str, name: &str) -> String {
     let mut end = rest.len();
     let mut at = 0;
     for line in rest.split_inclusive('\n') {
-        let top = line.starts_with("  ") && !line.starts_with("   ") && line.trim_end().ends_with(':');
+        let top =
+            line.starts_with("  ") && !line.starts_with("   ") && line.trim_end().ends_with(':');
         if at > 0 && top {
             end = at;
             break;
@@ -25,7 +26,10 @@ fn job(text: &str, name: &str) -> String {
 
 #[test]
 fn release_ci_calls_the_platform_tests() {
-    assert!(read(".github/workflows/release-ci.yml").contains("uses: ./.github/workflows/platform-tests.yml"));
+    assert!(
+        read(".github/workflows/release-ci.yml")
+            .contains("uses: ./.github/workflows/platform-tests.yml")
+    );
 }
 
 #[test]
@@ -33,7 +37,10 @@ fn each_job_tests_the_unpacked_package() {
     let text = read(".github/workflows/platform-tests.yml");
     for name in ["native", "musl", "emulated"] {
         let j = job(&text, name);
-        assert!(j.contains("cargo package --no-verify --allow-dirty --locked"), "{name}: package step");
+        assert!(
+            j.contains("cargo package --no-verify --allow-dirty --locked"),
+            "{name}: package step"
+        );
         assert!(j.contains("tar -xzf"), "{name}: unpack");
         assert!(j.contains("package-test"), "{name}: target dir");
     }
@@ -44,7 +51,10 @@ fn each_job_tests_the_unpacked_package() {
 fn native_and_alpine_check_for_exactly_one_crate_file() {
     let text = read(".github/workflows/platform-tests.yml");
     for name in ["native", "musl"] {
-        assert!(job(&text, name).contains("expected exactly one .crate file"), "{name}");
+        assert!(
+            job(&text, name).contains("expected exactly one .crate file"),
+            "{name}"
+        );
     }
 }
 
