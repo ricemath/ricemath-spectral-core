@@ -124,7 +124,7 @@ Column "Check" tells SVERIF-2 how to decide yes or no.
 
 ### D5 Bindings agree
 
-Present on the base: C (capi/, header `capi/include/ricemath_spectral_core.h`, 76 `rm_spectralcore_*` functions: f64 and `_f32` forms), wasm (wasm/src/lib.rs exports `rmw_alloc`, `rmw_free`, `rmw_polar` and re-exports the C names; wasm/js/index.d.ts has 29 functions), Go pure (go/, generic functions), Go cgo (go/cgo/spectralcorecgo.go, 50 exported functions), Python ctypes (python/pyrmathspectralcore/, 29 public functions). A function an open binding row will add is not a finding.
+Present on the base: C (capi/, header `capi/include/ricemath_spectral_core.h`, 74 `rm_spectralcore_*` functions: f64 and `_f32` forms), wasm (wasm/src/lib.rs exports `rmw_alloc`, `rmw_free`, `rmw_polar` and re-exports the C names; wasm/js/index.d.ts has 32 exported functions), Go pure (go/, generic functions), Go cgo (go/cgo/spectralcorecgo.go, 50 exported functions), Python ctypes (python/pyrmathspectralcore/, 24 public functions). A function an open binding row will add is not a finding.
 
 | id | Statement | Input | Check |
 |---|---|---|---|
