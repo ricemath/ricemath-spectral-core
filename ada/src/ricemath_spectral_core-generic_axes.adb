@@ -585,6 +585,238 @@ package body Ricemath_Spectral_Core.Generic_Axes is
       Fftn (X, Shape, Axes, Dir, Nrm, Output, Scratch, Err);
    end Fftn_U;
 
+   --  The kernel of the real transform from sample J to bin K at Times
+   --  times the frequency; Valid is False when the other axes differ.
+   procedure Kernel
+     (Shape : Index_Array;
+      Axes  : Index_Array;
+      K, J  : Natural;
+      Times : Natural;
+      Dir   : Direction;
+      Valid : out Boolean;
+      Value : out Types.Complex);
+   procedure Kernel
+     (Shape : Index_Array;
+      Axes  : Index_Array;
+      K, J  : Natural;
+      Times : Natural;
+      Dir   : Direction;
+      Valid : out Boolean;
+      Value : out Types.Complex)
+   is
+      Last : constant Natural := Axes (Axes'Last);
+      Half : constant Index_Array := Half_Of (Shape, Last);
+   begin
+      Valid := True;
+      Value := (Re => 1.0, Im => 0.0);
+      for Ax in 0 .. Shape'Length - 1 loop
+         declare
+            N       : constant Natural := Axis_Len (Shape, Ax);
+            Kd      : constant Natural :=
+              K / Stride (Half, Ax) mod Axis_Len (Half, Ax);
+            Jd      : constant Natural := J / Stride (Shape, Ax) mod N;
+            In_Axes : Boolean := False;
+         begin
+            for A of Axes loop
+               In_Axes := In_Axes or else A = Ax;
+            end loop;
+            if In_Axes then
+               Value :=
+                 D.Mul
+                   (Value,
+                    D.Unit
+                      (Natural
+                         (Wide (Times) * Wide (Kd) * Wide (Jd) mod Wide (N)),
+                       N,
+                       Dir));
+            elsif Kd /= Jd then
+               Valid := False;
+               return;
+            end if;
+         end;
+      end loop;
+   end Kernel;
+
+   --  The product of the norm factors of the axes.
+   function Scale
+     (Shape : Index_Array; Axes : Index_Array; Dir : Direction; Nrm : Norm)
+      return Real;
+   function Scale
+     (Shape : Index_Array; Axes : Index_Array; Dir : Direction; Nrm : Norm)
+      return Real
+   is
+      C : Real := 1.0;
+   begin
+      for A of Axes loop
+         C := C * D.Factor (Axis_Len (Shape, A), Dir, Nrm);
+      end loop;
+      return C;
+   end Scale;
+
+   --  Checks real standard uncertainties: N values or one.
+   procedure Check_Real_Std_Dev
+     (Values : F.Real_Array; N : Natural; Err : in out Error);
+   procedure Check_Real_Std_Dev
+     (Values : F.Real_Array; N : Natural; Err : in out Error) is
+   begin
+      if Err.Kind /= Ok then
+         return;
+      end if;
+      if Values'Length /= N and then Values'Length /= 1 then
+         Err := Length_Error ("std_dev", N, Values'Length);
+         return;
+      end if;
+      for S of Values loop
+         if not (Fl.Is_Finite (S) and then S >= 0.0) then
+            Err := Invalid ("std_dev", "must be finite and not negative");
+            return;
+         end if;
+      end loop;
+   end Check_Real_Std_Dev;
+
+   procedure Rfftn_U
+     (X        : F.Real_Array;
+      Std_Dev  : F.Real_Array;
+      Shape    : Index_Array;
+      Axes     : Index_Array;
+      Nrm      : Norm;
+      Output   : in out D.Complex_Array;
+      Variance : in out D.Variance_Array;
+      Scratch  : in out D.Complex_Array;
+      Err      : out Error)
+   is
+      Total : Natural;
+      Half  : Natural;
+   begin
+      Check_Real (Shape, Axes, Total, Half, Err);
+      Check_Exact ("x", Total, X'Length, Err);
+      Check_Exact ("out", Half, Output'Length, Err);
+      Check_Real_Std_Dev (Std_Dev, Total, Err);
+      Check_Exact ("variance", Half, Variance'Length, Err);
+      Check_Min
+        ("scratch", Rfftn_Scratch_Len (Shape, Axes), Scratch'Length, Err);
+      if Err.Kind = Ok then
+         for V of X loop
+            if not Fl.Is_Finite (V) then
+               Err := Invalid ("x", "must be finite");
+               exit;
+            end if;
+         end loop;
+      end if;
+      if Err.Kind /= Ok then
+         return;
+      end if;
+      declare
+         C      : constant Real := Scale (Shape, Axes, Forward, Nrm);
+         Square : constant Real := C * C;
+         Half_R : constant Real := Fl.From_F64 (0.5);
+
+         function Part (V : Real) return Real
+         is (if V > 0.0 then V * Square * Half_R else 0.0);
+      begin
+         for K in 0 .. Half - 1 loop
+            declare
+               S     : Real := 0.0;
+               Sum_D : Types.Complex := (Re => 0.0, Im => 0.0);
+            begin
+               for J in 0 .. Total - 1 loop
+                  declare
+                     Valid : Boolean;
+                     Twice : Types.Complex;
+                     Sd    : constant Real :=
+                       (if J < Std_Dev'Length
+                        then Std_Dev (Std_Dev'First + J)
+                        else Std_Dev (Std_Dev'First));
+                     W     : constant Real := Sd * Sd;
+                  begin
+                     Kernel (Shape, Axes, K, J, 2, Forward, Valid, Twice);
+                     if Valid then
+                        S := S + W;
+                        Sum_D :=
+                          (Re => Sum_D.Re + Twice.Re * W,
+                           Im => Sum_D.Im + Twice.Im * W);
+                     end if;
+                  end;
+               end loop;
+               Variance (Variance'First + K) :=
+                 (Re         => Part (S + Sum_D.Re),
+                  Im         => Part (S - Sum_D.Re),
+                  Covariance => Sum_D.Im * Half_R * Square);
+            end;
+         end loop;
+      end;
+      Rfftn (X, Shape, Axes, Nrm, Output, Scratch, Err);
+   end Rfftn_U;
+
+   procedure Irfftn_U
+     (X           : D.Complex_Array;
+      Std_Dev     : D.Complex_Array;
+      Shape       : Index_Array;
+      Axes        : Index_Array;
+      Nrm         : Norm;
+      Output      : in out F.Real_Array;
+      Out_Std_Dev : in out F.Real_Array;
+      Scratch     : in out D.Complex_Array;
+      Err         : out Error)
+   is
+      Total : Natural;
+      Half  : Natural;
+      Found : Error;
+   begin
+      Check_Real (Shape, Axes, Total, Half, Err);
+      Check_Exact ("x", Half, X'Length, Err);
+      Check_Exact ("out", Total, Output'Length, Err);
+      if Err.Kind = Ok then
+         D.Check_Std_Dev (Std_Dev, Half, Found);
+         Err := Found;
+      end if;
+      Check_Exact ("out_std_dev", Total, Out_Std_Dev'Length, Err);
+      Check_Min
+        ("scratch", Irfftn_Scratch_Len (Shape, Axes), Scratch'Length, Err);
+      Check_Finite (X, Err);
+      if Err.Kind /= Ok then
+         return;
+      end if;
+      declare
+         Last : constant Natural := Axes (Axes'Last);
+         N    : constant Natural := Axis_Len (Shape, Last);
+         Step : constant Natural := Stride (Half_Of (Shape, Last), Last);
+         C    : constant Real := Scale (Shape, Axes, Inverse, Nrm);
+      begin
+         for J in 0 .. Total - 1 loop
+            declare
+               Sum : Real := 0.0;
+            begin
+               for K in 0 .. Half - 1 loop
+                  declare
+                     Valid  : Boolean;
+                     P      : Types.Complex;
+                     Kl     : constant Natural := K / Step mod (N / 2 + 1);
+                     Weight : constant Real :=
+                       (if Kl = 0 or else 2 * Kl = N then 1.0 else 2.0);
+                     S      : constant Types.Complex :=
+                       (if K < Std_Dev'Length
+                        then Std_Dev (Std_Dev'First + K)
+                        else Std_Dev (Std_Dev'First));
+                  begin
+                     Kernel (Shape, Axes, K, J, 1, Inverse, Valid, P);
+                     if Valid then
+                        declare
+                           A : constant Real := S.Re * P.Re;
+                           B : constant Real := S.Im * P.Im;
+                        begin
+                           Sum := Sum + Weight * Weight * (A * A + B * B);
+                        end;
+                     end if;
+                  end;
+               end loop;
+               Out_Std_Dev (Out_Std_Dev'First + J) := C * Fl.Sqrt (Sum);
+            end;
+         end loop;
+      end;
+      Irfftn (X, Shape, Axes, Nrm, Output, Scratch, Err);
+   end Irfftn_U;
+
    --  Checks a count of samples and a spacing; the count has the name Name.
    procedure Check_Freq
      (Name : String; N : Natural; Spacing : Real; Err : out Error);

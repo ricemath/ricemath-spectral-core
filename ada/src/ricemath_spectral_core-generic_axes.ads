@@ -111,6 +111,42 @@ is
       Scratch : in out D.Complex_Array;
       Err     : out Error);
 
+   --  The work of Rfftn, and the variance of each bin.
+   --  Formula: independent errors on each sample; the variance is exact for
+   --  the linear map, as the sum over the samples. Units: the square of
+   --  those of X. Errors (Err): those of Rfftn, and Length or Invalid_Input
+   --  "std_dev" (the product of the shape or one item; finite, not
+   --  negative), Length "variance" (expected the half spectrum). Outputs
+   --  are then unchanged.
+   procedure Rfftn_U
+     (X        : F.Real_Array;
+      Std_Dev  : F.Real_Array;
+      Shape    : Index_Array;
+      Axes     : Index_Array;
+      Nrm      : Norm;
+      Output   : in out D.Complex_Array;
+      Variance : in out D.Variance_Array;
+      Scratch  : in out D.Complex_Array;
+      Err      : out Error);
+
+   --  The work of Irfftn, and the standard uncertainty of each sample.
+   --  Formula: independent errors on each part of each bin of the half
+   --  spectrum; the bins of the real axis count two times, except the bins
+   --  0 and n / 2. Units: those of X. Errors (Err): those of Irfftn, and
+   --  Length or Invalid_Input "std_dev" (the half spectrum or one item;
+   --  finite, not negative), Length "out_std_dev" (expected the product of
+   --  the shape). Outputs are then unchanged.
+   procedure Irfftn_U
+     (X           : D.Complex_Array;
+      Std_Dev     : D.Complex_Array;
+      Shape       : Index_Array;
+      Axes        : Index_Array;
+      Nrm         : Norm;
+      Output      : in out F.Real_Array;
+      Out_Std_Dev : in out F.Real_Array;
+      Scratch     : in out D.Complex_Array;
+      Err         : out Error);
+
    --  The frequencies of Fft for Output'Length samples of the given spacing.
    --  Formula: out (k) = k / (n d) for k <= (n - 1) / 2, else (k - n) / (n d).
    --  Units: 1 / the unit of Spacing. Errors (Err): Length "out" (expected

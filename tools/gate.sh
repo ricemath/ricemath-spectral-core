@@ -334,4 +334,8 @@ if have octave && have mkoctfile; then
   echo "MATLAB steps: $((SECONDS - M_START)) s"
 fi
 
+step "Languages: each language folder has each function of the C header"
+python3 -I tools/check_language_functions.py --self-test
+python3 -I tools/check_language_functions.py
+
 printf '\nGATE GREEN\n'
