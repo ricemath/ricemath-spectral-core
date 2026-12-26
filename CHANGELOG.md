@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The gate and the platform workflow test the unpacked crate package, with no python3, node or git. Tests that read the repository or start a program (`bibliography`, `c_release_workflow`, `first_release_files`, `language_coverage`, `maven_workflow`, `nuget_workflow`, `validation_report_coverage`, `workflow_uses`, `package_tested_as_shipped`) are left out of the package and still run in the gate through `cargo test`.
 - The Python type check passes, and the gate fails when mypy is missing.
 - `tools/check_language_functions.py` compares each language folder with the functions of the C header, with a self-test; `docs/language-coverage.md` lists the exceptions. The gate runs both.
 - The Ada crate has `Rfftn`, `Irfftn`, `Rfftn_Scratch_Len` and `Irfftn_Scratch_Len` (in `Generic_Axes`), with tests of the cases of `tests/realn.rs` and a page in `docs/ada.md`. The Ada crate also has `Rfftn_U` and `Irfftn_U` (f32 and f64). `tools/check_ada_coverage.py` in the gate fails when a public Rust function has no Ada section and no reason.

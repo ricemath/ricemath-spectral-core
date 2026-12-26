@@ -8,14 +8,18 @@ fn read(path: &str) -> String {
 }
 
 fn job(text: &str, name: &str) -> String {
-    let start = text.find(&format!("\n  {name}:\n")).expect("job exists");
-    let rest = &text[start + 1..];
-    let end = rest[1..].find("\n  ").map_or(rest.len(), |_| {
-        rest.match_indices("\n  ")
-            .skip(1)
-            .find(|(i, _)| rest[i + 3..].chars().next().is_some_and(|c| c != ' '))
-            .map_or(rest.len(), |(i, _)| i)
-    });
+    let start = text.find(&format!("\n  {name}:\n")).expect("job exists") + 1;
+    let rest = &text[start..];
+    let mut end = rest.len();
+    let mut at = 0;
+    for line in rest.split_inclusive('\n') {
+        let top = line.starts_with("  ") && !line.starts_with("   ") && line.trim_end().ends_with(':');
+        if at > 0 && top {
+            end = at;
+            break;
+        }
+        at += line.len();
+    }
     rest[..end].to_string()
 }
 
