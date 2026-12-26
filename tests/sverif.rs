@@ -317,3 +317,101 @@ fn polar_edges() {
     assert!(polar(Complex::new(5.0, 0.0), ComplexVariance { re: f64::NAN, ..one }).is_err());
     assert!(polar(Complex::new(5.0, 0.0), ComplexVariance { im: f64::INFINITY, ..one }).is_err());
 }
+
+#[test]
+fn large_values_give_an_error_or_a_finite_result_never_a_silent_infinity() {
+    for n in [1000_usize, 2] {
+        let x = vec![Complex::new(1e30_f32, 0.0); n];
+        let mut out = vec![Complex::ZERO; n];
+        let mut scratch = vec![Complex::ZERO; fft_scratch_len(n)];
+        let r = fft(&x, Direction::Forward, Norm::Backward, &mut out, &mut scratch);
+        assert!(r.is_err() || out.iter().all(|v| v.re.is_finite() && v.im.is_finite()), "{n}");
+    }
+    let x = vec![Complex::new(f64::MAX, 0.0); 4];
+    let mut out = vec![Complex::ZERO; 4];
+    let mut scratch = vec![Complex::ZERO; fft_scratch_len(4)];
+    let r = fft(&x, Direction::Forward, Norm::Backward, &mut out, &mut scratch);
+    assert!(r.is_err() || out.iter().all(|v| v.re.is_finite() && v.im.is_finite()));
+    let x = vec![Complex::new(1e30_f64, 0.0); 1000];
+    let mut out = vec![Complex::ZERO; 1000];
+    let mut scratch = vec![Complex::ZERO; fft_scratch_len(1000)];
+    fft(&x, Direction::Forward, Norm::Backward, &mut out, &mut scratch).unwrap();
+    assert!((out[0].re - 1e33).abs() < 1e33 * 1e-12);
+}
+
+#[test]
+fn subnormal_and_zero_inputs_give_finite_results() {
+    let x = [Complex::new(5e-324_f64, -0.0), Complex::new(-0.0, 5e-324)];
+    let mut out = [Complex::ZERO; 2];
+    let mut scratch = vec![Complex::ZERO; fft_scratch_len(2)];
+    fft(&x, Direction::Forward, Norm::Backward, &mut out, &mut scratch).unwrap();
+    assert!(out.iter().all(|v| v.re.is_finite() && v.im.is_finite()));
+    let z = [Complex::new(-0.0_f32, -0.0); 5];
+    let mut o = [Complex::ZERO; 5];
+    let mut s = vec![Complex::ZERO; fft_scratch_len(5)];
+    fft(&z, Direction::Forward, Norm::Backward, &mut o, &mut s).unwrap();
+    assert!(o.iter().all(|v| v.re == 0.0 && v.im == 0.0));
+}
+
+#[test]
+fn shape_product_overflow_is_an_error() {
+    let x = [Complex::new(1.0_f64, 0.0); 2];
+    let mut out = x;
+    let r = ricemath_spectral_core::fftn(
+        &x,
+        &[usize::MAX, 4],
+        &[0, 1],
+        Direction::Forward,
+        Norm::Backward,
+        &mut out,
+        &mut [],
+    );
+    assert!(r.is_err());
+}
+
+#[test]
+fn linearity_of_fft_at_three_scales() {
+    for a in [1e-300_f64, -3.0, 1e150] {
+        let x: Vec<Complex<f64>> = (0..9).map(|i| Complex::new(f64::from(i) - 3.5, 0.25)).collect();
+        let y: Vec<Complex<f64>> = x.iter().map(|v| Complex::new(v.re * a, v.im * a)).collect();
+        let (mut ox, mut oy) = (vec![Complex::ZERO; 9], vec![Complex::ZERO; 9]);
+        let mut s = vec![Complex::ZERO; fft_scratch_len(9)];
+        fft(&x, Direction::Forward, Norm::Backward, &mut ox, &mut s).unwrap();
+        fft(&y, Direction::Forward, Norm::Backward, &mut oy, &mut s).unwrap();
+        for (p, q) in ox.iter().zip(&oy) {
+            assert!((p.re * a - q.re).abs() <= 1e-14 * q.re.abs().max(a.abs() * 1e-3));
+        }
+    }
+}
+
+/// The Go cgo package (go/cgo) must export every function of the C header.
+#[cfg(test)]
+fn cgo_exports(name: &str) -> bool {
+    include_str!("../go/cgo/spectralcorecgo.go").contains(&format!("func {name}("))
+}
+
+#[test]
+#[ignore = "SVERIF F1: go/cgo has no Rfftn, Irfftn, Hartley, Mdct or WalshHadamard"]
+fn cgo_exports_the_whole_c_header() {
+    for name in [
+        "Rfftn", "Irfftn", "RfftnU", "IrfftnU", "Hartley", "HartleyU", "InverseHartley", "Mdct",
+        "Imdct", "WalshHadamard", "InverseWalshHadamard",
+    ] {
+        assert!(cgo_exports(name), "go/cgo lacks {name}");
+    }
+}
+
+/// The C replay tests (capi/tests) must call every function of the C header.
+#[test]
+#[ignore = "SVERIF F2: capi/tests never call rfftn, irfftn, hartley, mdct or walsh_hadamard"]
+fn c_tests_call_the_trig_and_real_axis_functions() {
+    let text = [
+        include_str!("../capi/tests/example.c"),
+        include_str!("../capi/tests/smoke.c"),
+        include_str!("../capi/tests/exports.rs"),
+    ]
+    .concat();
+    for name in ["rfftn", "irfftn", "hartley", "mdct", "walsh_hadamard"] {
+        assert!(text.contains(&format!("rm_spectralcore_{name}")), "no C test calls {name}");
+    }
+}
