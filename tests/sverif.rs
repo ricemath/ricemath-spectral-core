@@ -552,7 +552,9 @@ fn linearity_of_fft_at_three_scales() {
 /// The Go cgo package (go/cgo) must export every function of the C header.
 #[cfg(test)]
 fn cgo_exports(name: &str) -> bool {
-    include_str!("../go/cgo/spectralcorecgo.go").contains(&format!("func {name}("))
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/go/cgo/spectralcorecgo.go");
+    let text = std::fs::read_to_string(path).unwrap();
+    text.contains(&format!("func {name}("))
 }
 
 #[test]
