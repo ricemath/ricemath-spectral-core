@@ -40,7 +40,7 @@ def f32(v: float) -> float:
 
 def num(v: float) -> str:
     """Give 17 significant digits."""
-    return "%.16e" % float(v)  # noqa: UP031
+    return f"{float(v):.16e}"  # noqa: FURB123
 
 
 def nums(values) -> str:
