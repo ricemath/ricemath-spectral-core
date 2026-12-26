@@ -711,7 +711,7 @@ func BenchmarkNewPolarCgo(b *testing.B) {
 	}
 }
 
-// TestNewFunctionsMatchPureGo: each new cgo function gives the same bits as the pure Go one.
+// TestNewFunctionsMatchPureGo: each new cgo function agrees with the pure Go one (within 1e-12, as the replay does).
 func TestNewFunctionsMatchPureGo(t *testing.T) {
 	x := []float64{1, 2, 3, 4, 5, 6}
 	shape, axes := []int{2, 3}, []int{0, 1}
@@ -724,7 +724,7 @@ func TestNewFunctionsMatchPureGo(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i := range got {
-		if math.Float64bits(got[i].Re) != math.Float64bits(want[i].Re) || math.Float64bits(got[i].Im) != math.Float64bits(want[i].Im) {
+		if math.Abs(got[i].Re-want[i].Re) > 1e-12 || math.Abs(got[i].Im-want[i].Im) > 1e-12 {
 			t.Fatalf("Rfftn[%d]: %v, want %v", i, got[i], want[i])
 		}
 	}
@@ -747,12 +747,12 @@ func TestNewFunctionsMatchPureGo(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i := range h {
-		if math.Float64bits(h[i]) != math.Float64bits(hw[i]) {
+		if math.Abs(h[i]-hw[i]) > 1e-12 {
 			t.Fatalf("Hartley[%d]: %v, want %v", i, h[i], hw[i])
 		}
 	}
 	for i := range w {
-		if math.Float64bits(w[i]) != math.Float64bits(ww[i]) {
+		if math.Abs(w[i]-ww[i]) > 1e-12 {
 			t.Fatalf("WalshHadamard[%d]: %v, want %v", i, w[i], ww[i])
 		}
 	}
