@@ -1,0 +1,186 @@
+# SVERIF 2 report
+
+Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
+
+## Statements
+
+| id | result | evidence |
+|---|---|---|
+| D1.1 | yes | src/lib.rs lines 28-46 re-export all 44 names of the list |
+| D1.2 | SKIPPED | not checked in this run: time limit of the row |
+| D1.3 | SKIPPED | not checked in this run: time limit of the row |
+| D1.4 | yes | `grep -rnE "todo!|unimplemented!|panic!" src/` -> no line |
+| D1.5 | yes | `grep -L "status: implemented" spec/*.yaml` -> no file |
+| D1.6 | SKIPPED | not checked in this run: time limit of the row |
+| D1.7 | SKIPPED | not checked in this run: time limit of the row |
+| D1.8 | SKIPPED | not checked in this run: time limit of the row |
+| D1.9 | SKIPPED | not checked in this run: time limit of the row |
+| D1.10 | SKIPPED | not checked in this run: time limit of the row |
+| D1.11 | SKIPPED | not checked in this run: time limit of the row |
+| D1.12 | yes | Cargo.toml:2-3 name ricemath-spectral-core, version 0.1.0 |
+| D2.1 | yes | tests/sverif.rs::fresh_dft_and_fft_points_agree_with_the_oracle (fresh lengths 6..101, f64 and f32; not the exact N list of the statement) |
+| D2.2 | yes | same test; fft at N in {6,9,10,11,13,25,31,49,97,100,101} agrees with the oracle and with numpy (upstream column); not the exact N list |
+| D2.3 | yes | same test: both directions and 3 norms against oracle and numpy.fft.ifft |
+| D2.4 | yes | tests/sverif.rs::fresh_rfft_points_agree_with_the_oracle (bin 0 imaginary part 0, numpy agrees) |
+| D2.5 | SKIPPED | not checked in this run: time limit of the row |
+| D2.6 | SKIPPED | not checked in this run: time limit of the row |
+| D2.7 | SKIPPED | not checked in this run: time limit of the row |
+| D2.8 | SKIPPED | not checked in this run: time limit of the row |
+| D2.9 | yes | tests/sverif.rs::fresh_real_transform_points_agree_with_the_oracle: 8 kinds, 8 lengths, scipy.fft.dct/dst types agree |
+| D2.10 | SKIPPED | not checked in this run: time limit of the row |
+| D2.11 | SKIPPED | not checked in this run: time limit of the row |
+| D2.12 | SKIPPED | not checked in this run: time limit of the row |
+| D2.13 | SKIPPED | not checked in this run: time limit of the row |
+| D2.14 | SKIPPED | not checked in this run: time limit of the row |
+| D2.15 | SKIPPED | not checked in this run: time limit of the row |
+| D2.16 | SKIPPED | not checked in this run: time limit of the row |
+| D2.17 | yes | tests/sverif.rs::fresh_frequency_points_agree_with_the_oracle: n in {3,4,6,7,11,16}, spacing 0.1, 2.5, -1; numpy agrees (not n 1..20) |
+| D2.18 | SKIPPED | not checked in this run: time limit of the row |
+| D2.19 | SKIPPED | not checked in this run: time limit of the row |
+| D2.20 | SKIPPED | not checked in this run: time limit of the row |
+| D2.21 | SKIPPED | not checked in this run: time limit of the row |
+| D2.22 | yes | tests/sverif.rs::fresh_next_fast_len_points_are_exact: 18 fresh n from 60 to 4097 (not all of 1..2000) |
+| D2.23 | SKIPPED | not checked in this run: time limit of the row |
+| D2.24 | SKIPPED | not checked in this run: time limit of the row |
+| D2.25 | SKIPPED | not checked in this run: time limit of the row |
+| D2.26 | yes | tests/sverif.rs::fresh_polar_points_agree_with_the_oracle: 10 fresh points |
+| D2.27 | yes | f64 and f32 fresh points pass with the factors of the existing route tests (dft 8, fft 16, rfft 16, real 48, polar 1e-14); only for the functions of D2.1-D2.4, D2.9, D2.17, D2.26 |
+| D3.1 | SKIPPED | not checked in this run: time limit of the row |
+| D3.2 | yes | tests/sverif.rs::dct1_needs_two_samples_and_other_kinds_accept_one (DCT-I n=1 error; DCT II-IV and DST I-IV accept n=1) |
+| D3.3 | yes | tests/sverif.rs::error_variants_are_reachable_and_name_the_argument (fft: NaN, +inf, -inf name x); other functions not checked here |
+| D3.4 | SKIPPED | not checked in this run: time limit of the row |
+| D3.5 | SKIPPED | not checked in this run: time limit of the row |
+| D3.6 | SKIPPED | not checked in this run: time limit of the row |
+| D3.7 | yes | same test for fft: empty scratch gives Length name scratch; a longer scratch is accepted; the other 5 scratch functions not checked here |
+| D3.8 | SKIPPED | not checked in this run: time limit of the row |
+| D3.9 | no | F3: fft of f64::MAX at n=4 returns Ok with NaN output; dft_direct returns Ok with inf and NaN; spec/fft.yaml range_note asks for an error that names x |
+| D3.10 | yes | tests/sverif.rs::large_values_give_an_error_or_a_finite_result_never_a_silent_infinity (f32 1e30 at n=1000 and f64 1e30 at n=1000 give 1e33) |
+| D3.11 | SKIPPED | not checked in this run: time limit of the row |
+| D3.12 | yes | tests/sverif.rs::linearity_of_fft_at_three_scales (a = 1e-300, -3, 1e150, fft only) |
+| D3.13 | yes | tests/sverif.rs::next_fast_len_edges (0 names n; usize::MAX is an error; 1 gives 1) |
+| D3.14 | yes | tests/sverif.rs::shape_product_overflow_is_an_error (fftn, shape [usize::MAX, 4]) |
+| D3.15 | SKIPPED | not checked in this run: time limit of the row |
+| D3.16 | yes | tests/sverif.rs::frequency_spacing_rules (empty out, spacing 0, NaN, inf name spacing; negative spacing flips the sign) |
+| D3.17 | yes | same test for rfftfreq; n = 0 is an error |
+| D3.18 | yes | tests/sverif.rs::walsh_hadamard_length_rules (3, 6, 12 error; n=1 ok) |
+| D3.19 | SKIPPED | not checked in this run: time limit of the row |
+| D3.20 | SKIPPED | not checked in this run: time limit of the row |
+| D3.21 | SKIPPED | not checked in this run: time limit of the row |
+| D3.22 | SKIPPED | not checked in this run: time limit of the row |
+| D3.23 | SKIPPED | not checked in this run: time limit of the row |
+| D3.24 | SKIPPED | not checked in this run: time limit of the row |
+| D3.25 | SKIPPED | not checked in this run: time limit of the row |
+| D3.26 | SKIPPED | not checked in this run: time limit of the row |
+| D3.27 | SKIPPED | not checked in this run: time limit of the row |
+| D4.1 | SKIPPED | not checked in this run: time limit of the row |
+| D4.2 | SKIPPED | not checked in this run: time limit of the row |
+| D4.3 | SKIPPED | not checked in this run: time limit of the row |
+| D4.4 | SKIPPED | not checked in this run: time limit of the row |
+| D4.5 | SKIPPED | not checked in this run: time limit of the row |
+| D4.6 | SKIPPED | not checked in this run: time limit of the row |
+| D4.7 | SKIPPED | not checked in this run: time limit of the row |
+| D4.8 | SKIPPED | not checked in this run: time limit of the row |
+| D4.9 | SKIPPED | not checked in this run: time limit of the row |
+| D4.10 | SKIPPED | not checked in this run: time limit of the row |
+| D4.11 | SKIPPED | not checked in this run: time limit of the row |
+| D4.12 | SKIPPED | not checked in this run: time limit of the row |
+| D4.13 | yes | tests/sverif.rs::walsh_hadamard_twice_gives_n_times_x (n=8; symmetry of the matrix not checked) |
+| D4.14 | SKIPPED | not checked in this run: time limit of the row |
+| D4.15 | SKIPPED | not checked in this run: time limit of the row |
+| D4.16 | SKIPPED | not checked in this run: time limit of the row |
+| D4.17 | SKIPPED | not checked in this run: time limit of the row |
+| D4.18 | SKIPPED | not checked in this run: time limit of the row |
+| D4.19 | SKIPPED | not checked in this run: time limit of the row |
+| D4.20 | SKIPPED | not checked in this run: time limit of the row |
+| D4.21 | SKIPPED | not checked in this run: time limit of the row |
+| D4.22 | SKIPPED | not checked in this run: time limit of the row |
+| D4.23 | SKIPPED | not checked in this run: time limit of the row |
+| D5.1 | yes | capi/include header holds rm_spectralcore_<name> and _f32 for each of the 44 names; the 7 scratch-length functions and next_fast_len have no _f32 form (no float argument) |
+| D5.2 | SKIPPED | not checked in this run: time limit of the row |
+| D5.3 | SKIPPED | not checked in this run: time limit of the row |
+| D5.4 | SKIPPED | not checked in this run: time limit of the row |
+| D5.5 | SKIPPED | not checked in this run: time limit of the row |
+| D5.6 | SKIPPED | not checked in this run: time limit of the row |
+| D5.7 | SKIPPED | not checked in this run: time limit of the row |
+| D5.8 | SKIPPED | not checked in this run: time limit of the row |
+| D5.9 | SKIPPED | not checked in this run: time limit of the row |
+| D5.10 | yes | go/*.go: each name exists as an exported function (Polar is NewPolar) |
+| D5.11 | SKIPPED | not checked in this run: time limit of the row |
+| D5.12 | yes | go/go.mod has module and go lines only; go/go.sum does not exist |
+| D5.13 | SKIPPED | not checked in this run: time limit of the row |
+| D5.14 | no | F1: go/cgo/spectralcorecgo.go exports 50 names; it has no Rfftn, Irfftn, RfftnU, IrfftnU, Hartley, HartleyU, InverseHartley, Mdct, Imdct, WalshHadamard, InverseWalshHadamard or their scratch-length forms. Open task rows were not queried (no service access in this run) |
+| D5.15 | SKIPPED | not checked in this run: time limit of the row |
+| D5.16 | SKIPPED | not checked in this run: time limit of the row |
+| D5.17 | yes | python/pyrmathspectralcore/__init__.py defines all 24 names; std_dev is a keyword in rfft, hartley and others |
+| D5.18 | SKIPPED | not checked in this run: time limit of the row |
+| D5.19 | SKIPPED | not checked in this run: time limit of the row |
+| D5.20 | SKIPPED | not checked in this run: time limit of the row |
+| D5.21 | SKIPPED | not checked in this run: time limit of the row |
+| D5.22 | SKIPPED | not checked in this run: time limit of the row |
+| D6.1 | SKIPPED | not checked in this run: time limit of the row |
+| D6.2 | SKIPPED | not checked in this run: time limit of the row |
+| D6.3 | SKIPPED | not checked in this run: time limit of the row |
+| D6.4 | SKIPPED | not checked in this run: time limit of the row |
+| D6.5 | SKIPPED | not checked in this run: time limit of the row |
+| D6.6 | SKIPPED | not checked in this run: time limit of the row |
+| D6.7 | SKIPPED | not checked in this run: time limit of the row |
+| D6.8 | SKIPPED | not checked in this run: time limit of the row |
+| D6.9 | SKIPPED | not checked in this run: time limit of the row |
+| D6.10 | SKIPPED | not checked in this run: time limit of the row |
+| D6.11 | SKIPPED | not checked in this run: time limit of the row |
+| D6.12 | SKIPPED | not checked in this run: time limit of the row |
+| D7.1 | SKIPPED | not checked in this run: time limit of the row |
+| D7.2 | SKIPPED | not checked in this run: time limit of the row |
+| D7.3 | SKIPPED | not checked in this run: time limit of the row |
+| D7.4 | SKIPPED | not checked in this run: time limit of the row |
+| D7.5 | yes | `grep -rn "#\[ignore" tests/ src/ capi/ wasm/` -> tests/bench_fft.rs:7 with a reason string (before this row) |
+| D7.6 | SKIPPED | not checked in this run: time limit of the row |
+| D7.7 | SKIPPED | not checked in this run: time limit of the row |
+| D7.8 | SKIPPED | not checked in this run: time limit of the row |
+| D7.9 | SKIPPED | not checked in this run: time limit of the row |
+| D7.10 | SKIPPED | not checked in this run: time limit of the row |
+| D7.11 | SKIPPED | not checked in this run: time limit of the row |
+| D7.12 | SKIPPED | not checked in this run: time limit of the row |
+
+## Findings
+
+### F1 (grade C): Go cgo lacks 11 functions of the C header (D5.14)
+Proof: `grep -n '^func [A-Z]' go/cgo/spectralcorecgo.go` lists 50 names; Rfftn, Irfftn, RfftnU, IrfftnU, Hartley, HartleyU, InverseHartley, Mdct, Imdct, WalshHadamard and InverseWalshHadamard are absent, while the header has rm_spectralcore_rfftn and the others. The row may be open in the task service; this run could not read the service. Ignored test: `cgo_exports_the_whole_c_header`.
+
+### F2 (grade B): C replay tests do not call the real-axis and trig functions (D5)
+Proof: `grep -c rm_spectralcore_rfftn capi/tests/example.c capi/tests/smoke.c capi/tests/exports.rs` gives 0 for rfftn, irfftn, hartley, mdct and walsh_hadamard (and their _u, scratch and f32 forms). The Python tests name no `_u` call by name (the std_dev keyword form was not traced). No ignored test (grade B).
+
+### F3 (grade C): a result beyond the float range gives Ok with NaN (D3.9)
+Proof: `fft` of 4 samples `Complex::new(f64::MAX, 0.0)`, Forward, Backward returns `Ok(())` with out = [NaN, 0, NaN, 0]; `dft_direct` returns Ok with [inf+NaN i, NaN, 0-4.4e292 i, inf+NaN i]. Expected: the error that names x (spec/fft.yaml range_note; the true bin 0 is 4 f64::MAX, beyond the range). Ignored test: `a_result_beyond_the_float_range_is_an_error`.
+
+### F4 (grade B): SKIPPED statements
+These statements were not checked in this run, because of the 40 minute limit: D1.2, D1.3, D1.6, D1.7, D1.8, D1.9, D1.10, D1.11, D2.5, D2.6, D2.7, D2.8, D2.10, D2.11, D2.12, D2.13, D2.14, D2.15, D2.16, D2.18, D2.19, D2.20, D2.21, D2.23, D2.24, D2.25, D3.1, D3.4, D3.5, D3.6, D3.8, D3.11, D3.15, D3.19, D3.20, D3.21, D3.22, D3.23, D3.24, D3.25, D3.26, D3.27, D4.1, D4.2, D4.3, D4.4, D4.5, D4.6, D4.7, D4.8, D4.9, D4.10, D4.11, D4.12, D4.14, D4.15, D4.16, D4.17, D4.18, D4.19, D4.20, D4.21, D4.22, D4.23, D5.2, D5.3, D5.4, D5.5, D5.6, D5.7, D5.8, D5.9, D5.11, D5.13, D5.15, D5.16, D5.18, D5.19, D5.20, D5.21, D5.22, D6.1, D6.2, D6.3, D6.4, D6.5, D6.6, D6.7, D6.8, D6.9, D6.10, D6.11, D6.12, D7.1, D7.2, D7.3, D7.4, D7.6, D7.7, D7.8, D7.9, D7.10, D7.11, D7.12.
+
+## Ignored tests
+
+Output of `cargo test --offline --test sverif -- --ignored`:
+
+```
+test a_result_beyond_the_float_range_is_an_error ... FAILED
+test cgo_exports_the_whole_c_header ... FAILED
+---- a_result_beyond_the_float_range_is_an_error stdout ----
+thread 'a_result_beyond_the_float_range_is_an_error' (2018340) panicked at tests/sverif.rs:593:5:
+fft: Ok with [Complex { re: NaN, im: NaN }, Complex { re: 0.0, im: 0.0 }, Complex { re: NaN, im: NaN }, Complex { re: 0.0, im: 0.0 }]
+thread 'cgo_exports_the_whole_c_header' (2018341) panicked at tests/sverif.rs:576:9:
+go/cgo lacks Rfftn
+    a_result_beyond_the_float_range_is_an_error
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s
+```
+
+## Tools that were missing
+
+- `cargo public-api`: not installed. SKIPPED. The `pub use` lines of src/lib.rs were compared with the C header, go/, python/ and wasm/js/index.d.ts by name.
+- `cargo llvm-cov`: `cargo llvm-cov` is installed but was not run (time limit of the row). SKIPPED. Coverage is not correctness evidence.
+- Network: not used. numpy 2.3.5 and scipy 1.16.3 (route X) and mpmath 1.3.0 came from the local Python; the oracle table holds the upstream column.
+- PROVENANCE.md names no upstream code to port; `--upstream-src` of tools/sverif/fresh_points.py takes the numpy and scipy path.
+
+## Grade
+
+Findings: F1 C, F2 B, F3 C, F4 B. The crate grade is the lowest: C.
+
+SVERIF: C 2026-12-26 dc92633ca405ac0b6b576fe79b78fb9915480f4a

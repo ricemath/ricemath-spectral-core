@@ -5,3 +5,4 @@ extend = "ruff.toml"
 "tools/check_language_functions.py" = ["E501"]
 "tools/lint/check_lints.py" = ["S603"]
 "tools/oracle/gen_fixtures.py" = ["S311"]
+"tools/sverif/fresh_points.py" = ["ANN001", "ANN201", "DTZ011", "E501", "ICN001", "PLC0415"]
