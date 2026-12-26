@@ -163,6 +163,45 @@ DEFINE_MISC(double, , double, rm_spectralcore_c64, rm_spectralcore_variance64,
 DEFINE_MISC(float, _f32, float, rm_spectralcore_c32, rm_spectralcore_variance32,
             rm_spectralcore_polar32)
 
+/* The n-dimensional real, Hartley, MDCT and Walsh-Hadamard exports: one value check and one error check each. */
+#define DEFINE_TRIG(TAG, SFX, T, C)                                                        \
+    static void trig_##TAG(void)                                                           \
+    {                                                                                      \
+        const T x[4] = {1, 2, 3, 4};                                                       \
+        const size_t shape[1] = {4};                                                       \
+        const size_t axes[1] = {0};                                                        \
+        const T window[4] = {1, 1, 1, 1};                                                  \
+        T real_out[4] = {0};                                                               \
+        T lap[2] = {0};                                                                    \
+        C spec[3] = {{0, 0}};                                                              \
+        C scratch[SCRATCH] = {{0, 0}};                                                     \
+        rm_spectralcore_detail detail;                                                     \
+        OK(rm_spectralcore_rfftn##SFX(x, 4, shape, 1, axes, 1, 0, spec, 3, scratch, SCRATCH,   \
+                                      &detail));                                           \
+        CHECK(NEAR(spec[0].re, 10));                                                       \
+        CHECK(rm_spectralcore_rfftn##SFX(x, 4, shape, 1, axes, 1, 0, spec, 2, scratch,         \
+                                         SCRATCH, &detail) == RM_SPECTRALCORE_LENGTH);     \
+        OK(rm_spectralcore_irfftn##SFX(spec, 3, shape, 1, axes, 1, 0, real_out, 4, scratch,    \
+                                       SCRATCH, &detail));                                 \
+        CHECK(NEAR(real_out[2], 3));                                                       \
+        CHECK(rm_spectralcore_irfftn##SFX(spec, 3, shape, 1, axes, 1, 0, real_out, 3, scratch, \
+                                          SCRATCH, &detail) == RM_SPECTRALCORE_LENGTH);    \
+        OK(rm_spectralcore_hartley##SFX(x, 4, 0, real_out, 4, &detail));                   \
+        CHECK(NEAR(real_out[0], 10));                                                      \
+        CHECK(rm_spectralcore_hartley##SFX(x, 4, 0, real_out, 3, &detail) ==               \
+              RM_SPECTRALCORE_LENGTH);                                                     \
+        OK(rm_spectralcore_mdct##SFX(x, 4, window, 4, lap, 2, &detail));                   \
+        CHECK(rm_spectralcore_mdct##SFX(x, 4, window, 4, lap, 1, &detail) !=               \
+              RM_SPECTRALCORE_OK);                                                         \
+        OK(rm_spectralcore_walsh_hadamard##SFX(x, 4, 0, 0, real_out, 4, &detail));         \
+        CHECK(NEAR(real_out[0], 10));                                                      \
+        CHECK(rm_spectralcore_walsh_hadamard##SFX(x, 3, 0, 0, real_out, 3, &detail) ==     \
+              RM_SPECTRALCORE_INVALID_INPUT);                                              \
+    }
+
+DEFINE_TRIG(double, , double, rm_spectralcore_c64)
+DEFINE_TRIG(float, _f32, float, rm_spectralcore_c32)
+
 int main(void)
 {
     size_t next = 0;
@@ -176,6 +215,8 @@ int main(void)
     axes_float();
     misc_double();
     misc_float();
+    trig_double();
+    trig_float();
     OK(rm_spectralcore_next_fast_len(N, &next, &detail));
     CHECK(next == N);
     return failures != 0;
