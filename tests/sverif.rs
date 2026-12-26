@@ -558,7 +558,6 @@ fn cgo_exports(name: &str) -> bool {
 }
 
 #[test]
-#[ignore = "SVERIF F1: go/cgo has no Rfftn, Irfftn, Hartley, Mdct or WalshHadamard"]
 fn cgo_exports_the_whole_c_header() {
     for name in [
         "Rfftn",

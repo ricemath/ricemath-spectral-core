@@ -426,3 +426,165 @@ func NextFastLen(n int) (int, error) {
 	}
 	return int(res), nil
 }
+
+// Rfftn is the Rust function rfftn for float64, called through rm_spectralcore_rfftn.
+func Rfftn(x []float64, shape, axes []int, norm spectralcore.Norm, out, scratch []spectralcore.Complex[float64]) error {
+	var d C.rm_spectralcore_detail
+	shapeC := sizes(shape)
+	axesC := sizes(axes)
+	return check(C.rm_spectralcore_rfftn((*C.double)(ptr(x)), C.size_t(len(x)), (*C.size_t)(ptr(shapeC)), C.size_t(len(shape)), (*C.size_t)(ptr(axesC)), C.size_t(len(axes)), C.int32_t(norm), (*C.rm_spectralcore_c64)(ptr(out)), C.size_t(len(out)), (*C.rm_spectralcore_c64)(ptr(scratch)), C.size_t(len(scratch)), &d), &d)
+}
+
+// RfftnF32 is the Rust function rfftn_f32 for float32, called through rm_spectralcore_rfftn_f32.
+func RfftnF32(x []float32, shape, axes []int, norm spectralcore.Norm, out, scratch []spectralcore.Complex[float32]) error {
+	var d C.rm_spectralcore_detail
+	shapeC := sizes(shape)
+	axesC := sizes(axes)
+	return check(C.rm_spectralcore_rfftn_f32((*C.float)(ptr(x)), C.size_t(len(x)), (*C.size_t)(ptr(shapeC)), C.size_t(len(shape)), (*C.size_t)(ptr(axesC)), C.size_t(len(axes)), C.int32_t(norm), (*C.rm_spectralcore_c32)(ptr(out)), C.size_t(len(out)), (*C.rm_spectralcore_c32)(ptr(scratch)), C.size_t(len(scratch)), &d), &d)
+}
+
+// RfftnU is the Rust function rfftn_u for float64, called through rm_spectralcore_rfftn_u.
+func RfftnU(x, stdDev []float64, shape, axes []int, norm spectralcore.Norm, out []spectralcore.Complex[float64], variance []spectralcore.ComplexVariance[float64], scratch []spectralcore.Complex[float64]) error {
+	var d C.rm_spectralcore_detail
+	shapeC := sizes(shape)
+	axesC := sizes(axes)
+	return check(C.rm_spectralcore_rfftn_u((*C.double)(ptr(x)), C.size_t(len(x)), (*C.double)(ptr(stdDev)), C.size_t(len(stdDev)), (*C.size_t)(ptr(shapeC)), C.size_t(len(shape)), (*C.size_t)(ptr(axesC)), C.size_t(len(axes)), C.int32_t(norm), (*C.rm_spectralcore_c64)(ptr(out)), C.size_t(len(out)), (*C.rm_spectralcore_variance64)(ptr(variance)), C.size_t(len(variance)), (*C.rm_spectralcore_c64)(ptr(scratch)), C.size_t(len(scratch)), &d), &d)
+}
+
+// RfftnUF32 is the Rust function rfftn_u_f32 for float32, called through rm_spectralcore_rfftn_u_f32.
+func RfftnUF32(x, stdDev []float32, shape, axes []int, norm spectralcore.Norm, out []spectralcore.Complex[float32], variance []spectralcore.ComplexVariance[float32], scratch []spectralcore.Complex[float32]) error {
+	var d C.rm_spectralcore_detail
+	shapeC := sizes(shape)
+	axesC := sizes(axes)
+	return check(C.rm_spectralcore_rfftn_u_f32((*C.float)(ptr(x)), C.size_t(len(x)), (*C.float)(ptr(stdDev)), C.size_t(len(stdDev)), (*C.size_t)(ptr(shapeC)), C.size_t(len(shape)), (*C.size_t)(ptr(axesC)), C.size_t(len(axes)), C.int32_t(norm), (*C.rm_spectralcore_c32)(ptr(out)), C.size_t(len(out)), (*C.rm_spectralcore_variance32)(ptr(variance)), C.size_t(len(variance)), (*C.rm_spectralcore_c32)(ptr(scratch)), C.size_t(len(scratch)), &d), &d)
+}
+
+// Irfftn is the Rust function irfftn for float64, called through rm_spectralcore_irfftn.
+func Irfftn(x []spectralcore.Complex[float64], shape, axes []int, norm spectralcore.Norm, out []float64, scratch []spectralcore.Complex[float64]) error {
+	var d C.rm_spectralcore_detail
+	shapeC := sizes(shape)
+	axesC := sizes(axes)
+	return check(C.rm_spectralcore_irfftn((*C.rm_spectralcore_c64)(ptr(x)), C.size_t(len(x)), (*C.size_t)(ptr(shapeC)), C.size_t(len(shape)), (*C.size_t)(ptr(axesC)), C.size_t(len(axes)), C.int32_t(norm), (*C.double)(ptr(out)), C.size_t(len(out)), (*C.rm_spectralcore_c64)(ptr(scratch)), C.size_t(len(scratch)), &d), &d)
+}
+
+// IrfftnF32 is the Rust function irfftn_f32 for float32, called through rm_spectralcore_irfftn_f32.
+func IrfftnF32(x []spectralcore.Complex[float32], shape, axes []int, norm spectralcore.Norm, out []float32, scratch []spectralcore.Complex[float32]) error {
+	var d C.rm_spectralcore_detail
+	shapeC := sizes(shape)
+	axesC := sizes(axes)
+	return check(C.rm_spectralcore_irfftn_f32((*C.rm_spectralcore_c32)(ptr(x)), C.size_t(len(x)), (*C.size_t)(ptr(shapeC)), C.size_t(len(shape)), (*C.size_t)(ptr(axesC)), C.size_t(len(axes)), C.int32_t(norm), (*C.float)(ptr(out)), C.size_t(len(out)), (*C.rm_spectralcore_c32)(ptr(scratch)), C.size_t(len(scratch)), &d), &d)
+}
+
+// IrfftnU is the Rust function irfftn_u for float64, called through rm_spectralcore_irfftn_u.
+func IrfftnU(x, stdDev []spectralcore.Complex[float64], shape, axes []int, norm spectralcore.Norm, out, outStdDev []float64, scratch []spectralcore.Complex[float64]) error {
+	var d C.rm_spectralcore_detail
+	shapeC := sizes(shape)
+	axesC := sizes(axes)
+	return check(C.rm_spectralcore_irfftn_u((*C.rm_spectralcore_c64)(ptr(x)), C.size_t(len(x)), (*C.rm_spectralcore_c64)(ptr(stdDev)), C.size_t(len(stdDev)), (*C.size_t)(ptr(shapeC)), C.size_t(len(shape)), (*C.size_t)(ptr(axesC)), C.size_t(len(axes)), C.int32_t(norm), (*C.double)(ptr(out)), C.size_t(len(out)), (*C.double)(ptr(outStdDev)), C.size_t(len(outStdDev)), (*C.rm_spectralcore_c64)(ptr(scratch)), C.size_t(len(scratch)), &d), &d)
+}
+
+// IrfftnUF32 is the Rust function irfftn_u_f32 for float32, called through rm_spectralcore_irfftn_u_f32.
+func IrfftnUF32(x, stdDev []spectralcore.Complex[float32], shape, axes []int, norm spectralcore.Norm, out, outStdDev []float32, scratch []spectralcore.Complex[float32]) error {
+	var d C.rm_spectralcore_detail
+	shapeC := sizes(shape)
+	axesC := sizes(axes)
+	return check(C.rm_spectralcore_irfftn_u_f32((*C.rm_spectralcore_c32)(ptr(x)), C.size_t(len(x)), (*C.rm_spectralcore_c32)(ptr(stdDev)), C.size_t(len(stdDev)), (*C.size_t)(ptr(shapeC)), C.size_t(len(shape)), (*C.size_t)(ptr(axesC)), C.size_t(len(axes)), C.int32_t(norm), (*C.float)(ptr(out)), C.size_t(len(out)), (*C.float)(ptr(outStdDev)), C.size_t(len(outStdDev)), (*C.rm_spectralcore_c32)(ptr(scratch)), C.size_t(len(scratch)), &d), &d)
+}
+
+// Hartley is the Rust function hartley for float64, called through rm_spectralcore_hartley.
+func Hartley(x []float64, norm spectralcore.Norm, out []float64) error {
+	var d C.rm_spectralcore_detail
+	return check(C.rm_spectralcore_hartley((*C.double)(ptr(x)), C.size_t(len(x)), C.int32_t(norm), (*C.double)(ptr(out)), C.size_t(len(out)), &d), &d)
+}
+
+// HartleyF32 is the Rust function hartley_f32 for float32, called through rm_spectralcore_hartley_f32.
+func HartleyF32(x []float32, norm spectralcore.Norm, out []float32) error {
+	var d C.rm_spectralcore_detail
+	return check(C.rm_spectralcore_hartley_f32((*C.float)(ptr(x)), C.size_t(len(x)), C.int32_t(norm), (*C.float)(ptr(out)), C.size_t(len(out)), &d), &d)
+}
+
+// InverseHartley is the Rust function inverse_hartley for float64, called through rm_spectralcore_inverse_hartley.
+func InverseHartley(x []float64, norm spectralcore.Norm, out []float64) error {
+	var d C.rm_spectralcore_detail
+	return check(C.rm_spectralcore_inverse_hartley((*C.double)(ptr(x)), C.size_t(len(x)), C.int32_t(norm), (*C.double)(ptr(out)), C.size_t(len(out)), &d), &d)
+}
+
+// InverseHartleyF32 is the Rust function inverse_hartley_f32 for float32, called through rm_spectralcore_inverse_hartley_f32.
+func InverseHartleyF32(x []float32, norm spectralcore.Norm, out []float32) error {
+	var d C.rm_spectralcore_detail
+	return check(C.rm_spectralcore_inverse_hartley_f32((*C.float)(ptr(x)), C.size_t(len(x)), C.int32_t(norm), (*C.float)(ptr(out)), C.size_t(len(out)), &d), &d)
+}
+
+// HartleyU is the Rust function hartley_u for float64, called through rm_spectralcore_hartley_u.
+func HartleyU(x, stdDev []float64, norm spectralcore.Norm, out, outStdDev []float64) error {
+	var d C.rm_spectralcore_detail
+	return check(C.rm_spectralcore_hartley_u((*C.double)(ptr(x)), C.size_t(len(x)), (*C.double)(ptr(stdDev)), C.size_t(len(stdDev)), C.int32_t(norm), (*C.double)(ptr(out)), C.size_t(len(out)), (*C.double)(ptr(outStdDev)), C.size_t(len(outStdDev)), &d), &d)
+}
+
+// HartleyUF32 is the Rust function hartley_u_f32 for float32, called through rm_spectralcore_hartley_u_f32.
+func HartleyUF32(x, stdDev []float32, norm spectralcore.Norm, out, outStdDev []float32) error {
+	var d C.rm_spectralcore_detail
+	return check(C.rm_spectralcore_hartley_u_f32((*C.float)(ptr(x)), C.size_t(len(x)), (*C.float)(ptr(stdDev)), C.size_t(len(stdDev)), C.int32_t(norm), (*C.float)(ptr(out)), C.size_t(len(out)), (*C.float)(ptr(outStdDev)), C.size_t(len(outStdDev)), &d), &d)
+}
+
+// Mdct is the Rust function mdct for float64, called through rm_spectralcore_mdct.
+func Mdct(x, window, out []float64) error {
+	var d C.rm_spectralcore_detail
+	return check(C.rm_spectralcore_mdct((*C.double)(ptr(x)), C.size_t(len(x)), (*C.double)(ptr(window)), C.size_t(len(window)), (*C.double)(ptr(out)), C.size_t(len(out)), &d), &d)
+}
+
+// MdctF32 is the Rust function mdct_f32 for float32, called through rm_spectralcore_mdct_f32.
+func MdctF32(x, window, out []float32) error {
+	var d C.rm_spectralcore_detail
+	return check(C.rm_spectralcore_mdct_f32((*C.float)(ptr(x)), C.size_t(len(x)), (*C.float)(ptr(window)), C.size_t(len(window)), (*C.float)(ptr(out)), C.size_t(len(out)), &d), &d)
+}
+
+// Imdct is the Rust function imdct for float64, called through rm_spectralcore_imdct.
+func Imdct(x, window, out []float64) error {
+	var d C.rm_spectralcore_detail
+	return check(C.rm_spectralcore_imdct((*C.double)(ptr(x)), C.size_t(len(x)), (*C.double)(ptr(window)), C.size_t(len(window)), (*C.double)(ptr(out)), C.size_t(len(out)), &d), &d)
+}
+
+// ImdctF32 is the Rust function imdct_f32 for float32, called through rm_spectralcore_imdct_f32.
+func ImdctF32(x, window, out []float32) error {
+	var d C.rm_spectralcore_detail
+	return check(C.rm_spectralcore_imdct_f32((*C.float)(ptr(x)), C.size_t(len(x)), (*C.float)(ptr(window)), C.size_t(len(window)), (*C.float)(ptr(out)), C.size_t(len(out)), &d), &d)
+}
+
+// WalshHadamard is the Rust function walsh_hadamard for float64, called through rm_spectralcore_walsh_hadamard.
+func WalshHadamard(x []float64, order spectralcore.WalshOrder, norm spectralcore.Norm, out []float64) error {
+	var d C.rm_spectralcore_detail
+	return check(C.rm_spectralcore_walsh_hadamard((*C.double)(ptr(x)), C.size_t(len(x)), C.int32_t(order), C.int32_t(norm), (*C.double)(ptr(out)), C.size_t(len(out)), &d), &d)
+}
+
+// WalshHadamardF32 is the Rust function walsh_hadamard_f32 for float32, called through rm_spectralcore_walsh_hadamard_f32.
+func WalshHadamardF32(x []float32, order spectralcore.WalshOrder, norm spectralcore.Norm, out []float32) error {
+	var d C.rm_spectralcore_detail
+	return check(C.rm_spectralcore_walsh_hadamard_f32((*C.float)(ptr(x)), C.size_t(len(x)), C.int32_t(order), C.int32_t(norm), (*C.float)(ptr(out)), C.size_t(len(out)), &d), &d)
+}
+
+// InverseWalshHadamard is the Rust function inverse_walsh_hadamard for float64, called through rm_spectralcore_inverse_walsh_hadamard.
+func InverseWalshHadamard(x []float64, order spectralcore.WalshOrder, norm spectralcore.Norm, out []float64) error {
+	var d C.rm_spectralcore_detail
+	return check(C.rm_spectralcore_inverse_walsh_hadamard((*C.double)(ptr(x)), C.size_t(len(x)), C.int32_t(order), C.int32_t(norm), (*C.double)(ptr(out)), C.size_t(len(out)), &d), &d)
+}
+
+// InverseWalshHadamardF32 is the Rust function inverse_walsh_hadamard_f32 for float32, called through rm_spectralcore_inverse_walsh_hadamard_f32.
+func InverseWalshHadamardF32(x []float32, order spectralcore.WalshOrder, norm spectralcore.Norm, out []float32) error {
+	var d C.rm_spectralcore_detail
+	return check(C.rm_spectralcore_inverse_walsh_hadamard_f32((*C.float)(ptr(x)), C.size_t(len(x)), C.int32_t(order), C.int32_t(norm), (*C.float)(ptr(out)), C.size_t(len(out)), &d), &d)
+}
+
+// RfftnScratchLen is the Rust function rfftn_scratch_len for float64, called through rm_spectralcore_rfftn_scratch_len.
+func RfftnScratchLen(shape, axes []int) int {
+	shapeC := sizes(shape)
+	axesC := sizes(axes)
+	return int(C.rm_spectralcore_rfftn_scratch_len((*C.size_t)(ptr(shapeC)), C.size_t(len(shape)), (*C.size_t)(ptr(axesC)), C.size_t(len(axes))))
+}
+
+// IrfftnScratchLen is the Rust function irfftn_scratch_len for float64, called through rm_spectralcore_irfftn_scratch_len.
+func IrfftnScratchLen(shape, axes []int) int {
+	shapeC := sizes(shape)
+	axesC := sizes(axes)
+	return int(C.rm_spectralcore_irfftn_scratch_len((*C.size_t)(ptr(shapeC)), C.size_t(len(shape)), (*C.size_t)(ptr(axesC)), C.size_t(len(axes))))
+}
