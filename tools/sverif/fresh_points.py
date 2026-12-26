@@ -11,7 +11,6 @@ Columns: function, args, value, upstream, scale. Values have 17 significant digi
 import argparse
 import datetime
 import importlib.util
-import random
 import struct
 import sys
 from pathlib import Path
@@ -148,7 +147,6 @@ def main() -> None:
     for n in (60, 61, 63, 64, 65, 80, 81, 100, 127, 128, 129, 243, 244, 1000, 1999, 2000, 2001, 4097):
         add("next_fast_len", [str(n)], str(next(v for v in good if v >= n)), "-", "1")
 
-    chance = random.Random(3000)
     for re, im in ((0.5, 0.25), (5.0, -0.125), (-7.5, 1e-4), (100.0, 100.0), (-0.01, -3.0)):
         for a, b, c in ((0.0009765625, 0.0009765625, 0.0), (0.00390625, 0.0009765625, 0.0009765625)):
             spreads = []
@@ -157,7 +155,6 @@ def main() -> None:
                 spreads.append(mp.sqrt(a * dx**2 + b * dy**2 + 2 * c * dx * dy))
             value = [mp.sqrt(mp.mpf(re) ** 2 + mp.mpf(im) ** 2), spreads[0], mp.arg(mp.mpc(re, im)), spreads[1]]
             add("polar", [repr(re), repr(im), repr(a), repr(b), repr(c)], nums(value), "-", "1")
-    del chance
 
     upstream = "none"
     if up:
