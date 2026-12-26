@@ -1,5 +1,7 @@
 # ricemath-spectral-core
 
+**Languages:** [Rust](https://github.com/ricemath/ricemath-spectral-core/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-spectral-core/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-spectral-core/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-spectral-core/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-spectral-core/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-spectral-core/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-spectral-core/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-spectral-core/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-spectral-core/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/pages/under-construction.md#vb)
+
 This library finds the frequencies that are hidden in a list of numbers, for lists of any length, and it can also tell you how sure you can be of each result. It does this with Fourier, cosine and sine transforms for f32 and f64 with numpy conventions, no_std, no allocation, and the same bits on every platform through libm.
 
 What you can do with it:
@@ -12,26 +14,39 @@ What you can do with it:
 - Turn a result and its uncertainty into an amplitude and a phase: `polar`.
 - Label and arrange a spectrum: `fftfreq`, `rfftfreq`, `fftshift` and `ifftshift`.
 
-The page with every function, drawings and word explanations is [docs/pages/functions.md](docs/pages/functions.md).
+## Install
 
-## Status
+```text
+cargo add ricemath-spectral-core
+```
 
-Started. The crate is published as 0.1.0. `PLAN.md` lists the functions that follow.
-
-## Example
+## Quick start
 
 ```rust
 use ricemath_spectral_core::{Complex, Direction, Norm, dft_direct};
-let x = [Complex::new(1.0, 0.0), Complex::new(2.0, 0.0)];
-let mut out = [Complex::ZERO; 2];
-dft_direct(&x, Direction::Forward, Norm::Backward, &mut out).unwrap();
-assert_eq!(out[0].re, 3.0);
+
+fn main() {
+    let x = [Complex::new(1.0, 0.0), Complex::new(2.0, 0.0)];
+    let mut out = [Complex::ZERO; 2];
+    dft_direct(&x, Direction::Forward, Norm::Backward, &mut out).unwrap();
+    for v in out {
+        println!("{:.3} {:.3}", v.re, v.im);
+    }
+}
+```
+
+It prints:
+
+```text
+3.000 0.000
+-1.000 -0.000
 ```
 
 ## Functions
 
-- `real_transform`, `inverse_real_transform`, `real_transform_u`, `real_scratch_len`, type `RealKind`
+The page with every function, drawings and word explanations is [docs/pages/functions.md](docs/pages/functions.md). In short:
 
+- `real_transform`, `inverse_real_transform`, `real_transform_u`, `real_scratch_len`, type `RealKind`
 - `fft`, `fft_u`, `rfft`, `rfft_u`, `irfft`, `irfft_u`, `fft_scratch_len`, `next_fast_len`
 - `fftn`, `fftn_u`, `fftn_scratch_len`, `rfftn`, `rfftn_u`, `irfftn`, `irfftn_u`, `rfftn_scratch_len`, `irfftn_scratch_len`, `fftfreq`, `rfftfreq`, `fftshift`, `ifftshift`
 - `AxisKind`, `transform_axes`, `transform_axes_u`, `transform_axes_scratch_len`, `fft_batch`, `fft_batch_u`, `fft_batch_scratch_len`
@@ -74,3 +89,15 @@ Its copybooks cover both float widths and the uncertainty functions.
 <!-- bibliography:start -->
 Sources: 22 of 42 public functions show a complete source and method; 20 stay in the gap list. See [the bibliography](docs/pages/bibliography.md).
 <!-- bibliography:end -->
+
+## Release notes
+
+- 0.1.0: first version. It has the Fourier, cosine and sine transforms, the Hartley, MDCT and Walsh-Hadamard transforms, and the `_u` forms that give the uncertainty of each result.
+- More changes are in [CHANGELOG.md](CHANGELOG.md).
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-spectral-core/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-spectral-core/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

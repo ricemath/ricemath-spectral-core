@@ -1,5 +1,6 @@
-<!-- user-page -->
 # ricemath-spectral-core for C# and .NET
+
+**Languages:** [Rust](https://github.com/ricemath/ricemath-spectral-core/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-spectral-core/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-spectral-core/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-spectral-core/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-spectral-core/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-spectral-core/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-spectral-core/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-spectral-core/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-spectral-core/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/pages/under-construction.md#vb)
 
 Fourier, cosine and sine transforms for .NET, with exact output uncertainties. It follows the numpy conventions. It calls the C library of `ricemath-spectral-core` with source-generated P/Invoke (`LibraryImport`). It has no other package. .NET 10 or later. Licence: MIT OR Apache-2.0.
 
@@ -133,7 +134,6 @@ Not published yet. The first release has every function of the C library.
 
 https://github.com/ricemath/ricemath-spectral-core/tree/main/csharp
 
-<!-- user-page -->
 
 # RiceMath.SpectralCore NuGet package
 
@@ -182,3 +182,10 @@ allocates its own memory. Each has its reason here:
 - `hartley_u_f32`: no 32-bit form with uncertainty in this binding yet; use the 64-bit `hartley_u` method.
 - `rfftn_scratch_len`: the binding sizes its scratch memory itself.
 - `irfftn_scratch_len`: the binding sizes its scratch memory itself.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-spectral-core/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-spectral-core/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
