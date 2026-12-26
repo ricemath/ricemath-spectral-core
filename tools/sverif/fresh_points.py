@@ -22,8 +22,11 @@ FIXTURES = ROOT / "tests" / "fixtures" / "values.tsv"
 
 def load_oracle():
     """Import the oracle module of the crate without changing it."""
-    spec = importlib.util.spec_from_file_location("gen_fixtures", ROOT / "tools/oracle/gen_fixtures.py")
-    assert spec is not None and spec.loader is not None
+    spec = importlib.util.spec_from_file_location(
+        "gen_fixtures", ROOT / "tools/oracle/gen_fixtures.py"
+    )
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -40,7 +43,7 @@ def f32(v: float) -> float:
 
 def num(v: float) -> str:
     """Give 17 significant digits."""
-    return f"{float(v):.16e}"  # noqa: FURB123
+    return f"{float(v):.16e}"
 
 
 def nums(values) -> str:
@@ -81,7 +84,8 @@ def upstream_modules(path):
 class Rows:
     """Collect output rows and refuse an input that a fixture holds."""
 
-    def __init__(self, up):
+    def __init__(self, up) -> None:
+        """Keep the upstream handle."""
         self.up = up
         self.rows = []
         self.seen = fixture_inputs()
@@ -117,12 +121,22 @@ def dft_rows(rows):
                 c = norm_scale(n, norm, sign)
                 theirs = "-"
                 if up:
-                    r = (up[1].fft if sign == -1 else up[1].ifft)(up[0].array(x), norm=norm)
+                    r = (up[1].fft if sign == -1 else up[1].ifft)(
+                        up[0].array(x), norm=norm
+                    )
                     theirs = pair_text(r)
-                rows.add("dft", [direction, norm, pair_text(x)], pair_text([v * c for v in out]), theirs, G.total(x))
+                rows.add(
+                    "dft",
+                    [direction, norm, pair_text(x)],
+                    pair_text([v * c for v in out]),
+                    theirs,
+                    G.total(x),
+                )
         half = G.dft([mp.mpc(v.real) for v in x], -1)[: n // 2 + 1]
         theirs = pair_text(up[1].rfft(up[0].array([v.real for v in x]))) if up else "-"
-        rows.add("rfft", [nums([v.real for v in x])], pair_text(half), theirs, G.total(x))
+        rows.add(
+            "rfft", [nums([v.real for v in x])], pair_text(half), theirs, G.total(x)
+        )
 
 
 def real_rows(rows):
@@ -136,7 +150,13 @@ def real_rows(rows):
             if up:
                 fn = up[1].dct if kind.startswith("dct") else up[1].dst
                 theirs = nums(fn(up[0].array(x), type=int(kind[3])))
-            rows.add("real_transform", [kind, nums(x)], nums(out), theirs, G.total([complex(v) for v in x]))
+            rows.add(
+                "real_transform",
+                [kind, nums(x)],
+                nums(out),
+                theirs,
+                G.total([complex(v) for v in x]),
+            )
 
 
 def freq_rows(rows):
@@ -147,24 +167,82 @@ def freq_rows(rows):
             order = [*range((n - 1) // 2 + 1), *range(-(n // 2), 0)]
             s = mp.mpf(spacing)
             full = nums([mp.mpf(i) / (n * s) for i in order])
-            rows.add("fftfreq", [str(n), repr(spacing)], full, nums(up[0].fft.fftfreq(n, spacing)) if up else "-", "1")
+            rows.add(
+                "fftfreq",
+                [str(n), repr(spacing)],
+                full,
+                nums(up[0].fft.fftfreq(n, spacing)) if up else "-",
+                "1",
+            )
             part = nums([mp.mpf(i) / (n * s) for i in range(n // 2 + 1)])
-            rows.add("rfftfreq", [str(n), repr(spacing)], part, nums(up[0].fft.rfftfreq(n, spacing)) if up else "-", "1")
-    good = sorted(2**a * 3**b * 5**c for a in range(14) for b in range(9) for c in range(7))
-    for n in (60, 61, 63, 64, 65, 80, 81, 100, 127, 128, 129, 243, 244, 1000, 1999, 2000, 2001, 4097):
-        rows.add("next_fast_len", [str(n)], str(next(v for v in good if v >= n)), "-", "1")
+            rows.add(
+                "rfftfreq",
+                [str(n), repr(spacing)],
+                part,
+                nums(up[0].fft.rfftfreq(n, spacing)) if up else "-",
+                "1",
+            )
+    good = sorted(
+        2**a * 3**b * 5**c for a in range(14) for b in range(9) for c in range(7)
+    )
+    for n in (
+        60,
+        61,
+        63,
+        64,
+        65,
+        80,
+        81,
+        100,
+        127,
+        128,
+        129,
+        243,
+        244,
+        1000,
+        1999,
+        2000,
+        2001,
+        4097,
+    ):
+        rows.add(
+            "next_fast_len", [str(n)], str(next(v for v in good if v >= n)), "-", "1"
+        )
 
 
 def polar_rows(rows):
     """Polar form with the spread of the error."""
-    for re, im in ((0.5, 0.25), (5.0, -0.125), (-7.5, 1e-4), (100.0, 100.0), (-0.01, -3.0)):
-        for a, b, c in ((0.0009765625, 0.0009765625, 0.0), (0.00390625, 0.0009765625, 0.0009765625)):
+    for re, im in (
+        (0.5, 0.25),
+        (5.0, -0.125),
+        (-7.5, 1e-4),
+        (100.0, 100.0),
+        (-0.01, -3.0),
+    ):
+        for a, b, c in (
+            (0.0009765625, 0.0009765625, 0.0),
+            (0.00390625, 0.0009765625, 0.0009765625),
+        ):
             spreads = []
-            for f in (lambda x, y: mp.sqrt(x * x + y * y), lambda x, y: mp.arg(mp.mpc(x, y))):
+            for f in (
+                lambda x, y: mp.sqrt(x * x + y * y),
+                lambda x, y: mp.arg(mp.mpc(x, y)),
+            ):
                 dx, dy = mp.diff(f, (re, im), (1, 0)), mp.diff(f, (re, im), (0, 1))
                 spreads.append(mp.sqrt(a * dx**2 + b * dy**2 + 2 * c * dx * dy))
-            value = [mp.sqrt(mp.mpf(re) ** 2 + mp.mpf(im) ** 2), spreads[0], mp.arg(mp.mpc(re, im)), spreads[1]]
-            rows.add("polar", [repr(re), repr(im), repr(a), repr(b), repr(c)], nums(value), "-", "1")
+            value = [
+                mp.sqrt(mp.mpf(re) ** 2 + mp.mpf(im) ** 2),
+                spreads[0],
+                mp.arg(mp.mpc(re, im)),
+                spreads[1],
+            ]
+            rows.add(
+                "polar",
+                [repr(re), repr(im), repr(a), repr(b), repr(c)],
+                nums(value),
+                "-",
+                "1",
+            )
 
 
 def main() -> None:
@@ -175,10 +253,17 @@ def main() -> None:
     rows = Rows(up)
     for part in (dft_rows, real_rows, freq_rows, polar_rows):
         part(rows)
-    upstream = f"numpy {up[0].__version__} scipy {sys.modules['scipy'].__version__}" if up else "none"
+    upstream = (
+        f"numpy {up[0].__version__} scipy {sys.modules['scipy'].__version__}"
+        if up
+        else "none"
+    )
     head = f"# generator: tools/sverif/fresh_points.py {datetime.date.today().isoformat()} mpmath {mp.__version__} upstream {upstream}"
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text("\n".join([head, "function\targs\tvalue\tupstream\tscale", *rows.rows]) + "\n", encoding="utf-8")
+    OUT.write_text(
+        "\n".join([head, "function\targs\tvalue\tupstream\tscale", *rows.rows]) + "\n",
+        encoding="utf-8",
+    )
 
 
 if __name__ == "__main__":
