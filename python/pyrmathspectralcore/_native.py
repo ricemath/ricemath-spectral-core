@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import ctypes
 import os
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 KINDS = ("invalid-input", "length", "overflow", "null-pointer", "internal")
 DIRECTIONS = ("forward", "inverse")
@@ -114,7 +114,7 @@ def items(v: object, name: str) -> list[Any]:
     if isinstance(v, (str, bytes)):
         raise error("invalid-input", name, "must be a sequence of numbers")
     try:
-        return list(v)  # type: ignore[call-overload]
+        return list(cast(Iterable[Any], v))
     except TypeError:
         raise error("invalid-input", name, "must be a sequence of numbers") from None
 
