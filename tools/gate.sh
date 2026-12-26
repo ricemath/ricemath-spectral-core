@@ -67,7 +67,8 @@ step "Python package: build the C library, lint, run the tests"
 if have python3; then
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
   if have ruff; then ruff check python; fi
-  if have mypy; then mypy --config-file python/pyproject.toml python/pyrmathspectralcore; fi
+  if ! have mypy; then echo "FAILED: mypy is not installed; the Python type check is required"; exit 1; fi
+  mypy --config-file python/pyproject.toml python/pyrmathspectralcore
   bash python/test.sh
 fi
 step "R package: build the C library, install the package, run the testthat tests"

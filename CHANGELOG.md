@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Python type check passes, and the gate fails when mypy is missing.
 - `tools/check_language_functions.py` compares each language folder with the functions of the C header, with a self-test; `docs/language-coverage.md` lists the exceptions. The gate runs both.
 - The Ada crate has `Rfftn`, `Irfftn`, `Rfftn_Scratch_Len` and `Irfftn_Scratch_Len` (in `Generic_Axes`), with tests of the cases of `tests/realn.rs` and a page in `docs/ada.md`. The Ada crate also has `Rfftn_U` and `Irfftn_U` (f32 and f64). `tools/check_ada_coverage.py` in the gate fails when a public Rust function has no Ada section and no reason.
 - Each public function has a spec file in `spec/`. `tools/check_specs.py` checks them. The example `validation_report` replays the fixtures and writes `docs/validation-report.json`; the gate makes it again and compares.
