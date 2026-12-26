@@ -6,6 +6,7 @@ set -euo pipefail
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/rlang/bin:$PATH"
 [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ] && export PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
 cd "$(dirname "$0")/.."
+PWD_GATE="$PWD"
 export CARGO_NET_OFFLINE=true
 J="-j 2"
 
@@ -108,6 +109,44 @@ for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
 step "cargo test"
 cargo test --offline --locked $J --workspace
+
+step "package test: the crate package as a user gets it, with no python3, node or git"
+pkgtmp="$(mktemp -d)"
+pkgbin="$pkgtmp/bin"
+mkdir -p "$pkgbin" "$pkgtmp/unpacked"
+for tool in cargo rustc cc gcc ld as ar; do
+  found="$(command -v "$tool" 2>/dev/null || true)"
+  [ -n "$found" ] && ln -s "$found" "$pkgbin/$tool"
+done
+for tool in python3 node git; do
+  printf '#!/bin/sh\necho "%s is not available in the package test" >&2\nexit 127\n' "$tool" >"$pkgbin/$tool"
+  chmod +x "$pkgbin/$tool"
+done
+cargo package --no-verify --allow-dirty --offline
+python3 -I - "$pkgtmp/unpacked" <<'PY'
+import glob, sys, tarfile
+crates = glob.glob("target/package/ricemath-spectral-core-*.crate")
+if len(crates) != 1:
+    sys.exit("expected exactly one .crate file, found %d" % len(crates))
+with tarfile.open(crates[0]) as t:
+    t.extractall(sys.argv[1], filter="data")
+PY
+pkgdirs=("$pkgtmp"/unpacked/ricemath-spectral-core-*)
+pkgout="$pkgtmp/test.out"
+if ! (cd "${pkgdirs[0]}" && PATH="$pkgbin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PWD_GATE/target/package-test" cargo test --offline >"$pkgout" 2>&1); then
+  cat "$pkgout"
+  rm -rf "$pkgtmp"
+  echo "package test failed" >&2
+  exit 1
+fi
+pkgsum="$(python3 -I - "$pkgout" <<'PY'
+import re, sys
+print(sum(int(n) for n in re.findall(r"test result: ok\. (\d+) passed", open(sys.argv[1]).read())))
+PY
+)"
+rm -rf "$pkgtmp"
+echo "package test: $pkgsum tests passed"
+if [ "$pkgsum" -eq 0 ]; then echo "package test ran 0 tests" >&2; exit 1; fi
 
 step "validation report: made again and equal to docs/validation-report.json"
 cargo run --offline --locked $J --quiet --example validation_report -- target/validation-report.json
