@@ -114,7 +114,7 @@ def items(v: object, name: str) -> list[Any]:
     if isinstance(v, (str, bytes)):
         raise error("invalid-input", name, "must be a sequence of numbers")
     try:
-        return list(cast("Iterable[Any]", v))
+        return list(cast(Iterable[Any], v))
     except TypeError:
         raise error("invalid-input", name, "must be a sequence of numbers") from None
 
