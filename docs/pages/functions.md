@@ -867,7 +867,6 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **How it fits:** [fft_batch](#fft_batch) gives the same values without variances. [fft_u](#fft_u) is the case of one row.
 
-
 **Sources:** same as `fft_batch`; in the gap list: same-as fft_batch, which is not complete.
 
 ## Language coverage
