@@ -12,8 +12,8 @@ use ricemath_spectral_core_capi::{
     Detail, rm_spectralcore_dft_direct, rm_spectralcore_dft_direct_f32, rm_spectralcore_fft,
     rm_spectralcore_fft_batch_u, rm_spectralcore_fft_scratch_len, rm_spectralcore_fft_u,
     rm_spectralcore_fft_u_f32, rm_spectralcore_fftn_u, rm_spectralcore_next_fast_len,
-    rm_spectralcore_polar, rm_spectralcore_real_scratch_len, rm_spectralcore_real_transform_u,
-    rm_spectralcore_rfft_u, rm_spectralcore_transform_axes_u,
+    rm_spectralcore_polar, rm_spectralcore_real_scratch_len, rm_spectralcore_real_transform,
+    rm_spectralcore_real_transform_u, rm_spectralcore_rfft_u, rm_spectralcore_transform_axes_u,
 };
 
 #[cfg(test)]
@@ -681,4 +681,215 @@ fn four_threads_get_the_same_bits() {
             job.join().unwrap();
         }
     });
+}
+
+// The C unwind boundary. A panic that reaches an `extern "C"` function aborts the process, so a
+// test that returns shows that none crossed. The library holds no induced-panic hook, so the check
+// has two parts: a source audit of every export, and hostile calls under `catch_unwind`.
+#[test]
+fn unwind_boundary() {
+    let src = include_str!("../src/lib.rs");
+    // Audit: the macro is the only generator of the value exports, and it wraps the body in `finish`.
+    assert_eq!(src.matches("pub unsafe extern \"C\" fn $n(").count(), 1);
+    assert!(src.contains("finish(detail, || $body)"));
+    let generated = src.lines().filter(|l| l.starts_with("export!(")).count();
+    assert_eq!(generated, 37, "every generated export is audited");
+    // The hand-written exports: 7 scratch lengths (no panic path: no allocation, checked slices)
+    // and `next_fast_len`, which uses `finish`.
+    let hand = src
+        .lines()
+        .filter(|l| l.contains("extern \"C\" fn rm_spectralcore_"))
+        .count();
+    assert_eq!(
+        hand,
+        8 + 1,
+        "hand-written exports: 7 lengths, next_fast_len, and the macro line"
+    );
+    let tail = &src[src.find("fn rm_spectralcore_next_fast_len").unwrap()..];
+    assert!(tail.contains("finish(detail, ||"));
+
+    // Controlled hostile calls: none unwinds into the test, each gives a status.
+    let caught = std::panic::catch_unwind(|| {
+        let mut out = vec![Complex::new(9.0, 9.0); 4];
+        let x = samples(4, 3);
+        let mut statuses = Vec::new();
+        // SAFETY: the pointers come from live vectors; `detail` is null on purpose (allowed).
+        unsafe {
+            statuses.push(rm_spectralcore_dft_direct(
+                x.as_ptr(),
+                4,
+                7,
+                0,
+                out.as_mut_ptr(),
+                4,
+                core::ptr::null_mut(),
+            ));
+            statuses.push(rm_spectralcore_dft_direct(
+                x.as_ptr(),
+                4,
+                0,
+                99,
+                out.as_mut_ptr(),
+                4,
+                core::ptr::null_mut(),
+            ));
+            statuses.push(rm_spectralcore_dft_direct(
+                core::ptr::null(),
+                4,
+                0,
+                0,
+                out.as_mut_ptr(),
+                4,
+                core::ptr::null_mut(),
+            ));
+            statuses.push(rm_spectralcore_dft_direct(
+                x.as_ptr(),
+                4,
+                0,
+                0,
+                out.as_mut_ptr(),
+                3,
+                core::ptr::null_mut(),
+            ));
+            let mut m = 0_usize;
+            statuses.push(rm_spectralcore_next_fast_len(
+                usize::MAX,
+                &raw mut m,
+                core::ptr::null_mut(),
+            ));
+            statuses.push(rm_spectralcore_next_fast_len(
+                7,
+                core::ptr::null_mut(),
+                core::ptr::null_mut(),
+            ));
+        }
+        assert!(out.iter().all(|c| *c == Complex::new(9.0, 9.0)));
+        statuses
+    });
+    let statuses = caught.expect("no panic crosses the C boundary");
+    assert!(statuses.iter().all(|s| (1..=5).contains(s)), "{statuses:?}");
+    assert_eq!(rm_spectralcore_real_scratch_len(8, 99), 0);
+}
+
+#[cfg(test)]
+fn fresh(function: &str) -> Vec<Vec<String>> {
+    let text = include_str!("../../tests/sverif/generated/fresh_points.tsv");
+    let rows: Vec<Vec<String>> = text
+        .lines()
+        .skip(2)
+        .map(|l| l.split('\t').map(str::to_string).collect::<Vec<_>>())
+        .filter(|c| c[0] == function)
+        .collect();
+    // Twenty points, spread over the whole family.
+    let step = rows.len() / 20;
+    assert!(step >= 1, "{function} has fewer than twenty fresh points");
+    rows.into_iter().step_by(step).take(20).collect()
+}
+
+#[cfg(test)]
+fn floats(text: &str) -> Vec<f64> {
+    text.split(',').map(|v| v.parse().unwrap()).collect()
+}
+
+// Twenty fresh oracle points of the two families that take a requested transform: the C exports
+// stay within the route tolerance (8 eps for dft, 48 eps for the real transforms) of the oracle.
+#[test]
+fn fresh_families() {
+    let dft = fresh("dft");
+    assert_eq!(dft.len(), 20);
+    for c in &dft {
+        let args: Vec<&str> = c[1].split(';').collect();
+        let dir = i32::from(args[0] != "forward");
+        let code = match args[1] {
+            "backward" => 0,
+            "ortho" => 1,
+            _ => 2,
+        };
+        let v = floats(args[2]);
+        let want = floats(&c[2]);
+        let scale: f64 = c[4].parse().unwrap();
+        let x: Vec<Complex<f64>> = v.chunks(2).map(|p| Complex::new(p[0], p[1])).collect();
+        let mut got = vec![Complex::ZERO; x.len()];
+        // SAFETY: the pointers and the lengths come from live vectors that do not overlap.
+        let status = unsafe {
+            rm_spectralcore_dft_direct(
+                x.as_ptr(),
+                x.len(),
+                dir,
+                code,
+                got.as_mut_ptr(),
+                got.len(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_eq!(status, 0);
+        let limit = 8.0 * f64::EPSILON * scale;
+        let flat: Vec<f64> = got.iter().flat_map(|z| [z.re, z.im]).collect();
+        assert_eq!(flat.len(), want.len());
+        for (g, e) in flat.iter().zip(&want) {
+            assert!((g - e).abs() <= limit, "dft f64: {g} {e} {limit}");
+        }
+        let x32: Vec<Complex<f32>> = x
+            .iter()
+            .map(|z| Complex::new(Float::from_f64(z.re), Float::from_f64(z.im)))
+            .collect();
+        let mut got32 = vec![Complex::<f32>::ZERO; x.len()];
+        // SAFETY: as above.
+        let status = unsafe {
+            rm_spectralcore_dft_direct_f32(
+                x32.as_ptr(),
+                x32.len(),
+                dir,
+                code,
+                got32.as_mut_ptr(),
+                got32.len(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_eq!(status, 0);
+        let limit32 = 8.0 * f64::from(f32::EPSILON) * scale;
+        let flat32: Vec<f64> = got32
+            .iter()
+            .flat_map(|z| [f64::from(z.re), f64::from(z.im)])
+            .collect();
+        for (g, e) in flat32.iter().zip(&want) {
+            assert!((g - e).abs() <= limit32, "dft f32: {g} {e} {limit32}");
+        }
+    }
+    let real = fresh("real_transform");
+    assert_eq!(real.len(), 20);
+    for c in &real {
+        let args: Vec<&str> = c[1].split(';').collect();
+        let kind = [
+            "dct1", "dct2", "dct3", "dct4", "dst1", "dst2", "dst3", "dst4",
+        ]
+        .iter()
+        .position(|k| *k == args[0])
+        .unwrap() as i32;
+        let x = floats(args[1]);
+        let want = floats(&c[2]);
+        let scale: f64 = c[4].parse().unwrap();
+        let mut got = vec![0.0_f64; x.len()];
+        let mut scratch =
+            vec![Complex::<f64>::ZERO; rm_spectralcore_real_scratch_len(x.len(), kind)];
+        // SAFETY: the pointers and the lengths come from live vectors that do not overlap.
+        let status = unsafe {
+            rm_spectralcore_real_transform(
+                x.as_ptr(),
+                x.len(),
+                kind,
+                0,
+                got.as_mut_ptr(),
+                got.len(),
+                scratch.as_mut_ptr(),
+                scratch.len(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_eq!(status, 0);
+        let limit = 48.0 * f64::EPSILON * scale;
+        for (g, e) in got.iter().zip(&want) {
+            assert!((g - e).abs() <= limit, "{}: {g} {e} {limit}", args[0]);
+        }
+    }
 }
