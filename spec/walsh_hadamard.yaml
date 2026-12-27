@@ -18,11 +18,17 @@ signatures: |
       out: &mut [T],
   ) -> Result<(), Error>
 summary: "The Walsh-Hadamard transform for a length that is a power of two, and its inverse."
-fixture: "none"
+fixture: "tests/fixtures/trig.tsv function=walsh_hadamard"
 formula: "y[k] = sum_j (-1)^popcount(j & k) * x[j] in natural order; in sequency order the rows are sorted by their number of sign changes. Backward norm: no scale. Forward norm: scale 1/n. Ortho norm: scale 1/sqrt(n)."
 range_note: "x not empty, finite, and of a length that is a power of two; out has the length of x."
 citations: []
+tolerance_factor: 8
+tolerance_rule: "abs(got - expected) <= tolerance_factor * epsilon * scale; epsilon is the tested type epsilon and scale is the generated row scale."
+tolerance_reason: "For generated power-of-two lengths 1 to 16, at most four butterfly stages and one norm scaling use at most 8 eps times max(1, sum abs(x)). Sequency changes only the row order. This is a regression limit for this fixture set, not a bound for all inputs."
 validation:
+  - route: "O"
+    what: "generated forward, inverse and error rows, f32 and f64"
+    test: "tests/trig.rs::generated_trig_fixtures"
   - route: "P"
     what: "rows, inverse and energy"
     test: "tests/trig.rs::walsh_hadamard_rows_inverse_energy"

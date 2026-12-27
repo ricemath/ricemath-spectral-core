@@ -155,6 +155,10 @@ done
 cargo package --no-verify --allow-dirty --offline
 python3 -I - "$pkgtmp/unpacked" <<'PY'
 import glob, sys, tarfile
+from pathlib import Path
+
+# Stop workspace discovery before it can reach the checkout above TMPDIR.
+Path(sys.argv[1], "Cargo.toml").write_text('[workspace]\nmembers = ["*"]\nresolver = "3"\n')
 crates = glob.glob("target/package/ricemath-spectral-core-*.crate")
 if len(crates) != 1:
     sys.exit("expected exactly one .crate file, found %d" % len(crates))
@@ -162,19 +166,17 @@ with tarfile.open(crates[0]) as t:
     t.extractall(sys.argv[1], filter="data")
 PY
 pkgdirs=("$pkgtmp"/unpacked/ricemath-spectral-core-*)
-pkgout="$pkgtmp/test.out"
 # Use a fresh target: archive timestamps can make a prior test binary look current.
-if ! (cd "${pkgdirs[0]}" && PATH="$pkgbin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$pkgtmp/target" cargo test --offline >"$pkgout" 2>&1); then
-  cat "$pkgout"
+if ! pkgout="$(cd "${pkgdirs[0]}" && PATH="$pkgbin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$pkgtmp/target" cargo test --offline 2>&1)"; then
+  printf '%s\n' "$pkgout"
   rm -rf "$pkgtmp"
   echo "package test failed" >&2
   exit 1
 fi
-pkgsum="$(python3 -I - "$pkgout" <<'PY'
+pkgsum="$(printf '%s\n' "$pkgout" | python3 -I -c '
 import re, sys
-print(sum(int(n) for n in re.findall(r"test result: ok\. (\d+) passed", open(sys.argv[1]).read())))
-PY
-)"
+print(sum(int(n) for n in re.findall(r"test result: ok\. (\d+) passed", sys.stdin.read())))
+')"
 rm -rf "$pkgtmp"
 echo "package test: $pkgsum tests passed"
 if [ "$pkgsum" -eq 0 ]; then echo "package test ran 0 tests" >&2; exit 1; fi

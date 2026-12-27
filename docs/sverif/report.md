@@ -469,6 +469,85 @@ No implementation, gate script, oracle source, plan or committed fixture was cha
 The fresh SVERIF table was regenerated only by tools/sverif/fresh_points.py.
 The grade is B because F4 and F6 remain open.
 
+
+## R3-5: fixture and test-rule repair
+
+This section supersedes the D7.2, D7.7 and D7.8 counterexamples above.
+It also supplies numeric fixture limits for the three specs named by this row.
+Other open parts of F4 remain open. The grade remains B.
+
+The oracle now sums the Hartley, inverse Hartley, Hartley uncertainty, MDCT,
+inverse MDCT, Walsh and inverse Walsh definitions at 40 decimal digits.
+It uses the definitions in docs/methods/trig.md and the three transform specs.
+It does not call the crate. Sequency rows are sorted by counted sign changes.
+This route does not use the library's bit permutation.
+The existing shared table is preserved. The new rows are in tests/fixtures/trig.tsv.
+This keeps existing binding readers on their supported function labels.
+New values and the manifest come only
+from tools/oracle/gen_fixtures.py.
+
+The new rows cover all three norms, both Walsh orders, unit and nonuniform
+windows, scalar and per-sample uncertainties, and zero uncertainties.
+They include empty, odd and non-power-of-two lengths, short output and window
+buffers, nonfinite values, and invalid uncertainty values and lengths.
+Error replay checks both the error kind and the argument name.
+
+The three specs state fixture limits in type epsilon times row scale.
+Hartley and MDCT use a factor of 64. Walsh uses a factor of 8.
+Each spec states the operation budget, lengths and scale behind its limit.
+These are regression limits for the generated inputs. They do not claim a
+universal error bound. tests/sverif.rs::spec_tolerance_audit checks that all
+three limits are explicit and justified, and that replay factors do not exceed
+them. tests/trig.rs::generated_trig_fixtures checks actual output lengths and
+values for all seven entry points, in f32 and f64.
+The fixture checker also requires numeric and error rows for each entry point.
+
+The one-sample real-transform cases now assert the value from each defining
+kernel. Walsh's accepted one-sample case already checks its value.
+All helpers in the edited Rust test files now have cfg(test).
+No lint exception or lint baseline was changed.
+
+F6 is repaired by a workspace boundary around the extracted archive.
+The archive's manifest and source files are not changed for replay.
+The gate keeps captured test output in memory and counts successful tests.
+It does not read a test output file.
+The new tests/package_tested_as_shipped.rs::local_temporary_directory_is_isolated
+runs the gate's actual package block with TMPDIR below target.
+Before the fix it failed with the workspace-discovery error quoted above.
+
+Validation for R3-5:
+
+- The three new regressions failed before their fixes.
+- python3 -I tools/check_fixtures.py: fixtures: OK.
+- cargo test --offline --test trig --test sverif --test user_pages: 80 passed.
+- cargo clippy --offline --locked -j 2 --workspace --all-targets -- -D warnings: passed.
+- python3 -I tools/lint/check_lints.py: passed with the same five exceptions.
+- Local package regression: passed in 16.22 seconds.
+- Oracle regeneration: both tables and the manifest are byte-identical.
+- The original shared fixture table has no diff against the supplied base.
+- The new table has 193 rows: 162 numeric rows and 31 error rows.
+- TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh: exit 0; last line GATE GREEN.
+- The full gate passed workspace tests, both package replays, no_std tests,
+  all binding stages and user-page checks with the temporary folder in the checkout.
+- F6 is closed by this run. The unrelated open parts of F4 remain open.
+
+
+R3-5 author type-check repair:
+
+- The scale helper accepts a covariant sequence of complex-compatible values.
+  Real fixture inputs now meet its annotation.
+- MDCT coefficients are computed once in a matrix at the same precision.
+  This removes the nested helper's invalid dynamic mpmath type annotation.
+- Regeneration preserves both fixture tables byte for byte.
+  The generator writes the new manifest hash.
+- All 86 focused Rust tests pass, including the local package replay.
+- Ruff and the repository lint check pass without new exceptions.
+- Pyright reports six existing mpmath annotation errors on both the supplied
+  base oracle and the repaired oracle. The five reported new errors are gone.
+- The final gate uses XDG_CACHE_HOME under target/sverif-cache. It exits 0
+  and ends with GATE GREEN. The default cache path is read-only in this run.
+
+
 SVERIF: B 2026-12-27 20dcd9889e01e42cfbc72f089622d12f3d9dd156
 
 ## R3-1 core proofs

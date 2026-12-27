@@ -1,4 +1,4 @@
-"""Write tests/fixtures/values.tsv and its MANIFEST: python3 -I tools/oracle/gen_fixtures.py.
+"""Write tests/fixtures/ tables and their MANIFEST: python3 -I tools/oracle/gen_fixtures.py.
 
 The generator sums each definition with mpmath at 40 digits. The real transforms have the
 unnormalised form of `scipy.fft`.
@@ -7,9 +7,11 @@ items by a comma. No route calls the crate.
 """
 
 import hashlib
+import itertools
 import math
 import platform
 import random
+from collections.abc import Sequence
 from pathlib import Path
 
 import mpmath as mp
@@ -17,6 +19,8 @@ import mpmath as mp
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "tests" / "fixtures" / "values.tsv"
 ROWS: list[str] = []
+TRIG_NAMES = {"hartley", "inverse_hartley", "hartley_u", "mdct", "imdct",
+              "walsh_hadamard", "inverse_walsh_hadamard"}
 
 
 def text(value: object) -> str:
@@ -50,7 +54,7 @@ def pairs(values: list[complex]) -> list[float]:
     return [p for v in values for p in (float(v.real), float(v.imag))]
 
 
-def total(values: list[complex]) -> str:
+def total(values: Sequence[complex]) -> str:
     """Give the sum of the sizes, for the error limit."""
     return repr(max(1.0, float(sum(abs(v) for v in values))))
 
@@ -212,7 +216,201 @@ def polar() -> None:
             row("polar", [re, im, a, b, c], value)
 
 
-GROUPS = (fourier, variances, cosines, axes, helpers, polar)
+def hartley_rows() -> None:
+    """Direct sums of the definitions in docs/methods/trig.md, at 40 digits.
+
+    Args are norm, Walsh order, samples, window or standard uncertainties, output length.
+    Sequency rows are sorted by counted sign changes, not by a bit permutation.
+    """
+    norms = ("backward", "forward", "ortho")
+    for n in (1, 2, 3, 5, 8, 16):
+        x = [v.real for v in sample(n, 700 + n)]
+        sd = [abs(v.real) / 8 for v in sample(n, 800 + n)]
+        matrix = [
+            [
+                mp.cospi(mp.mpf(2 * j * k) / n) + mp.sinpi(mp.mpf(2 * j * k) / n)
+                for j in range(n)
+            ]
+            for k in range(n)
+        ]
+        values = [
+            mp.fsum(a * b for a, b in zip(kernel, x, strict=True)) for kernel in matrix
+        ]
+        for norm in norms:
+            scale = mp.mpf(1) / (
+                mp.sqrt(n) if norm == "ortho" else n if norm == "forward" else 1
+            )
+            inverse_scale = mp.mpf(1) / (
+                mp.sqrt(n) if norm == "ortho" else n if norm == "backward" else 1
+            )
+            for name, factor in (
+                ("hartley", scale),
+                ("inverse_hartley", inverse_scale),
+            ):
+                row(
+                    name,
+                    [norm, "natural", x, [], n],
+                    [float(v * factor) for v in values],
+                    scale=total(x),
+                )
+            for uncertainty in (sd, [0.125], [0.0]):
+                expanded = uncertainty * n if len(uncertainty) == 1 else uncertainty
+                spreads = [
+                    mp.sqrt(
+                        mp.fsum(
+                            (a * b) ** 2 for a, b in zip(kernel, expanded, strict=True)
+                        )
+                    )
+                    for kernel in matrix
+                ]
+                row(
+                    "hartley_u",
+                    [norm, "natural", x, uncertainty, n],
+                    [float(v * scale) for v in values + spreads],
+                    scale=total(x + expanded),
+                )
+
+
+def walsh_rows() -> None:
+    """Natural rows and rows sorted by counted sign changes, plus their transposes."""
+    norms = ("backward", "forward", "ortho")
+    for n in (1, 2, 8, 16):
+        x = [v.real for v in sample(n, 700 + n)]
+        natural = [[(-1) ** (j & k).bit_count() for j in range(n)] for k in range(n)]
+        sequency = sorted(
+            natural, key=lambda r: sum(a != b for a, b in itertools.pairwise(r))
+        )
+        for order, kernel in (("natural", natural), ("sequency", sequency)):
+            for norm in norms:
+                for inverse in (False, True):
+                    factor = mp.mpf(1) / (
+                        mp.sqrt(n)
+                        if norm == "ortho"
+                        else n
+                        if (norm == "backward") == inverse
+                        else 1
+                    )
+                    matrix = list(zip(*kernel, strict=True)) if inverse else kernel
+                    out = [
+                        float(
+                            factor * mp.fsum(a * b for a, b in zip(r, x, strict=True))
+                        )
+                        for r in matrix
+                    ]
+                    name = "inverse_walsh_hadamard" if inverse else "walsh_hadamard"
+                    row(name, [norm, order, x, [], n], out, scale=total(x))
+
+
+def mdct_rows() -> None:
+    """Forward and inverse MDCT sums with unit and nonuniform windows."""
+    for n in (1, 2, 3, 5, 8, 16):
+        for inverse in (False, True):
+            x = [v.real for v in sample(n if inverse else 2 * n, 900 + n)]
+            coefficients = [
+                [
+                    mp.cospi(mp.mpf((2 * j + 1 + n) * (2 * k + 1)) / (4 * n))
+                    for k in range(n)
+                ]
+                for j in range(2 * n)
+            ]
+            for window in ([1.0] * (2 * n), [0.25, 0.75] * n):
+
+                if inverse:
+                    values = [
+                        mp.mpf(2)
+                        / n
+                        * window[j]
+                        * mp.fsum(x[k] * coefficients[j][k] for k in range(n))
+                        for j in range(2 * n)
+                    ]
+                else:
+                    values = [
+                        mp.fsum(
+                            x[j] * window[j] * coefficients[j][k] for j in range(2 * n)
+                        )
+                        for k in range(n)
+                    ]
+                name = "imdct" if inverse else "mdct"
+                row(
+                    name,
+                    ["backward", "natural", x, window, len(values)],
+                    [float(v) for v in values],
+                    scale=total(x)
+                    if not inverse
+                    else repr(max(1.0, float(2 * mp.fsum(abs(v) for v in x) / n))),
+                )
+
+
+def trig_error_rows() -> None:
+    """Invalid inputs with their specified error kind and argument name."""
+    for name in (
+        "hartley",
+        "inverse_hartley",
+        "hartley_u",
+        "mdct",
+        "imdct",
+        "walsh_hadamard",
+        "inverse_walsh_hadamard",
+    ):
+        aux = (
+            [1.0]
+            if name == "hartley_u"
+            else [1.0] * 4
+            if name in ("mdct", "imdct")
+            else []
+        )
+        nout = 4 if name == "imdct" else 1 if name == "mdct" else 2
+        cases = [
+            ([1.0, 2.0], aux, nout + 1, "length:out"),
+            ([float("nan"), 2.0], aux, nout, "invalid_input:x"),
+        ]
+        if name in ("mdct", "imdct"):
+            valid = [1.0] * (4 if name == "mdct" else 2)
+            cases = [
+                (valid, [1.0] * 4, (2 if name == "mdct" else 4) + 1, "length:out"),
+                (
+                    [float("nan"), *valid[1:]],
+                    [1.0] * 4,
+                    2 if name == "mdct" else 4,
+                    "invalid_input:x",
+                ),
+                (valid, [1.0], 2 if name == "mdct" else 4, "length:window"),
+                (
+                    valid,
+                    [float("inf")] * 4,
+                    2 if name == "mdct" else 4,
+                    "invalid_input:window",
+                ),
+                ([], [], 0, "invalid_input:x"),
+            ]
+            if name == "mdct":
+                cases.append(([1.0] * 3, [1.0] * 3, 1, "invalid_input:x"))
+        else:
+            cases.append(([], aux, 0, "length:x"))
+        if "walsh" in name:
+            cases.append(([1.0] * 3, [], 3, "invalid_input:x"))
+        if name == "hartley_u":
+            cases += [
+                ([1.0, 2.0], [-1.0], 2, "invalid_input:std_dev"),
+                ([1.0, 2.0], [1.0] * 3, 2, "length:std_dev"),
+                ([1.0, 2.0], [float("inf")], 2, "invalid_input:std_dev"),
+            ]
+        for x, aux, count, error in cases:
+            row(name, ["backward", "natural", x, aux, count], "", error=error)
+
+
+GROUPS = (
+    fourier,
+    variances,
+    cosines,
+    axes,
+    helpers,
+    polar,
+    hartley_rows,
+    walsh_rows,
+    mdct_rows,
+    trig_error_rows,
+)
 
 
 def main() -> None:
@@ -225,9 +423,14 @@ def main() -> None:
         "function\targs\terror\tvalue\tscale",
     ]
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text("\n".join(head + ROWS) + "\n", encoding="utf-8")
+    trig_out = OUT.with_name("trig.tsv")
+    ordinary = [r for r in ROWS if r.split("\t", 1)[0] not in TRIG_NAMES]
+    trig = [r for r in ROWS if r.split("\t", 1)[0] in TRIG_NAMES]
+    for path, rows in ((OUT, ordinary), (trig_out, trig)):
+        path.write_text("\n".join(head + rows) + "\n", encoding="utf-8")
     lines = ["# sha256, data rows, file"]
-    for path, count in ((OUT, len(ROWS)), (Path(__file__).resolve(), 0)):
+    for path, count in ((OUT, len(ordinary)), (trig_out, len(trig)),
+                        (Path(__file__).resolve(), 0)):
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         lines.append(f"{digest} {count} {path.relative_to(ROOT)}")
     (OUT.parent / "MANIFEST").write_text("\n".join(lines) + "\n", encoding="utf-8")

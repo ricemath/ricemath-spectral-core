@@ -1,23 +1,30 @@
 //! Types V to VIII, Hartley, MDCT and Walsh-Hadamard: definition sums, inverses, energy and errors.
 
+#[cfg(test)]
+mod common;
+
 use ricemath_spectral_core::{
-    Complex, Error, Norm, RealKind as TrigKind, WalshOrder, hartley, hartley_u, imdct,
+    Complex, Error, Float, Norm, RealKind as TrigKind, WalshOrder, hartley, hartley_u, imdct,
     inverse_hartley, inverse_real_transform, inverse_walsh_hadamard, mdct, real_transform,
     real_transform_u, walsh_hadamard,
 };
 
+#[cfg(test)]
 fn no_scratch() -> [Complex<f64>; 0] {
     []
 }
 
+#[cfg(test)]
 fn trig_transform(x: &[f64], k: TrigKind, n: Norm, out: &mut [f64]) -> Result<(), Error> {
     real_transform(x, k, n, out, &mut no_scratch())
 }
 
+#[cfg(test)]
 fn inverse_trig_transform(x: &[f64], k: TrigKind, n: Norm, out: &mut [f64]) -> Result<(), Error> {
     inverse_real_transform(x, k, n, out, &mut no_scratch())
 }
 
+#[cfg(test)]
 fn trig_transform_u(
     x: &[f64],
     sd: &[f64],
@@ -42,10 +49,12 @@ const KINDS: [TrigKind; 8] = [
 const NORMS: [Norm; 3] = [Norm::Backward, Norm::Forward, Norm::Ortho];
 const LENGTHS: [usize; 8] = [1, 2, 3, 5, 7, 8, 13, 16];
 
+#[cfg(test)]
 fn fl(v: usize) -> f64 {
     f64::from(u32::try_from(v).unwrap())
 }
 
+#[cfg(test)]
 fn signal(n: usize) -> Vec<f64> {
     (0..n)
         .map(|i| fl((i * 7 + 3) % 11) - 4.5 + 0.25 * fl(i))
@@ -53,6 +62,7 @@ fn signal(n: usize) -> Vec<f64> {
 }
 
 /// Defining sum with floating-point offsets, unscaled.
+#[cfg(test)]
 fn definition(x: &[f64], kind: TrigKind) -> Vec<f64> {
     let n = fl(x.len());
     let (m, a, b, sine, sa, sb) = match kind {
@@ -79,6 +89,7 @@ fn definition(x: &[f64], kind: TrigKind) -> Vec<f64> {
         .collect()
 }
 
+#[cfg(test)]
 fn close(a: &[f64], b: &[f64], tol: f64) {
     assert_eq!(a.len(), b.len());
     for (u, v) in a.iter().zip(b) {
@@ -358,4 +369,112 @@ fn mdct_errors() {
     assert!(mdct::<f64>(&[], &[], &mut []).is_err());
     assert!(imdct(&[1.0, 2.0], &w, &mut [0.0; 3]).is_err());
     assert!(imdct::<f64>(&[], &[], &mut []).is_err());
+}
+
+// Limits are in epsilon times the generated row scale. See the three transform specs.
+const _: fn(&str) -> Vec<common::Row> = common::rows;
+const HARTLEY_FACTOR: f64 = 64.0;
+const MDCT_FACTOR: f64 = 64.0;
+const WALSH_FACTOR: f64 = 8.0;
+
+#[cfg(test)]
+fn fixture_values<T: Float>(text: &str) -> Vec<T> {
+    common::list::<f64>(text)
+        .into_iter()
+        .map(T::from_f64)
+        .collect()
+}
+
+#[cfg(test)]
+fn trig_rows(name: &str) -> Vec<common::Row> {
+    let found: Vec<common::Row> = include_str!("fixtures/trig.tsv")
+        .lines()
+        .skip(2)
+        .filter_map(|line| {
+            let fields: Vec<&str> = line.split('\t').collect();
+            assert_eq!(fields.len(), 5);
+            (fields[0] == name).then(|| common::Row {
+                args: fields[1].split(';').collect(),
+                error: fields[2],
+                value: fields[3],
+                scale: fields[4],
+            })
+        })
+        .collect();
+    assert!(!found.is_empty(), "no trig fixtures for {name}");
+    found
+}
+
+#[cfg(test)]
+fn replay_trig<T: Float>(name: &str, factor: f64) {
+    let rows = trig_rows(name);
+    assert!(rows.iter().any(|r| r.error.is_empty()));
+    assert!(rows.iter().any(|r| !r.error.is_empty()));
+    for row in rows {
+        let norm = match row.args[0] {
+            "backward" => Norm::Backward,
+            "forward" => Norm::Forward,
+            "ortho" => Norm::Ortho,
+            other => panic!("unknown norm {other}"),
+        };
+        let order = match row.args[1] {
+            "natural" => WalshOrder::Natural,
+            "sequency" => WalshOrder::Sequency,
+            other => panic!("unknown order {other}"),
+        };
+        let x = fixture_values::<T>(row.args[2]);
+        let aux = fixture_values::<T>(row.args[3]);
+        let mut out = vec![T::from_f64(123.0); row.args[4].parse().unwrap()];
+        let mut std_out = vec![T::ZERO; x.len()];
+        let result = match name {
+            "hartley" => hartley(&x, norm, &mut out),
+            "inverse_hartley" => inverse_hartley(&x, norm, &mut out),
+            "hartley_u" => hartley_u(&x, &aux, norm, &mut out, &mut std_out),
+            "mdct" => mdct(&x, &aux, &mut out),
+            "imdct" => imdct(&x, &aux, &mut out),
+            "walsh_hadamard" => walsh_hadamard(&x, order, norm, &mut out),
+            "inverse_walsh_hadamard" => inverse_walsh_hadamard(&x, order, norm, &mut out),
+            _ => panic!("unknown function {name}"),
+        };
+        if row.error.is_empty() {
+            result.unwrap();
+            if name == "hartley_u" {
+                out.extend(std_out);
+            }
+            let expected = common::list::<f64>(row.value);
+            assert_eq!(out.len(), expected.len());
+            let limit = factor * T::EPSILON.to_f64() * row.scale.parse::<f64>().unwrap();
+            for (got, want) in out.iter().zip(expected) {
+                assert!(
+                    (got.to_f64() - want).abs() <= limit,
+                    "{name} {:?}: {got} != {want}; limit {limit}",
+                    row.args
+                );
+            }
+        } else {
+            let error = result.unwrap_err();
+            let (kind, arg) = match error {
+                Error::Length { name, .. } => ("length", name),
+                Error::InvalidInput { name, .. } => ("invalid_input", name),
+                other => panic!("unexpected error {other}"),
+            };
+            assert_eq!(format!("{kind}:{arg}"), row.error);
+        }
+    }
+}
+
+#[test]
+fn generated_trig_fixtures() {
+    for (name, factor) in [
+        ("hartley", HARTLEY_FACTOR),
+        ("inverse_hartley", HARTLEY_FACTOR),
+        ("hartley_u", HARTLEY_FACTOR),
+        ("mdct", MDCT_FACTOR),
+        ("imdct", MDCT_FACTOR),
+        ("walsh_hadamard", WALSH_FACTOR),
+        ("inverse_walsh_hadamard", WALSH_FACTOR),
+    ] {
+        replay_trig::<f32>(name, factor);
+        replay_trig::<f64>(name, factor);
+    }
 }
