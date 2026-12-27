@@ -1256,7 +1256,7 @@ fn case_irfft() -> LinearCase {
         call: |raw, uncertainty, out_len, variance_len, work_len| {
             let norm = Norm::Backward;
             let x = unpack(raw);
-            let mut out = vec![37.0; out_len];
+            let mut out = vec![37.0_f64; out_len];
             let mut work = vec![Complex::ZERO; work_len];
             let mut variance = vec![0.0; variance_len];
             let result = if let Some(raw_sd) = uncertainty {
@@ -1290,7 +1290,7 @@ fn case_real_transform() -> LinearCase {
         call: |raw, uncertainty, out_len, variance_len, work_len| {
             let norm = Norm::Backward;
             let x = raw.to_vec();
-            let mut out = vec![37.0; out_len];
+            let mut out = vec![37.0_f64; out_len];
             let mut work = vec![Complex::ZERO; work_len];
             let mut variance = vec![0.0; variance_len];
             let result = if let Some(raw_sd) = uncertainty {
@@ -1332,7 +1332,7 @@ fn case_hartley() -> LinearCase {
         call: |raw, uncertainty, out_len, variance_len, work_len| {
             let norm = Norm::Backward;
             let x = raw.to_vec();
-            let mut out = vec![37.0; out_len];
+            let mut out = vec![37.0_f64; out_len];
             let _ = work_len;
             let mut variance = vec![0.0; variance_len];
             let result = if let Some(raw_sd) = uncertainty {
@@ -1488,7 +1488,7 @@ fn case_irfftn() -> LinearCase {
         call: |raw, uncertainty, out_len, variance_len, work_len| {
             let norm = Norm::Backward;
             let x = unpack(raw);
-            let mut out = vec![37.0; out_len];
+            let mut out = vec![37.0_f64; out_len];
             let mut work = vec![Complex::ZERO; work_len];
             let mut variance = vec![0.0; variance_len];
             let result = if let Some(raw_sd) = uncertainty {
@@ -1872,7 +1872,7 @@ fn bad_uncertainty_leaves_output_unchanged() {
         );
     }
     for (name, kind) in KINDS {
-        let mut out = [37.0; 4];
+        let mut out = [37.0_f64; 4];
         let mut w = vec![Complex::ZERO; real_scratch_len(4, kind)];
         assert!(
             real_transform(&[f64::NAN; 4], kind, Norm::Backward, &mut out, &mut w).is_err(),
@@ -2675,7 +2675,7 @@ fn mdct_and_walsh_are_linear_and_preserve_zero() {
 #[test]
 fn inverse_real_fourier_checks_the_inferred_bin_count() {
     for n in [5, 6, 7, 8] {
-        let mut out = vec![37.0; n];
+        let mut out = vec![37.0_f64; n];
         let mut w = vec![Complex::ZERO; fft_scratch_len(n)];
         let result = ricemath_spectral_core::irfft(
             &[Complex::new(1.0, 0.0); 4],
@@ -2705,7 +2705,7 @@ fn all_real_kinds_check_plain_inverse_and_uncertainty_buffers() {
     for (_, kind) in KINDS {
         let size = real_scratch_len(5, kind);
         for len in [4, 6] {
-            let mut out = vec![37.0; len];
+            let mut out = vec![37.0_f64; len];
             let mut w = vec![Complex::ZERO; size];
             let expected = Err(Error::Length {
                 name: "out",
@@ -2723,7 +2723,7 @@ fn all_real_kinds_check_plain_inverse_and_uncertainty_buffers() {
             assert!(out.iter().all(|v| v.to_bits() == 37.0_f64.to_bits()));
         }
         if size > 0 {
-            let mut out = [37.0; 5];
+            let mut out = [37.0_f64; 5];
             let mut w = vec![Complex::ZERO; size - 1];
             let expected = Err(Error::Length {
                 name: "scratch",
@@ -2738,6 +2738,45 @@ fn all_real_kinds_check_plain_inverse_and_uncertainty_buffers() {
                 inverse_real_transform(&[1.0; 5], kind, Norm::Backward, &mut out, &mut w),
                 expected
             );
+        }
+    }
+}
+
+// D3.23: compare accuracy at a prime length with the eight-point baseline.
+#[test]
+fn prime_length_phase_accuracy_stays_within_ten_times_the_baseline() {
+    let error = |n: usize| {
+        let mut x = vec![Complex::ZERO; n];
+        x[n - 1] = Complex::new(1.0, 0.0);
+        let actual = fourier(&x, Direction::Forward, Norm::Backward);
+        actual
+            .iter()
+            .enumerate()
+            .map(|(k, v)| {
+                let angle = -core::f64::consts::TAU * number(((n - 1) * k) % n) / number(n);
+                (v.re - angle.cos()).abs().max((v.im - angle.sin()).abs())
+            })
+            .fold(0.0, f64::max)
+    };
+    let baseline = error(8).max(f64::EPSILON);
+    assert!(
+        error(1009) / baseline < 10.0,
+        "baseline {baseline}, prime {}",
+        error(1009)
+    );
+}
+
+// D3.27: pair the malformed-input property with a source audit of panic primitives.
+#[test]
+fn source_has_no_explicit_panic_unwrap_or_expect() {
+    let source = concat!(env!("CARGO_MANIFEST_DIR"), "/src");
+    for entry in std::fs::read_dir(source).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|v| v == "rs") {
+            let text = std::fs::read_to_string(&path).unwrap();
+            for forbidden in ["panic!(", ".unwrap()", ".expect("] {
+                assert!(!text.contains(forbidden), "{}: {forbidden}", path.display());
+            }
         }
     }
 }

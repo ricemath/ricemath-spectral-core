@@ -14,3 +14,5 @@ The focused tests exposed three test setup assumptions: irfft infers its length 
 The expanded focused suite passed (46 tests, 2 known ignored findings) before the final Hartley/Walsh/MDCT checks. Added those checks and started the full gate.
 
 The gate found strict float-comparison lint errors in sentinel checks. Replaced them with exact bit comparisons, without adding lint exceptions.
+
+Added independent Hartley/Walsh/MDCT formula tests and documented the checks in the report. Added irfft inferred-bin checks and the explicit prime-length accuracy ratio and source panic audit.
