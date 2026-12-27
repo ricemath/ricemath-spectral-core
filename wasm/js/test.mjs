@@ -172,4 +172,44 @@ bad(() => sc.mdct([1, 2, 3], { window: [1, 1, 1] }), 'x');
 bad(() => sc.rfftn([1, 2, 3], { shape: [2, 2], axes: [0, 1] }), 'x');
 done();
 
+// 5. Fresh points of tests/sverif/generated/fresh_points.tsv (fresh_cross_binding_values). The limits are
+// the Rust oracle limits of tests/sverif.rs; they are tolerance checks and do not claim equal bits.
+const fresh = readFileSync(new URL('../../tests/sverif/generated/fresh_points.tsv', import.meta.url), 'utf8')
+  .split('\n').slice(2).filter((l) => l !== '').map((l) => l.split('\t'))
+  .map(([fn, args, value, , scale]) => ({ fn, args: args.split(';'), value, scale }));
+const freshRows = (fn) => {
+  const found = fresh.filter((r) => r.fn === fn);
+  assert.ok(found.length >= 10, `${fn}: ${found.length} fresh points`);
+  return found;
+};
+const rustLimit = { dft_direct: 8, fft: 16, rfft: 16, real_transform: 48 };
+const wasmLimit = { dft_direct: 8, fft: 16, rfft: 16, real_transform: 48 };
+// binding_tolerance_audit: no wasm limit is wider than the Rust one.
+for (const k of Object.keys(rustLimit)) assert.ok(wasmLimit[k] <= rustLimit[k], k);
+for (const r of freshRows('dft')) {
+  const x = nums(r.args[2]);
+  near(sc.dftDirect(x, { direction: r.args[0], norm: r.args[1] }), nums(r.value), wasmLimit.dft_direct, r.scale, 'fresh dft');
+  near(sc.fft(x, { direction: r.args[0], norm: r.args[1] }), nums(r.value), wasmLimit.fft, r.scale, 'fresh fft');
+}
+for (const r of freshRows('rfft')) near(sc.rfft(nums(r.args[0])), nums(r.value), wasmLimit.rfft, r.scale, 'fresh rfft');
+for (const r of freshRows('real_transform')) {
+  near(sc.realTransform(nums(r.args[1]), { kind: r.args[0] }), nums(r.value), wasmLimit.real_transform, r.scale, 'fresh real');
+}
+for (const r of freshRows('polar')) {
+  const v = r.args.map(Number);
+  const p = sc.polar(v.slice(0, 2), v.slice(2));
+  const got = [p.amplitude, p.amplitudeStdDev, p.phase, p.phaseStdDev];
+  nums(r.value).forEach((e, i) => assert.ok(Math.abs(got[i] - e) <= 1e-14 * (1 + Math.abs(e))));
+}
+done();
+
+// 6. Error table (cross_binding_errors): NaN, zero length and a bad length. The JavaScript functions
+// allocate their own output, so a short caller buffer is not exposed (documented unavailable case).
+bad(() => sc.fft([NaN, 0]), 'x', 'invalid-input');
+bad(() => sc.rfft([NaN, 1]), 'x', 'invalid-input');
+bad(() => sc.fft([]), 'x');
+bad(() => sc.fft([1, 2, 3]), 'x');
+bad(() => sc.fftfreq(0, 1), 'out');
+done();
+
 console.log(`node replay ok: ${checked} groups`);
