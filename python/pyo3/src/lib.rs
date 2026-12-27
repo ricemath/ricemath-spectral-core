@@ -197,7 +197,7 @@ fn fftfreq(py: Python<'_>, n: usize, spacing: f64) -> PyResult<Vec<f64>> {
 
 /// The Python module.
 #[pymodule]
-fn ricemath_spectral_core_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
+pub fn ricemath_spectral_core_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("SpectralError", m.py().get_type::<SpectralError>())?;
     m.add(
         "SpectralOverflowError",
