@@ -6,3 +6,4 @@ The base retains stale F5 and follow-up text, while its regression is already en
 All 65 focused tests pass. Three committed real-transform fixture rows also match the 40-digit oracle and scipy. The full gate is running. Strengthened F5 to check removal and a real public error call.
 The local upstream inventory confirms missing scope entries. Documentation counterexamples remain. One audit assertion assumed unquoted YAML; checking the actual spelling before recording its result.
 - 2026-12-27T06:36:29Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-1bc01c8e2da94b1caf77d4baff57fba6.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv.
+The regenerated table has 205 rows and passes all 65 focused tests. The saved table was smaller, so the comparison assumption failed; no numeric failure occurred. Corrected a stale report claim: the one-sample test checks finiteness but not expected values.
