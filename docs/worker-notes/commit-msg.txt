@@ -1,0 +1,6 @@
+SPECTRALCORE-SVERIF-FIX-R3-1-CORE-PROOFS: polar remainder, scratch and native/wasm bit tests
+
+Tests only: polar_sampling_remainder, all_scratch_contents_are_irrelevant,
+native_wasm_bits (tests/sverif.rs and wasm/js/test.mjs), report rows D4.20-D4.22.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
