@@ -71,9 +71,7 @@ fn a_page_without_the_install_line_fails() {
 #[test]
 fn source_build_steps_copy_the_files_that_git_does_not_hold() {
     let Some(page) = read_page() else { return };
-    let section = install_section(&page)
-        .expect("install section")
-        .to_string();
+    let section = install_section(&page).expect("install section").to_string();
     assert!(section.contains("mkdir -p python/pyrmathspectralcore/_lib"));
     assert!(section.contains("cp NOTICE python/"));
     let mkdir = section.find("mkdir -p").expect("mkdir");
