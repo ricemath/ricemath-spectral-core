@@ -10,11 +10,11 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D1.2 | yes | `all_generic_functions_accept_f32_and_f64` compiles the public types and enum variants. `src/float.rs:8-29` seals Float with the private Sealed supertrait; only f32 and f64 implement it. |
 | D1.3 | yes | `tests/sverif.rs::all_generic_functions_accept_f32_and_f64` calls every public generic free function for f32 and f64, including all eleven uncertainty pairs, both shifts and the trig functions. |
 | D1.4 | yes | `tests/sverif.rs::source_has_no_explicit_panic_unwrap_or_expect`; no explicit panic or stub primitive in the embedded library sources. |
-| D1.5 | yes | `python3 -I tools/check_specs.py` -> specs: OK; all spec files have status implemented. |
+| D1.5 | yes | `python3 -I tools/check_specs.py` -> check_specs: 18 specs, 42 functions; all spec files have status implemented. |
 | D1.6 | yes | `spec/{rfftn,irfftn,hartley,mdct,walsh_hadamard}.yaml` name the extra functions. `docs/bibliography/functions.toml:143-196` has their entries, including same-as entries. WalshOrder is a type in src/trig.rs, not a function requiring a bibliography entry. The bibliography gate checks this register. |
 | D1.7 | yes | Cargo.toml dependencies contain only libm; src/lib.rs re-exports contain no thread, ndarray or scipy backend. `cargo build --offline --no-default-features` is also in the gate. |
 | D1.8 | SKIPPED | The supplied D1.8 list is expressly not an upstream inventory. No permitted local upstream API snapshot establishes completeness. The supplied list already names hfft, ihfft, fht, ifht and prev_fast_len as neither exposed nor excluded; no full upstream coverage is claimed. |
-| D1.9 | yes | `python3 -I tools/check_specs.py` -> specs: OK. This checks names in each declared module, including the const constructor Complex::new. |
+| D1.9 | yes | `python3 -I tools/check_specs.py` -> check_specs: 18 specs, 42 functions. This checks names in each declared module, including the const constructor Complex::new. |
 | D1.10 | yes | Local signature audit below compares each spec signature with its declared Rust module. Whitespace and trailing argument commas are removed; argument order, mutability and return types remain in the comparison. |
 | D1.11 | yes | Cargo.toml has only libm under dependencies. src/lib.rs has no_std and forbid(unsafe_code). The source audit below finds no allocation constructs; the gate builds without default features and for the installed microcontroller target. |
 | D1.12 | yes | Cargo.toml:2-3 name ricemath-spectral-core, version 0.1.0 |
@@ -140,7 +140,7 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D7.9 | yes | The focused sverif suite, including the fixed-seed 20000-draw test, finishes in less than one second. tools/gate.sh sets CARGO_NET_OFFLINE and passes in this offline run. New tests are far below one minute. |
 | D7.10 | yes | The gate runs the validation_report example and cmp docs/validation-report.json target/validation-report.json; the comparison passes. tests/validation_report_coverage.rs checks the public surface coverage. |
 | D7.11 | SKIPPED | No mutation campaign was requested or run. D7.11 expressly permits SKIPPED without an authorised tool run. No source fault was introduced, and no mutation score is claimed. |
-| D7.12 | no | go/cgo/spectralcorecgo_test.go documents and uses twice the replay tolerance for agreement with pure Go. This is wider than the corresponding oracle replay factor, so the universal no-wider-tolerance claim is false even when the gate passes. |
+| D7.12 | SKIPPED | The cgo fixture test checks each implementation against the oracle limit, then permits twice that limit between implementations. That comparison is not itself evidence of a wider oracle tolerance. No complete comparison of all binding factors against all Rust factors was made; passing the separate replays does not prove this universal claim. |
 
 ## Findings
 
@@ -233,3 +233,106 @@ The code is not changed in this row.
 Grade: the lowest grade of the open findings (F4 B, F5 B) is B.
 
 SVERIF: B 2026-12-26 56526f08aaec60712123266a38fe844c296c9f36
+
+## Revision 2: skipped statements checked by section
+
+Base commit: f5b8dc8cf20d30147d3c4544731fa8bb7cb2285d. Date: 2026-12-26.
+
+The Statements table above is the current result. Earlier sections retain the history.
+No fixture value, generator, library source or plan changed in this revision.
+The new checks use the definitions in the local specs and the existing linear-map harness.
+No new external source was read.
+
+D1 now has compile checks for both float types and a signature comparison.
+D3 now has empty-input and invalid-axis checks with output sentinels.
+D4.14 to D4.23 now have a result and specific evidence or a proof gap.
+No D4 check failed. No new ignored regression is needed for D4.
+D4.20, D4.21 and D4.22 remain SKIPPED for the limits stated in their rows.
+The Monte Carlo check proves only the linear Fourier case.
+It does not supply a missing remainder bound for polar.
+
+D5 uses the C, wasm, Go and Python checks that the gate runs.
+Rows that request fresh cross-binding data or unreachable error cases stay SKIPPED.
+D6 records concrete documentation counterexamples.
+D7 distinguishes fixture replay, property checks and missing audit coverage.
+A successful gate is not a proof of each stronger statement.
+F4 remains open for the specific SKIPPED rows. The old time-budget reason is removed.
+F5 remains open and retains its existing ignored test.
+The new documentation findings do not change the library implementation.
+
+### Local audit commands
+
+This standard-library command checks all spec signatures, validation names and README names.
+It is run from the repository root.
+The signature comparison preserves argument names, argument order, types and return types.
+It removes whitespace and trailing argument commas only.
+
+```sh
+python3 -I - <<'PY'
+from pathlib import Path
+import re
+
+normalize = lambda s: re.sub(r"\s+", "", s).replace(",)", ")")
+count = 0
+references = 0
+for path in sorted(Path("spec").glob("*.yaml")):
+    text = path.read_text()
+    module = re.search(r'^module: "([^"]+)"', text, re.M)[1]
+    source = Path(module).read_text()
+    signatures = text.split("signatures: |", 1)[1].split("\nsummary:", 1)[0]
+    pattern = r"pub (?:const )?fn (\w+)[^\n]*(?:\n(?!\s*pub )\s+[^\n]+)*"
+    for match in re.finditer(pattern, signatures):
+        actual = re.search(
+            r"pub (?:const )?fn " + match[1] + r"\b[^\{]+", source
+        )[0].strip()
+        assert normalize(match[0].strip()) == normalize(actual), path
+        count += 1
+    for test in re.findall(r'test: "([^"]+)"', text):
+        file, name = test.split("::", 1)
+        assert re.search(r"\bfn " + re.escape(name) + r"\b", Path(file).read_text())
+        references += 1
+source = "\n".join(p.read_text() for p in Path("src").glob("*.rs"))
+public = set(re.findall(r"^pub fn (\w+)", source, re.M))
+readme = Path("README.md").read_text()
+print("spec signatures agree:", count)
+print("validation references:", references, "found; zero absent")
+print("README missing:", ", ".join(sorted(n for n in public if n not in readme)))
+PY
+```
+
+Output:
+
+```text
+spec signatures agree: 42
+validation references: 45 found; zero absent
+README missing: hartley, hartley_u, imdct, inverse_hartley, inverse_walsh_hadamard, mdct, walsh_hadamard
+```
+
+The dependency and allocation audit also passed:
+
+```sh
+python3 -I - <<'PY'
+from pathlib import Path
+import re
+import tomllib
+
+manifest = tomllib.loads(Path("Cargo.toml").read_text())
+assert set(manifest["dependencies"]) == {"libm"}
+source = "\n".join(p.read_text() for p in Path("src").glob("*.rs"))
+code = "\n".join(s for s in source.splitlines() if not s.lstrip().startswith("//"))
+pattern = r"\bunsafe\b|extern crate alloc|\bVec\s*[<:]|\bBox\s*[<:]|\b(?:vec|format)!"
+assert not re.search(pattern, code)
+print("dependencies: libm only")
+print("source allocation/unsafe audit: no constructs")
+PY
+```
+
+This lexical audit checks the named allocation constructs.
+The no_std builds and forbid(unsafe_code) give separate compiler checks.
+
+### Revision 2 validation
+
+`cargo test --offline --test sverif --quiet` passed:
+64 passed, zero failed, one ignored, in 0.32 seconds.
+The only ignored test is the existing F5 check for Error::Write.
+The new tests do not need network access or external programs.
