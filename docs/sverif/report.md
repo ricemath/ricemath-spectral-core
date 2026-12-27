@@ -201,3 +201,11 @@ Focused check: `cargo test --offline --locked --test sverif` passed with 54 test
 The new formula checks for D2.5, D2.10, D2.13, D2.15 and D2.18 use direct definitions or index permutations. They do not claim a new numpy or scipy replay. The uncertainty checks sum squared basis responses from the value map, independently of the uncertainty implementation. D2.12 also uses explicit real-transform kernel coefficients. This tests propagation of independent input errors, including covariance and interior half-spectrum bin weights.
 
 F5 was run again with `cargo test --offline --locked --test sverif error_write_can_be_reached_from_a_public_call -- --ignored --exact`. It failed in 0.00 seconds: no file of src/ other than error.rs builds Error::Write. The ignored regression remains in place. The passing Display test covers all four variants. Public-call tests reach InvalidInput, Length and Overflow.
+
+Final checks:
+
+- `RUSTFLAGS='-C debuginfo=1' cargo test --offline --locked --test sverif --quiet`: 54 passed, zero failed, two ignored, 0.29 seconds.
+- `RUSTFLAGS='-C debuginfo=1' XDG_CACHE_HOME=/tmp/spectralcore-sverif-gate-cache tools/gate.sh`: exit 0. The last line was `GATE GREEN`.
+- The packaged crate passed 141 tests. The source audit embeds its input with `include_str!`, so it needs no runtime source path.
+
+The cache override uses a writable folder. The debug-info flag forces a fresh build instead of a stale package-test binary. No gate script or library source changed. Acceptance criteria 1 to 3 pass. Criterion 4 has passing Display checks and public producers for three variants. Its Write reachability check remains the recorded F5 failure, as an ignored test.

@@ -63,3 +63,4 @@ Go race tests and benchmarks passed. The gate is compiling the Go targets; no so
 Go cross builds passed. Ada build, format and lint passed; the gate is running Ada proof checks. The SVERIF and package tests are green.
 
 Ada proved all 24 checks and passed 73 tests. Fortran and all 353 Perl tests passed. The gate is running the XLL checks next.
+Complete: the full gate exited 0 with GATE GREEN. SVERIF passed 54 tests in 0.29 seconds; the two known ignored findings remain. Recorded the exact commands and the unresolved F5 reachability check in the report.
