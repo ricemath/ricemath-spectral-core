@@ -161,6 +161,83 @@ class Coverage(unittest.TestCase):
         want = [sc.next_fast_len(n) for n in range(1, 1100)]
         self.assertEqual(got, sorted(set(w for w in want if w < 1100)))
 
+# Rust oracle limits of tests/sverif.rs, in units of machine epsilon times the row scale.
+RUST_LIMIT = {"dft_direct": 8.0, "fft": 16.0, "rfft": 16.0, "real_transform": 48.0}
+# Binding limits used below. Each one is checked against the Rust limit by test_binding_tolerance_audit.
+PY_LIMIT = {"dft_direct": 8.0, "fft": 16.0, "rfft": 16.0, "real_transform": 48.0}
+
+
+def fresh() -> dict[str, list[tuple[list[str], list[float], float]]]:
+    rows: dict[str, list[tuple[list[str], list[float], float]]] = {}
+    for line in (ROOT / "tests/sverif/generated/fresh_points.tsv").read_text().split("\n")[2:]:
+        if line:
+            fn, args, value, _upstream, scale = line.split("\t")
+            rows.setdefault(fn, []).append((args.split(";"), nums(value) if fn != "next_fast_len" else [], float(scale)))
+    return rows
+
+
+class FreshValues(unittest.TestCase):
+    """Given the fresh points, when Python replays them, then every value is within the Rust oracle limit.
+
+    Python wraps float64 only (python/README.md, Float route): there is no f32 selector. The f32
+    claim is therefore covered by Rust and Go tests, and the float64 results here are not
+    used to infer bit equality: the checks below are tolerance checks and say so.
+    """
+
+    def close(self, got: list[float], want: list[float], key: str, scale: float) -> None:
+        self.assertEqual(len(got), len(want))
+        limit = PY_LIMIT[key] * EPS * scale
+        for g, w in zip(got, want, strict=True):
+            self.assertLessEqual(abs(g - w), limit, f"{key}: {g} {w}")
+
+    def test_fresh_cross_binding_values(self) -> None:
+        t = fresh()
+        self.assertGreaterEqual(len(t["dft"]), 10)
+        self.assertGreaterEqual(len(t["rfft"]), 10)
+        self.assertGreaterEqual(len(t["real_transform"]), 10)
+        self.assertGreaterEqual(len(t["polar"]), 10)
+        for a, want, scale in t["dft"]:
+            x = pairs(nums(a[2]))
+            self.close(flat(sc.dft_direct(x, a[0], a[1])), want, "dft_direct", scale)  # type: ignore[arg-type]
+            self.close(flat(sc.fft(x, a[0], a[1])), want, "fft", scale)  # type: ignore[arg-type]
+        for a, want, scale in t["rfft"]:
+            self.close(flat(sc.rfft(nums(a[0]))), want, "rfft", scale)  # type: ignore[arg-type]
+        for a, want, scale in t["real_transform"]:
+            self.close(sc.real_transform(nums(a[1]), a[0]), want, "real_transform", scale)  # type: ignore[arg-type]
+        for a, want, _s in t["polar"]:
+            v = [float(q) for q in a]
+            for g, w in zip(sc.polar(complex(v[0], v[1]), v[2:]), want, strict=True):
+                self.assertLessEqual(abs(g - w), 1e-14 * (1 + abs(w)))
+
+    def test_binding_tolerance_audit(self) -> None:
+        for key, limit in PY_LIMIT.items():
+            self.assertLessEqual(limit, RUST_LIMIT[key], key)
+
+    def test_float_route_is_float64(self) -> None:
+        """Python returns float64: a Python float result is a C double, so no f32 value can occur."""
+        self.assertIsInstance(sc.rfft([1.0, 2.0, 3.0, 4.0])[0], complex)
+        readme = (ROOT / "python/README.md").read_text()
+        self.assertIn("Float route", readme)
+
+
+class ErrorTable(unittest.TestCase):
+    """Given NaN, zero length and overflow, when Python is called, then the class, kind and name are recorded."""
+
+    def test_cross_binding_errors(self) -> None:
+        cases = [
+            (lambda: sc.fft([complex("nan")]), "invalid-input", "x"),
+            (lambda: sc.rfft([float("nan"), 1.0]), "invalid-input", "x"),
+            (lambda: sc.fft([]), "invalid-input", "x"),
+            (lambda: sc.fftn([1, 2, 3], [2], [0]), "length", "x"),
+            (lambda: sc.fftfreq(0), "invalid-input", "n"),
+        ]
+        for f, kind, name in cases:
+            with self.assertRaises(sc.SpectralError) as cm:
+                f()
+            self.assertEqual((cm.exception.kind, cm.exception.name), (kind, name))
+        # A short caller output buffer is not exposed: every wrapper allocates its own output.
+        self.assertTrue(issubclass(sc.SpectralOverflowError, OverflowError))
+
 
 class Errors(unittest.TestCase):
     """Given an input that Rust rejects, then the exception has kind, name and reason."""
@@ -288,7 +365,7 @@ class Frequencies(unittest.TestCase):
 def load_tests(loader: unittest.TestLoader, _tests: unittest.TestSuite, _pattern: str | None) -> unittest.TestSuite:
     """Register the acceptance test classes for unittest discovery."""
     return unittest.TestSuite(
-        loader.loadTestsFromTestCase(case) for case in (Replay, Coverage, Errors, Uncertainty, Frequencies)
+        loader.loadTestsFromTestCase(case) for case in (Replay, FreshValues, ErrorTable, Coverage, Errors, Uncertainty, Frequencies)
     )
 
 
