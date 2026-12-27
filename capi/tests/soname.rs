@@ -7,17 +7,31 @@ use std::process::Command;
 
 const SHORT_NAME: &str = "libricemath_spectral_core_capi.so";
 
-/// Finds the built shared library in the target folder of this test run.
+/// Collects every file named SHORT_NAME below a folder.
+fn find_named(dir: &Path, found: &mut Vec<PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            find_named(&path, found);
+        } else if path.file_name().is_some_and(|n| n == SHORT_NAME) {
+            found.push(path);
+        }
+    }
+}
+
+/// Finds the most recent built shared library in the target folder.
 fn shared_library() -> PathBuf {
-    // The test binary sits in target/<profile>/deps/, the library in target/<profile>/.
-    let exe = std::env::current_exe().expect("test binary path");
-    let profile_dir = exe
-        .parent()
-        .and_then(Path::parent)
-        .expect("target profile folder");
-    let lib = profile_dir.join(SHORT_NAME);
-    assert!(lib.is_file(), "shared library not built: {}", lib.display());
-    lib
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let target = root.join("../target");
+    let mut found = Vec::new();
+    find_named(&target, &mut found);
+    found
+        .into_iter()
+        .max_by_key(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok())
+        .expect("shared library is built under target/")
 }
 
 /// Runs `readelf -d` on a file and returns its output.
