@@ -13,3 +13,4 @@ Tests pass (soname). docs+changelog done. Running gate.
 - 2026-12-27T18:23:25Z launcher: no commit for 60 s; 759 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, capi/build.rs, capi/tests/soname.rs, docs/c-api.md, docs/worker-notes/demand-f0fd7fc20adb4285a4dbbb7224037be6.md.
 - 2026-12-27T18:24:25Z launcher: no commit for 60 s; 820 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, capi/build.rs, capi/tests/soname.rs, docs/c-api.md, docs/worker-notes/demand-f0fd7fc20adb4285a4dbbb7224037be6.md.
 - 2026-12-27T18:25:26Z launcher: no commit for 60 s; 881 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, capi/build.rs, capi/tests/soname.rs, docs/c-api.md, docs/worker-notes/demand-f0fd7fc20adb4285a4dbbb7224037be6.md.
+Gate GREEN (exit 0). Work committed. Stopping.
