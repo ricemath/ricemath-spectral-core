@@ -2783,7 +2783,7 @@ fn prime_length_phase_accuracy_stays_within_ten_times_the_baseline() {
 // D3.27: pair the malformed-input property with a source audit of panic primitives.
 #[test]
 fn source_has_no_explicit_panic_unwrap_or_expect() {
-    let source = concat!(env!("CARGO_MANIFEST_DIR"), "/src");
+    let source = "src";
     for entry in std::fs::read_dir(source).unwrap() {
         let path = entry.unwrap().path();
         if path.extension().is_some_and(|v| v == "rs") {
