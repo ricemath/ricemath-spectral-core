@@ -700,11 +700,7 @@ fn unwind_boundary() {
         .lines()
         .filter(|l| l.contains("extern \"C\" fn rm_spectralcore_"))
         .count();
-    assert_eq!(
-        hand,
-        8,
-        "hand-written exports: 7 lengths, next_fast_len"
-    );
+    assert_eq!(hand, 8, "hand-written exports: 7 lengths, next_fast_len");
     let tail = &src[src.find("fn rm_spectralcore_next_fast_len").unwrap()..];
     assert!(tail.contains("finish(detail, ||"));
 
