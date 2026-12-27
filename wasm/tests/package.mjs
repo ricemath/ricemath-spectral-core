@@ -13,7 +13,8 @@ const page = readFileSync(new URL('../js/README.md', import.meta.url), 'utf8');
 
 test('npm page Node examples run from a clean installed package', () => {
   const out = mkdtempSync(join(tmpdir(), 'sc-pack-'));
-  execFileSync('npm', ['pack', '--pack-destination', out, '--silent'], { cwd: pkgDir });
+  const env = { ...process.env, npm_config_cache: join(out, 'npm-cache'), npm_config_offline: 'true' };
+  execFileSync('npm', ['pack', '--pack-destination', out, '--silent'], { cwd: pkgDir, env });
   const tgz = readdirSync(out).find((f) => f.endsWith('.tgz'));
   assert.ok(tgz, 'npm pack made no tarball');
 
