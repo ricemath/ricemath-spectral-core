@@ -11,9 +11,11 @@ import itertools
 import math
 import platform
 import random
+from collections.abc import Sequence
 from pathlib import Path
 
 import mpmath as mp
+from mpmath.ctx_mp_python import mpc, mpf
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "tests" / "fixtures" / "values.tsv"
@@ -53,12 +55,12 @@ def pairs(values: list[complex]) -> list[float]:
     return [p for v in values for p in (float(v.real), float(v.imag))]
 
 
-def total(values: list[complex]) -> str:
+def total(values: Sequence[complex]) -> str:
     """Give the sum of the sizes, for the error limit."""
     return repr(max(1.0, float(sum(abs(v) for v in values))))
 
 
-def dft(x: list[mp.mpc], sign: int) -> list[mp.mpc]:
+def dft(x: list[mpc], sign: int) -> list[mpc]:
     """Sum the definition with 40 digits."""
     n = len(x)
     return [
@@ -67,7 +69,7 @@ def dft(x: list[mp.mpc], sign: int) -> list[mp.mpc]:
     ]
 
 
-def real_kind(x: list[mp.mpf], kind: str) -> list[mp.mpf]:
+def real_kind(x: list[mpf], kind: str) -> list[mpf]:
     """Give one of the eight real transforms, in the unnormalised form of scipy.fft."""
     n, c, s = len(x), mp.cospi, mp.sinpi
     last = n - 1
@@ -170,7 +172,7 @@ def axes() -> None:
         row("mixed", [list(shape), list(kinds), pairs(x)], pairs(out), scale=total(x))
 
 
-def along(x: list[mp.mpc], shape: tuple[int, ...], kinds: dict[int, str]) -> list[mp.mpc]:
+def along(x: list[mpc], shape: tuple[int, ...], kinds: dict[int, str]) -> list[mpc]:
     """Transform each line along each axis, last index fastest."""
     for axis, kind in kinds.items():
         if kind == "none":
@@ -307,7 +309,7 @@ def mdct_rows() -> None:
             x = [v.real for v in sample(n if inverse else 2 * n, 900 + n)]
             for window in ([1.0] * (2 * n), [0.25, 0.75] * n):
 
-                def coefficient(j: int, k: int, n: int = n) -> mp.mpf:
+                def coefficient(j: int, k: int, n: int = n) -> mpf:
                     return mp.cospi(mp.mpf((2 * j + 1 + n) * (2 * k + 1)) / (4 * n))
 
                 if inverse:
