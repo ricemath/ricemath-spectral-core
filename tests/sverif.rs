@@ -1045,3 +1045,233 @@ fn error_write_can_be_reached_from_a_public_call() {
         "no file of src/ other than error.rs builds Error::Write"
     );
 }
+
+// The cases below share buffer checks and linear-map properties, not expected values.
+struct LinearCase {
+    name: &'static str,
+    input: usize,
+    output: usize,
+    complex_input: bool,
+    complex_output: bool,
+    scratch: usize,
+    call: LinearCall,
+}
+
+type LinearCall = fn(&[f64], Option<&[f64]>, usize, usize, usize) -> Result<(Vec<f64>, Vec<f64>), Error>;
+
+#[cfg(test)]
+fn number(n: usize) -> f64 { f64::from(u32::try_from(n).unwrap()) }
+
+#[cfg(test)]
+fn near(got: &[f64], expected: &[f64], tolerance: f64) {
+    assert_eq!(got.len(), expected.len());
+    for (i, (g, e)) in got.iter().zip(expected).enumerate() {
+        assert!((g-e).abs() <= tolerance * (1.0 + e.abs()), "item {i}: {g} != {e}");
+    }
+}
+
+#[cfg(test)]
+fn unpack(x: &[f64]) -> Vec<Complex<f64>> {
+    x.chunks_exact(2).map(|v| Complex::new(v[0], v[1])).collect()
+}
+
+#[cfg(test)]
+fn linear_cases() -> Vec<LinearCase> {
+    vec![
+        LinearCase { name: "dft_direct", input: 4, output: 4, complex_input: true, complex_output: true, scratch: 0, call: |raw, uncertainty, out_len, variance_len, work_len| {
+            let norm = Norm::Backward;
+            let x = unpack(raw);
+            let mut out = vec![Complex::new(37.0, -19.0); out_len];
+            let _ = work_len;
+            let mut variance = vec![ComplexVariance { re: 0.0, im: 0.0, covariance: 0.0 }; variance_len];
+            if let Some(raw_sd) = uncertainty {
+                let sd = unpack(raw_sd);
+                ricemath_spectral_core::dft_direct_u(&x, &sd, Direction::Forward, norm, &mut out, &mut variance)?;
+            } else { ricemath_spectral_core::dft_direct(&x, Direction::Forward, norm, &mut out)?; }
+            Ok((flat(&out), variance.iter().flat_map(|v| [v.re,v.im,v.covariance]).collect()))
+        } },
+        LinearCase { name: "fft", input: 7, output: 7, complex_input: true, complex_output: true, scratch: fft_scratch_len(7), call: |raw, uncertainty, out_len, variance_len, work_len| {
+            let norm = Norm::Backward;
+            let x = unpack(raw);
+            let mut out = vec![Complex::new(37.0, -19.0); out_len];
+            let mut work = vec![Complex::ZERO; work_len];
+            let mut variance = vec![ComplexVariance { re: 0.0, im: 0.0, covariance: 0.0 }; variance_len];
+            if let Some(raw_sd) = uncertainty {
+                let sd = unpack(raw_sd);
+                ricemath_spectral_core::fft_u(&x, &sd, Direction::Forward, norm, &mut out, &mut variance, &mut work)?;
+            } else { ricemath_spectral_core::fft(&x, Direction::Forward, norm, &mut out, &mut work)?; }
+            Ok((flat(&out), variance.iter().flat_map(|v| [v.re,v.im,v.covariance]).collect()))
+        } },
+        LinearCase { name: "rfft", input: 7, output: 4, complex_input: false, complex_output: true, scratch: fft_scratch_len(7), call: |raw, uncertainty, out_len, variance_len, work_len| {
+            let norm = Norm::Backward;
+            let x = raw.to_vec();
+            let mut out = vec![Complex::new(37.0, -19.0); out_len];
+            let mut work = vec![Complex::ZERO; work_len];
+            let mut variance = vec![ComplexVariance { re: 0.0, im: 0.0, covariance: 0.0 }; variance_len];
+            if let Some(raw_sd) = uncertainty {
+                let sd = raw_sd.to_vec();
+                ricemath_spectral_core::rfft_u(&x, &sd, norm, &mut out, &mut variance, &mut work)?;
+            } else { ricemath_spectral_core::rfft(&x, norm, &mut out, &mut work)?; }
+            Ok((flat(&out), variance.iter().flat_map(|v| [v.re,v.im,v.covariance]).collect()))
+        } },
+        LinearCase { name: "irfft", input: 4, output: 7, complex_input: true, complex_output: false, scratch: fft_scratch_len(7), call: |raw, uncertainty, out_len, variance_len, work_len| {
+            let norm = Norm::Backward;
+            let x = unpack(raw);
+            let mut out = vec![37.0; out_len];
+            let mut work = vec![Complex::ZERO; work_len];
+            let mut variance = vec![0.0; variance_len];
+            if let Some(raw_sd) = uncertainty {
+                let sd = unpack(raw_sd);
+                ricemath_spectral_core::irfft_u(&x, &sd, norm, &mut out, &mut variance, &mut work)?;
+            } else { ricemath_spectral_core::irfft(&x, norm, &mut out, &mut work)?; }
+            Ok((out, variance.iter().map(|v| v*v).collect()))
+        } },
+        LinearCase { name: "real_transform", input: 5, output: 5, complex_input: false, complex_output: false, scratch: real_scratch_len(5, RealKind::Dct2), call: |raw, uncertainty, out_len, variance_len, work_len| {
+            let norm = Norm::Backward;
+            let x = raw.to_vec();
+            let mut out = vec![37.0; out_len];
+            let mut work = vec![Complex::ZERO; work_len];
+            let mut variance = vec![0.0; variance_len];
+            if let Some(raw_sd) = uncertainty {
+                let sd = raw_sd.to_vec();
+                ricemath_spectral_core::real_transform_u(&x, &sd, RealKind::Dct2, norm, &mut out, &mut variance, &mut work)?;
+            } else { ricemath_spectral_core::real_transform(&x, RealKind::Dct2, norm, &mut out, &mut work)?; }
+            Ok((out, variance.iter().map(|v| v*v).collect()))
+        } },
+        LinearCase { name: "hartley", input: 5, output: 5, complex_input: false, complex_output: false, scratch: 0, call: |raw, uncertainty, out_len, variance_len, work_len| {
+            let norm = Norm::Backward;
+            let x = raw.to_vec();
+            let mut out = vec![37.0; out_len];
+            let _ = work_len;
+            let mut variance = vec![0.0; variance_len];
+            if let Some(raw_sd) = uncertainty {
+                let sd = raw_sd.to_vec();
+                ricemath_spectral_core::hartley_u(&x, &sd, norm, &mut out, &mut variance)?;
+            } else { ricemath_spectral_core::hartley(&x, norm, &mut out)?; }
+            Ok((out, variance.iter().map(|v| v*v).collect()))
+        } },
+        LinearCase { name: "fftn", input: 6, output: 6, complex_input: true, complex_output: true, scratch: fftn_scratch_len(&[2,3], &[1,0]), call: |raw, uncertainty, out_len, variance_len, work_len| {
+            let norm = Norm::Backward;
+            let x = unpack(raw);
+            let mut out = vec![Complex::new(37.0, -19.0); out_len];
+            let mut work = vec![Complex::ZERO; work_len];
+            let mut variance = vec![ComplexVariance { re: 0.0, im: 0.0, covariance: 0.0 }; variance_len];
+            if let Some(raw_sd) = uncertainty {
+                let sd = unpack(raw_sd);
+                ricemath_spectral_core::fftn_u(&x, &sd, &[2,3], &[1,0], (Direction::Forward,norm), &mut out, &mut variance, &mut work)?;
+            } else { ricemath_spectral_core::fftn(&x, &[2,3], &[1,0], Direction::Forward, norm, &mut out, &mut work)?; }
+            Ok((flat(&out), variance.iter().flat_map(|v| [v.re,v.im,v.covariance]).collect()))
+        } },
+        LinearCase { name: "rfftn", input: 6, output: 4, complex_input: false, complex_output: true, scratch: rfftn_scratch_len(&[2,3], &[0,1]), call: |raw, uncertainty, out_len, variance_len, work_len| {
+            let norm = Norm::Backward;
+            let x = raw.to_vec();
+            let mut out = vec![Complex::new(37.0, -19.0); out_len];
+            let mut work = vec![Complex::ZERO; work_len];
+            let mut variance = vec![ComplexVariance { re: 0.0, im: 0.0, covariance: 0.0 }; variance_len];
+            if let Some(raw_sd) = uncertainty {
+                let sd = raw_sd.to_vec();
+                ricemath_spectral_core::rfftn_u(&x, &sd, &[2,3], &[0,1], norm, &mut out, &mut variance, &mut work)?;
+            } else { ricemath_spectral_core::rfftn(&x, &[2,3], &[0,1], norm, &mut out, &mut work)?; }
+            Ok((flat(&out), variance.iter().flat_map(|v| [v.re,v.im,v.covariance]).collect()))
+        } },
+        LinearCase { name: "irfftn", input: 4, output: 6, complex_input: true, complex_output: false, scratch: irfftn_scratch_len(&[2,3], &[0,1]), call: |raw, uncertainty, out_len, variance_len, work_len| {
+            let norm = Norm::Backward;
+            let x = unpack(raw);
+            let mut out = vec![37.0; out_len];
+            let mut work = vec![Complex::ZERO; work_len];
+            let mut variance = vec![0.0; variance_len];
+            if let Some(raw_sd) = uncertainty {
+                let sd = unpack(raw_sd);
+                ricemath_spectral_core::irfftn_u(&x, &sd, &[2,3], &[0,1], norm, &mut out, &mut variance, &mut work)?;
+            } else { ricemath_spectral_core::irfftn(&x, &[2,3], &[0,1], norm, &mut out, &mut work)?; }
+            Ok((out, variance.iter().map(|v| v*v).collect()))
+        } },
+        LinearCase { name: "transform_axes", input: 6, output: 6, complex_input: true, complex_output: true, scratch: transform_axes_scratch_len(&[2,3], &[AxisKind::Fourier(Direction::Forward),AxisKind::Real(RealKind::Dst3)]), call: |raw, uncertainty, out_len, variance_len, work_len| {
+            let norm = Norm::Backward;
+            let x = unpack(raw);
+            let mut out = vec![Complex::new(37.0, -19.0); out_len];
+            let mut work = vec![Complex::ZERO; work_len];
+            let mut variance = vec![ComplexVariance { re: 0.0, im: 0.0, covariance: 0.0 }; variance_len];
+            if let Some(raw_sd) = uncertainty {
+                let sd = unpack(raw_sd);
+                ricemath_spectral_core::transform_axes_u(&x, &sd, &[2,3], &[AxisKind::Fourier(Direction::Forward),AxisKind::Real(RealKind::Dst3)], norm, &mut out, &mut variance, &mut work)?;
+            } else { ricemath_spectral_core::transform_axes(&x, &[2,3], &[AxisKind::Fourier(Direction::Forward),AxisKind::Real(RealKind::Dst3)], norm, &mut out, &mut work)?; }
+            Ok((flat(&out), variance.iter().flat_map(|v| [v.re,v.im,v.covariance]).collect()))
+        } },
+        LinearCase { name: "fft_batch", input: 8, output: 8, complex_input: true, complex_output: true, scratch: fft_batch_scratch_len(&[0,0,1,3,6,8]), call: |raw, uncertainty, out_len, variance_len, work_len| {
+            let norm = Norm::Backward;
+            let x = unpack(raw);
+            let mut out = vec![Complex::new(37.0, -19.0); out_len];
+            let mut work = vec![Complex::ZERO; work_len];
+            let mut variance = vec![ComplexVariance { re: 0.0, im: 0.0, covariance: 0.0 }; variance_len];
+            if let Some(raw_sd) = uncertainty {
+                let sd = unpack(raw_sd);
+                ricemath_spectral_core::fft_batch_u(&x, &sd, &[0,0,1,3,6,8], Direction::Forward, norm, &mut out, &mut variance, &mut work)?;
+            } else { ricemath_spectral_core::fft_batch(&x, &[0,0,1,3,6,8], Direction::Forward, norm, &mut out, &mut work)?; }
+            Ok((flat(&out), variance.iter().flat_map(|v| [v.re,v.im,v.covariance]).collect()))
+        } },
+    ]
+}
+
+// D3.6: reject exact output lengths and short work buffers for all uncertainty pairs.
+#[test]
+fn wrong_buffer_lengths_report_expected_and_found() {
+    for c in linear_cases() {
+        let x = lcg(401, c.input * if c.complex_input {2} else {1});
+        let sd = vec![0.25; x.len()];
+        for uncertainty in [None, Some(sd.as_slice())] {
+            for found in [c.output-1, c.output+1] {
+                let e = (c.call)(&x, uncertainty, found, c.output, c.scratch).unwrap_err();
+                assert_eq!(e, Error::Length {name: "out", expected: c.output, found}, "{}", c.name);
+            }
+            if c.scratch > 0 {
+                let e = (c.call)(&x, uncertainty, c.output, c.output, c.scratch-1).unwrap_err();
+                assert_eq!(e, Error::Length {name: "scratch", expected: c.scratch, found: c.scratch-1}, "{}", c.name);
+            }
+        }
+        for found in [c.output-1, c.output+1] {
+            let e = (c.call)(&x, Some(&sd), c.output, found, c.scratch).unwrap_err();
+            assert!(matches!(e, Error::Length {expected, found: actual, ..} if expected == c.output && actual == found), "{}: {e}", c.name);
+        }
+    }
+}
+
+// D3.8: compare subnormals with linear scaling of a normal input for both precisions.
+#[cfg(test)]
+fn subnormal_transforms<T: Float>() {
+    let tiny = T::from_f64(if core::mem::size_of::<T>() == 4 { f64::from(f32::from_bits(1)) } else { f64::from_bits(1) });
+    let x = vec![tiny; 8];
+    let mut out = vec![Complex::ZERO; 8];
+    let mut w = vec![Complex::ZERO; fft_scratch_len(8)];
+    fft(&vec![Complex::new(tiny,T::ZERO);8], Direction::Forward, Norm::Backward, &mut out, &mut w).unwrap();
+    rfft(&x, Norm::Backward, &mut out[..5], &mut w).unwrap();
+    assert!(flat(&out).iter().all(|v| v.is_finite()));
+    for (_, kind) in KINDS {
+        let mut normal = vec![T::ZERO;8];
+        let mut small = normal.clone();
+        let mut w = vec![Complex::ZERO; real_scratch_len(8,kind)];
+        real_transform(&vec![T::ONE;8],kind,Norm::Backward,&mut normal,&mut w).unwrap();
+        real_transform(&x,kind,Norm::Backward,&mut small,&mut w).unwrap();
+        for (a,b) in small.iter().zip(normal) {
+            assert!(a.is_finite());
+            assert!((a.to_f64()-b.to_f64()*tiny.to_f64()).abs() <= 64.0*tiny.to_f64());
+        }
+    }
+}
+
+#[test]
+fn subnormal_fft_rfft_and_real_transforms_are_finite() {
+    subnormal_transforms::<f32>(); subnormal_transforms::<f64>();
+}
+
+// D3.11 and D2.8: exact zeros, including negative zeros, in every uncertainty pair.
+#[test]
+fn zero_samples_and_uncertainties_stay_zero() {
+    for c in linear_cases() {
+        for zero in [0.0, -0.0] {
+            let x = vec![zero; c.input * if c.complex_input {2} else {1}];
+            let (out, variance) = (c.call)(&x,Some(&x),c.output,c.output,c.scratch).unwrap();
+            assert!(out.iter().chain(&variance).all(|v| *v == 0.0), "{}",c.name);
+        }
+    }
+}
