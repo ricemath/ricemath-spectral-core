@@ -24,11 +24,12 @@ Run these steps in order from the root of a fresh clone of this repository. The 
    cargo build --release --manifest-path capi/Cargo.toml
    ```
 
-2. Copy the C library into the package (use `.dylib` on macOS or `.dll` on Windows):
+2. Copy the C library into the package, and the licence file `NOTICE` next to the package (use `.dylib` on macOS or `.dll` on Windows):
 
    ```bash
    mkdir -p python/pyrmathspectralcore/_lib
    cp target/release/libricemath_spectral_core_capi.so python/pyrmathspectralcore/_lib/
+   cp NOTICE python/
    ```
 
 3. Build the wheel:
