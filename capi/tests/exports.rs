@@ -702,8 +702,8 @@ fn unwind_boundary() {
         .count();
     assert_eq!(
         hand,
-        8 + 1,
-        "hand-written exports: 7 lengths, next_fast_len, and the macro line"
+        8,
+        "hand-written exports: 7 lengths, next_fast_len"
     );
     let tail = &src[src.find("fn rm_spectralcore_next_fast_len").unwrap()..];
     assert!(tail.contains("finish(detail, ||"));
