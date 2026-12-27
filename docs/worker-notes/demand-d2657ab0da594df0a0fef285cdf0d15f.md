@@ -10,3 +10,5 @@ Added a shared test harness for all 11 uncertainty pairs and initial buffer, sub
 Added boundary, round-trip, Fourier theorem, and DCT/DST identity tests. The first compile exposed redundant qualifications; fixed them and reran the focused suite.
 
 The focused tests exposed three test setup assumptions: irfft infers its length from out, an empty batch may return an input error, and oversized shape dimensions precede product overflow. Corrected these checks to follow their public contracts.
+
+The expanded focused suite passed (46 tests, 2 known ignored findings) before the final Hartley/Walsh/MDCT checks. Added those checks and started the full gate.
