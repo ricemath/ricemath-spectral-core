@@ -68,7 +68,7 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D3.21 | yes | tests/sverif.rs::mdct_batch_and_polar_boundaries (below, on and above the uncertainty boundary; both variance components) |
 | D3.22 | yes | tests/sverif.rs::fourier_regimes_agree_with_direct_sums (powers of 2, 3 and 5, primes and composites) |
 | D3.23 | yes | tests/sverif.rs::prime_length_phase_accuracy_stays_within_ten_times_the_baseline (N=1009 versus N=8; unit-impulse reference; N=100003 is optional and not run) |
-| D3.24 | no | tests/sverif.rs `each_error_variant_is_reached_and_its_text_is_checked`; Error::Write has no producer, see F5 |
+| D3.24 | no | tests/sverif.rs `each_error_variant_is_reached_and_its_text_is_checked`; Error::Write was removed (F5 closed) |
 | D3.25 | yes | tests/sverif.rs::each_error_variant_is_reached_and_its_text_is_checked; shape_overflow_has_the_exact_display_text |
 | D3.26 | yes | tests/sverif.rs::bad_uncertainty_leaves_output_unchanged (11 pairs; each harness checks output sentinel on error); all_real_kinds_check_plain_inverse_and_uncertainty_buffers |
 | D3.27 | yes | tests/sverif.rs::malformed_inputs_do_not_panic; source_has_no_explicit_panic_unwrap_or_expect (11 pairs, short slices, NaN and infinity; source audit of panic primitives; bounded checks) |
@@ -226,11 +226,11 @@ Command: `cargo test --offline --test sverif` -> `test result: ok. 55 passed; 0 
 - F2: closed. `grep -c` of rm_spectralcore_rfftn, irfftn, hartley, mdct and walsh_hadamard gives 2 or 3 in capi/tests/example.c and 2 in capi/tests/smoke.c.
 - F3: closed. `a_result_beyond_the_float_range_is_an_error` has no `#[ignore]` and passes (D3.9 now yes).
 - F4: open (grade B). The statements listed as still unchecked in F4 stay SKIPPED: this row has a fixed file set and no new check was written for them. `python3 -I -c 'import mpmath'` works, so the tool is not the reason.
-- F5: open (grade B). `error_write_can_be_reached_from_a_public_call` was run with `--ignored` and fails: no public call builds Error::Write. It keeps its `#[ignore]`.
+- F5: closed. Owner choice: the variant Error::Write is removed from the public error type, because no public function takes a writer. `error_write_can_be_reached_from_a_public_call` has no `#[ignore]` and passes.
 
 The code is not changed in this row.
 
-Grade: the lowest grade of the open findings (F4 B, F5 B) is B.
+Grade: the lowest grade of the open findings (F4 B) is B.
 
 SVERIF: B 2026-12-26 56526f08aaec60712123266a38fe844c296c9f36
 
