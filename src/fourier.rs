@@ -3,7 +3,7 @@
 //! Lengths with factors 2, 3 and 5 use radix steps. Other lengths use Bluestein's method. The
 //! caller gives the scratch buffer: its length is [`fft_scratch_len`] for every function here.
 
-use crate::dft::{check_std_dev, factor};
+use crate::dft::{check_result, check_std_dev, factor};
 use crate::kernel::{Source, bluestein, bluestein_len, fill_roots, is_smooth, smooth};
 use crate::{Complex, ComplexVariance, Direction, Error, Float, Norm};
 
@@ -182,7 +182,8 @@ fn scale<T: Float>(values: &mut [Complex<T>], c: T) {
 /// # Errors
 /// [`Error::Length`] when `x` is empty or has more than `2^32 - 1` items, when `out` does not have
 /// the length of `x`, or when `scratch` is shorter than [`fft_scratch_len`]; [`Error::InvalidInput`]
-/// naming `x` when a value is not finite. `out` is then unchanged.
+/// naming `x` when a value is not finite, and also when the result is beyond the float range (an
+/// overflow). After an overflow error `out` is not trusted: it may hold infinite or NaN values.
 ///
 /// # How it fits
 ///
@@ -222,7 +223,7 @@ pub fn fft<T: Float>(
     let get = |i: usize| x.get(i).copied().unwrap_or(Complex::ZERO);
     transform(&Source::new(&get), n, direction, out, scratch)?;
     scale(out, factor(n, direction, norm));
-    Ok(())
+    check_result(out.iter().copied())
 }
 
 /// The variances of the bins `variance` of a transform of samples with independent errors.
@@ -378,7 +379,7 @@ pub fn rfft<T: Float>(
         let edge = k == 0 || 2 * k == n;
         *to = Complex::new((*v * c).re, if edge { T::ZERO } else { (*v * c).im });
     }
-    Ok(())
+    check_result(out.iter().copied())
 }
 
 /// Does the work of [`rfft`](crate::rfft) and also gives the variance of each bin. Use it when the real samples have measurement errors.
@@ -510,7 +511,7 @@ pub fn irfft<T: Float>(
     for (to, v) in out.iter_mut().zip(buf.iter()) {
         *to = v.re * c;
     }
-    Ok(())
+    check_result(out.iter().map(|&v| Complex::new(v, T::ZERO)))
 }
 
 /// Does the work of [`irfft`](crate::irfft) and also gives the standard uncertainty of each sample. Use it when the bins have errors.
