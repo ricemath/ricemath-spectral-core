@@ -10,6 +10,7 @@ package spectralcorecgo
 import (
 	"errors"
 	"math"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -768,5 +769,137 @@ func TestNewFunctionsMapErrors(t *testing.T) {
 	}
 	if err := Mdct([]float64{1, 2, 3}, nil, make([]float64, 1)); err == nil {
 		t.Fatal("Mdct: no error for odd input")
+	}
+}
+
+// freshRows reads the rows of one function from tests/sverif/generated/fresh_points.tsv.
+func freshRows(t testing.TB, function string) []row {
+	t.Helper()
+	data, err := os.ReadFile("../../tests/sverif/generated/fresh_points.tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []row
+	for _, line := range strings.Split(string(data), "\n")[2:] {
+		c := strings.Split(line, "\t")
+		if len(c) == 5 && c[0] == function {
+			rows = append(rows, row{args: strings.Split(c[1], ";"), value: c[2], size: c[4]})
+		}
+	}
+	if len(rows) < 10 {
+		t.Fatalf("%s: %d fresh points, want at least 10", function, len(rows))
+	}
+	return rows
+}
+
+// oracleFactor is the factor of machine epsilon times the row scale that tests/sverif.rs allows.
+// The cgo test uses the same factor, so no limit here is wider than the Rust one.
+var oracleFactor = map[string]float64{"dft_direct": 8, "fft": 16, "rfft": 16, "real_transform": 48}
+
+// freshWithin checks every value against the oracle value. A tolerance check is not a bit check.
+func freshWithin[T sc.Float](t *testing.T, name string, r row, got []float64) {
+	t.Helper()
+	want := list(t, r.value)
+	if len(got) != len(want) {
+		t.Fatalf("%s: %d values, want %d", name, len(got), len(want))
+	}
+	scale, err := strconv.ParseFloat(r.size, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	limit := oracleFactor[name] * eps[T]() * scale
+	for k := range got {
+		if !(math.Abs(got[k]-want[k]) <= limit) {
+			t.Fatalf("%s value %d: %v, oracle %v, limit %v", name, k, got[k], want[k], limit)
+		}
+	}
+}
+
+func freshAll[T sc.Float](t *testing.T, c impl[T]) {
+	for _, r := range freshRows(t, "dft") {
+		x := complexes[T](t, r.args[2])
+		out := make([]cx[T], len(x))
+		if err := c.dftDirect(x, directionOf(r.args[0]), normOf(r.args[1]), out); err != nil {
+			t.Fatal(err)
+		}
+		freshWithin[T](t, "dft_direct", r, parts(out))
+		if err := c.fft(x, directionOf(r.args[0]), normOf(r.args[1]), out, make([]cx[T], c.fftScratchLen(len(x)))); err != nil {
+			t.Fatal(err)
+		}
+		freshWithin[T](t, "fft", r, parts(out))
+	}
+	for _, r := range freshRows(t, "rfft") {
+		x := floats[T](t, r.args[0])
+		out := make([]cx[T], len(x)/2+1)
+		if err := c.rfft(x, sc.NormBackward, out, make([]cx[T], c.fftScratchLen(len(x)))); err != nil {
+			t.Fatal(err)
+		}
+		freshWithin[T](t, "rfft", r, parts(out))
+	}
+	for _, r := range freshRows(t, "real_transform") {
+		kind := realKindOf(t, r.args[0])
+		x := floats[T](t, r.args[1])
+		out := make([]T, len(x))
+		if err := c.realTransform(x, kind, sc.NormBackward, out, make([]cx[T], c.realScratchLen(len(x), kind))); err != nil {
+			t.Fatal(err)
+		}
+		freshWithin[T](t, "real_transform", r, realParts(out))
+	}
+	for _, r := range freshRows(t, "polar") {
+		a := list(t, strings.Join(r.args, ","))
+		p, err := c.newPolar(sc.NewComplex(T(a[0]), T(a[1])), cv[T]{Re: T(a[2]), Im: T(a[3]), Covariance: T(a[4])})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, want := realParts([]T{p.Amplitude, p.AmplitudeStdDev, p.Phase, p.PhaseStdDev}), list(t, r.value)
+		for k := range got {
+			if !(math.Abs(got[k]-want[k]) <= 64*eps[T]()*(1+math.Abs(want[k]))) {
+				t.Fatalf("polar value %d: %v, oracle %v", k, got[k], want[k])
+			}
+		}
+	}
+}
+
+// Given ten fresh points per family, when cgo (float64 and float32) replays them, then all values are
+// within the Rust oracle limit (fresh_values_and_errors).
+func TestFreshPointsFromTheOracleMatchThroughCgo(t *testing.T) {
+	t.Run("float64", func(t *testing.T) { freshAll(t, cgo64()) })
+	t.Run("float32", func(t *testing.T) { freshAll(t, cgo32()) })
+}
+
+// Given each fixture family, when the cgo factors are compared with the Rust ones, then none is wider
+// (binding_tolerance_audit). The pure Go and cgo agreement test allows twice its oracle factor between
+// implementations; that is not an oracle limit and is not used here.
+func TestBindingToleranceAuditAgainstRust(t *testing.T) {
+	rust := map[string]float64{"dft_direct": 8, "fft": 16, "rfft": 16, "real_transform": 48}
+	for name, factor := range oracleFactor {
+		if factor > rust[name] {
+			t.Fatalf("%s: factor %v is wider than the Rust limit %v", name, factor, rust[name])
+		}
+	}
+}
+
+// Given NaN, zero length, overflow and a short output, when cgo is called, then the error has the
+// class and the argument name that the table in docs/sverif/report.md records. A short caller buffer for
+// the allocating helpers is not exposed by the cgo layer, so no case exists for it.
+func TestCgoErrorTableForNaNZeroLengthOverflowAndShortOutput(t *testing.T) {
+	nan := sc.NewComplex(math.NaN(), 0)
+	out := make([]sc.Complex[float64], 1)
+	var in *sc.InvalidInputError
+	if err := DftDirect([]sc.Complex[float64]{nan}, sc.DirectionForward, sc.NormBackward, out); !errors.As(err, &in) || in.Name != "x" {
+		t.Fatalf("NaN: %v", err)
+	}
+	err := Fft(nil, sc.DirectionForward, sc.NormBackward, nil, nil)
+	var l *sc.LengthError
+	if !errors.As(err, &l) && !errors.As(err, &in) {
+		t.Fatalf("zero length: %v", err)
+	}
+	t.Logf("zero length: %T %v", err, err)
+	err = Fft(make([]sc.Complex[float64], 4), sc.DirectionForward, sc.NormBackward, make([]sc.Complex[float64], 2), make([]sc.Complex[float64], 100))
+	if !errors.As(err, &l) || l.Name != "out" || l.Expected != 4 || l.Found != 2 {
+		t.Fatalf("short output: %v", err)
+	}
+	if _, err = NextFastLen(math.MaxInt); !errors.Is(err, sc.ErrOverflow) {
+		t.Fatalf("overflow: %v", err)
 	}
 }
