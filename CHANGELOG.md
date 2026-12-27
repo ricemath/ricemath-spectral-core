@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Node examples on the npm page now load the wasm file from the installed package.
 - Documentation only (SVERIF F4): the doc comments of `hartley`, `inverse_hartley`, `hartley_u`, `mdct`, `imdct`, `walsh_hadamard` and `inverse_walsh_hadamard` give units, the float rule, the error guarantee for `out`, and a tested example. `README.md` lists them. `PLAN.md` has the current status and the scope inventory against numpy and scipy.
 - `NOTICE` has the licence texts of the crates that the compiled packages contain. `tools/third_party_notices.py` writes that last section (`--write`) and the gate checks it (`--check`). libm is MIT only, and the first part of `NOTICE` says so. The wheel, the npm package and the C archive carry `NOTICE` with the licence files.
 - `fft`, `dft_direct`, `rfft` and `irfft` (and so the `_u` forms) return `Error::InvalidInput` naming `x` when the result is beyond the float range, not Ok with NaN or infinity. `out` is not trusted after that error (SVERIF F3).
