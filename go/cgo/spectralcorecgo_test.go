@@ -891,10 +891,9 @@ func TestCgoErrorTableForNaNZeroLengthOverflowAndShortOutput(t *testing.T) {
 	}
 	err := Fft(nil, sc.DirectionForward, sc.NormBackward, nil, nil)
 	var l *sc.LengthError
-	if !errors.As(err, &l) && !errors.As(err, &in) {
+	if !errors.As(err, &l) || l.Name != "x" || l.Found != 0 {
 		t.Fatalf("zero length: %v", err)
 	}
-	t.Logf("zero length: %T %v", err, err)
 	err = Fft(make([]sc.Complex[float64], 4), sc.DirectionForward, sc.NormBackward, make([]sc.Complex[float64], 2), make([]sc.Complex[float64], 100))
 	if !errors.As(err, &l) || l.Name != "out" || l.Expected != 4 || l.Found != 2 {
 		t.Fatalf("short output: %v", err)
