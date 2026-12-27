@@ -45,3 +45,5 @@ Package replay reused an old binary after the source-path fix. Embed the audit s
 
 The source audit now embeds the source text and needs no runtime path. The fresh-build gate passed lint, C checks and wasm replay and is running COBOL.
 - 2026-12-27T00:51:22Z launcher: no commit for 60 s; 1274 s elapsed. Files changed so far: CHANGELOG.md, docs/sverif/report.md, docs/worker-notes/demand-d2657ab0da594df0a0fef285cdf0d15f.md, src/dft.rs, src/fourier.rs, tests/sverif.rs.
+
+The fresh gate build passed R and Java and reached C#. The completed source audit now uses embedded text, so it is independent of package extraction paths.
