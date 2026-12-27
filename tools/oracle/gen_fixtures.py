@@ -15,7 +15,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import mpmath as mp
-from mpmath.ctx_mp_python import mpc, mpf
+from mpmath.ctx_mp_python import _mpc as mpc, _mpf as mpf
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "tests" / "fixtures" / "values.tsv"
