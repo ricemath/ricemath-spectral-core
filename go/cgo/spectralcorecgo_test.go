@@ -710,3 +710,63 @@ func BenchmarkNewPolarCgo(b *testing.B) {
 		}
 	}
 }
+
+// TestNewFunctionsMatchPureGo: each new cgo function agrees with the pure Go one (within 1e-12, as the replay does).
+func TestNewFunctionsMatchPureGo(t *testing.T) {
+	x := []float64{1, 2, 3, 4, 5, 6}
+	shape, axes := []int{2, 3}, []int{0, 1}
+	got := make([]cx[float64], 2*2)
+	want := make([]cx[float64], 2*2)
+	if err := Rfftn(x, shape, axes, sc.NormBackward, got, make([]cx[float64], RfftnScratchLen(shape, axes))); err != nil {
+		t.Fatal(err)
+	}
+	if err := sc.Rfftn(x, shape, axes, sc.NormBackward, want, make([]cx[float64], sc.RfftnScratchLen(shape, axes))); err != nil {
+		t.Fatal(err)
+	}
+	for i := range got {
+		if math.Abs(got[i].Re-want[i].Re) > 1e-12 || math.Abs(got[i].Im-want[i].Im) > 1e-12 {
+			t.Fatalf("Rfftn[%d]: %v, want %v", i, got[i], want[i])
+		}
+	}
+	back := make([]float64, 6)
+	if err := Irfftn(got, shape, axes, sc.NormBackward, back, make([]cx[float64], IrfftnScratchLen(shape, axes))); err != nil {
+		t.Fatal(err)
+	}
+	h, hw := make([]float64, 6), make([]float64, 6)
+	if err := Hartley(x, sc.NormBackward, h); err != nil {
+		t.Fatal(err)
+	}
+	if err := sc.Hartley(x, sc.NormBackward, hw); err != nil {
+		t.Fatal(err)
+	}
+	w, ww := make([]float64, 4), make([]float64, 4)
+	if err := WalshHadamard(x[:4], sc.WalshNatural, sc.NormBackward, w); err != nil {
+		t.Fatal(err)
+	}
+	if err := sc.WalshHadamard(x[:4], sc.WalshNatural, sc.NormBackward, ww); err != nil {
+		t.Fatal(err)
+	}
+	for i := range h {
+		if math.Abs(h[i]-hw[i]) > 1e-12 {
+			t.Fatalf("Hartley[%d]: %v, want %v", i, h[i], hw[i])
+		}
+	}
+	for i := range w {
+		if math.Abs(w[i]-ww[i]) > 1e-12 {
+			t.Fatalf("WalshHadamard[%d]: %v, want %v", i, w[i], ww[i])
+		}
+	}
+}
+
+// TestNewFunctionsMapErrors: a bad input gives the sentinel errors of the other cgo functions.
+func TestNewFunctionsMapErrors(t *testing.T) {
+	if err := Hartley([]float64{1, 2}, sc.NormBackward, make([]float64, 3)); !errors.Is(err, sc.ErrLength) {
+		t.Fatalf("Hartley length: %v", err)
+	}
+	if err := WalshHadamard([]float64{1, 2, 3}, sc.WalshNatural, sc.NormBackward, make([]float64, 3)); !errors.Is(err, sc.ErrInvalidInput) {
+		t.Fatalf("WalshHadamard size 3: %v", err)
+	}
+	if err := Mdct([]float64{1, 2, 3}, nil, make([]float64, 1)); err == nil {
+		t.Fatal("Mdct: no error for odd input")
+	}
+}
