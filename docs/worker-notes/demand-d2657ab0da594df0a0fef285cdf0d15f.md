@@ -10,3 +10,4 @@ C# build, format, tests and package replay passed. The full gate is running work
 Workspace Rust tests and doctests passed. The gate has reached the exact package replay that failed in the supplied report; I am waiting for its result before deciding whether a fix is needed.
 The gate reproduced a stale package binary: its failure references a runtime read absent from current sources. I changed the package replay to use a fresh temporary target directory, preserving every check and preventing cached old tests from running.
 The focused suite still passes (54 passed, two ignored) after the package isolation fix. Bash syntax checks passed. Direct shellcheck is not on the initial path; the gate runs its declared shell lint step.
+The second gate run has passed lint, C checks and wasm replay. Package targets now live beside the unpacked crate and are fresh on every run; all test commands remain enabled.
