@@ -172,7 +172,8 @@ def fresh() -> dict[str, list[tuple[list[str], list[float], float]]]:
     for line in (ROOT / "tests/sverif/generated/fresh_points.tsv").read_text().split("\n")[2:]:
         if line:
             fn, args, value, _upstream, scale = line.split("\t")
-            rows.setdefault(fn, []).append((args.split(";"), nums(value) if fn != "next_fast_len" else [], float(scale)))
+            values = nums(value) if fn != "next_fast_len" else []
+            rows.setdefault(fn, []).append((args.split(";"), values, float(scale)))
     return rows
 
 
@@ -365,7 +366,8 @@ class Frequencies(unittest.TestCase):
 def load_tests(loader: unittest.TestLoader, _tests: unittest.TestSuite, _pattern: str | None) -> unittest.TestSuite:
     """Register the acceptance test classes for unittest discovery."""
     return unittest.TestSuite(
-        loader.loadTestsFromTestCase(case) for case in (Replay, FreshValues, ErrorTable, Coverage, Errors, Uncertainty, Frequencies)
+        loader.loadTestsFromTestCase(case)
+        for case in (Replay, FreshValues, ErrorTable, Coverage, Errors, Uncertainty, Frequencies)
     )
 
 
