@@ -8,3 +8,5 @@ Added a shared test harness for all 11 uncertainty pairs and initial buffer, sub
 - 2026-12-27T00:33:09Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: CHANGELOG.md, docs/worker-notes/demand-d2657ab0da594df0a0fef285cdf0d15f.md, src/dft.rs, src/fourier.rs, tests/sverif.rs.
 
 Added boundary, round-trip, Fourier theorem, and DCT/DST identity tests. The first compile exposed redundant qualifications; fixed them and reran the focused suite.
+
+The focused tests exposed three test setup assumptions: irfft infers its length from out, an empty batch may return an input error, and oversized shape dimensions precede product overflow. Corrected these checks to follow their public contracts.

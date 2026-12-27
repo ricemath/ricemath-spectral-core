@@ -1509,3 +1509,229 @@ fn cosine_and_sine_kernel_identities() {
         a.reverse();near(&a,&b,1e-12);
     }
 }
+
+// D2.5: discarded imaginary endpoints, including the odd-length final complex bin.
+#[test]
+fn inverse_real_fourier_ignores_only_the_real_endpoints() {
+    for n in [1,2,3,8,9,17] {
+        let half=unpack(&lcg(701,2*(n/2+1)));
+        let mut changed=half.clone();changed[0].im=1e100;
+        if n%2==0 {changed[n/2].im=-1e100;}
+        let mut a=vec![0.0;n];let mut b=a.clone();
+        let mut w=vec![Complex::ZERO;fft_scratch_len(n)];
+        ricemath_spectral_core::irfft(&half,Norm::Backward,&mut a,&mut w).unwrap();
+        ricemath_spectral_core::irfft(&changed,Norm::Backward,&mut b,&mut w).unwrap();
+        assert_eq!(a.iter().map(|v|v.to_bits()).collect::<Vec<_>>(),b.iter().map(|v|v.to_bits()).collect::<Vec<_>>());
+        let expected:Vec<_>=(0..n).map(|j| {
+            let mut sum=half[0].re;
+            for (k,v) in half.iter().enumerate().skip(1) {
+                let angle=core::f64::consts::TAU*number(j*k)/number(n);
+                sum+=if 2*k==n {v.re*angle.cos()} else {2.0*(v.re*angle.cos()-v.im*angle.sin())};
+            }
+            sum/number(n)
+        }).collect();
+        near(&a,&expected,1e-12);
+    }
+}
+
+// D2.6-D2.8, D2.16, D2.20: build A by applying the value map to basis vectors.
+// Sum A_ij*A_kj*s_j^2 directly; this does not use the uncertainty implementation.
+#[test]
+fn uncertainty_pairs_match_basis_sums_and_plain_value_bits() {
+    for c in linear_cases() {
+        let n=c.input*if c.complex_input {2} else {1};
+        let x=lcg(702,n);
+        let sd:Vec<_>=(0..n).map(|j|0.1+number(j)*0.03).collect();
+        let (plain,_)=(c.call)(&x,None,c.output,c.output,c.scratch).unwrap();
+        let (out,variance)=(c.call)(&x,Some(&sd),c.output,c.output,c.scratch).unwrap();
+        assert_eq!(plain.iter().map(|v|v.to_bits()).collect::<Vec<_>>(),out.iter().map(|v|v.to_bits()).collect::<Vec<_>>(),"{}",c.name);
+        let mut expected=vec![0.0;variance.len()];
+        for (j,sigma) in sd.iter().enumerate() {
+            let mut basis=vec![0.0;n];basis[j]=1.0;
+            let response=(c.call)(&basis,None,c.output,c.output,c.scratch).unwrap().0;
+            if c.complex_output {
+                for (k,v) in response.chunks_exact(2).enumerate() {
+                    expected[3*k]+=v[0]*v[0]*sigma*sigma;
+                    expected[3*k+1]+=v[1]*v[1]*sigma*sigma;
+                    expected[3*k+2]+=v[0]*v[1]*sigma*sigma;
+                }
+            } else {
+                for (target,value) in expected.iter_mut().zip(response) {*target+=value*value*sigma*sigma;}
+            }
+        }
+        near(&variance,&expected,1e-12);
+        let (_,zero)=(c.call)(&x,Some(&vec![0.0;n]),c.output,c.output,c.scratch).unwrap();
+        assert!(zero.iter().all(|v|*v==0.0),"{}",c.name);
+    }
+}
+
+#[cfg(test)]
+fn real_coefficient(n:usize,j:usize,k:usize,kind:RealKind,norm:Norm)->f64 {
+    let len=number(n);let a=number(j);let b=number(k);
+    let (a,b,d,sine)=match kind {
+        RealKind::Dct1=>(a,b,len-1.0,false),
+        RealKind::Dct2=>(a+0.5,b,len,false),
+        RealKind::Dct3=>(a,b+0.5,len,false),
+        RealKind::Dct4=>(a+0.5,b+0.5,len,false),
+        RealKind::Dst1=>(a+1.0,b+1.0,len+1.0,true),
+        RealKind::Dst2=>(a+0.5,b+1.0,len,true),
+        RealKind::Dst3=>(a+1.0,b+0.5,len,true),
+        RealKind::Dst4=>(a+0.5,b+0.5,len,true),
+        _=>panic!("only kinds I-IV are in this check"),
+    };
+    let angle=core::f64::consts::PI*a*b/d;
+    let mut value=2.0*if sine {angle.sin()} else {angle.cos()};
+    let input_endpoint=match kind {
+        RealKind::Dct1=>j==0||j==n-1,
+        RealKind::Dct3=>j==0,
+        RealKind::Dst3=>j==n-1,
+        _=>false,
+    };
+    if input_endpoint {value*=if norm==Norm::Ortho {0.5_f64.sqrt()} else {0.5};}
+    if norm==Norm::Ortho {
+        let output_endpoint=match kind {
+            RealKind::Dct1=>k==0||k==n-1,
+            RealKind::Dct2=>k==0,
+            RealKind::Dst2=>k==n-1,
+            _=>false,
+        };
+        if output_endpoint {value/=2.0_f64.sqrt();}
+        value/=(2.0*d).sqrt();
+    } else if norm==Norm::Forward {value/=2.0*d;}
+    value
+}
+
+// D2.10-D2.12: direct orthonormal kernels with endpoint weights; squared-kernel sums.
+#[test]
+fn real_ortho_and_uncertainties_match_definition_sums() {
+    for n in [2,3,7,12] {
+        let x=lcg(703,n);let sd:Vec<_>=(0..n).map(|j|0.125*(number(j)+1.0)).collect();
+        for (_,kind) in KINDS {
+            for norm in [Norm::Backward,Norm::Forward,Norm::Ortho] {
+                let mut out=vec![0.0;n];let mut std=out.clone();
+                let mut w=vec![Complex::ZERO;real_scratch_len(n,kind)];
+                real_transform_u(&x,&sd,kind,norm,&mut out,&mut std,&mut w).unwrap();
+                let expected:Vec<_>=(0..n).map(|k|(0..n).map(|j|real_coefficient(n,j,k,kind,norm)*x[j]).sum()).collect();
+                near(&out,&expected,1e-12);
+                let expected:Vec<_>=(0..n).map(|k|(0..n).map(|j|(real_coefficient(n,j,k,kind,norm)*sd[j]).powi(2)).sum()).collect();
+                near(&std.iter().map(|v|v*v).collect::<Vec<_>>(),&expected,1e-12);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+fn coordinates(mut index:usize,shape:&[usize])->Vec<usize> {
+    let mut result=vec![0;shape.len()];
+    for axis in (0..shape.len()).rev() {result[axis]=index%shape[axis];index/=shape[axis];}
+    result
+}
+
+#[cfg(test)]
+fn nd_definition(x:&[Complex<f64>],shape:&[usize],axes:&[usize])->Vec<Complex<f64>> {
+    (0..x.len()).map(|k| {
+        let kc=coordinates(k,shape);
+        x.iter().enumerate().fold(Complex::ZERO,|sum,(j,value)| {
+            let jc=coordinates(j,shape);
+            if (0..shape.len()).any(|a|!axes.contains(&a)&&jc[a]!=kc[a]) {return sum;}
+            let angle=-core::f64::consts::TAU*axes.iter().map(|&a|number(jc[a]*kc[a])/number(shape[a])).sum::<f64>();
+            sum+*value*Complex::new(angle.cos(),angle.sin())
+        })
+    }).collect()
+}
+
+// D2.13-D2.15: direct N-dimensional sums in numpy C-order and axes conventions.
+#[test]
+fn multidimensional_fourier_matches_definition() {
+    for shape in [&[3,4][..],&[2,3,5][..],&[4,1,6][..],&[4,5][..],&[3,4,6][..],&[2,7][..]] {
+        let n=shape.iter().product();let x=cx(&lcg(704,n));
+        for axes in [vec![],vec![0],(0..shape.len()).collect::<Vec<_>>(),(0..shape.len()).rev().collect()] {
+            let mut out=vec![Complex::ZERO;n];
+            let mut w=vec![Complex::ZERO;fftn_scratch_len(shape,&axes)];
+            ricemath_spectral_core::fftn(&x,shape,&axes,Direction::Forward,Norm::Backward,&mut out,&mut w).unwrap();
+            if axes.is_empty() {assert_eq!(flat(&out).iter().map(|v|v.to_bits()).collect::<Vec<_>>(),flat(&x).iter().map(|v|v.to_bits()).collect::<Vec<_>>());continue;}
+            near(&flat(&out),&flat(&nd_definition(&x,shape,&axes)),1e-12);
+            let real:Vec<_>=x.iter().map(|v|v.re).collect();
+            let real_complex:Vec<_>=real.iter().map(|v|Complex::new(*v,0.0)).collect();
+            let expected=nd_definition(&real_complex,shape,&axes);
+            let last=*axes.last().unwrap();let mut half_shape=shape.to_vec();half_shape[last]=shape[last]/2+1;
+            let mut half=vec![Complex::ZERO;half_shape.iter().product()];
+            let mut w=vec![Complex::ZERO;rfftn_scratch_len(shape,&axes)];
+            ricemath_spectral_core::rfftn(&real,shape,&axes,Norm::Backward,&mut half,&mut w).unwrap();
+            let selected:Vec<_>=expected.iter().enumerate().filter_map(|(k,v)|(coordinates(k,shape)[last]<half_shape[last]).then_some(*v)).collect();
+            near(&flat(&half),&flat(&selected),1e-12);
+        }
+    }
+}
+
+// D2.18: no arithmetic on payload bits, with independently computed shift indices.
+#[test]
+fn shifts_match_index_permutations_without_changing_bits() {
+    for shape in [&[7][..],&[8][..],&[3,4][..],&[2,3,5][..]] {
+        let n=shape.iter().product();
+        let x:Vec<_>=(0..n).map(|j|f64::from_bits(0x7ff8_0000_0000_0000+u64::try_from(j).unwrap())).collect();
+        for axes in [vec![0],(0..shape.len()).collect::<Vec<_>>()] {
+            for inverse in [false,true] {
+                let mut out=x.clone();
+                if inverse {ricemath_spectral_core::ifftshift(&mut out,shape,&axes).unwrap();}
+                else {ricemath_spectral_core::fftshift(&mut out,shape,&axes).unwrap();}
+                for (k,v) in out.iter().enumerate() {
+                    let mut c=coordinates(k,shape);
+                    for &axis in &axes {c[axis]=(c[axis]+if inverse {shape[axis]/2} else {shape[axis].div_ceil(2)})%shape[axis];}
+                    let source=c.iter().zip(shape).fold(0,|index,(item,len)|index*len+item);
+                    assert_eq!(v.to_bits(),x[source].to_bits());
+                }
+            }
+        }
+    }
+}
+
+// D2.19: apply each axis to real and imaginary parts independently as specified.
+#[test]
+fn mixed_axes_equal_separate_line_transforms() {
+    let shape=[2,3,5];let x=unpack(&lcg(705,60));
+    let kinds=[AxisKind::Fourier(Direction::Forward),AxisKind::Real(RealKind::Dct3),AxisKind::None];
+    let mut expected=x.clone();
+    for (axis,kind) in kinds.iter().enumerate() {
+        let step:usize=shape[axis+1..].iter().product();let len=shape[axis];
+        for start in 0..x.len() {
+            if start/step%len!=0 {continue;}
+            let line:Vec<_>=(0..len).map(|j|expected[start+j*step]).collect();
+            let result=match kind {
+                AxisKind::None=>line,
+                AxisKind::Fourier(direction)=>fourier(&line,*direction,Norm::Backward),
+                AxisKind::Real(kind)=> {
+                    let mut re=vec![0.0;len];let mut im=re.clone();
+                    let mut w=vec![Complex::ZERO;real_scratch_len(len,*kind)];
+                    real_transform(&line.iter().map(|v|v.re).collect::<Vec<_>>(),*kind,Norm::Backward,&mut re,&mut w).unwrap();
+                    real_transform(&line.iter().map(|v|v.im).collect::<Vec<_>>(),*kind,Norm::Backward,&mut im,&mut w).unwrap();
+                    re.into_iter().zip(im).map(|(re,im)|Complex::new(re,im)).collect()
+                }
+            };
+            for (j,v) in result.into_iter().enumerate() {expected[start+j*step]=v;}
+        }
+    }
+    let mut out=vec![Complex::ZERO;x.len()];let mut w=vec![Complex::ZERO;transform_axes_scratch_len(&shape,&kinds)];
+    ricemath_spectral_core::transform_axes(&x,&shape,&kinds,Norm::Backward,&mut out,&mut w).unwrap();
+    near(&flat(&out),&flat(&expected),1e-12);
+}
+
+// D2.21: five unequal rows, including an empty row, use each row's norm scale.
+#[test]
+fn batch_values_and_variances_have_the_bits_of_separate_calls() {
+    let offsets=[0,0,1,3,8,15];let x=unpack(&lcg(706,30));let sd=vec![Complex::new(0.2,0.3);15];
+    for norm in [Norm::Backward,Norm::Forward,Norm::Ortho] {
+        let mut out=vec![Complex::ZERO;15];let mut v=vec![ComplexVariance::ZERO;15];
+        let mut w=vec![Complex::ZERO;fft_batch_scratch_len(&offsets)];
+        fft_batch_u(&x,&sd,&offsets,Direction::Forward,norm,&mut out,&mut v,&mut w).unwrap();
+        for ends in offsets.windows(2).filter(|ends|ends[0]!=ends[1]) {
+            let (a,b)=(ends[0],ends[1]);let mut expected=vec![Complex::ZERO;b-a];let mut variance=vec![ComplexVariance::ZERO;b-a];
+            let mut w=vec![Complex::ZERO;fft_scratch_len(b-a)];
+            fft_u(&x[a..b],&sd[a..b],Direction::Forward,norm,&mut expected,&mut variance,&mut w).unwrap();
+            assert_eq!(flat(&out[a..b]).iter().map(|v|v.to_bits()).collect::<Vec<_>>(),flat(&expected).iter().map(|v|v.to_bits()).collect::<Vec<_>>());
+            for (actual,expected) in v[a..b].iter().zip(variance) {
+                assert_eq!([actual.re.to_bits(),actual.im.to_bits(),actual.covariance.to_bits()],[expected.re.to_bits(),expected.im.to_bits(),expected.covariance.to_bits()]);
+            }
+        }
+    }
+}
