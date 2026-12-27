@@ -2806,3 +2806,317 @@ fn source_has_no_explicit_panic_unwrap_or_expect() {
         }
     }
 }
+
+// D1.2-D1.3: exercise the public generic API with both supported number types.
+#[cfg(test)]
+fn generic_plain_surface<T: Float>() {
+    use ricemath_spectral_core as sc;
+    let x = [Complex::new(T::ONE, T::ZERO); 2];
+    let real = [T::ONE; 2];
+    let mut out = [Complex::ZERO; 2];
+    let mut half = [Complex::ZERO; 2];
+    let mut values = [T::ZERO; 2];
+    let mut work = vec![Complex::ZERO; 128];
+    let (d, norm) = (Direction::Forward, Norm::Backward);
+    dft_direct(&x, d, norm, &mut out).unwrap();
+    fft(&x, d, norm, &mut out, &mut work).unwrap();
+    rfft(&real, norm, &mut half, &mut work).unwrap();
+    sc::irfft(&half, norm, &mut values, &mut work).unwrap();
+    for (_, kind) in KINDS {
+        real_transform(&real, kind, norm, &mut values, &mut work).unwrap();
+        inverse_real_transform(&real, kind, norm, &mut values, &mut work).unwrap();
+    }
+    sc::fftn(&x, &[2], &[0], d, norm, &mut out, &mut work).unwrap();
+    sc::rfftn(&real, &[2], &[0], norm, &mut half, &mut work).unwrap();
+    sc::irfftn(&half, &[2], &[0], norm, &mut values, &mut work).unwrap();
+    for kind in [
+        AxisKind::None,
+        AxisKind::Fourier(d),
+        AxisKind::Real(RealKind::Dct2),
+    ] {
+        sc::transform_axes(&x, &[2], &[kind], norm, &mut out, &mut work).unwrap();
+    }
+    fft_batch(&x, &[0, 2], d, norm, &mut out, &mut work).unwrap();
+    fftfreq(T::ONE, &mut values).unwrap();
+    rfftfreq(2, T::ONE, &mut values).unwrap();
+    sc::fftshift(&mut out, &[2], &[0]).unwrap();
+    sc::ifftshift(&mut out, &[2], &[0]).unwrap();
+    hartley(&real, norm, &mut values).unwrap();
+    sc::inverse_hartley(&real, norm, &mut values).unwrap();
+    for order in [WalshOrder::Natural, WalshOrder::Sequency] {
+        walsh_hadamard(&real, order, norm, &mut values).unwrap();
+        sc::inverse_walsh_hadamard(&real, order, norm, &mut values).unwrap();
+    }
+    mdct(&[T::ONE; 4], &[T::ONE; 4], &mut values).unwrap();
+    sc::imdct(&real, &[T::ONE; 4], &mut [T::ZERO; 4]).unwrap();
+    let p: sc::Polar<T> = polar(
+        x[0],
+        ComplexVariance {
+            re: T::ZERO,
+            im: T::ZERO,
+            covariance: T::ZERO,
+        },
+    )
+    .unwrap();
+    assert_eq!(p.amplitude, T::ONE);
+}
+
+#[cfg(test)]
+fn generic_uncertainty_surface<T: Float>() {
+    let x = [Complex::new(T::ONE, T::ZERO); 2];
+    let sd = [Complex::new(T::ZERO, T::ZERO); 2];
+    let real = [T::ONE; 2];
+    let mut out = [Complex::ZERO; 2];
+    let mut values = [T::ZERO; 2];
+    let mut std_out = [T::ZERO; 2];
+    let mut var = [ComplexVariance {
+        re: T::ZERO,
+        im: T::ZERO,
+        covariance: T::ZERO,
+    }; 2];
+    let mut work = vec![Complex::ZERO; 128];
+    let (d, norm) = (Direction::Forward, Norm::Backward);
+    dft_direct_u(&x, &sd, d, norm, &mut out, &mut var).unwrap();
+    fft_u(&x, &sd, d, norm, &mut out, &mut var, &mut work).unwrap();
+    rfft_u(&real, &[T::ZERO], norm, &mut out, &mut var, &mut work).unwrap();
+    irfft_u(&x, &sd, norm, &mut values, &mut std_out, &mut work).unwrap();
+    real_transform_u(
+        &real,
+        &[T::ZERO],
+        RealKind::Dct2,
+        norm,
+        &mut values,
+        &mut std_out,
+        &mut work,
+    )
+    .unwrap();
+    fftn_u(&x, &sd, &[2], &[0], d, norm, &mut out, &mut var, &mut work).unwrap();
+    rfftn_u(
+        &real,
+        &[T::ZERO],
+        &[2],
+        &[0],
+        norm,
+        &mut out,
+        &mut var,
+        &mut work,
+    )
+    .unwrap();
+    irfftn_u(
+        &x,
+        &sd,
+        &[2],
+        &[0],
+        norm,
+        &mut values,
+        &mut std_out,
+        &mut work,
+    )
+    .unwrap();
+    transform_axes_u(
+        &x,
+        &sd,
+        &[2],
+        &[AxisKind::Fourier(d)],
+        norm,
+        &mut out,
+        &mut var,
+        &mut work,
+    )
+    .unwrap();
+    fft_batch_u(&x, &sd, &[0, 2], d, norm, &mut out, &mut var, &mut work).unwrap();
+    hartley_u(&real, &[T::ZERO], norm, &mut values, &mut std_out).unwrap();
+    assert!(std_out.iter().all(|v| *v == T::ZERO));
+}
+
+#[test]
+fn all_generic_functions_accept_f32_and_f64() {
+    generic_plain_surface::<f32>();
+    generic_plain_surface::<f64>();
+    generic_uncertainty_surface::<f32>();
+    generic_uncertainty_surface::<f64>();
+}
+
+// D4.14: compare two independent public transform paths.
+#[test]
+fn hartley_equals_fourier_real_minus_imaginary() {
+    for n in [1, 2, 3, 5, 8, 12, 17] {
+        let x = lcg(910, n);
+        let z: Vec<_> = x.iter().map(|v| Complex::new(*v, 0.0)).collect();
+        for norm in [Norm::Backward, Norm::Forward, Norm::Ortho] {
+            let spectrum = fourier(&z, Direction::Forward, norm);
+            let mut got = vec![0.0; n];
+            hartley(&x, norm, &mut got).unwrap();
+            near(
+                &got,
+                &spectrum.iter().map(|v| v.re - v.im).collect::<Vec<_>>(),
+                1e-12,
+            );
+        }
+    }
+}
+
+// D4.16: all integers in the stated bounded range, not selected points.
+#[test]
+fn fast_lengths_are_monotone_idempotent_and_minimal() {
+    let mut previous = 0;
+    for n in 1..=2000 {
+        let got = next_fast_len(n).unwrap();
+        assert!(got >= n && got >= previous);
+        assert_eq!(next_fast_len(got).unwrap(), got);
+        let smooth = |mut v: usize| {
+            for prime in [2, 3, 5] {
+                while v % prime == 0 {
+                    v /= prime;
+                }
+            }
+            v == 1
+        };
+        assert!(smooth(got));
+        assert!((n..got).all(|v| !smooth(v)));
+        previous = got;
+    }
+}
+
+// D4.17-D4.18: check bin labels, both shift orders and multidimensional axis subsets.
+#[test]
+fn frequencies_and_shift_inverses_obey_the_index_rules() {
+    use ricemath_spectral_core::{fftshift, ifftshift};
+    for n in 1..=20 {
+        for spacing in [0.1, 1.0, 2.5, -1.0] {
+            let mut bins = vec![0.0; n];
+            fftfreq(spacing, &mut bins).unwrap();
+            for (k, value) in bins.iter().enumerate() {
+                let signed = if k < n.div_ceil(2) {
+                    number(k)
+                } else {
+                    number(k) - number(n)
+                };
+                near(&[*value], &[signed / (number(n) * spacing)], 1e-15);
+                assert!(!bins[..k].contains(value));
+            }
+            near(
+                &[bins.iter().sum()],
+                &[if n % 2 == 0 { -0.5 / spacing } else { 0.0 }],
+                1e-14,
+            );
+            fftshift(&mut bins, &[n], &[0]).unwrap();
+            assert!(bins.windows(2).all(|v| if spacing > 0.0 {
+                v[0] < v[1]
+            } else {
+                v[0] > v[1]
+            }));
+        }
+    }
+    for shape in [vec![5], vec![6], vec![3, 4], vec![2, 3, 5]] {
+        let n = shape.iter().product();
+        let original: Vec<_> = (0..n).collect();
+        for mask in 0..(1 << shape.len()) {
+            let axes: Vec<_> = (0..shape.len()).filter(|a| mask & (1 << a) != 0).collect();
+            for reverse in [false, true] {
+                let mut x = original.clone();
+                if reverse {
+                    ifftshift(&mut x, &shape, &axes).unwrap();
+                    fftshift(&mut x, &shape, &axes).unwrap();
+                } else {
+                    fftshift(&mut x, &shape, &axes).unwrap();
+                    ifftshift(&mut x, &shape, &axes).unwrap();
+                }
+                assert_eq!(x, original);
+            }
+        }
+    }
+}
+
+// D4.19 and D4.23: all eleven maps, with covariance determinants for complex outputs.
+#[test]
+fn variances_are_positive_semidefinite_and_scale_quadratically() {
+    for c in linear_cases() {
+        let n = c.input * if c.complex_input { 2 } else { 1 };
+        let x = lcg(911, n);
+        let sd: Vec<_> = (0..n).map(|j| 0.1 + number(j) * 0.03).collect();
+        let scaled: Vec<_> = sd.iter().map(|s| 3.0 * s).collect();
+        let (_, var) = (c.call)(&x, Some(&sd), c.output, c.output, c.scratch).unwrap();
+        let (_, large) = (c.call)(&x, Some(&scaled), c.output, c.output, c.scratch).unwrap();
+        near(
+            &large,
+            &var.iter().map(|v| 9.0 * v).collect::<Vec<_>>(),
+            1e-12,
+        );
+        if c.complex_output {
+            for v in var.chunks_exact(3) {
+                assert!(v[0] >= 0.0 && v[1] >= 0.0);
+                assert!(v[0] * v[1] - v[2] * v[2] >= -1e-14 * (v[0] * v[1]).max(1.0));
+            }
+        } else {
+            assert!(var.iter().all(|v| *v >= 0.0));
+        }
+        let (_, tiny) =
+            (c.call)(&x, Some(&vec![1e-300; n]), c.output, c.output, c.scratch).unwrap();
+        assert!(
+            tiny.iter()
+                .all(|v| v.is_finite() && v.abs() < f64::MIN_POSITIVE),
+            "{}",
+            c.name
+        );
+    }
+}
+
+// D4.21: sentinel scratch must be overwritten before it affects a result.
+#[test]
+fn scratch_contents_do_not_change_fourier_or_real_transform_bits() {
+    for n in [2, 3, 5, 8, 11, 25] {
+        let x = cx(&lcg(912, 2 * n));
+        let mut baseline = vec![Complex::ZERO; n];
+        for norm in [Norm::Backward, Norm::Forward, Norm::Ortho] {
+            for d in [Direction::Forward, Direction::Inverse] {
+                fft(
+                    &x,
+                    d,
+                    norm,
+                    &mut baseline,
+                    &mut vec![Complex::ZERO; fft_scratch_len(n)],
+                )
+                .unwrap();
+                for sentinel in [0.0, 37.0, f64::NAN] {
+                    let mut out = vec![Complex::ZERO; n];
+                    fft(
+                        &x,
+                        d,
+                        norm,
+                        &mut out,
+                        &mut vec![Complex::new(sentinel, sentinel); fft_scratch_len(n)],
+                    )
+                    .unwrap();
+                    assert_eq!(
+                        flat(&out).iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                        flat(&baseline)
+                            .iter()
+                            .map(|v| v.to_bits())
+                            .collect::<Vec<_>>()
+                    );
+                }
+            }
+            let real = lcg(913, n);
+            for (_, kind) in KINDS {
+                let len = real_scratch_len(n, kind);
+                let mut first = vec![0.0; n];
+                let mut second = vec![0.0; n];
+                real_transform(&real, kind, norm, &mut first, &mut vec![Complex::ZERO; len])
+                    .unwrap();
+                real_transform(
+                    &real,
+                    kind,
+                    norm,
+                    &mut second,
+                    &mut vec![Complex::new(f64::NAN, f64::NAN); len],
+                )
+                .unwrap();
+                assert_eq!(
+                    first.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                    second.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+                );
+            }
+        }
+    }
+}
