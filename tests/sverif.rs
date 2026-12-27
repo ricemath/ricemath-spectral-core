@@ -3464,7 +3464,7 @@ fn scratch_run<T: Float>(fill: f64) -> Vec<Vec<u64>> {
     for shape in [[2_usize, 4], [3, 5]] {
         let (n, bins) = (shape[0] * shape[1], shape[0] * (shape[1] / 2 + 1));
         let (axes, sc_len) = ([0_usize, 1], fftn_scratch_len(&shape, &[0, 1]));
-        let (x, sd) = (cplx(n, 9), cplx(n, 10));
+        let (x, sd) = (cplx(n, 9), pc(n, 10));
         let (mut o, mut v) = (vec![Complex::ZERO; n], zero_var(n));
         sc::fftn(&x, &shape, &axes, d, nm, &mut o, &mut work(sc_len)).unwrap();
         all.push(bits_of_c(&o));
@@ -3480,14 +3480,14 @@ fn scratch_run<T: Float>(fill: f64) -> Vec<Vec<u64>> {
         )
         .unwrap();
         all.push([bits_of_c(&o), bits_of_v(&v)].concat());
-        let (r, rs) = (real(n, 11), real(n, 12));
+        let (r, rs) = (real(n, 11), pr(n, 12));
         let (mut h, mut hv) = (vec![Complex::ZERO; bins], zero_var(bins));
         let rl = rfftn_scratch_len(&shape, &axes);
         sc::rfftn(&r, &shape, &axes, nm, &mut h, &mut work(rl)).unwrap();
         all.push(bits_of_c(&h));
         rfftn_u(&r, &rs, &shape, &axes, nm, &mut h, &mut hv, &mut work(rl)).unwrap();
         all.push([bits_of_c(&h), bits_of_v(&hv)].concat());
-        let (hx, hs) = (cplx(bins, 13), cplx(bins, 14));
+        let (hx, hs) = (cplx(bins, 13), pc(bins, 14));
         let (mut b, mut bs) = (vec![T::ZERO; n], vec![T::ZERO; n]);
         let il = irfftn_scratch_len(&shape, &axes);
         sc::irfftn(&hx, &shape, &axes, nm, &mut b, &mut work(il)).unwrap();
@@ -3499,7 +3499,7 @@ fn scratch_run<T: Float>(fill: f64) -> Vec<Vec<u64>> {
     let kinds = [AxisKind::Fourier(d), AxisKind::Real(RealKind::Dct2)];
     let shape = [3_usize, 4];
     let tl = transform_axes_scratch_len(&shape, &kinds);
-    let (x, sd) = (cplx(12, 15), cplx(12, 16));
+    let (x, sd) = (cplx(12, 15), pc(12, 16));
     let (mut o, mut v) = (vec![Complex::ZERO; 12], zero_var(12));
     sc::transform_axes(&x, &shape, &kinds, nm, &mut o, &mut work(tl)).unwrap();
     all.push(bits_of_c(&o));
@@ -3508,7 +3508,7 @@ fn scratch_run<T: Float>(fill: f64) -> Vec<Vec<u64>> {
     // 6. fft_batch, fft_batch_u.
     let off = [0_usize, 3, 7];
     let bl = fft_batch_scratch_len(&off);
-    let (x, sd) = (cplx(7, 17), cplx(7, 18));
+    let (x, sd) = (cplx(7, 17), pc(7, 18));
     let (mut o, mut v) = (vec![Complex::ZERO; 7], zero_var(7));
     fft_batch(&x, &off, d, nm, &mut o, &mut work(bl)).unwrap();
     all.push(bits_of_c(&o));
@@ -3614,5 +3614,5 @@ fn native_wasm_bits() {
     for v in [p.amplitude, p.amplitude_std_dev, p.phase, p.phase_std_dev] {
         bytes.extend(v.to_le_bytes());
     }
-    assert_eq!(format!("{:016x}", fnv(&bytes)), "0000000000000000");
+    assert_eq!(format!("{:016x}", fnv(&bytes)), "83d4e793496eeef0");
 }
