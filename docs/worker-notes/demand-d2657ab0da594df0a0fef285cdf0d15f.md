@@ -18,3 +18,4 @@ The final gate run uses a writable temporary XDG cache. The package replay fix r
 The writable-cache gate run passed the initial language checks and is continuing through R, Java and C#. No additional source changes are needed.
 R and Java passed with the writable cache; C# also built without warnings. The gate is continuing toward the fresh package replay and Go analysis.
 The final run passed the fresh package replay again and is continuing through no_std and language checks. No further failure has appeared.
+The writable cache resolved the Go analyzer failure. Go lint, race tests and cross builds passed. The gate has reached Ada checks.
