@@ -49,3 +49,7 @@ The source audit now embeds the source text and needs no runtime path. The fresh
 The fresh gate build passed R and Java and reached C#. The completed source audit now uses embedded text, so it is independent of package extraction paths.
 
 The fresh gate passed C# and package replay and is compiling the full Rust suite. The next crate package replay will check the embedded-source audit.
+
+The fresh Rust workspace tests passed. The gate is compiling and testing the packaged crate with the embedded-source audit.
+
+The fresh package replay passed all 141 tests, including the embedded-source audit. The gate also passed no_std, docs and the microcontroller build and reached Excel.
