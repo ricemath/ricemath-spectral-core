@@ -508,7 +508,7 @@ The new tests/package_tested_as_shipped.rs::local_temporary_directory_is_isolate
 runs the gate's actual package block with TMPDIR below target.
 Before the fix it failed with the workspace-discovery error quoted above.
 
-Validation so far:
+Validation for R3-5:
 
 - The three new regressions failed before their fixes.
 - python3 -I tools/check_fixtures.py: fixtures: OK.
@@ -518,5 +518,11 @@ Validation so far:
 - Local package regression: passed in 16.22 seconds.
 - Oracle regeneration: both tables and the manifest are byte-identical.
 - The original shared fixture table has no diff against the supplied base.
+- The new table has 193 rows: 162 numeric rows and 31 error rows.
+- TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh: exit 0; last line GATE GREEN.
+- The full gate passed workspace tests, both package replays, no_std tests,
+  all binding stages and user-page checks with the temporary folder in the checkout.
+- F6 is closed by this run. The unrelated open parts of F4 remain open.
+
 
 SVERIF: B 2026-12-27 20dcd9889e01e42cfbc72f089622d12f3d9dd156
