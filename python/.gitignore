@@ -2,3 +2,4 @@ pyrmathspectralcore/_lib/
 build/
 dist/
 *.egg-info/
+/NOTICE

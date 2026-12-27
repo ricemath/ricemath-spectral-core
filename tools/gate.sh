@@ -18,6 +18,10 @@ python3 -I tools/check_fixtures.py
 step "bibliography register"
 python3 -I tools/bibliography.py --check
 
+step "third-party notices: NOTICE has the licence texts of the compiled crates, and its copy in go/ is equal"
+python3 -I tools/third_party_notices.py --check
+cmp NOTICE go/NOTICE
+
 step "cargo fmt --check"
 cargo fmt --all --check
 
@@ -53,6 +57,8 @@ if rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown;
   cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-spectral-core-wasm
   W=target/wasm32-unknown-unknown/release/ricemath_spectral_core_wasm.wasm
   cp "$W" wasm/js/spectral_core.wasm
+  cp NOTICE wasm/js/NOTICE
+  cmp NOTICE wasm/js/NOTICE
   if have node; then node wasm/js/test.mjs "$W"; fi
 else
   echo "SKIPPED: rust target wasm32-unknown-unknown is not installed on this host"
@@ -71,6 +77,30 @@ if have python3; then
   if ! have mypy; then echo "FAILED: mypy is not installed; the Python type check is required"; exit 1; fi
   mypy --config-file python/pyproject.toml python/pyrmathspectralcore
   bash python/test.sh
+  step "Python wheel: the licence files and NOTICE of the wheel equal the root files"
+  if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
+    cp LICENSE-MIT LICENSE-APACHE NOTICE python/
+    rm -rf target/notice-wheel
+    python3 -m pip wheel --no-deps --no-build-isolation -q -w target/notice-wheel ./python
+    python3 -I - target/notice-wheel LICENSE-MIT LICENSE-APACHE NOTICE <<'PYEOF'
+import glob, sys, zipfile
+from pathlib import Path
+wheels = glob.glob(sys.argv[1] + "/*.whl")
+if len(wheels) != 1:
+    sys.exit("expected exactly one wheel, found %d" % len(wheels))
+with zipfile.ZipFile(wheels[0]) as z:
+    names = z.namelist()
+    for name in sys.argv[2:]:
+        found = [n for n in names if n.endswith("/licenses/" + name)]
+        if len(found) != 1:
+            sys.exit("the wheel has no licence file " + name)
+        if z.read(found[0]) != Path(name).read_bytes():
+            sys.exit("the wheel copy of " + name + " differs from the root file")
+print("wheel licence files equal the root files")
+PYEOF
+  else
+    echo "SKIPPED: python3 setuptools or wheel is not installed; the wheel licence check"
+  fi
 fi
 step "R package: build the C library, install the package, run the testthat tests"
 if have Rscript && have R && Rscript -e 'quit(status = !requireNamespace("testthat", quietly = TRUE))' >/dev/null 2>&1; then
