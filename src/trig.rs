@@ -238,8 +238,26 @@ fn hartley_core<T: Float>(x: &[T], sd: Option<&[T]>, norm: Norm, inverse: bool, 
 ///
 /// Backward norm: no scale. Forward norm: scale `1/n`. Ortho norm: scale `1/sqrt(n)`. The transform is its own inverse up to the scale. The cost is `n^2`.
 ///
+/// # Units
+/// `x` has any unit `u`; `out` has the unit `u`. The index `j` and `k` are unitless sample numbers.
+///
+/// # Float rule
+/// `T` is `f32` or `f64` (the sealed trait `Float`). The sums run in `T` and are rounded in `T`: an `f32` call has the error of `f32` arithmetic, with no hidden `f64` step. Constants such as pi come from `f64` and are rounded to `T`.
+///
 /// # Errors
-/// `x` empty or not finite; `out` of a different length from `x`.
+/// `x` empty or not finite; `out` of a different length from `x`. On an error `out` is unchanged: each check runs before the first write.
+///
+/// # Examples
+/// ```
+/// # fn main() -> Result<(), ricemath_spectral_core::Error> {
+/// use ricemath_spectral_core::{hartley, Norm};
+/// let mut out = [0.0_f64; 4];
+/// hartley(&[1.0, 2.0, 3.0, 4.0], Norm::Backward, &mut out)?;
+/// let want = [10.0, -4.0, -2.0, 0.0];
+/// assert!(out.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-12));
+/// # Ok(())
+/// # }
+/// ```
 ///
 /// # References
 ///
@@ -252,8 +270,27 @@ pub fn hartley<T: Float>(x: &[T], norm: Norm, out: &mut [T]) -> Result<(), Error
 
 /// Inverse of [`hartley`]: the same sum with the scale of the other direction.
 ///
+/// # Units
+/// The same as [`hartley`]: `out` has the unit of `x`.
+///
+/// # Float rule
+/// `T` is `f32` or `f64` (the sealed trait `Float`). The sums run in `T` and are rounded in `T`: an `f32` call has the error of `f32` arithmetic, with no hidden `f64` step. Constants such as pi come from `f64` and are rounded to `T`.
+///
 /// # Errors
-/// The same as [`hartley`].
+/// The same as [`hartley`]: `x` empty or not finite; `out` of a different length from `x`. On an error `out` is unchanged.
+///
+/// # Examples
+/// ```
+/// # fn main() -> Result<(), ricemath_spectral_core::Error> {
+/// use ricemath_spectral_core::{hartley, inverse_hartley, Norm};
+/// let x = [1.0_f64, 2.0, 3.0, 4.0];
+/// let (mut y, mut back) = ([0.0; 4], [0.0; 4]);
+/// hartley(&x, Norm::Backward, &mut y)?;
+/// inverse_hartley(&y, Norm::Backward, &mut back)?;
+/// assert!(back.iter().zip(x).all(|(a, b)| (a - b).abs() < 1e-12));
+/// # Ok(())
+/// # }
+/// ```
 ///
 /// # References
 ///
@@ -266,8 +303,30 @@ pub fn inverse_hartley<T: Float>(x: &[T], norm: Norm, out: &mut [T]) -> Result<(
 
 /// [`hartley`] with the exact standard uncertainty of each result.
 ///
+/// # Units
+/// `x` and `out` have the unit `u`. `std_dev` and `std_out` have the same unit `u`: one standard uncertainty for each sample.
+///
+/// # Float rule
+/// `T` is `f32` or `f64` (the sealed trait `Float`). The sums run in `T` and are rounded in `T`: an `f32` call has the error of `f32` arithmetic, with no hidden `f64` step. Constants such as pi come from `f64` and are rounded to `T`.
+///
+/// # Uncertainty assumptions
+/// The transform is linear, so `std_out[k]^2 = sum_j (std_dev[j] * (cos + sin))^2` is exact, not a first-order estimate. It assumes that the errors of the samples are independent (no covariance between samples). The scale of `norm` applies to `std_out` as to `out`. `std_dev` has one value for all samples or one for each sample. See the uncertainty rule in PLAN.md.
+///
 /// # Errors
-/// The errors of [`hartley`]; `std_dev` of a wrong length or not finite and not negative; `std_out` of a different length from `x`.
+/// The errors of [`hartley`]; `std_dev` of a wrong length or not finite and not negative; `std_out` of a different length from `x`. On an error `out` and `std_out` are unchanged.
+///
+/// # Examples
+/// ```
+/// # fn main() -> Result<(), ricemath_spectral_core::Error> {
+/// use ricemath_spectral_core::{hartley_u, Norm};
+/// let (mut out, mut sd) = ([0.0_f64; 2], [0.0_f64; 2]);
+/// hartley_u(&[1.0, 2.0], &[0.5], Norm::Backward, &mut out, &mut sd)?;
+/// // y = [x0 + x1, x0 - x1]; each uncertainty is 0.5 * sqrt(2).
+/// assert!((out[0] - 3.0).abs() < 1e-12 && (out[1] + 1.0).abs() < 1e-12);
+/// assert!(sd.iter().all(|s| (s - 0.5 * 2.0_f64.sqrt()).abs() < 1e-12));
+/// # Ok(())
+/// # }
+/// ```
 ///
 /// # References
 ///
@@ -311,8 +370,25 @@ fn check_mdct<T: Float>(
 ///
 /// The caller gives the window (length `2N`). With a Princen-Bradley window (`w[n]^2 + w[n+N]^2 = 1`) the blocks that [`imdct`] returns add up to the signal when they overlap by `N`.
 ///
+/// # Units
+/// `x` has the unit `u`; the window is unitless; `out` has the unit `u`.
+///
+/// # Float rule
+/// `T` is `f32` or `f64` (the sealed trait `Float`). The sums run in `T` and are rounded in `T`: an `f32` call has the error of `f32` arithmetic, with no hidden `f64` step. Constants such as pi come from `f64` and are rounded to `T`.
+///
 /// # Errors
-/// `x` of zero or odd length; `window` of a different length from `x`; `out` of a length other than `N`; a value not finite.
+/// `x` of zero or odd length; `window` of a different length from `x`; `out` of a length other than `N`; a value not finite. On these errors `out` is unchanged. `Error::Overflow` (an index product that does not fit `usize`, only for a block of an impossible size) can leave `out` partly written.
+///
+/// # Examples
+/// ```
+/// # fn main() -> Result<(), ricemath_spectral_core::Error> {
+/// use ricemath_spectral_core::mdct;
+/// let mut out = [0.0_f64; 1];
+/// mdct(&[1.0, 2.0], &[1.0, 1.0], &mut out)?;
+/// assert!((out[0] + 2.0).abs() < 1e-12);
+/// # Ok(())
+/// # }
+/// ```
 ///
 /// # References
 ///
@@ -335,8 +411,25 @@ pub fn mdct<T: Float>(x: &[T], window: &[T], out: &mut [T]) -> Result<(), Error>
 ///
 /// Add the blocks with an overlap of `N` samples (overlap-add) to get the signal back.
 ///
+/// # Units
+/// `x` has the unit `u`; the window is unitless; `out` has the unit `u`.
+///
+/// # Float rule
+/// `T` is `f32` or `f64` (the sealed trait `Float`). The sums run in `T` and are rounded in `T`: an `f32` call has the error of `f32` arithmetic, with no hidden `f64` step. Constants such as pi come from `f64` and are rounded to `T`.
+///
 /// # Errors
-/// `x` empty; `window` of a length other than `2N`; `out` of a length other than `2N`; a value not finite.
+/// `x` empty; `window` of a length other than `2N`; `out` of a length other than `2N`; a value not finite. On these errors `out` is unchanged. `Error::Overflow` can leave `out` partly written, as in [`mdct`].
+///
+/// # Examples
+/// ```
+/// # fn main() -> Result<(), ricemath_spectral_core::Error> {
+/// use ricemath_spectral_core::imdct;
+/// let mut out = [0.0_f64; 2];
+/// imdct(&[-2.0], &[1.0, 1.0], &mut out)?;
+/// assert!(out[0].abs() < 1e-12 && (out[1] - 4.0).abs() < 1e-12);
+/// # Ok(())
+/// # }
+/// ```
 ///
 /// # References
 ///
@@ -456,8 +549,25 @@ fn permute<T: Float>(out: &mut [T], bits: u32, inverse: bool) {
 ///
 /// In sequency order the rows are sorted by their number of sign changes. Backward norm: no scale. Forward norm: scale `1/n`. Ortho norm: scale `1/sqrt(n)`.
 ///
+/// # Units
+/// `x` has the unit `u`; `out` has the unit `u`.
+///
+/// # Float rule
+/// `T` is `f32` or `f64` (the sealed trait `Float`). The sums run in `T` and are rounded in `T`: an `f32` call has the error of `f32` arithmetic, with no hidden `f64` step. The sums use only additions and subtractions, so for integer-valued input that fits the mantissa the result is exact.
+///
 /// # Errors
-/// `x` empty, not finite, or of a length that is not a power of two; `out` of a different length from `x`.
+/// `x` empty, not finite, or of a length that is not a power of two; `out` of a different length from `x`. On an error `out` is unchanged: each check runs before the first write.
+///
+/// # Examples
+/// ```
+/// # fn main() -> Result<(), ricemath_spectral_core::Error> {
+/// use ricemath_spectral_core::{walsh_hadamard, Norm, WalshOrder};
+/// let mut out = [0.0_f64; 4];
+/// walsh_hadamard(&[1.0, 2.0, 3.0, 4.0], WalshOrder::Natural, Norm::Backward, &mut out)?;
+/// assert_eq!(out, [10.0, -2.0, -4.0, 0.0]);
+/// # Ok(())
+/// # }
+/// ```
 ///
 /// # References
 ///
@@ -473,8 +583,25 @@ pub fn walsh_hadamard<T: Float>(
 
 /// Inverse of [`walsh_hadamard`] for the same `order` and `norm`.
 ///
+/// # Units
+/// `x` and `out` have the same unit `u`.
+///
+/// # Float rule
+/// `T` is `f32` or `f64` (the sealed trait `Float`). The sums run in `T` and are rounded in `T`: an `f32` call has the error of `f32` arithmetic, with no hidden `f64` step. The sums use only additions and subtractions; a scale of `1/n` with `n` a power of two is exact.
+///
 /// # Errors
-/// The same as [`walsh_hadamard`].
+/// The same as [`walsh_hadamard`]. On an error `out` is unchanged.
+///
+/// # Examples
+/// ```
+/// # fn main() -> Result<(), ricemath_spectral_core::Error> {
+/// use ricemath_spectral_core::{inverse_walsh_hadamard, Norm, WalshOrder};
+/// let mut out = [0.0_f64; 4];
+/// inverse_walsh_hadamard(&[10.0, -2.0, -4.0, 0.0], WalshOrder::Natural, Norm::Backward, &mut out)?;
+/// assert_eq!(out, [1.0, 2.0, 3.0, 4.0]);
+/// # Ok(())
+/// # }
+/// ```
 ///
 /// # References
 ///

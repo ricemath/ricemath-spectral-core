@@ -15,7 +15,7 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D1.5 | yes | `python3 -I tools/check_specs.py` -> check_specs: 18 specs, 42 functions; all spec files have status implemented. |
 | D1.6 | yes | `spec/{rfftn,irfftn,hartley,mdct,walsh_hadamard}.yaml` name the extra functions. `docs/bibliography/functions.toml:143-196` has their entries, including same-as entries. WalshOrder is a type in src/trig.rs, not a function requiring a bibliography entry. The bibliography gate checks this register. |
 | D1.7 | yes | Cargo.toml dependencies contain only libm; src/lib.rs re-exports contain no thread, ndarray or scipy backend. `cargo build --offline --no-default-features` is also in the gate. |
-| D1.8 | no | Local numpy 2.3.5 and scipy 1.16.3 callable __all__ inventory was checked again. hfft, ihfft, fht, ifht and prev_fast_len are absent from PLAN.md and the public Rust surface. This is a scope-document gap under F4; no new API is added. |
+| D1.8 | yes | PLAN.md now has a section 'Scope inventory against the local upstream' that lists hfft, ihfft, fht, ifht and prev_fast_len as excluded by decision; no API was added. Test: tests/user_pages.rs::scope_and_binding_docs. |
 | D1.9 | yes | `python3 -I tools/check_specs.py` -> check_specs: 18 specs, 42 functions. This checks names in each declared module, including the const constructor Complex::new. |
 | D1.10 | yes | Local signature audit below compares each spec signature with its declared Rust module. Whitespace and trailing argument commas are removed; argument order, mutability and return types remain in the comparison. |
 | D1.11 | yes | Cargo.toml has only libm under dependencies. src/lib.rs has no_std and forbid(unsafe_code). The source audit below finds no allocation constructs; the gate builds without default features and for the installed microcontroller target. |
@@ -120,16 +120,16 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D5.21 | yes | NaN, zero length, short output and overflow are recorded per binding: C (nan_zero_length_short_output_and_overflow_give_their_status_and_argument), cgo (TestCgoErrorTableForNaNZeroLengthOverflowAndShortOutput), Go (TestTypedErrorsForFloat32AndFloat64), Python (ErrorTable) and wasm (test.mjs section 6). Python and wasm wrappers allocate their own output, so a short caller buffer is a documented unavailable case there. |
 | D5.22 | no | The base has the C library, wasm, Go and Python ctypes packages. The only Python package under python/ uses ctypes. There is no pyo3 package or pyo3 dependency in Cargo.toml/Cargo.lock; the pyo3 part of the stated done bar is missing. |
 | D6.1 | yes | Cargo.toml sets missing_docs = deny. The gate runs workspace cargo doc with RUSTDOCFLAGS=-D warnings. |
-| D6.2 | no | src/trig.rs::hartley has a formula, norm rule, Errors and method link, but no units or f32 rule. The same omission appears in mdct and walsh_hadamard. One such counterexample refutes each-public-function wording. |
-| D6.3 | no | src/trig.rs::hartley and mdct do not state a f32 rounding or caller-type rule. src/float.rs documents supported types, but that does not satisfy the each-function wording. |
-| D6.4 | no | src/trig.rs::hartley, inverse_hartley, hartley_u, mdct, imdct, walsh_hadamard and inverse_walsh_hadamard have no fenced doc example. Passing existing doc tests does not give one example per public function. |
-| D6.5 | no | src/trig.rs::inverse_hartley says only that errors are the same as hartley. Neither doc states whether out is unchanged. Thus the each-doc requirement fails even though sentinel tests pass. |
+| D6.2 | yes | src/trig.rs doc comments of hartley, inverse_hartley, hartley_u, mdct, imdct, walsh_hadamard and inverse_walsh_hadamard now have a Units section. Test: tests/user_pages.rs::public_function_docs. |
+| D6.3 | yes | The same doc comments have a Float rule section (f32 or f64, rounding in T). Test: tests/user_pages.rs::public_function_docs. |
+| D6.4 | yes | Each of the seven functions has a fenced doc example that runs as a doc test (cargo test --doc trig: 7 passed). |
+| D6.5 | yes | The doc comments state that out is unchanged on an argument error; mdct and imdct name the Overflow exception. Test: tests/user_pages.rs::public_function_docs. |
 | D6.6 | no | `python3 -I tools/bibliography.py --check` -> bibliography: ok is a register check. docs/bibliography/functions.toml entries for fft and real_transform name sources with read = none and missing locators. The stronger claim that every function has a read source is not established; docs/missing-citations.txt records the gaps. |
 | D6.7 | no | docs/missing-citations.txt and docs/bibliography/first-gaps.txt include fft: only a paper that nobody read here; polar: no source named. These are not paid-standard-only gaps with the required closure reason. |
 | D6.8 | SKIPPED | The gate checks selected user pages and formatting. It has no complete sentence or permitted-name check over all documents. No corpus-wide language judgement is inferred from a formatting pass. |
-| D6.9 | no | README.md lacks hartley, hartley_u, inverse_hartley, mdct, imdct, walsh_hadamard and inverse_walsh_hadamard, all re-exported in src/lib.rs:43-46. The name audit below lists these seven omissions. |
-| D6.10 | no | src/dft.rs::dft_direct_u states that samples and components are independent; src/uncertainty.rs::polar states first derivative. src/trig.rs::hartley_u states exact uncertainty but does not state the independent-input assumption or link to it. |
-| D6.11 | no | PLAN.md Status says seeded and other functions come row by row; Rows item 5 still schedules bindings after Rust. The base already has the implemented transforms and bindings. This is a stale-plan finding; PLAN.md is not edited. |
+| D6.9 | yes | README.md function list now names hartley, inverse_hartley, hartley_u, mdct, imdct, walsh_hadamard, inverse_walsh_hadamard and WalshOrder. Test: tests/user_pages.rs::scope_and_binding_docs. |
+| D6.10 | yes | src/trig.rs::hartley_u has an Uncertainty assumptions section: exact for a linear transform, with independent sample errors, and a link to the PLAN.md rule. Test: tests/user_pages.rs::public_function_docs. |
+| D6.11 | yes | PLAN.md Status now says implemented and lists the trig functions; the seed wording is removed. Test: tests/user_pages.rs::scope_and_binding_docs. |
 | D6.12 | SKIPPED | The named Go, wasm, Python and C pages exist and the gate checks user pages. A function-by-function and error-map completeness audit of every binding document is not part of those checks. |
 | D7.1 | yes | tools/oracle/gen_fixtures.py sets mp.mp.dps = 40 and uses direct mpmath sums, with no crate import, subprocess or FFI. `python3 -I tools/check_fixtures.py` -> fixtures: OK verifies the manifest. The generator was read, not run; no fixture changed. |
 | D7.2 | no | spec/hartley.yaml, spec/mdct.yaml and spec/walsh_hadamard.yaml explicitly say fixture: none. tests/fixtures/values.tsv labels contain no Hartley, MDCT or Walsh rows. Property tests are not fixture rows. |
@@ -448,6 +448,13 @@ No source is read through a branch name.
 Optional tools were checked again: `cargo public-api --version` exits 101
 with `no such command: public-api`. `cargo llvm-cov --version` reports 0.9.1.
 No coverage campaign was run; coverage alone would not close these findings.
+
+### Revision R3-4: documentation and citation gaps
+
+- Closed (yes): D1.8, D6.2, D6.3, D6.4, D6.5, D6.9, D6.10, D6.11. Only documents and doc comments changed; no implementation line changed.
+- Still open: D6.6 and D6.7. The fft, rfft, irfft, real_transform, N-d, mixed and polar entries have no read source and no full derivation. This row has no permitted source to read offline and invents none; the gap lists docs/missing-citations.txt and docs/bibliography/first-gaps.txt are not extended. D6.8 (corpus-wide wording audit) and D6.12 (function-by-function audit of every binding page) stay SKIPPED: tests/user_pages.rs checks the trig functions and the scope pages only.
+- Coverage of the new tests: `public_function_docs` covers the seven src/trig.rs functions; `scope_and_binding_docs` covers PLAN.md and README.md; `document_wording` covers README.md and PLAN.md for the words the audit names.
+- The grade stays B because F4 stays open.
 
 ### Recheck 2 final validation
 
