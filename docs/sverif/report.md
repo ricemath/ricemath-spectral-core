@@ -463,3 +463,11 @@ The fresh SVERIF table was regenerated only by tools/sverif/fresh_points.py.
 The grade is B because F4 and F6 remain open.
 
 SVERIF: B 2026-12-27 20dcd9889e01e42cfbc72f089622d12f3d9dd156
+
+## R3-1 core proofs
+
+Tests only; no source, gate or Petri change.
+
+- D4.20 polar: `polar_sampling_remainder`, fixed seeds, 20000 draws, one case far from and one near the uncertainty boundary. For every draw with |e| <= A/2 the amplitude remainder is at most |e|^2/A and the phase remainder at most 2.5 |e|^2/A^2 (derivation in the test comment). The sampled variance of the first-order part agrees with `polar` within 8%. The linear Monte Carlo test is unchanged.
+- D4.21: `all_scratch_contents_are_irrelevant`, 19 functions, f32 and f64, zero, 37 and NaN scratch, equal output bits.
+- D4.22: `native_wasm_bits` and wasm/js/test.mjs section 2b, one shared digest.

@@ -3393,7 +3393,8 @@ fn scratch_run<T: Float>(fill: f64) -> Vec<Vec<u64>> {
     };
     let real = |n: usize, seed: u64| -> Vec<T> { lcg(seed, n).into_iter().map(t).collect() };
     // Standard deviations must not be negative.
-    let pr = |n: usize, seed: u64| -> Vec<T> { lcg(seed, n).into_iter().map(|v| t(v.abs())).collect() };
+    let pr =
+        |n: usize, seed: u64| -> Vec<T> { lcg(seed, n).into_iter().map(|v| t(v.abs())).collect() };
     let pc = |n: usize, seed: u64| -> Vec<Complex<T>> {
         lcg(seed, 2 * n)
             .chunks_exact(2)
