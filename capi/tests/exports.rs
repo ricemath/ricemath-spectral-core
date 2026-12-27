@@ -683,6 +683,7 @@ fn four_threads_get_the_same_bits() {
     });
 }
 
+<<<<<<< HEAD
 #[cfg(test)]
 fn hostile_dft(
     x: *const Complex<f64>,
@@ -795,13 +796,61 @@ fn dft_points() {
         let want = floats(&c[2]);
         let scale: f64 = c[4].parse().unwrap();
         let x: Vec<Complex<f64>> = v.chunks(2).map(|p| Complex::new(p[0], p[1])).collect();
+=======
+/// One row of `tests/sverif/generated/fresh_points.tsv`: arguments, oracle value, scale.
+#[cfg(test)]
+fn fresh(function: &str) -> Vec<(Vec<&'static str>, Vec<f64>, f64)> {
+    let text = include_str!("../../tests/sverif/generated/fresh_points.tsv");
+    let found: Vec<_> = text
+        .lines()
+        .skip(2)
+        .filter_map(|line| {
+            let c: Vec<&'static str> = line.split('\t').collect();
+            (c[0] == function).then(|| {
+                (
+                    c[1].split(';').collect(),
+                    common::list(c[2]),
+                    c[4].parse().unwrap(),
+                )
+            })
+        })
+        .collect();
+    assert!(found.len() >= 10, "{function}: fewer than ten fresh points");
+    found
+}
+
+/// Given the fresh dft points, when the C export runs, then it has the bits of the Rust function
+/// (a bit check, not a tolerance check) and is within the Rust oracle limit (`fresh_cross_binding_values`,
+/// `binding_tolerance_audit`).
+#[test]
+fn fresh_points_through_the_exports_have_the_bits_of_the_rust_results() {
+    for (args, oracle, scale) in fresh("dft") {
+        let direction = if args[0] == "forward" {
+            Direction::Forward
+        } else {
+            Direction::Inverse
+        };
+        let (code, norm) = match args[1] {
+            "backward" => (0, Norm::Backward),
+            "ortho" => (1, Norm::Ortho),
+            _ => (2, Norm::Forward),
+        };
+        let v: Vec<f64> = common::list(args[2]);
+        let x: Vec<Complex<f64>> = v.chunks(2).map(|p| Complex::new(p[0], p[1])).collect();
+        let mut want = vec![Complex::ZERO; x.len()];
+        dft_direct(&x, direction, norm, &mut want).unwrap();
+>>>>>>> origin/dev-001
         let mut got = vec![Complex::ZERO; x.len()];
         // SAFETY: the pointers and the lengths come from live vectors that do not overlap.
         let status = unsafe {
             rm_spectralcore_dft_direct(
                 x.as_ptr(),
                 x.len(),
+<<<<<<< HEAD
                 dir,
+=======
+                i32::from(direction == Direction::Inverse),
+>>>>>>> origin/dev-001
                 code,
                 got.as_mut_ptr(),
                 got.len(),
@@ -809,6 +858,7 @@ fn dft_points() {
             )
         };
         assert_eq!(status, 0);
+<<<<<<< HEAD
         let limit = 8.0 * f64::EPSILON * scale;
         let flat: Vec<f64> = got.iter().flat_map(|z| [z.re, z.im]).collect();
         assert_eq!(flat.len(), want.len());
@@ -844,9 +894,50 @@ fn dft_points() {
     }
 }
 
+/// Given the fresh dft points, when the C export runs, then it has the bits of the Rust function
+/// (a bit check, not a tolerance check) and is within the Rust oracle limit.
+#[test]
+fn fresh_points_through_the_exports_have_the_bits_of_the_rust_results() {
+    for (args, oracle, scale) in fresh("dft") {
+        let direction = if args[0] == "forward" {
+            Direction::Forward
+        } else {
+            Direction::Inverse
+        };
+        let (code, norm) = match args[1] {
+            "backward" => (0, Norm::Backward),
+            "ortho" => (1, Norm::Ortho),
+            _ => (2, Norm::Forward),
+        };
+        let v: Vec<f64> = common::list(args[2]);
+        let x: Vec<Complex<f64>> = v.chunks(2).map(|p| Complex::new(p[0], p[1])).collect();
+        let mut want = vec![Complex::ZERO; x.len()];
+        dft_direct(&x, direction, norm, &mut want).unwrap();
+        let mut got = vec![Complex::ZERO; x.len()];
+        // SAFETY: the pointers and the lengths come from live vectors that do not overlap.
+        let status = unsafe {
+            rm_spectralcore_dft_direct(
+                x.as_ptr(),
+                x.len(),
+                i32::from(direction == Direction::Inverse),
+                code,
+                got.as_mut_ptr(),
+                got.len(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert_eq!(status, 0);
+        assert_eq!(bits(&got), bits(&want));
+        let limit = 8.0 * f64::EPSILON * scale;
+        for (c, o) in got.iter().flat_map(|c| [c.re, c.im]).zip(&oracle) {
+            assert!((c - o).abs() <= limit, "{c} {o} {limit}");
+        }
+    }
+}
+
 #[cfg(test)]
 fn real_points() {
-    let real = fresh("real_transform");
+    let real = fresh_rows("real_transform");
     assert_eq!(real.len(), 20);
     for c in &real {
         let args: Vec<&str> = c[1].split(';').collect();
@@ -886,4 +977,35 @@ fn real_points() {
             assert!((g - e).abs() <= limit, "{}: {g} {e} {limit}", args[0]);
         }
     }
+}
+
+/// Given NaN, zero length, a short output and overflow, when the C exports run, then the status,
+/// kind and argument are the ones of the error table (`cross_binding_errors`). A short caller buffer is
+/// the `out` length case; it is the only buffer the C ABI lets the caller size.
+#[test]
+fn nan_zero_length_short_output_and_overflow_give_their_status_and_argument() {
+    let nan = [Complex::new(f64::NAN, 0.0)];
+    let mut out = [Complex::ZERO; 4];
+    let mut d = empty_detail();
+    // SAFETY: the pointers and the lengths come from live arrays.
+    let status = unsafe {
+        rm_spectralcore_dft_direct(nan.as_ptr(), 1, 0, 0, out.as_mut_ptr(), 1, &raw mut d)
+    };
+    assert_eq!((status, text(&d.argument)), (1, "x".to_string()));
+    let mut d = empty_detail();
+    // SAFETY: a zero length with a live pointer.
+    let status = unsafe {
+        rm_spectralcore_dft_direct(nan.as_ptr(), 0, 0, 0, out.as_mut_ptr(), 0, &raw mut d)
+    };
+    assert_eq!((status, text(&d.argument)), (2, "x".to_string()));
+    let x = [Complex::new(1.0, 0.0); 4];
+    let mut d = empty_detail();
+    // SAFETY: as above.
+    let status =
+        unsafe { rm_spectralcore_dft_direct(x.as_ptr(), 4, 0, 0, out.as_mut_ptr(), 2, &raw mut d) };
+    assert_eq!((status, text(&d.argument)), (2, "out".to_string()));
+    let (mut m, mut d) = (0_usize, empty_detail());
+    // SAFETY: `m` and `d` are live.
+    let status = unsafe { rm_spectralcore_next_fast_len(usize::MAX, &raw mut m, &raw mut d) };
+    assert_eq!((status, d.kind), (3, 3));
 }

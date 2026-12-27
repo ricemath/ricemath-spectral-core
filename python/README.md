@@ -57,7 +57,7 @@ Names and keyword names are the Rust names. Choices are strings: `direction` is 
 - `next_fast_len(n)` and its iterator `iter_fast_len(start, stop)`: lengths that are products of 2, 3 and 5.
 - `polar(value, variance)`: amplitude and phase with standard uncertainties (first derivative). It raises an error for a value that is zero within its uncertainty.
 
-Only `float64` is wrapped. The functions are safe to call from several threads.
+Float route: only `float64` is wrapped. The ctypes types are C64, Var64 and Polar64, and no function has an `f32` selector, so a Python float is a C double. Float32 is checked by the Rust and Go tests. Caller output buffers are not exposed: every wrapper allocates its own output, so a short-buffer error cannot occur from Python. The functions are safe to call from several threads.
 
 ## Release notes
 
