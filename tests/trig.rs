@@ -404,7 +404,7 @@ fn replay_trig<T: Float>(name: &str, factor: f64) {
         let x = fixture_values::<T>(row.args[2]);
         let aux = fixture_values::<T>(row.args[3]);
         let mut out = vec![T::from_f64(123.0); row.args[4].parse().unwrap()];
-        let mut std_out = out.clone();
+        let mut std_out = vec![T::ZERO; x.len()];
         let result = match name {
             "hartley" => hartley(&x, norm, &mut out),
             "inverse_hartley" => inverse_hartley(&x, norm, &mut out),
