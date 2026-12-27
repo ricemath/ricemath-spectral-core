@@ -190,7 +190,7 @@ test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 19 filtered out;
 
 ## Grade
 
-Initial grade: C. Current grade: B. F1, F2, F3 and F5 are closed. F4 remains open; see recheck 2.
+Initial grade: C. Current grade: B. F1, F2, F3 and F5 are closed. F4 and F6 remain open; see recheck 2.
 
 SVERIF: C 2026-12-26 dc92633ca405ac0b6b576fe79b78fb9915480f4a
 
@@ -370,6 +370,7 @@ The statement table is current. Older sections above retain historical results.
 - F3: closed. `a_result_beyond_the_float_range_is_an_error` passes without ignore.
 - F4: open, grade B. The remaining no and SKIPPED rows are listed below. A passing gate does not prove these stronger statements. This is a proof and documentation finding; it has no ignored numeric regression.
 - F5: closed under the recorded owner choice to remove Write. The regression now checks the embedded enum source and a public Length error. The error and Display tests also pass. Rust has three error variants; C boundary statuses are separate.
+- F6: open, grade B. The requested local temporary directory makes the packaged-crate replay fail before its tests run. The evidence and workaround are recorded below. R3-5 covers the gate isolation test.
 
 ### Oracle and audit results
 
@@ -413,4 +414,27 @@ Cargo.toml and Cargo.lock contain no pyo3 dependency.
 
 No newly observed numeric check failed. No failing numeric test was hidden.
 There are no ignored tests in tests/sverif.rs.
-The lowest open finding is F4, grade B. Grade A is not established.
+The lowest open findings are F4 and F6, grade B. Grade A is not established.
+
+
+### F6 (open; grade B): packaged replay depends on temporary-directory placement
+
+The requested command used target/sverif-tmp and target/sverif-cache.
+It passed fixture checks, lints, the C and wasm checks, binding replays,
+workspace tests and 34 Rust doc tests. It then exited 1 at package replay.
+Cargo reported: `current package believes it's in a workspace when it's not`.
+The unpacked crate is below the outer workspace and has no workspace boundary.
+This is a gate-isolation defect, not a numeric failure.
+No library or gate code is fixed in this row.
+The retry uses the system temporary directory and the same local cache.
+
+### Protected-path comparison
+
+The supplied merge already removed three lines from src/error.rs relative to
+20dcd9889e01e42cfbc72f089622d12f3d9dd156. These remove Write and its Display arm.
+That is the F5 dependency change. Reverting it would undo the supplied fix.
+Thus criterion 4 cannot pass literally against the named earlier base.
+This row adds no protected-path change.
+`git diff --exit-code ab88e6bd23d33ad283aa48c36e7824d680b78b9c --`
+with the protected paths exits 0. That commit is the supplied merge.
+No source is read through a branch name.

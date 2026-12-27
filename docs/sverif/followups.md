@@ -48,12 +48,13 @@ KEY_TAIL: SVERIF-FIX-R3-5-FIXTURES-AND-TEST-RULES
 TITLE: Spectralcore SVERIF fix R3 5: cover missing fixtures and test rules
 SIZE: m
 DEPENDS_ON: none
-TEXT: F4 (grade B), D7.2, D7.4, D7.7 and D7.8. No ignored test to turn on. Generate missing Hartley, MDCT and Walsh fixtures through the oracle, state justified tolerance limits, assert expected values in acceptance-only tests and add required cfg(test) attributes. Never hand-edit fixture values. Files it may change: tools/oracle/gen_fixtures.py, tests/fixtures/, spec/hartley.yaml, spec/mdct.yaml, spec/walsh_hadamard.yaml, tests/sverif.rs, tests/trig.rs, tests/user_pages.rs, docs/sverif/report.md.
+TEXT: F4 and F6 (grade B), D7.2, D7.4, D7.7 and D7.8. No ignored test to turn on. Generate missing Hartley, MDCT and Walsh fixtures through the oracle, state justified tolerance limits, assert expected values in acceptance-only tests and add required cfg(test) attributes. Make package replay independent of temporary-directory placement. Never hand-edit fixture values. Files it may change: tools/oracle/gen_fixtures.py, tests/fixtures/, spec/hartley.yaml, spec/mdct.yaml, spec/walsh_hadamard.yaml, tests/sverif.rs, tests/trig.rs, tests/user_pages.rs, tests/package_tested_as_shipped.rs, tools/gate.sh, docs/sverif/report.md.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
 1. Given missing transform fixture families, when the oracle generates and Rust replays them, then f32, f64 and specified error cases pass (tests/trig.rs, generated_trig_fixtures; tools/check_fixtures.py).
 2. Given test constants and spec limits, when the tolerance audit runs, then every named spec has an explicit justified limit and no test exceeds it (tests/sverif.rs, spec_tolerance_audit).
 3. Given acceptance-only cases and test helpers, when the Rust tests and lint checks run, then cases assert expected values and helpers have cfg(test) (tests/sverif.rs, tests/user_pages.rs and tools/lint/check_lints.py).
+4. Given a temporary directory inside the checkout, when package replay runs, then the unpacked crate builds independently and runs its tests (tests/package_tested_as_shipped.rs, local_temporary_directory_is_isolated).
 
 KEY_TAIL: SVERIF-FIX-R3-6-PYO3-BINDING
 TITLE: Spectralcore SVERIF fix R3 6: supply the missing PyO3 binding

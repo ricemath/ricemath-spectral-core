@@ -11,3 +11,4 @@ The regenerated table has 205 rows and passes all 65 focused tests. The saved ta
 Updated the statement table and finding status; wrote six R3 follow-up blocks for the remaining proof, documentation, fixture and PyO3 gaps. Grade stays B. The gate has reached binding builds.
 The requested local-TMPDIR gate failed at packaged-crate replay: Cargo inferred the outer workspace. All earlier checks passed. Rerunning with the system temporary directory and the same local cache; no gate or manifest change.
 The report/follow-up schema audit passes: F1/F2/F3/F5 closed, F4 open B, six valid R3 blocks. Protected paths match the supplied merge exactly; the named earlier base has the inherited Error::Write removal.
+Recorded the local temporary-directory gate failure as F6 (B), grouped its follow-up into R3-5, and documented the inherited exception to the named-base protected-path criterion. The retry is still running.
