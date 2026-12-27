@@ -19,3 +19,5 @@ The writable-cache gate run passed the initial language checks and is continuing
 R and Java passed with the writable cache; C# also built without warnings. The gate is continuing toward the fresh package replay and Go analysis.
 The final run passed the fresh package replay again and is continuing through no_std and language checks. No further failure has appeared.
 The writable cache resolved the Go analyzer failure. Go lint, race tests and cross builds passed. The gate has reached Ada checks.
+Go, Ada (73 tests), Fortran and Perl passed. The gate is checking the Windows XLL build and remaining bindings; no further changes are required so far.
+The XLL replay passed 261 rows with zero differences. MATLAB lint and the first Octave tests passed; the gate is checking the Octave package test. The report now describes the permanent package-cache correction.
