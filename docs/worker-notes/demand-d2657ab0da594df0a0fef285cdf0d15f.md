@@ -27,3 +27,5 @@ The gate passed Java, C# and the package replay. It is now running the full Rust
 The full workspace tests passed, including 54 active SVERIF tests. The package replay passed 141 tests. The gate is now checking no_std and the remaining language bindings.
 
 The gate passed no_std tests, documentation, the microcontroller build, and all 25 Excel tests. It is running Go checks next. No new failing statement was found.
+
+The full gate stopped at Go staticcheck because its default cache is read-only. Rerun with XDG_CACHE_HOME in /tmp; no gate or source change is needed.
