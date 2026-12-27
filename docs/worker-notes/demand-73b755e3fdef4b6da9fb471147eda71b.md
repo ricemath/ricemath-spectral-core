@@ -2,3 +2,4 @@ Plan: check existing tests unwind_boundary, fresh_families, float_routes_and_err
 wrote unwind_boundary + fresh_families in exports.rs; next run, then wasm
 wasm test added; run node
 committed; running gate
+- 2026-12-27T08:56:09Z launcher: no commit for 61 s; 312 s elapsed. Files changed so far: capi/tests/exports.rs, docs/sverif/report.md, docs/worker-notes/demand-73b755e3fdef4b6da9fb471147eda71b.md, wasm/js/test.mjs.
