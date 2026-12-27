@@ -9,7 +9,7 @@ description = "Discrete Fourier, cosine and sine transforms with exact output un
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT OR Apache-2.0"
-license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+license-files = ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"]
 dependencies = []
 keywords = ["fft", "dct", "dst", "uncertainty"]
 
