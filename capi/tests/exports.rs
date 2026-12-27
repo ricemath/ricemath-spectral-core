@@ -683,6 +683,32 @@ fn four_threads_get_the_same_bits() {
     });
 }
 
+#[cfg(test)]
+fn hostile_dft(
+    x: *const Complex<f64>,
+    direction: i32,
+    norm: i32,
+    out: *mut Complex<f64>,
+    out_len: usize,
+) -> i32 {
+    // SAFETY: `x` holds 4 numbers or is null on purpose, `out` holds 4; `detail` is null (allowed).
+    unsafe {
+        rm_spectralcore_dft_direct(x, 4, direction, norm, out, out_len, core::ptr::null_mut())
+    }
+}
+
+#[cfg(test)]
+fn hostile_fast_len(n: usize, with_out: bool) -> i32 {
+    let mut m = 0_usize;
+    let out = if with_out {
+        &raw mut m
+    } else {
+        core::ptr::null_mut()
+    };
+    // SAFETY: `out` is null on purpose or points to one `usize`; `detail` is null (allowed).
+    unsafe { rm_spectralcore_next_fast_len(n, out, core::ptr::null_mut()) }
+}
+
 // The C unwind boundary. A panic that reaches an `extern "C"` function aborts the process, so a
 // test that returns shows that none crossed. The library holds no induced-panic hook, so the check
 // has two parts: a source audit of every export, and hostile calls under `catch_unwind`.
@@ -708,57 +734,15 @@ fn unwind_boundary() {
     let caught = std::panic::catch_unwind(|| {
         let mut out = vec![Complex::new(9.0, 9.0); 4];
         let x = samples(4, 3);
-        let mut statuses = Vec::new();
-        // SAFETY: the pointers come from live vectors; `detail` is null on purpose (allowed).
-        unsafe {
-            statuses.push(rm_spectralcore_dft_direct(
-                x.as_ptr(),
-                4,
-                7,
-                0,
-                out.as_mut_ptr(),
-                4,
-                core::ptr::null_mut(),
-            ));
-            statuses.push(rm_spectralcore_dft_direct(
-                x.as_ptr(),
-                4,
-                0,
-                99,
-                out.as_mut_ptr(),
-                4,
-                core::ptr::null_mut(),
-            ));
-            statuses.push(rm_spectralcore_dft_direct(
-                core::ptr::null(),
-                4,
-                0,
-                0,
-                out.as_mut_ptr(),
-                4,
-                core::ptr::null_mut(),
-            ));
-            statuses.push(rm_spectralcore_dft_direct(
-                x.as_ptr(),
-                4,
-                0,
-                0,
-                out.as_mut_ptr(),
-                3,
-                core::ptr::null_mut(),
-            ));
-            let mut m = 0_usize;
-            statuses.push(rm_spectralcore_next_fast_len(
-                usize::MAX,
-                &raw mut m,
-                core::ptr::null_mut(),
-            ));
-            statuses.push(rm_spectralcore_next_fast_len(
-                7,
-                core::ptr::null_mut(),
-                core::ptr::null_mut(),
-            ));
-        }
+        let (xp, op) = (x.as_ptr(), out.as_mut_ptr());
+        let statuses = vec![
+            hostile_dft(xp, 7, 0, op, 4),
+            hostile_dft(xp, 0, 99, op, 4),
+            hostile_dft(core::ptr::null(), 0, 0, op, 4),
+            hostile_dft(xp, 0, 0, op, 3),
+            hostile_fast_len(usize::MAX, true),
+            hostile_fast_len(7, false),
+        ];
         assert!(out.iter().all(|c| *c == Complex::new(9.0, 9.0)));
         statuses
     });
@@ -791,6 +775,12 @@ fn floats(text: &str) -> Vec<f64> {
 // stay within the route tolerance (8 eps for dft, 48 eps for the real transforms) of the oracle.
 #[test]
 fn fresh_families() {
+    dft_points();
+    real_points();
+}
+
+#[cfg(test)]
+fn dft_points() {
     let dft = fresh("dft");
     assert_eq!(dft.len(), 20);
     for c in &dft {
@@ -852,6 +842,10 @@ fn fresh_families() {
             assert!((g - e).abs() <= limit32, "dft f32: {g} {e} {limit32}");
         }
     }
+}
+
+#[cfg(test)]
+fn real_points() {
     let real = fresh("real_transform");
     assert_eq!(real.len(), 20);
     for c in &real {
