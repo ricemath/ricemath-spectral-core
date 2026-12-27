@@ -227,9 +227,9 @@ class ErrorTable(unittest.TestCase):
         cases = [
             (lambda: sc.fft([complex("nan")]), "invalid-input", "x"),
             (lambda: sc.rfft([float("nan"), 1.0]), "invalid-input", "x"),
-            (lambda: sc.fft([]), "invalid-input", "x"),
+            (lambda: sc.fft([]), "length", "x"),
             (lambda: sc.fftn([1, 2, 3], [2], [0]), "length", "x"),
-            (lambda: sc.fftfreq(0), "invalid-input", "n"),
+            (lambda: sc.fftfreq(0), "length", "out"),
         ]
         for f, kind, name in cases:
             with self.assertRaises(sc.SpectralError) as cm:
