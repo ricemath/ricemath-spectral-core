@@ -12,3 +12,5 @@ Updated the statement table and finding status; wrote six R3 follow-up blocks fo
 The requested local-TMPDIR gate failed at packaged-crate replay: Cargo inferred the outer workspace. All earlier checks passed. Rerunning with the system temporary directory and the same local cache; no gate or manifest change.
 The report/follow-up schema audit passes: F1/F2/F3/F5 closed, F4 open B, six valid R3 blocks. Protected paths match the supplied merge exactly; the named earlier base has the inherited Error::Write removal.
 Recorded the local temporary-directory gate failure as F6 (B), grouped its follow-up into R3-5, and documented the inherited exception to the named-base protected-path criterion. The retry is still running.
+- 2026-12-27T06:42:04Z launcher: no commit for 60 s; 515 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-1bc01c8e2da94b1caf77d4baff57fba6.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv.
+The gate retry continues through the binding and package checks. No implementation, gate, fixture-source or plan file was edited by this row.
