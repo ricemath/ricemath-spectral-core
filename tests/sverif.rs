@@ -580,7 +580,6 @@ fn cgo_exports_the_whole_c_header() {
 }
 
 #[test]
-#[ignore = "SVERIF F3: fft and dft_direct of f64::MAX at n = 4 return Ok with NaN or infinite output"]
 fn a_result_beyond_the_float_range_is_an_error() {
     let x = vec![Complex::new(f64::MAX, 0.0); 4];
     let mut out = vec![Complex::ZERO; 4];
