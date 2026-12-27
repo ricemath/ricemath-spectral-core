@@ -53,3 +53,6 @@ The fresh gate passed C# and package replay and is compiling the full Rust suite
 The fresh Rust workspace tests passed. The gate is compiling and testing the packaged crate with the embedded-source audit.
 
 The fresh package replay passed all 141 tests, including the embedded-source audit. The gate also passed no_std, docs and the microcontroller build and reached Excel.
+- 2026-12-27T00:54:54Z launcher: no commit for 60 s; 1486 s elapsed. Files changed so far: CHANGELOG.md, docs/sverif/report.md, docs/worker-notes/demand-d2657ab0da594df0a0fef285cdf0d15f.md, src/dft.rs, src/fourier.rs, tests/sverif.rs.
+
+The final focused SVERIF run passed 54 tests in 0.29 seconds, with the two known ignored findings. Excel and Go lint passed; the gate is running Go race tests and benchmarks.
