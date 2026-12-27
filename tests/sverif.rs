@@ -2783,14 +2783,24 @@ fn prime_length_phase_accuracy_stays_within_ten_times_the_baseline() {
 // D3.27: pair the malformed-input property with a source audit of panic primitives.
 #[test]
 fn source_has_no_explicit_panic_unwrap_or_expect() {
-    let source = "src";
-    for entry in std::fs::read_dir(source).unwrap() {
-        let path = entry.unwrap().path();
-        if path.extension().is_some_and(|v| v == "rs") {
-            let text = std::fs::read_to_string(&path).unwrap();
-            for forbidden in ["panic!(", ".unwrap()", ".expect("] {
-                assert!(!text.contains(forbidden), "{}: {forbidden}", path.display());
-            }
+    // Compile the audit input into the test, so package replays need no source path.
+    for text in [
+        include_str!("../src/lib.rs"),
+        include_str!("../src/axes.rs"),
+        include_str!("../src/complex.rs"),
+        include_str!("../src/cosine.rs"),
+        include_str!("../src/dft.rs"),
+        include_str!("../src/error.rs"),
+        include_str!("../src/float.rs"),
+        include_str!("../src/fourier.rs"),
+        include_str!("../src/kernel.rs"),
+        include_str!("../src/mixed.rs"),
+        include_str!("../src/realn.rs"),
+        include_str!("../src/trig.rs"),
+        include_str!("../src/uncertainty.rs"),
+    ] {
+        for forbidden in ["panic!(", ".unwrap()", ".expect("] {
+            assert!(!text.contains(forbidden), "source contains {forbidden}");
         }
     }
 }

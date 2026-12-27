@@ -41,3 +41,4 @@ The corrected source-audit test passes. A direct Go staticcheck run also passes 
 
 The final gate rerun passed R and Java and is repeating C# checks. No further changes are needed in the completed test suite.
 - 2026-12-27T00:49:20Z launcher: no commit for 60 s; 1153 s elapsed. Files changed so far: CHANGELOG.md, docs/sverif/report.md, docs/worker-notes/demand-d2657ab0da594df0a0fef285cdf0d15f.md, src/dft.rs, src/fourier.rs, tests/sverif.rs.
+Package replay reused an old binary after the source-path fix. Embed the audit source with include_str and force a fresh compilation with a debug-info flag; keep the gate script unchanged.
