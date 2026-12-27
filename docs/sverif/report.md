@@ -537,6 +537,8 @@ R3-5 author type-check repair:
 - Ruff and the repository lint check pass without new exceptions.
 - Pyright reports six existing mpmath annotation errors on both the supplied
   base oracle and the repaired oracle. The five reported new errors are gone.
+- The final gate uses XDG_CACHE_HOME under target/sverif-cache. It exits 0
+  and ends with GATE GREEN. The default cache path is read-only in this run.
 
 
 SVERIF: B 2026-12-27 20dcd9889e01e42cfbc72f089622d12f3d9dd156
