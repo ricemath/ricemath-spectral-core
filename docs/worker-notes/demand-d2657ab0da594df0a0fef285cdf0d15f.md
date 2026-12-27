@@ -61,3 +61,5 @@ Go race tests and benchmarks passed. The gate is compiling the Go targets; no so
 - 2026-12-27T00:56:56Z launcher: no commit for 60 s; 1608 s elapsed. Files changed so far: CHANGELOG.md, docs/sverif/report.md, docs/worker-notes/demand-d2657ab0da594df0a0fef285cdf0d15f.md, src/dft.rs, src/fourier.rs, tests/sverif.rs.
 
 Go cross builds passed. Ada build, format and lint passed; the gate is running Ada proof checks. The SVERIF and package tests are green.
+
+Ada proved all 24 checks and passed 73 tests. Fortran and all 353 Perl tests passed. The gate is running the XLL checks next.
