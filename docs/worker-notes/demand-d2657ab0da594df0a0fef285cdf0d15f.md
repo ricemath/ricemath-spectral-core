@@ -33,3 +33,5 @@ The full gate stopped at Go staticcheck because its default cache is read-only. 
 The cache-adjusted gate passed the initial lint and wasm steps and is repeating the required COBOL checks. The test and report files are complete.
 
 The rerun passed COBOL and Python and reached R and Java. The only gate failure so far was the read-only default cache path.
+
+The rerun passed R, Java and C# tests. C# package replay is still running; no test source changed during this rerun.
