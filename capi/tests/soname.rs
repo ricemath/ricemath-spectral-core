@@ -8,6 +8,7 @@ use std::process::Command;
 const SHORT_NAME: &str = "libricemath_spectral_core_capi.so";
 
 /// Collects every file named `SHORT_NAME` below a folder.
+#[cfg(test)]
 fn find_named(dir: &Path, found: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
@@ -23,6 +24,7 @@ fn find_named(dir: &Path, found: &mut Vec<PathBuf>) {
 }
 
 /// Finds the most recent built shared library in the target folder.
+#[cfg(test)]
 fn shared_library() -> PathBuf {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let target = root.join("../target");
@@ -35,6 +37,7 @@ fn shared_library() -> PathBuf {
 }
 
 /// Runs `readelf -d` on a file and returns its output.
+#[cfg(test)]
 fn readelf_dynamic(path: &Path) -> String {
     let out = Command::new("readelf")
         .arg("-d")
@@ -50,6 +53,7 @@ fn readelf_dynamic(path: &Path) -> String {
 }
 
 /// Returns the NEEDED entries of a readelf dynamic section.
+#[cfg(test)]
 fn needed_entries(dynamic: &str) -> Vec<String> {
     dynamic
         .lines()
