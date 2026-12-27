@@ -133,7 +133,8 @@ with tarfile.open(crates[0]) as t:
 PY
 pkgdirs=("$pkgtmp"/unpacked/ricemath-spectral-core-*)
 pkgout="$pkgtmp/test.out"
-if ! (cd "${pkgdirs[0]}" && PATH="$pkgbin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PWD_GATE/target/package-test" cargo test --offline >"$pkgout" 2>&1); then
+# Use a fresh target: archive timestamps can make a prior test binary look current.
+if ! (cd "${pkgdirs[0]}" && PATH="$pkgbin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$pkgtmp/target" cargo test --offline >"$pkgout" 2>&1); then
   cat "$pkgout"
   rm -rf "$pkgtmp"
   echo "package test failed" >&2

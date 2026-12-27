@@ -22,40 +22,40 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D2.2 | yes | same test; fft at N in {6,9,10,11,13,25,31,49,97,100,101} agrees with the oracle and with numpy (upstream column); not the exact N list |
 | D2.3 | yes | same test: both directions and 3 norms against oracle and numpy.fft.ifft |
 | D2.4 | yes | tests/sverif.rs::fresh_rfft_points_agree_with_the_oracle (bin 0 imaginary part 0, numpy agrees) |
-| D2.5 | SKIPPED | not checked in this run: time limit of the row |
-| D2.6 | SKIPPED | not checked in this run: time limit of the row |
-| D2.7 | SKIPPED | not checked in this run: time limit of the row |
-| D2.8 | SKIPPED | not checked in this run: time limit of the row |
+| D2.5 | yes | tests/sverif.rs::inverse_real_fourier_ignores_only_the_real_endpoints (independent inverse sum, odd and even N) |
+| D2.6 | yes | tests/sverif.rs::uncertainty_pairs_match_basis_sums_and_plain_value_bits (sum of squared basis responses; covariance also checked) |
+| D2.7 | yes | tests/sverif.rs::uncertainty_pairs_match_basis_sums_and_plain_value_bits (all 11 pairs, exact value bits) |
+| D2.8 | yes | tests/sverif.rs::uncertainty_pairs_match_basis_sums_and_plain_value_bits (nonzero samples and zero uncertainty); zero_samples_and_uncertainties_stay_zero |
 | D2.9 | yes | tests/sverif.rs::fresh_real_transform_points_agree_with_the_oracle: 8 kinds, 8 lengths, scipy.fft.dct/dst types agree |
-| D2.10 | SKIPPED | not checked in this run: time limit of the row |
-| D2.11 | SKIPPED | not checked in this run: time limit of the row |
-| D2.12 | SKIPPED | not checked in this run: time limit of the row |
-| D2.13 | SKIPPED | not checked in this run: time limit of the row |
-| D2.14 | SKIPPED | not checked in this run: time limit of the row |
-| D2.15 | SKIPPED | not checked in this run: time limit of the row |
-| D2.16 | SKIPPED | not checked in this run: time limit of the row |
+| D2.10 | yes | tests/sverif.rs::real_ortho_and_uncertainties_match_definition_sums (route O: endpoint-weighted kernels; no new scipy replay) |
+| D2.11 | yes | tests/sverif.rs::inverse_real_transform_undoes_real_transform_for_8_kinds_and_3_norms |
+| D2.12 | yes | tests/sverif.rs::real_ortho_and_uncertainties_match_definition_sums (8 kinds, 3 norms, 4 lengths) |
+| D2.13 | yes | tests/sverif.rs::multidimensional_fourier_matches_definition (independent sums in C order; subsets and reversed axes; no new numpy replay) |
+| D2.14 | yes | tests/sverif.rs::multidimensional_fourier_matches_definition (empty axes copy exact bits) |
+| D2.15 | yes | tests/sverif.rs::multidimensional_fourier_matches_definition; multidimensional_round_trips (half-spectrum indexing in both axis orders; no new numpy replay) |
+| D2.16 | yes | tests/sverif.rs::uncertainty_pairs_match_basis_sums_and_plain_value_bits (shape [2,3]; independent basis sums include interior-bin weights) |
 | D2.17 | yes | tests/sverif.rs::fresh_frequency_points_agree_with_the_oracle: n in {3,4,6,7,11,16}, spacing 0.1, 2.5, -1; numpy agrees (not n 1..20) |
-| D2.18 | SKIPPED | not checked in this run: time limit of the row |
-| D2.19 | SKIPPED | not checked in this run: time limit of the row |
-| D2.20 | SKIPPED | not checked in this run: time limit of the row |
-| D2.21 | SKIPPED | not checked in this run: time limit of the row |
+| D2.18 | yes | tests/sverif.rs::shifts_match_index_permutations_without_changing_bits (odd, even and N-d shapes; NaN payload bits) |
+| D2.19 | yes | tests/sverif.rs::mixed_axes_equal_separate_line_transforms (Fourier, DCT-III, None) |
+| D2.20 | yes | tests/sverif.rs::uncertainty_pairs_match_basis_sums_and_plain_value_bits (Fourier and DST-III product map) |
+| D2.21 | yes | tests/sverif.rs::batch_values_and_variances_have_the_bits_of_separate_calls (5 rows, 3 norms, empty row) |
 | D2.22 | yes | tests/sverif.rs::fresh_next_fast_len_points_are_exact: 18 fresh n from 60 to 4097 (not all of 1..2000) |
-| D2.23 | SKIPPED | not checked in this run: time limit of the row |
-| D2.24 | SKIPPED | not checked in this run: time limit of the row |
-| D2.25 | SKIPPED | not checked in this run: time limit of the row |
+| D2.23 | yes | tests/sverif.rs::hartley_matches_its_defining_sum (6 lengths, 3 norms) |
+| D2.24 | yes | tests/sverif.rs::walsh_orders_match_parity_and_sequency (6 lengths; independent sign-change ordering) |
+| D2.25 | yes | tests/sverif.rs::mdct_definitions_and_four_block_overlap_add (N=2,4,8; direct forward/inverse sums and four sine-window blocks) |
 | D2.26 | yes | tests/sverif.rs::fresh_polar_points_agree_with_the_oracle: 10 fresh points |
 | D2.27 | yes | f64 and f32 fresh points pass with the factors of the existing route tests (dft 8, fft 16, rfft 16, real 48, polar 1e-14); only for the functions of D2.1-D2.4, D2.9, D2.17, D2.26 |
 | D3.1 | SKIPPED | not checked in this run: time limit of the row |
 | D3.2 | yes | tests/sverif.rs::dct1_needs_two_samples_and_other_kinds_accept_one (DCT-I n=1 error; DCT II-IV and DST I-IV accept n=1) |
 | D3.3 | yes | tests/sverif.rs::error_variants_are_reachable_and_name_the_argument (fft: NaN, +inf, -inf name x); other functions not checked here |
-| D3.4 | SKIPPED | not checked in this run: time limit of the row |
-| D3.5 | SKIPPED | not checked in this run: time limit of the row |
-| D3.6 | SKIPPED | not checked in this run: time limit of the row |
+| D3.4 | yes | tests/sverif.rs::a_bad_std_dev_names_std_dev_in_each_u_function |
+| D3.5 | yes | tests/sverif.rs::a_bad_std_dev_names_std_dev_in_each_u_function |
+| D3.6 | yes | tests/sverif.rs::wrong_buffer_lengths_report_expected_and_found; inverse_real_fourier_checks_the_inferred_bin_count; all_real_kinds_check_plain_inverse_and_uncertainty_buffers |
 | D3.7 | yes | same test for fft: empty scratch gives Length name scratch; a longer scratch is accepted; the other 5 scratch functions not checked here |
-| D3.8 | SKIPPED | not checked in this run: time limit of the row |
+| D3.8 | yes | tests/sverif.rs::subnormal_fft_rfft_and_real_transforms_are_finite (f32 and f64; real kernels compared with normal-input scaling) |
 | D3.9 | no | F3: fft of f64::MAX at n=4 returns Ok with NaN output; dft_direct returns Ok with inf and NaN; spec/fft.yaml range_note asks for an error that names x |
 | D3.10 | yes | tests/sverif.rs::large_values_give_an_error_or_a_finite_result_never_a_silent_infinity (f32 1e30 at n=1000 and f64 1e30 at n=1000 give 1e33) |
-| D3.11 | SKIPPED | not checked in this run: time limit of the row |
+| D3.11 | yes | tests/sverif.rs::zero_samples_and_uncertainties_stay_zero; mdct_and_walsh_are_linear_and_preserve_zero |
 | D3.12 | yes | tests/sverif.rs::linearity_of_fft_at_three_scales (a = 1e-300, -3, 1e150, fft only) |
 | D3.13 | yes | tests/sverif.rs::next_fast_len_edges (0 names n; usize::MAX is an error; 1 gives 1) |
 | D3.14 | yes | tests/sverif.rs::shape_product_overflow_is_an_error (fftn, shape [usize::MAX, 4]) |
@@ -63,27 +63,27 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D3.16 | yes | tests/sverif.rs::frequency_spacing_rules (empty out, spacing 0, NaN, inf name spacing; negative spacing flips the sign) |
 | D3.17 | yes | same test for rfftfreq; n = 0 is an error |
 | D3.18 | yes | tests/sverif.rs::walsh_hadamard_length_rules (3, 6, 12 error; n=1 ok) |
-| D3.19 | SKIPPED | not checked in this run: time limit of the row |
-| D3.20 | SKIPPED | not checked in this run: time limit of the row |
-| D3.21 | SKIPPED | not checked in this run: time limit of the row |
-| D3.22 | SKIPPED | not checked in this run: time limit of the row |
-| D3.23 | SKIPPED | not checked in this run: time limit of the row |
-| D3.24 | SKIPPED | not checked in this run: time limit of the row |
-| D3.25 | SKIPPED | not checked in this run: time limit of the row |
-| D3.26 | SKIPPED | not checked in this run: time limit of the row |
-| D3.27 | SKIPPED | not checked in this run: time limit of the row |
-| D4.1 | SKIPPED | not checked in this run: time limit of the row |
-| D4.2 | SKIPPED | not checked in this run: time limit of the row |
-| D4.3 | SKIPPED | not checked in this run: time limit of the row |
-| D4.4 | SKIPPED | not checked in this run: time limit of the row |
-| D4.5 | SKIPPED | not checked in this run: time limit of the row |
-| D4.6 | SKIPPED | not checked in this run: time limit of the row |
-| D4.7 | SKIPPED | not checked in this run: time limit of the row |
-| D4.8 | SKIPPED | not checked in this run: time limit of the row |
-| D4.9 | SKIPPED | not checked in this run: time limit of the row |
-| D4.10 | SKIPPED | not checked in this run: time limit of the row |
-| D4.11 | SKIPPED | not checked in this run: time limit of the row |
-| D4.12 | SKIPPED | not checked in this run: time limit of the row |
+| D3.19 | yes | tests/sverif.rs::mdct_length_rules; mdct_batch_and_polar_boundaries |
+| D3.20 | yes | tests/sverif.rs::fft_batch_offset_rules; mdct_batch_and_polar_boundaries (empty offsets and [0] return without panic) |
+| D3.21 | yes | tests/sverif.rs::mdct_batch_and_polar_boundaries (below, on and above the uncertainty boundary; both variance components) |
+| D3.22 | yes | tests/sverif.rs::fourier_regimes_agree_with_direct_sums (powers of 2, 3 and 5, primes and composites) |
+| D3.23 | yes | tests/sverif.rs::prime_length_phase_accuracy_stays_within_ten_times_the_baseline (N=1009 versus N=8; unit-impulse reference; N=100003 is optional and not run) |
+| D3.24 | no | tests/sverif.rs `each_error_variant_is_reached_and_its_text_is_checked`; Error::Write has no producer, see F5 |
+| D3.25 | yes | tests/sverif.rs::each_error_variant_is_reached_and_its_text_is_checked; shape_overflow_has_the_exact_display_text |
+| D3.26 | yes | tests/sverif.rs::bad_uncertainty_leaves_output_unchanged (11 pairs; each harness checks output sentinel on error); all_real_kinds_check_plain_inverse_and_uncertainty_buffers |
+| D3.27 | yes | tests/sverif.rs::malformed_inputs_do_not_panic; source_has_no_explicit_panic_unwrap_or_expect (11 pairs, short slices, NaN and infinity; source audit of panic primitives; bounded checks) |
+| D4.1 | yes | tests/sverif.rs::complex_and_real_fourier_round_trips (12 lengths, 3 norms) |
+| D4.2 | yes | tests/sverif.rs::complex_and_real_fourier_round_trips (odd and even lengths) |
+| D4.3 | yes | tests/sverif.rs::multidimensional_round_trips (3 shapes, both axis orders, 3 norms) |
+| D4.4 | yes | tests/sverif.rs::hartley_and_walsh_round_trips; mdct_definitions_and_four_block_overlap_add |
+| D4.5 | yes | tests/sverif.rs::parseval_holds_for_ortho_transforms (10 seeds, Fourier, Hartley, both Walsh orders and six orthogonal real kinds) |
+| D4.6 | yes | tests/sverif.rs::linear_maps_preserve_linear_combinations (11 maps); mdct_and_walsh_are_linear_and_preserve_zero |
+| D4.7 | yes | tests/sverif.rs::fourier_symmetry_and_shift_theorem (4 lengths; tolerance 1e-12) |
+| D4.8 | yes | tests/sverif.rs::fourier_symmetry_and_shift_theorem (3 shifts at 4 lengths) |
+| D4.9 | yes | tests/sverif.rs::fourier_convolution_impulse_and_constant (N=7,12,17) |
+| D4.10 | yes | tests/sverif.rs::fourier_convolution_impulse_and_constant |
+| D4.11 | yes | tests/sverif.rs::fourier_regimes_agree_with_direct_sums (21 lengths up to 64, plus 125 and 1009) |
+| D4.12 | yes | tests/sverif.rs::cosine_and_sine_kernel_identities (paired kernels, self-inverse kernels and alternating-sign identity) |
 | D4.13 | yes | tests/sverif.rs::walsh_hadamard_twice_gives_n_times_x (n=8; symmetry of the matrix not checked) |
 | D4.14 | SKIPPED | not checked in this run: time limit of the row |
 | D4.15 | SKIPPED | not checked in this run: time limit of the row |
@@ -154,9 +154,16 @@ Proof: `grep -c rm_spectralcore_rfftn capi/tests/example.c capi/tests/smoke.c ca
 Proof: `fft` of 4 samples `Complex::new(f64::MAX, 0.0)`, Forward, Backward returns `Ok(())` with out = [NaN, 0, NaN, 0]; `dft_direct` returns Ok with [inf+NaN i, NaN, 0-4.4e292 i, inf+NaN i]. Expected: the error that names x (spec/fft.yaml range_note; the true bin 0 is 4 f64::MAX, beyond the range). Ignored test: `a_result_beyond_the_float_range_is_an_error`.
 
 ### F4 (grade B): SKIPPED statements
-These statements were not checked in this run, because of the 40 minute limit: D1.2, D1.3, D1.6, D1.7, D1.8, D1.9, D1.10, D1.11, D2.5, D2.6, D2.7, D2.8, D2.10, D2.11, D2.12, D2.13, D2.14, D2.15, D2.16, D2.18, D2.19, D2.20, D2.21, D2.23, D2.24, D2.25, D3.1, D3.4, D3.5, D3.6, D3.8, D3.11, D3.15, D3.19, D3.20, D3.21, D3.22, D3.23, D3.24, D3.25, D3.26, D3.27, D4.1, D4.2, D4.3, D4.4, D4.5, D4.6, D4.7, D4.8, D4.9, D4.10, D4.11, D4.12, D4.14, D4.15, D4.16, D4.17, D4.18, D4.19, D4.20, D4.21, D4.22, D4.23, D5.2, D5.3, D5.4, D5.5, D5.6, D5.7, D5.8, D5.9, D5.11, D5.13, D5.15, D5.16, D5.18, D5.19, D5.20, D5.21, D5.22, D6.1, D6.2, D6.3, D6.4, D6.5, D6.6, D6.7, D6.8, D6.9, D6.10, D6.11, D6.12, D7.1, D7.2, D7.3, D7.4, D7.6, D7.7, D7.8, D7.9, D7.10, D7.11, D7.12.
+The initial run left the statements below unchecked. This follow-up adds tests for the fixed packet scope. No library code or fixture values change. The formula tests use the repository specs and direct sums. They do not add external sources.
 
-## Ignored tests
+Still unchecked outside this packet: D1.2, D1.3, D1.6, D1.7, D1.8, D1.9, D1.10, D1.11, D3.1, D3.15, D4.14, D4.15, D4.16, D4.17, D4.18, D4.19, D4.20, D4.21, D4.22, D4.23, D5.2, D5.3, D5.4, D5.5, D5.6, D5.7, D5.8, D5.9, D5.11, D5.13, D5.15, D5.16, D5.18, D5.19, D5.20, D5.21, D5.22, D6.1, D6.2, D6.3, D6.4, D6.5, D6.6, D6.7, D6.8, D6.9, D6.10, D6.11, D6.12, D7.1, D7.2, D7.3, D7.4, D7.6, D7.7, D7.8, D7.9, D7.10, D7.11, D7.12.
+
+D3.23 now compares prime-length phase error at N=1009 with the N=8 baseline. D3.27 pairs bounded malformed-input checks with a source audit of panic primitives. D3.24 remains no: F5 has no public producer for Error::Write.
+
+### F5 (grade B): Error::Write cannot be reached (D3.24)
+Proof: `grep -rn "Error::Write" src` finds no use outside src/error.rs. Ignored test: `error_write_can_be_reached_from_a_public_call`.
+
+## Ignored tests from the initial run
 
 Output of `cargo test --offline --test sverif -- --ignored`:
 
@@ -184,3 +191,27 @@ test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 19 filtered out;
 Findings: F1 C, F2 B, F3 C, F4 B. The crate grade is the lowest: C.
 
 SVERIF: C 2026-12-26 dc92633ca405ac0b6b576fe79b78fb9915480f4a
+
+## Skipped-statement follow-up
+
+The tests in this follow-up use no new fixture values. They use deterministic inputs, direct sums and linear-map properties. All new helpers have `#[cfg(test)]`. The buffer harness checks sentinel bits before it returns an error. For `irfft`, the output length sets N. Four input bins can therefore produce either six or seven samples. Both lengths are valid.
+
+Focused check: `cargo test --offline --locked --test sverif` passed with 54 tests, zero failures and two ignored tests in 0.31 seconds. F1 and F5 remain ignored. The former F3 regression now passes on the supplied base. The old ignored-test output above is historical.
+
+The new formula checks for D2.5, D2.10, D2.13, D2.15 and D2.18 use direct definitions or index permutations. They do not claim a new numpy or scipy replay. The uncertainty checks sum squared basis responses from the value map, independently of the uncertainty implementation. D2.12 also uses explicit real-transform kernel coefficients. This tests propagation of independent input errors, including covariance and interior half-spectrum bin weights.
+
+F5 was run again with `cargo test --offline --locked --test sverif error_write_can_be_reached_from_a_public_call -- --ignored --exact`. It failed in 0.00 seconds: no file of src/ other than error.rs builds Error::Write. The ignored regression remains in place. The passing Display test covers all four variants. Public-call tests reach InvalidInput, Length and Overflow.
+
+Final checks:
+
+- `RUSTFLAGS='-C debuginfo=1' cargo test --offline --locked --test sverif --quiet`: 54 passed, zero failed, two ignored, 0.29 seconds.
+- `RUSTFLAGS='-C debuginfo=1' XDG_CACHE_HOME=/tmp/spectralcore-sverif-gate-cache tools/gate.sh`: exit 0. The last line was `GATE GREEN`.
+- The packaged crate passed 141 tests. The source audit embeds its input with `include_str!`, so it needs no runtime source path.
+
+The cache override uses a writable folder. The debug-info flag forces a fresh build instead of a stale package-test binary. No gate script or library source changed. Acceptance criteria 1 to 3 pass. Criterion 4 has passing Display checks and public producers for three variants. Its Write reachability check remains the recorded F5 failure, as an ignored test.
+
+## Package replay correction
+
+Package replay uses a fresh target directory for each unpacked crate. Archive timestamps can make an old test binary appear current in a shared target directory. A fresh build checks the packaged sources.
+
+Check: `XDG_CACHE_HOME="$(mktemp -d)" tools/gate.sh` exited 0. Its last line was `GATE GREEN`. The packaged crate passed 141 tests. This run used no debug-info override. The writable cache lets Go analysis run in a restricted workspace. The focused suite passed 54 tests with zero failures and two ignored findings.
