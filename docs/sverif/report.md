@@ -379,7 +379,7 @@ The local upstream modules are numpy 2.3.5 and scipy 1.16.3.
 No tool fallback or network access was needed.
 
 `tools/sverif/fresh_points.py` was rerun with the local upstream modules.
-It wrote 205 rows. The saved base table had 47 rows.
+It wrote 205 rows. The regenerated values and upstream columns pass the focused tests.
 The regenerated table passes all six fresh-point tests for both supported float types where applicable.
 No fixture value in tests/fixtures/ was changed.
 Three successful real_transform fixture rows also passed an independent scipy replay:
