@@ -462,4 +462,56 @@ No implementation, gate script, oracle source, plan or committed fixture was cha
 The fresh SVERIF table was regenerated only by tools/sverif/fresh_points.py.
 The grade is B because F4 and F6 remain open.
 
+
+## R3-5: fixture and test-rule repair
+
+This section supersedes the D7.2, D7.7 and D7.8 counterexamples above.
+It also supplies numeric fixture limits for the three specs named by this row.
+Other open parts of F4 remain open. The grade remains B.
+
+The oracle now sums the Hartley, inverse Hartley, Hartley uncertainty, MDCT,
+inverse MDCT, Walsh and inverse Walsh definitions at 40 decimal digits.
+It uses the definitions in docs/methods/trig.md and the three transform specs.
+It does not call the crate. Sequency rows are sorted by counted sign changes.
+This route does not use the library's bit permutation.
+The existing fixture rows are preserved. New values and the manifest come only
+from tools/oracle/gen_fixtures.py.
+
+The new rows cover all three norms, both Walsh orders, unit and nonuniform
+windows, scalar and per-sample uncertainties, and zero uncertainties.
+They include empty, odd and non-power-of-two lengths, short output and window
+buffers, nonfinite values, and invalid uncertainty values and lengths.
+Error replay checks both the error kind and the argument name.
+
+The three specs state fixture limits in type epsilon times row scale.
+Hartley and MDCT use a factor of 64. Walsh uses a factor of 8.
+Each spec states the operation budget, lengths and scale behind its limit.
+These are regression limits for the generated inputs. They do not claim a
+universal error bound. tests/sverif.rs::spec_tolerance_audit checks that all
+three limits are explicit and justified, and that replay factors do not exceed
+them. tests/trig.rs::generated_trig_fixtures checks actual output lengths and
+values for all seven entry points, in f32 and f64.
+The fixture checker also requires numeric and error rows for each entry point.
+
+The one-sample real-transform cases now assert the value from each defining
+kernel. Walsh's accepted one-sample case already checks its value.
+All helpers in the edited Rust test files now have cfg(test).
+No lint exception or lint baseline was changed.
+
+F6 is repaired by a workspace boundary around the extracted archive.
+The archive's manifest and source files are not changed for replay.
+The gate keeps captured test output in memory and counts successful tests.
+It does not read a test output file.
+The new tests/package_tested_as_shipped.rs::local_temporary_directory_is_isolated
+runs the gate's actual package block with TMPDIR below target.
+Before the fix it failed with the workspace-discovery error quoted above.
+
+Validation so far:
+
+- The three new regressions failed before their fixes.
+- python3 -I tools/check_fixtures.py: fixtures: OK.
+- cargo test --offline --test trig --test sverif --test user_pages: 80 passed.
+- cargo clippy --offline --locked -j 2 --workspace --all-targets -- -D warnings: passed.
+- python3 -I tools/lint/check_lints.py: passed with the same five exceptions.
+
 SVERIF: B 2026-12-27 20dcd9889e01e42cfbc72f089622d12f3d9dd156
