@@ -55,17 +55,24 @@ fn page_does_not_say_the_package_is_not_published() {
 
 #[test]
 fn a_page_without_the_install_line_fails() {
-    let text = read_page().replace("pip install pyrmathspectralcore", "pip install something-else");
+    let text = read_page().replace(
+        "pip install pyrmathspectralcore",
+        "pip install something-else",
+    );
     let err = check_install_page(&text).expect_err("must fail");
     assert!(err.contains("pip install pyrmathspectralcore"), "{err}");
 }
 
 #[test]
 fn source_build_steps_copy_the_files_that_git_does_not_hold() {
-    let section = install_section(&read_page()).expect("install section").to_string();
+    let section = install_section(&read_page())
+        .expect("install section")
+        .to_string();
     assert!(section.contains("mkdir -p python/pyrmathspectralcore/_lib"));
     assert!(section.contains("cp NOTICE python/"));
     let mkdir = section.find("mkdir -p").expect("mkdir");
-    let copy = section.find("cp target/release/").expect("copy of the library");
+    let copy = section
+        .find("cp target/release/")
+        .expect("copy of the library");
     assert!(mkdir < copy, "the folder must exist before the copy");
 }
