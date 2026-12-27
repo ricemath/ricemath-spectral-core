@@ -378,7 +378,10 @@ const WALSH_FACTOR: f64 = 8.0;
 
 #[cfg(test)]
 fn fixture_values<T: Float>(text: &str) -> Vec<T> {
-    common::list::<f64>(text).into_iter().map(T::from_f64).collect()
+    common::list::<f64>(text)
+        .into_iter()
+        .map(T::from_f64)
+        .collect()
 }
 
 #[cfg(test)]
@@ -414,13 +417,18 @@ fn replay_trig<T: Float>(name: &str, factor: f64) {
         };
         if row.error.is_empty() {
             result.unwrap();
-            if name == "hartley_u" { out.extend(std_out); }
+            if name == "hartley_u" {
+                out.extend(std_out);
+            }
             let expected = common::list::<f64>(row.value);
             assert_eq!(out.len(), expected.len());
             let limit = factor * T::EPSILON.to_f64() * row.scale.parse::<f64>().unwrap();
             for (got, want) in out.iter().zip(expected) {
-                assert!((got.to_f64() - want).abs() <= limit,
-                    "{name} {:?}: {got} != {want}; limit {limit}", row.args);
+                assert!(
+                    (got.to_f64() - want).abs() <= limit,
+                    "{name} {:?}: {got} != {want}; limit {limit}",
+                    row.args
+                );
             }
         } else {
             let error = result.unwrap_err();
@@ -437,9 +445,13 @@ fn replay_trig<T: Float>(name: &str, factor: f64) {
 #[test]
 fn generated_trig_fixtures() {
     for (name, factor) in [
-        ("hartley", HARTLEY_FACTOR), ("inverse_hartley", HARTLEY_FACTOR),
-        ("hartley_u", HARTLEY_FACTOR), ("mdct", MDCT_FACTOR), ("imdct", MDCT_FACTOR),
-        ("walsh_hadamard", WALSH_FACTOR), ("inverse_walsh_hadamard", WALSH_FACTOR),
+        ("hartley", HARTLEY_FACTOR),
+        ("inverse_hartley", HARTLEY_FACTOR),
+        ("hartley_u", HARTLEY_FACTOR),
+        ("mdct", MDCT_FACTOR),
+        ("imdct", MDCT_FACTOR),
+        ("walsh_hadamard", WALSH_FACTOR),
+        ("inverse_walsh_hadamard", WALSH_FACTOR),
     ] {
         replay_trig::<f32>(name, factor);
         replay_trig::<f64>(name, factor);
