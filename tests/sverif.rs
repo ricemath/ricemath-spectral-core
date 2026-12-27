@@ -2890,7 +2890,17 @@ fn generic_uncertainty_surface<T: Float>() {
         &mut work,
     )
     .unwrap();
-    fftn_u(&x, &sd, &[2], &[0], d, norm, &mut out, &mut var, &mut work).unwrap();
+    fftn_u(
+        &x,
+        &sd,
+        &[2],
+        &[0],
+        (d, norm),
+        &mut out,
+        &mut var,
+        &mut work,
+    )
+    .unwrap();
     rfftn_u(
         &real,
         &[T::ZERO],
@@ -3118,5 +3128,104 @@ fn scratch_contents_do_not_change_fourier_or_real_transform_bits() {
                 );
             }
         }
+    }
+}
+
+// D4.20 (linear part): uniform independent noise with known variance, fixed seed.
+#[test]
+fn fourier_variance_agrees_with_twenty_thousand_draws() {
+    let draws = 20_000;
+    let noise = lcg(914, 8 * draws);
+    let sd = [Complex::new(0.2, 0.3); 4];
+    let mut out = [Complex::ZERO; 4];
+    let mut var = [ComplexVariance {
+        re: 0.0,
+        im: 0.0,
+        covariance: 0.0,
+    }; 4];
+    let mut work = vec![Complex::ZERO; fft_scratch_len(4)];
+    fft_u(
+        &[Complex::ZERO; 4],
+        &sd,
+        Direction::Forward,
+        Norm::Backward,
+        &mut out,
+        &mut var,
+        &mut work,
+    )
+    .unwrap();
+    let mut sum = [0.0; 8];
+    let mut squares = [0.0; 8];
+    let mut fourth = [0.0; 8];
+    let mut products = [0.0; 4];
+    for raw in noise.chunks_exact(8) {
+        let x: Vec<_> = raw
+            .chunks_exact(2)
+            .map(|v| Complex::new(v[0] * 0.2 * 3.0_f64.sqrt(), v[1] * 0.3 * 3.0_f64.sqrt()))
+            .collect();
+        fft(&x, Direction::Forward, Norm::Backward, &mut out, &mut work).unwrap();
+        for (j, value) in flat(&out).into_iter().enumerate() {
+            sum[j] += value;
+            squares[j] += value * value;
+            fourth[j] += value.powi(4);
+        }
+        for (k, v) in out.iter().enumerate() {
+            products[k] += v.re * v.im;
+        }
+    }
+    for (j, expected) in var.iter().flat_map(|v| [v.re, v.im]).enumerate() {
+        let mean = sum[j] / number(draws);
+        let second = squares[j] / number(draws);
+        let observed = second - mean * mean;
+        // Eight estimated standard errors of the second moment, plus the mean correction.
+        let error = ((fourth[j] / number(draws) - second * second) / number(draws)).sqrt();
+        assert!((observed - expected).abs() <= 8.0 * error + mean * mean);
+    }
+    for (k, expected) in var.iter().enumerate() {
+        let covariance =
+            products[k] / number(draws) - sum[2 * k] * sum[2 * k + 1] / number(draws).powi(2);
+        let bound = 8.0 * (expected.re * expected.im / number(draws)).sqrt();
+        assert!((covariance - expected.covariance).abs() <= bound);
+    }
+}
+
+// D3.15: invalid axes must fail before either values or sentinels change.
+#[test]
+fn repeated_and_out_of_range_axes_are_rejected() {
+    use ricemath_spectral_core::{fftn, irfftn, rfftn};
+    let x = [Complex::new(1.0, 0.0); 6];
+    for axes in [&[0, 0][..], &[2][..], &[usize::MAX][..]] {
+        let mut work = vec![Complex::ZERO; 256];
+        let mut out = [Complex::new(37.0, -19.0); 6];
+        let mut real = [37.0; 6];
+        assert!(matches!(
+            fftn(
+                &x,
+                &[2, 3],
+                axes,
+                Direction::Forward,
+                Norm::Backward,
+                &mut out,
+                &mut work
+            ),
+            Err(Error::InvalidInput { name: "axes", .. })
+        ));
+        assert!(matches!(
+            rfftn(
+                &[1.0; 6],
+                &[2, 3],
+                axes,
+                Norm::Backward,
+                &mut out,
+                &mut work
+            ),
+            Err(Error::InvalidInput { name: "axes", .. })
+        ));
+        assert!(matches!(
+            irfftn(&x, &[2, 3], axes, Norm::Backward, &mut real, &mut work),
+            Err(Error::InvalidInput { name: "axes", .. })
+        ));
+        assert!(out.iter().all(|v| v.re == 37.0 && v.im == -19.0));
+        assert!(real.iter().all(|v| *v == 37.0));
     }
 }
