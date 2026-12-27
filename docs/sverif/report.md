@@ -209,3 +209,5 @@ Final checks:
 - The packaged crate passed 141 tests. The source audit embeds its input with `include_str!`, so it needs no runtime source path.
 
 The cache override uses a writable folder. The debug-info flag forces a fresh build instead of a stale package-test binary. No gate script or library source changed. Acceptance criteria 1 to 3 pass. Criterion 4 has passing Display checks and public producers for three variants. Its Write reachability check remains the recorded F5 failure, as an ignored test.
+
+Package replay uses a fresh target directory for each unpacked crate. Archive timestamps can make an old test binary appear current in a shared target directory. A fresh build checks the packaged sources.
