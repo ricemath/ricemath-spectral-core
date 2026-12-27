@@ -7,16 +7,16 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | id | result | evidence |
 |---|---|---|
 | D1.1 | yes | src/lib.rs lines 28-46 re-export all 44 names of the list |
-| D1.2 | SKIPPED | not checked in this run: time limit of the row |
-| D1.3 | SKIPPED | not checked in this run: time limit of the row |
-| D1.4 | yes | `grep -rnE "todo!|unimplemented!|panic!" src/` -> no line |
-| D1.5 | yes | `grep -L "status: implemented" spec/*.yaml` -> no file |
-| D1.6 | SKIPPED | not checked in this run: time limit of the row |
-| D1.7 | SKIPPED | not checked in this run: time limit of the row |
-| D1.8 | SKIPPED | not checked in this run: time limit of the row |
-| D1.9 | SKIPPED | not checked in this run: time limit of the row |
-| D1.10 | SKIPPED | not checked in this run: time limit of the row |
-| D1.11 | SKIPPED | not checked in this run: time limit of the row |
+| D1.2 | yes | `all_generic_functions_accept_f32_and_f64` compiles the public types and enum variants. `src/float.rs:8-29` seals Float with the private Sealed supertrait; only f32 and f64 implement it. |
+| D1.3 | yes | `tests/sverif.rs::all_generic_functions_accept_f32_and_f64` calls every public generic free function for f32 and f64, including all eleven uncertainty pairs, both shifts and the trig functions. |
+| D1.4 | yes | `tests/sverif.rs::source_has_no_explicit_panic_unwrap_or_expect`; no explicit panic or stub primitive in the embedded library sources. |
+| D1.5 | yes | `python3 -I tools/check_specs.py` -> check_specs: 18 specs, 42 functions; all spec files have status implemented. |
+| D1.6 | yes | `spec/{rfftn,irfftn,hartley,mdct,walsh_hadamard}.yaml` name the extra functions. `docs/bibliography/functions.toml:143-196` has their entries, including same-as entries. WalshOrder is a type in src/trig.rs, not a function requiring a bibliography entry. The bibliography gate checks this register. |
+| D1.7 | yes | Cargo.toml dependencies contain only libm; src/lib.rs re-exports contain no thread, ndarray or scipy backend. `cargo build --offline --no-default-features` is also in the gate. |
+| D1.8 | SKIPPED | The supplied D1.8 list is expressly not an upstream inventory. No permitted local upstream API snapshot establishes completeness. The supplied list already names hfft, ihfft, fht, ifht and prev_fast_len as neither exposed nor excluded; no full upstream coverage is claimed. |
+| D1.9 | yes | `python3 -I tools/check_specs.py` -> check_specs: 18 specs, 42 functions. This checks names in each declared module, including the const constructor Complex::new. |
+| D1.10 | yes | Local signature audit below compares each spec signature with its declared Rust module. Whitespace and trailing argument commas are removed; argument order, mutability and return types remain in the comparison. |
+| D1.11 | yes | Cargo.toml has only libm under dependencies. src/lib.rs has no_std and forbid(unsafe_code). The source audit below finds no allocation constructs; the gate builds without default features and for the installed microcontroller target. |
 | D1.12 | yes | Cargo.toml:2-3 name ricemath-spectral-core, version 0.1.0 |
 | D2.1 | yes | tests/sverif.rs::fresh_dft_and_fft_points_agree_with_the_oracle (fresh lengths 6..101, f64 and f32; not the exact N list of the statement) |
 | D2.2 | yes | same test; fft at N in {6,9,10,11,13,25,31,49,97,100,101} agrees with the oracle and with numpy (upstream column); not the exact N list |
@@ -45,7 +45,7 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D2.25 | yes | tests/sverif.rs::mdct_definitions_and_four_block_overlap_add (N=2,4,8; direct forward/inverse sums and four sine-window blocks) |
 | D2.26 | yes | tests/sverif.rs::fresh_polar_points_agree_with_the_oracle: 10 fresh points |
 | D2.27 | yes | f64 and f32 fresh points pass with the factors of the existing route tests (dft 8, fft 16, rfft 16, real 48, polar 1e-14); only for the functions of D2.1-D2.4, D2.9, D2.17, D2.26 |
-| D3.1 | SKIPPED | not checked in this run: time limit of the row |
+| D3.1 | yes | `tests/sverif.rs::empty_transform_inputs_leave_output_unchanged`: all eleven plain/uncertainty maps, inverse Hartley, both Walsh directions/orders, MDCT and IMDCT. The harness checks sentinel bits on every error. |
 | D3.2 | yes | tests/sverif.rs::dct1_needs_two_samples_and_other_kinds_accept_one (DCT-I n=1 error; DCT II-IV and DST I-IV accept n=1) |
 | D3.3 | yes | tests/sverif.rs::error_variants_are_reachable_and_name_the_argument (fft: NaN, +inf, -inf name x); other functions not checked here |
 | D3.4 | yes | tests/sverif.rs::a_bad_std_dev_names_std_dev_in_each_u_function |
@@ -59,7 +59,7 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D3.12 | yes | tests/sverif.rs::linearity_of_fft_at_three_scales (a = 1e-300, -3, 1e150, fft only) |
 | D3.13 | yes | tests/sverif.rs::next_fast_len_edges (0 names n; usize::MAX is an error; 1 gives 1) |
 | D3.14 | yes | tests/sverif.rs::shape_product_overflow_is_an_error (fftn, shape [usize::MAX, 4]) |
-| D3.15 | SKIPPED | not checked in this run: time limit of the row |
+| D3.15 | yes | `tests/sverif.rs::repeated_and_out_of_range_axes_are_rejected`: fftn, rfftn and irfftn reject repeated, rank-sized and usize::MAX axes; output sentinels stay unchanged. |
 | D3.16 | yes | tests/sverif.rs::frequency_spacing_rules (empty out, spacing 0, NaN, inf name spacing; negative spacing flips the sign) |
 | D3.17 | yes | same test for rfftfreq; n = 0 is an error |
 | D3.18 | yes | tests/sverif.rs::walsh_hadamard_length_rules (3, 6, 12 error; n=1 ok) |
@@ -85,62 +85,62 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D4.11 | yes | tests/sverif.rs::fourier_regimes_agree_with_direct_sums (21 lengths up to 64, plus 125 and 1009) |
 | D4.12 | yes | tests/sverif.rs::cosine_and_sine_kernel_identities (paired kernels, self-inverse kernels and alternating-sign identity) |
 | D4.13 | yes | tests/sverif.rs::walsh_hadamard_twice_gives_n_times_x (n=8; symmetry of the matrix not checked) |
-| D4.14 | SKIPPED | not checked in this run: time limit of the row |
-| D4.15 | SKIPPED | not checked in this run: time limit of the row |
-| D4.16 | SKIPPED | not checked in this run: time limit of the row |
-| D4.17 | SKIPPED | not checked in this run: time limit of the row |
-| D4.18 | SKIPPED | not checked in this run: time limit of the row |
-| D4.19 | SKIPPED | not checked in this run: time limit of the row |
-| D4.20 | SKIPPED | not checked in this run: time limit of the row |
-| D4.21 | SKIPPED | not checked in this run: time limit of the row |
-| D4.22 | SKIPPED | not checked in this run: time limit of the row |
-| D4.23 | SKIPPED | not checked in this run: time limit of the row |
+| D4.14 | yes | `tests/sverif.rs::hartley_equals_fourier_real_minus_imaginary`: seven lengths and all three norms. |
+| D4.15 | yes | `tests/sverif.rs::mdct_definitions_and_four_block_overlap_add`: N=2,4,8, four sine-window frames; each reconstructed interior sample agrees with the original. Both overlapping halves contribute. |
+| D4.16 | yes | `tests/sverif.rs::fast_lengths_are_monotone_idempotent_and_minimal`: every n in 1..=2000; independently divides candidate lengths by 2,3,5 and excludes every smaller candidate. |
+| D4.17 | yes | `tests/sverif.rs::frequencies_and_shift_inverses_obey_the_index_rules`: n=1..=20, spacings 0.1,1,2.5,-1; independent signed bin formula, no repeats and odd/even frequency sums. |
+| D4.18 | yes | `tests/sverif.rs::frequencies_and_shift_inverses_obey_the_index_rules`: both inverse orders; every axis subset of shapes [5], [6], [3,4], [2,3,5]. Shifted frequencies are strictly rising for positive spacing and falling for negative spacing. |
+| D4.19 | yes | `tests/sverif.rs::variances_are_positive_semidefinite_and_scale_quadratically`: all eleven maps; multiplying standard uncertainties by 3 multiplies variances and covariance by 9. Complex covariance determinants are checked with roundoff allowance. |
+| D4.20 | SKIPPED | Linear part passes `fourier_variance_agrees_with_twenty_thousand_draws`: fixed seed, 20000 draws, all four complex bins and covariance; eight estimated sampling standard errors. The polar doc states first-order propagation but gives no numerical remainder bound. A complete polar Monte Carlo pass cannot be decided without that bound. |
+| D4.21 | SKIPPED | `scratch_contents_do_not_change_fourier_or_real_transform_bits` passes for FFT (both directions) and eight real kinds, six lengths and three norms; zero, finite and NaN scratch sentinels are used. Other scratch-taking entry points and every platform are not compared by this test, so the universal statement stays open. |
+| D4.22 | SKIPPED | The gate runs native fixture tests and the wasm Node replay, each with oracle tolerances. Neither emits a common per-result bit hash. Passing both does not establish bit identity across native and wasm targets. |
+| D4.23 | yes | `tests/sverif.rs::variances_are_positive_semidefinite_and_scale_quadratically`: 1e-300 standard uncertainties for all eleven maps; every variance and covariance is finite and zero or subnormal. |
 | D5.1 | yes | capi/include header holds rm_spectralcore_<name> and _f32 for each of the 44 names; the 7 scratch-length functions and next_fast_len have no _f32 form (no float argument) |
-| D5.2 | SKIPPED | not checked in this run: time limit of the row |
-| D5.3 | SKIPPED | not checked in this run: time limit of the row |
-| D5.4 | SKIPPED | not checked in this run: time limit of the row |
-| D5.5 | SKIPPED | not checked in this run: time limit of the row |
-| D5.6 | SKIPPED | not checked in this run: time limit of the row |
-| D5.7 | SKIPPED | not checked in this run: time limit of the row |
-| D5.8 | SKIPPED | not checked in this run: time limit of the row |
-| D5.9 | SKIPPED | not checked in this run: time limit of the row |
+| D5.2 | yes | capi/src/lib.rs:25-35 defines status codes 1..5; detail_of maps Write to INTERNAL. `capi/tests/exports.rs::a_null_pointer_gives_its_status_and_changes_no_output` checks the null case. The C smoke program also runs with address and undefined-behavior sanitizers in the gate. |
+| D5.3 | yes | `capi/tests/exports.rs::{negative_std_dev_gives_status_and_detail_and_writes_no_output,invalid_direction_gives_status_and_detail_and_writes_no_output,wrong_output_length_gives_status_and_detail_and_writes_no_output}` check argument, reason and the length detail against the Rust rule. |
+| D5.4 | SKIPPED | The gate checks undocumented unsafe blocks with clippy, and capi/src/lib.rs uses boundary plus catch_unwind. This is not an induced-panic check of every generated export. The universal unwind claim is not proved by the existing value tests. |
+| D5.5 | SKIPPED | The gate passes the C example/smoke and capi/tests/exports.rs bit comparisons (DFT plus six uncertainty exports). These are existing fixtures and deterministic cases, not 20 fresh oracle points for each of six families as D5.5 requests. |
+| D5.6 | yes | `node wasm/js/test.mjs <wasm-file>` in the gate checks each native wasm export against sc.functions and index.d.ts, then runs fixture and uncertainty checks. The re-export map includes the trig and real-axis functions. |
+| D5.7 | SKIPPED | wasm/js/test.mjs checks named invalid-input errors. Error::Write has no public producer (F5); a four-variant runtime comparison cannot be made from the current API. |
+| D5.8 | SKIPPED | The wasm module exports f32 and f64 C entry points. wasm/js/test.mjs replays fixtures through the f64 JavaScript wrapper. It does not replay the f32 C exports against native C results. |
+| D5.9 | yes | wasm/js/test.mjs:118-124 calls FFT, its uncertainty form and invalid inputs in a 3000-iteration loop, then asserts memoryBytes equals its initial value. This check passes in the gate. |
 | D5.10 | yes | go/*.go: each name exists as an exported function (Polar is NewPolar) |
-| D5.11 | SKIPPED | not checked in this run: time limit of the row |
+| D5.11 | SKIPPED | go/errors.go defines all four sentinels and typed Is methods. The gate tests reachable input, length and overflow cases. A public ErrWrite producer is absent, so the full four-error call test is not established. |
 | D5.12 | yes | go/go.mod has module and go lines only; go/go.sum does not exist |
-| D5.13 | SKIPPED | not checked in this run: time limit of the row |
+| D5.13 | SKIPPED | The gate runs Go fixture replay for float32/float64 and cgo agreement tests. Those tests do not ingest tests/sverif/generated/fresh_points.tsv; the requested fresh oracle replay is absent. |
 | D5.14 | yes | F1 closed: tests/sverif.rs::cgo_exports_the_whole_c_header passes (was: F1: go/cgo/spectralcorecgo.go exports 50 names; it has no Rfftn, Irfftn, RfftnU, IrfftnU, Hartley, HartleyU, InverseHartley, Mdct, Imdct, WalshHadamard, InverseWalshHadamard or their scratch-length forms. Open task rows were not queried (no service access in this run) ) |
-| D5.15 | SKIPPED | not checked in this run: time limit of the row |
-| D5.16 | SKIPPED | not checked in this run: time limit of the row |
+| D5.15 | SKIPPED | go/cgo/spectralcorecgo.go:63-86 maps codes 1,2,3 to typed errors; code 4 and the default yield formatted errors. Tests cover reachable invalid-input cases, not runtime induction of all five C codes. |
+| D5.16 | SKIPPED | TestCgoAndPureGoAgreeOnEveryFixtureRow compares cgo against pure Go with a tolerance and counts equal bits. It does not assert every cgo result against a separate native C result bit for bit. |
 | D5.17 | yes | python/pyrmathspectralcore/__init__.py defines all 24 names; std_dev is a keyword in rfft, hartley and others |
-| D5.18 | SKIPPED | not checked in this run: time limit of the row |
-| D5.19 | SKIPPED | not checked in this run: time limit of the row |
-| D5.20 | SKIPPED | not checked in this run: time limit of the row |
-| D5.21 | SKIPPED | not checked in this run: time limit of the row |
-| D5.22 | SKIPPED | not checked in this run: time limit of the row |
-| D6.1 | SKIPPED | not checked in this run: time limit of the row |
-| D6.2 | SKIPPED | not checked in this run: time limit of the row |
-| D6.3 | SKIPPED | not checked in this run: time limit of the row |
-| D6.4 | SKIPPED | not checked in this run: time limit of the row |
-| D6.5 | SKIPPED | not checked in this run: time limit of the row |
-| D6.6 | SKIPPED | not checked in this run: time limit of the row |
-| D6.7 | SKIPPED | not checked in this run: time limit of the row |
-| D6.8 | SKIPPED | not checked in this run: time limit of the row |
-| D6.9 | SKIPPED | not checked in this run: time limit of the row |
-| D6.10 | SKIPPED | not checked in this run: time limit of the row |
-| D6.11 | SKIPPED | not checked in this run: time limit of the row |
-| D6.12 | SKIPPED | not checked in this run: time limit of the row |
-| D7.1 | SKIPPED | not checked in this run: time limit of the row |
-| D7.2 | SKIPPED | not checked in this run: time limit of the row |
-| D7.3 | SKIPPED | not checked in this run: time limit of the row |
-| D7.4 | SKIPPED | not checked in this run: time limit of the row |
+| D5.18 | SKIPPED | python/tests/test_package.py tests named errors and the overflow subclass. _native.py maps Write through the C INTERNAL status; no public producer supports a four-variant runtime comparison (F5). |
+| D5.19 | SKIPPED | The ctypes types in python/pyrmathspectralcore/_native.py are C64, Var64 and Polar64. The public wrapper has no f32 selector. Its fixture tests pass, but there is no ten-fresh-point numpy comparison or stated f32 route in python/README.md. |
+| D5.20 | SKIPPED | C, wasm, Go cgo and Python fixture tests run in the gate. No common ten-fresh-point-per-family comparison feeds all four bindings; separate fixture successes do not prove this stronger claim. |
+| D5.21 | SKIPPED | Each binding has bad-input tests. No common four-case matrix checks NaN, short output, overflow and zero length across all bindings, and allocating wrappers do not expose short caller output buffers. |
+| D5.22 | no | The base has the C library, wasm, Go and Python ctypes packages. The only Python package under python/ uses ctypes. There is no pyo3 package or pyo3 dependency in Cargo.toml/Cargo.lock; the pyo3 part of the stated done bar is missing. |
+| D6.1 | yes | Cargo.toml sets missing_docs = deny. The gate runs workspace cargo doc with RUSTDOCFLAGS=-D warnings. |
+| D6.2 | no | src/trig.rs::hartley has a formula, norm rule, Errors and method link, but no units or f32 rule. The same omission appears in mdct and walsh_hadamard. One such counterexample refutes each-public-function wording. |
+| D6.3 | no | src/trig.rs::hartley and mdct do not state a f32 rounding or caller-type rule. src/float.rs documents supported types, but that does not satisfy the each-function wording. |
+| D6.4 | no | src/trig.rs::hartley, inverse_hartley, hartley_u, mdct, imdct, walsh_hadamard and inverse_walsh_hadamard have no fenced doc example. Passing existing doc tests does not give one example per public function. |
+| D6.5 | no | src/trig.rs::inverse_hartley says only that errors are the same as hartley. Neither doc states whether out is unchanged. Thus the each-doc requirement fails even though sentinel tests pass. |
+| D6.6 | no | `python3 -I tools/bibliography.py --check` -> bibliography: ok is a register check. docs/bibliography/functions.toml entries for fft and real_transform name sources with read = none and missing locators. The stronger claim that every function has a read source is not established; docs/missing-citations.txt records the gaps. |
+| D6.7 | no | docs/missing-citations.txt and docs/bibliography/first-gaps.txt include fft: only a paper that nobody read here; polar: no source named. These are not paid-standard-only gaps with the required closure reason. |
+| D6.8 | SKIPPED | The gate checks selected user pages and formatting. It has no complete sentence or permitted-name check over all documents. No corpus-wide language judgement is inferred from a formatting pass. |
+| D6.9 | no | README.md lacks hartley, hartley_u, inverse_hartley, mdct, imdct, walsh_hadamard and inverse_walsh_hadamard, all re-exported in src/lib.rs:43-46. The name audit below lists these seven omissions. |
+| D6.10 | no | src/dft.rs::dft_direct_u states that samples and components are independent; src/uncertainty.rs::polar states first derivative. src/trig.rs::hartley_u states exact uncertainty but does not state the independent-input assumption or link to it. |
+| D6.11 | no | PLAN.md Status says seeded and other functions come row by row; Rows item 5 still schedules bindings after Rust. The base already has the implemented transforms and bindings. This is a stale-plan finding; PLAN.md is not edited. |
+| D6.12 | SKIPPED | The named Go, wasm, Python and C pages exist and the gate checks user pages. A function-by-function and error-map completeness audit of every binding document is not part of those checks. |
+| D7.1 | yes | tools/oracle/gen_fixtures.py sets mp.mp.dps = 40 and uses direct mpmath sums, with no crate import, subprocess or FFI. `python3 -I tools/check_fixtures.py` -> fixtures: OK verifies the manifest. The generator was read, not run; no fixture changed. |
+| D7.2 | no | spec/hartley.yaml, spec/mdct.yaml and spec/walsh_hadamard.yaml explicitly say fixture: none. tests/fixtures/values.tsv labels contain no Hartley, MDCT or Walsh rows. Property tests are not fixture rows. |
+| D7.3 | SKIPPED | The generator documents unnormalised real kernels, and fresh_real_transform_points_agree_with_the_oracle compares fresh points with the saved scipy column. This run did not replay three committed fixture rows through scipy; the separate fresh table is not that check. |
+| D7.4 | SKIPPED | Several spec validation entries, including spec/hartley.yaml, name properties without numeric tolerances. There is no complete numeric bound to compare with every test constant. Existing fixture factors pass, but no universal tolerance audit is claimed. |
 | D7.5 | yes | `grep -rn "#\[ignore" tests/ src/ capi/ wasm/` -> tests/bench_fft.rs:7 with a reason string (before this row) |
-| D7.6 | SKIPPED | not checked in this run: time limit of the row |
-| D7.7 | SKIPPED | not checked in this run: time limit of the row |
-| D7.8 | SKIPPED | not checked in this run: time limit of the row |
-| D7.9 | SKIPPED | not checked in this run: time limit of the row |
-| D7.10 | SKIPPED | not checked in this run: time limit of the row |
-| D7.11 | SKIPPED | not checked in this run: time limit of the row |
-| D7.12 | SKIPPED | not checked in this run: time limit of the row |
+| D7.6 | yes | The local validation-name audit below checks every spec test entry against both its file and function name; no absent entry is reported. The gate also runs tools/check_specs.py. |
+| D7.7 | no | tests/sverif.rs::dct1_needs_two_samples_and_other_kinds_accept_one checks errors and is_ok for the one-sample calls, without asserting their output values. This is an input-rule test, a counterexample to the literal each-test wording. |
+| D7.8 | no | tests/user_pages.rs::root is a helper without a preceding cfg(test). This existing counterexample is outside the edited test file. New helpers in tests/sverif.rs have cfg(test). |
+| D7.9 | yes | The focused sverif suite, including the fixed-seed 20000-draw test, finishes in less than one second. tools/gate.sh sets CARGO_NET_OFFLINE and passes in this offline run. New tests are far below one minute. |
+| D7.10 | yes | The gate runs the validation_report example and cmp docs/validation-report.json target/validation-report.json; the comparison passes. tests/validation_report_coverage.rs checks the public surface coverage. |
+| D7.11 | SKIPPED | No mutation campaign was requested or run. D7.11 expressly permits SKIPPED without an authorised tool run. No source fault was introduced, and no mutation score is claimed. |
+| D7.12 | SKIPPED | The cgo fixture test checks each implementation against the oracle limit, then permits twice that limit between implementations. That comparison is not itself evidence of a wider oracle tolerance. No complete comparison of all binding factors against all Rust factors was made; passing the separate replays does not prove this universal claim. |
 
 ## Findings
 
@@ -156,7 +156,7 @@ Proof: `fft` of 4 samples `Complex::new(f64::MAX, 0.0)`, Forward, Backward retur
 ### F4 (grade B): SKIPPED statements
 The initial run left the statements below unchecked. This follow-up adds tests for the fixed packet scope. No library code or fixture values change. The formula tests use the repository specs and direct sums. They do not add external sources.
 
-Still unchecked outside this packet: D1.2, D1.3, D1.6, D1.7, D1.8, D1.9, D1.10, D1.11, D3.1, D3.15, D4.14, D4.15, D4.16, D4.17, D4.18, D4.19, D4.20, D4.21, D4.22, D4.23, D5.2, D5.3, D5.4, D5.5, D5.6, D5.7, D5.8, D5.9, D5.11, D5.13, D5.15, D5.16, D5.18, D5.19, D5.20, D5.21, D5.22, D6.1, D6.2, D6.3, D6.4, D6.5, D6.6, D6.7, D6.8, D6.9, D6.10, D6.11, D6.12, D7.1, D7.2, D7.3, D7.4, D7.6, D7.7, D7.8, D7.9, D7.10, D7.11, D7.12.
+Historical unchecked list before revision 2: D1.2, D1.3, D1.6, D1.7, D1.8, D1.9, D1.10, D1.11, D3.1, D3.15, D4.14, D4.15, D4.16, D4.17, D4.18, D4.19, D4.20, D4.21, D4.22, D4.23, D5.2, D5.3, D5.4, D5.5, D5.6, D5.7, D5.8, D5.9, D5.11, D5.13, D5.15, D5.16, D5.18, D5.19, D5.20, D5.21, D5.22, D6.1, D6.2, D6.3, D6.4, D6.5, D6.6, D6.7, D6.8, D6.9, D6.10, D6.11, D6.12, D7.1, D7.2, D7.3, D7.4, D7.6, D7.7, D7.8, D7.9, D7.10, D7.11, D7.12.
 
 D3.23 now compares prime-length phase error at N=1009 with the N=8 baseline. D3.27 pairs bounded malformed-input checks with a source audit of panic primitives. D3.24 remains no: F5 has no public producer for Error::Write.
 
@@ -182,7 +182,7 @@ test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 19 filtered out;
 ## Tools that were missing
 
 - `cargo public-api`: not installed. SKIPPED. The `pub use` lines of src/lib.rs were compared with the C header, go/, python/ and wasm/js/index.d.ts by name.
-- `cargo llvm-cov`: `cargo llvm-cov` is installed but was not run (time limit of the row). SKIPPED. Coverage is not correctness evidence.
+- `cargo llvm-cov`: `cargo llvm-cov` is installed but was not run (not run in the initial verification). SKIPPED. Coverage is not correctness evidence.
 - Network: not used. numpy 2.3.5 and scipy 1.16.3 (route X) and mpmath 1.3.0 came from the local Python; the oracle table holds the upstream column.
 - PROVENANCE.md names no upstream code to port; `--upstream-src` of tools/sverif/fresh_points.py takes the numpy and scipy path.
 
@@ -233,3 +233,122 @@ The code is not changed in this row.
 Grade: the lowest grade of the open findings (F4 B, F5 B) is B.
 
 SVERIF: B 2026-12-26 56526f08aaec60712123266a38fe844c296c9f36
+
+## Revision 2: skipped statements checked by section
+
+Base commit: f5b8dc8cf20d30147d3c4544731fa8bb7cb2285d. Date: 2026-12-27.
+
+The Statements table above is the current result. Earlier sections retain the history.
+No fixture value, generator, library source or plan changed in this revision.
+The new checks use the definitions in the local specs and the existing linear-map harness.
+No new external source was read.
+
+D1 now has compile checks for both float types and a signature comparison.
+D3 now has empty-input and invalid-axis checks with output sentinels.
+D4.14 to D4.23 now have a result and specific evidence or a proof gap.
+No D4 check failed. No new ignored regression is needed for D4.
+D4.20, D4.21 and D4.22 remain SKIPPED for the limits stated in their rows.
+The Monte Carlo check proves only the linear Fourier case.
+It does not supply a missing remainder bound for polar.
+
+D5 uses the C, wasm, Go and Python checks that the gate runs.
+Rows that request fresh cross-binding data or unreachable error cases stay SKIPPED.
+D6 records concrete documentation counterexamples.
+D7 distinguishes fixture replay, property checks and missing audit coverage.
+A successful gate is not a proof of each stronger statement.
+F4 remains open for the specific SKIPPED rows. The old time-budget reason is removed.
+F5 remains open and retains its existing ignored test.
+The new documentation findings do not change the library implementation.
+
+### Local audit commands
+
+This standard-library command checks all spec signatures, validation names and README names.
+It is run from the repository root.
+The signature comparison preserves argument names, argument order, types and return types.
+It removes whitespace and trailing argument commas only.
+
+```sh
+python3 -I - <<'PY'
+from pathlib import Path
+import re
+
+normalize = lambda s: re.sub(r"\s+", "", s).replace(",)", ")")
+count = 0
+references = 0
+for path in sorted(Path("spec").glob("*.yaml")):
+    text = path.read_text()
+    module = re.search(r'^module: "([^"]+)"', text, re.M)[1]
+    source = Path(module).read_text()
+    signatures = text.split("signatures: |", 1)[1].split("\nsummary:", 1)[0]
+    pattern = r"pub (?:const )?fn (\w+)[^\n]*(?:\n(?!\s*pub )\s+[^\n]+)*"
+    for match in re.finditer(pattern, signatures):
+        actual = re.search(
+            r"pub (?:const )?fn " + match[1] + r"\b[^\{]+", source
+        )[0].strip()
+        assert normalize(match[0].strip()) == normalize(actual), path
+        count += 1
+    for test in re.findall(r'test: "([^"]+)"', text):
+        file, name = test.split("::", 1)
+        assert re.search(r"\bfn " + re.escape(name) + r"\b", Path(file).read_text())
+        references += 1
+source = "\n".join(p.read_text() for p in Path("src").glob("*.rs"))
+public = set(re.findall(r"^pub fn (\w+)", source, re.M))
+readme = Path("README.md").read_text()
+print("spec signatures agree:", count)
+print("validation references:", references, "found; zero absent")
+print("README missing:", ", ".join(sorted(n for n in public if n not in readme)))
+PY
+```
+
+Output:
+
+```text
+spec signatures agree: 42
+validation references: 45 found; zero absent
+README missing: hartley, hartley_u, imdct, inverse_hartley, inverse_walsh_hadamard, mdct, walsh_hadamard
+```
+
+The dependency and allocation audit also passed:
+
+```sh
+python3 -I - <<'PY'
+from pathlib import Path
+import re
+import tomllib
+
+manifest = tomllib.loads(Path("Cargo.toml").read_text())
+assert set(manifest["dependencies"]) == {"libm"}
+source = "\n".join(p.read_text() for p in Path("src").glob("*.rs"))
+code = "\n".join(s for s in source.splitlines() if not s.lstrip().startswith("//"))
+pattern = r"\bunsafe\b|extern crate alloc|\bVec\s*[<:]|\bBox\s*[<:]|\b(?:vec|format)!"
+assert not re.search(pattern, code)
+print("dependencies: libm only")
+print("source allocation/unsafe audit: no constructs")
+PY
+```
+
+This lexical audit checks the named allocation constructs.
+The no_std builds and forbid(unsafe_code) give separate compiler checks.
+
+### Revision 2 validation
+
+`cargo test --offline --test sverif --quiet` passed:
+64 passed, zero failed, one ignored, in 0.32 seconds.
+The only ignored test is the existing F5 check for Error::Write.
+The new tests do not need network access or external programs.
+
+`XDG_CACHE_HOME=/tmp/spectralcore-r2-cache tools/gate.sh` exited 0.
+Its last line was `GATE GREEN`.
+The packaged crate passed 151 tests.
+The XLL replay checked 261 rows with zero differences.
+The Octave replay also checked 261 rows with zero differences.
+The cache override gives the gate a writable cache directory.
+No gate script, lint rule or tolerance was changed.
+
+The row audit found an explicit result and evidence for all 12 D1 rows,
+all 23 D4 rows, all 22 D5 rows, all 12 D6 rows and all 12 D7 rows.
+No statement row retains the original time-budget reason.
+The remaining SKIPPED rows name the missing comparison or source limit.
+The grade remains B because F4 and F5 remain open.
+
+SVERIF: B 2026-12-27 f5b8dc8cf20d30147d3c4544731fa8bb7cb2285d
