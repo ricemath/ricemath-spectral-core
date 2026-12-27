@@ -856,12 +856,16 @@ fn fresh_families() {
     assert_eq!(real.len(), 20);
     for c in &real {
         let args: Vec<&str> = c[1].split(';').collect();
-        let kind = [
-            "dct1", "dct2", "dct3", "dct4", "dst1", "dst2", "dst3", "dst4",
-        ]
-        .iter()
-        .position(|k| *k == args[0])
-        .unwrap() as i32;
+        let kind: i32 = match args[0] {
+            "dct1" => 0,
+            "dct2" => 1,
+            "dct3" => 2,
+            "dct4" => 3,
+            "dst1" => 4,
+            "dst2" => 5,
+            "dst3" => 6,
+            _ => 7,
+        };
         let x = floats(args[1]);
         let want = floats(&c[2]);
         let scale: f64 = c[4].parse().unwrap();
