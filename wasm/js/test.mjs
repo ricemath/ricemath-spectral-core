@@ -229,7 +229,6 @@ bad(() => sc.mdct([1, 2, 3], { window: [1, 1, 1] }), 'x');
 bad(() => sc.rfftn([1, 2, 3], { shape: [2, 2], axes: [0, 1] }), 'x');
 done();
 
-<<<<<<< HEAD
 // float_routes_and_errors: the f32 and f64 C entry points of the module, called directly. Values
 // stay within 8 eps of the oracle (the bound of the C replay) and the f32 route has the f32 bits;
 // bad inputs give the same class and argument on both routes as on the C side.
@@ -289,7 +288,7 @@ for (const suffix of ['', '_f32']) {
   assert.equal(shortOut.argument, 'out');
   done();
 }
-=======
+
 // 5. Fresh points of tests/sverif/generated/fresh_points.tsv (fresh_cross_binding_values). The limits are
 // the Rust oracle limits of tests/sverif.rs; they are tolerance checks and do not claim equal bits.
 const fresh = readFileSync(new URL('../../tests/sverif/generated/fresh_points.tsv', import.meta.url), 'utf8')
@@ -329,6 +328,5 @@ bad(() => sc.fft([]), 'x');
 bad(() => sc.fft([1, 2, 3]), 'x');
 bad(() => sc.fftfreq(0, 1), 'out');
 done();
->>>>>>> origin/dev-001
 
 console.log(`node replay ok: ${checked} groups`);
