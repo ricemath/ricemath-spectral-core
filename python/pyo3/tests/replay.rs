@@ -15,11 +15,16 @@ fn import(py: Python<'_>) -> PyResult<Bound<'_, PyModule>> {
 }
 
 fn floats(s: &str) -> Vec<f64> {
-    s.split(',').filter(|v| *v != "-").map(|v| v.parse().unwrap()).collect()
+    s.split(',')
+        .filter(|v| *v != "-")
+        .map(|v| v.parse().unwrap())
+        .collect()
 }
 
 fn complexes<'a>(py: Python<'a>, v: &[f64]) -> Vec<Bound<'a, PyComplex>> {
-    v.chunks(2).map(|c| PyComplex::from_doubles(py, c[0], c[1])).collect()
+    v.chunks(2)
+        .map(|c| PyComplex::from_doubles(py, c[0], c[1]))
+        .collect()
 }
 
 fn flat(list: &Bound<'_, PyAny>) -> PyResult<Vec<f64>> {
@@ -35,7 +40,10 @@ fn flat(list: &Bound<'_, PyAny>) -> PyResult<Vec<f64>> {
 fn check(got: &[f64], want: &[f64], limit: f64, what: &str) {
     assert_eq!(got.len(), want.len(), "{what}: length");
     for (g, w) in got.iter().zip(want) {
-        assert!((g - w).abs() <= limit, "{what}: {g} against {w}, limit {limit}");
+        assert!(
+            (g - w).abs() <= limit,
+            "{what}: {g} against {w}, limit {limit}"
+        );
     }
 }
 
@@ -47,7 +55,10 @@ fn public_surface() -> PyResult<()> {
             assert!(m.getattr(name)?.is_callable(), "{name} is callable");
         }
         for name in ["SpectralError", "SpectralOverflowError"] {
-            assert!(m.getattr(name)?.is_instance_of::<pyo3::types::PyType>(), "{name}");
+            assert!(
+                m.getattr(name)?.is_instance_of::<pyo3::types::PyType>(),
+                "{name}"
+            );
         }
         let g = PyDict::new(py);
         g.set_item("m", &m)?;
@@ -115,8 +126,10 @@ fn fixtures_and_errors() -> PyResult<()> {
                 "fftfreq" => {
                     let a: Vec<&str> = args.split(';').collect();
                     let n: usize = a[0].parse().unwrap();
-                    let got: Vec<f64> =
-                        m.getattr("fftfreq")?.call1((n, a[1].parse::<f64>().unwrap()))?.extract()?;
+                    let got: Vec<f64> = m
+                        .getattr("fftfreq")?
+                        .call1((n, a[1].parse::<f64>().unwrap()))?
+                        .extract()?;
                     check(&got, &want, 4.0 * eps * got.len() as f64, line);
                 }
                 _ => continue,

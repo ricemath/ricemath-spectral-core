@@ -1,4 +1,4 @@
-//! PyO3 binding of `ricemath-spectral-core`.
+//! `PyO3` binding of `ricemath-spectral-core`.
 //!
 //! The module `ricemath_spectral_core_pyo3` has the Rust names `fft`, `rfft`, `irfft`,
 //! `next_fast_len` and `fftfreq`. A complex number is a Python `complex`. Give `std_dev` to get
@@ -12,11 +12,17 @@ use pyo3::types::{PyComplex, PyList, PyTuple};
 use ricemath_spectral_core as core;
 use ricemath_spectral_core::{Complex, ComplexVariance, Direction, Norm};
 
-pyo3::create_exception!(ricemath_spectral_core_pyo3, SpectralError, PyValueError);
+pyo3::create_exception!(
+    ricemath_spectral_core_pyo3,
+    SpectralError,
+    PyValueError,
+    "A core error. The attribute `name` is the argument name."
+);
 pyo3::create_exception!(
     ricemath_spectral_core_pyo3,
     SpectralOverflowError,
-    SpectralError
+    SpectralError,
+    "A result that does not fit. The attribute `name` is the function name."
 );
 
 /// Make the Python error of a core error. The attribute `name` holds the argument name.
@@ -69,9 +75,7 @@ fn complex_list(o: &Bound<'_, PyAny>) -> PyResult<Vec<Complex<f64>>> {
 }
 
 fn real_list(o: &Bound<'_, PyAny>) -> PyResult<Vec<f64>> {
-    o.try_iter()?
-        .map(|i| i?.extract::<f64>().map_err(Into::into))
-        .collect()
+    o.try_iter()?.map(|i| i?.extract::<f64>()).collect()
 }
 
 /// A sequence, or one value that serves for each of `n` samples.
@@ -89,7 +93,10 @@ fn spread<T: Copy>(
 }
 
 fn complex_out<'py>(py: Python<'py>, v: &[Complex<f64>]) -> PyResult<Bound<'py, PyList>> {
-    PyList::new(py, v.iter().map(|c| PyComplex::from_doubles(py, c.re, c.im)))
+    PyList::new(
+        py,
+        v.iter().map(|c| PyComplex::from_doubles(py, c.re, c.im)),
+    )
 }
 
 fn variance_out<'py>(py: Python<'py>, v: &[ComplexVariance<f64>]) -> PyResult<Bound<'py, PyList>> {
@@ -159,10 +166,9 @@ fn rfft<'py>(
             Ok(complex_out(py, &out)?.into_any())
         }
         Some(s) => {
-            let s = spread(s, n, real_list, |o| o.extract::<f64>().map_err(Into::into))?;
+            let s = spread(s, n, real_list, |o| o.extract::<f64>())?;
             let mut var = vec![ComplexVariance::ZERO; out.len()];
-            core::rfft_u(&x, &s, nm, &mut out, &mut var, &mut scratch)
-                .map_err(|e| to_py(py, e))?;
+            core::rfft_u(&x, &s, nm, &mut out, &mut var, &mut scratch).map_err(|e| to_py(py, e))?;
             pair(py, complex_out(py, &out)?, variance_out(py, &var)?)
         }
     }
@@ -196,6 +202,10 @@ fn fftfreq(py: Python<'_>, n: usize, spacing: f64) -> PyResult<Vec<f64>> {
 }
 
 /// The Python module.
+///
+/// # Errors
+///
+/// Returns the Python error when a name cannot be added to the module.
 #[pymodule]
 pub fn ricemath_spectral_core_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("SpectralError", m.py().get_type::<SpectralError>())?;
