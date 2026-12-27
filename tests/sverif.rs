@@ -3377,33 +3377,50 @@ fn zero_var<T: Float>(n: usize) -> Vec<ComplexVariance<T>> {
     ]
 }
 
-/// Every scratch-taking function once, with scratch filled by `fill`; the result is all output bits.
 #[cfg(test)]
-fn scratch_run<T: Float>(fill: f64) -> Vec<Vec<u64>> {
+fn cplx<T: Float>(n: usize, seed: u64) -> Vec<Complex<T>> {
+    lcg(seed, 2 * n)
+        .chunks_exact(2)
+        .map(|v| Complex::new(T::from_f64(v[0]), T::from_f64(v[1])))
+        .collect()
+}
+
+#[cfg(test)]
+fn real<T: Float>(n: usize, seed: u64) -> Vec<T> {
+    lcg(seed, n).into_iter().map(T::from_f64).collect()
+}
+
+/// Standard deviations must not be negative.
+#[cfg(test)]
+fn pc<T: Float>(n: usize, seed: u64) -> Vec<Complex<T>> {
+    lcg(seed, 2 * n)
+        .chunks_exact(2)
+        .map(|v| Complex::new(T::from_f64(v[0].abs()), T::from_f64(v[1].abs())))
+        .collect()
+}
+
+#[cfg(test)]
+fn pr<T: Float>(n: usize, seed: u64) -> Vec<T> {
+    lcg(seed, n)
+        .into_iter()
+        .map(|v| T::from_f64(v.abs()))
+        .collect()
+}
+
+/// Scratch space of `n` complex numbers that all hold `fill`.
+#[cfg(test)]
+fn work<T: Float>(fill: f64, n: usize) -> Vec<Complex<T>> {
+    vec![Complex::new(T::from_f64(fill), T::from_f64(fill)); n]
+}
+
+/// Part 1: the one-dimensional Fourier and real transforms.
+#[cfg(test)]
+fn scratch_run_1d<T: Float>(fill: f64, all: &mut Vec<Vec<u64>>) {
     use ricemath_spectral_core as sc;
-    let t = |v: f64| T::from_f64(v);
-    let sentinel = Complex::new(t(fill), t(fill));
-    let work = |n: usize| vec![sentinel; n];
+    let work = |n: usize| work::<T>(fill, n);
     let (d, nm) = (Direction::Forward, Norm::Ortho);
-    let cplx = |n: usize, seed: u64| -> Vec<Complex<T>> {
-        lcg(seed, 2 * n)
-            .chunks_exact(2)
-            .map(|v| Complex::new(t(v[0]), t(v[1])))
-            .collect()
-    };
-    let real = |n: usize, seed: u64| -> Vec<T> { lcg(seed, n).into_iter().map(t).collect() };
-    // Standard deviations must not be negative.
-    let pr =
-        |n: usize, seed: u64| -> Vec<T> { lcg(seed, n).into_iter().map(|v| t(v.abs())).collect() };
-    let pc = |n: usize, seed: u64| -> Vec<Complex<T>> {
-        lcg(seed, 2 * n)
-            .chunks_exact(2)
-            .map(|v| Complex::new(t(v[0].abs()), t(v[1].abs())))
-            .collect()
-    };
-    let mut all: Vec<Vec<u64>> = Vec::new();
     // 1. fft, fft_u (n = 6).
-    let (x, sd) = (cplx(6, 1), pc(6, 2));
+    let (x, sd) = (cplx::<T>(6, 1), pc::<T>(6, 2));
     let mut o = vec![Complex::ZERO; 6];
     let mut v = zero_var(6);
     fft(&x, d, nm, &mut o, &mut work(fft_scratch_len(6))).unwrap();
@@ -3420,14 +3437,14 @@ fn scratch_run<T: Float>(fill: f64) -> Vec<Vec<u64>> {
     .unwrap();
     all.push([bits_of_c(&o), bits_of_v(&v)].concat());
     // 2. rfft, rfft_u, irfft, irfft_u (n = 6, 4 bins).
-    let r = real(6, 3);
+    let r = real::<T>(6, 3);
     let mut h = vec![Complex::ZERO; 4];
     let mut hv = zero_var(4);
     rfft(&r, nm, &mut h, &mut work(fft_scratch_len(6))).unwrap();
     all.push(bits_of_c(&h));
     rfft_u(
         &r,
-        &pr(6, 4),
+        &pr::<T>(6, 4),
         nm,
         &mut h,
         &mut hv,
@@ -3435,7 +3452,7 @@ fn scratch_run<T: Float>(fill: f64) -> Vec<Vec<u64>> {
     )
     .unwrap();
     all.push([bits_of_c(&h), bits_of_v(&hv)].concat());
-    let (hx, hs) = (cplx(4, 5), pc(4, 6));
+    let (hx, hs) = (cplx::<T>(4, 5), pc::<T>(4, 6));
     let (mut back, mut back_sd) = (vec![T::ZERO; 6], vec![T::ZERO; 6]);
     sc::irfft(&hx, nm, &mut back, &mut work(fft_scratch_len(6))).unwrap();
     all.push(bits_of(&back));
@@ -3452,7 +3469,7 @@ fn scratch_run<T: Float>(fill: f64) -> Vec<Vec<u64>> {
     // 3. real_transform, inverse_real_transform, real_transform_u for the 8 kinds (n = 5).
     for (_, kind) in KINDS {
         let len = real_scratch_len(5, kind);
-        let (r5, s5) = (real(5, 7), pr(5, 8));
+        let (r5, s5) = (real::<T>(5, 7), pr::<T>(5, 8));
         let (mut a, mut b) = (vec![T::ZERO; 5], vec![T::ZERO; 5]);
         real_transform(&r5, kind, nm, &mut a, &mut work(len)).unwrap();
         all.push(bits_of(&a));
@@ -3461,11 +3478,19 @@ fn scratch_run<T: Float>(fill: f64) -> Vec<Vec<u64>> {
         real_transform_u(&r5, &s5, kind, nm, &mut a, &mut b, &mut work(len)).unwrap();
         all.push([bits_of(&a), bits_of(&b)].concat());
     }
+}
+
+/// Part 2: the multidimensional Fourier transforms.
+#[cfg(test)]
+fn scratch_run_nd<T: Float>(fill: f64, all: &mut Vec<Vec<u64>>) {
+    use ricemath_spectral_core as sc;
+    let work = |n: usize| work::<T>(fill, n);
+    let (d, nm) = (Direction::Forward, Norm::Ortho);
     // 4. fftn, fftn_u, rfftn, rfftn_u, irfftn, irfftn_u (shape 2 x 4 or 3 x 5).
     for shape in [[2_usize, 4], [3, 5]] {
         let (n, bins) = (shape[0] * shape[1], shape[0] * (shape[1] / 2 + 1));
         let (axes, sc_len) = ([0_usize, 1], fftn_scratch_len(&shape, &[0, 1]));
-        let (x, sd) = (cplx(n, 9), pc(n, 10));
+        let (x, sd) = (cplx::<T>(n, 9), pc::<T>(n, 10));
         let (mut o, mut v) = (vec![Complex::ZERO; n], zero_var(n));
         sc::fftn(&x, &shape, &axes, d, nm, &mut o, &mut work(sc_len)).unwrap();
         all.push(bits_of_c(&o));
@@ -3481,14 +3506,14 @@ fn scratch_run<T: Float>(fill: f64) -> Vec<Vec<u64>> {
         )
         .unwrap();
         all.push([bits_of_c(&o), bits_of_v(&v)].concat());
-        let (r, rs) = (real(n, 11), pr(n, 12));
+        let (r, rs) = (real::<T>(n, 11), pr::<T>(n, 12));
         let (mut h, mut hv) = (vec![Complex::ZERO; bins], zero_var(bins));
         let rl = rfftn_scratch_len(&shape, &axes);
         sc::rfftn(&r, &shape, &axes, nm, &mut h, &mut work(rl)).unwrap();
         all.push(bits_of_c(&h));
         rfftn_u(&r, &rs, &shape, &axes, nm, &mut h, &mut hv, &mut work(rl)).unwrap();
         all.push([bits_of_c(&h), bits_of_v(&hv)].concat());
-        let (hx, hs) = (cplx(bins, 13), pc(bins, 14));
+        let (hx, hs) = (cplx::<T>(bins, 13), pc::<T>(bins, 14));
         let (mut b, mut bs) = (vec![T::ZERO; n], vec![T::ZERO; n]);
         let il = irfftn_scratch_len(&shape, &axes);
         sc::irfftn(&hx, &shape, &axes, nm, &mut b, &mut work(il)).unwrap();
@@ -3496,11 +3521,19 @@ fn scratch_run<T: Float>(fill: f64) -> Vec<Vec<u64>> {
         irfftn_u(&hx, &hs, &shape, &axes, nm, &mut b, &mut bs, &mut work(il)).unwrap();
         all.push([bits_of(&b), bits_of(&bs)].concat());
     }
+}
+
+/// Part 3: mixed axes and batches; then all parts in order.
+#[cfg(test)]
+fn scratch_run_rest<T: Float>(fill: f64, all: &mut Vec<Vec<u64>>) {
+    use ricemath_spectral_core as sc;
+    let work = |n: usize| work::<T>(fill, n);
+    let (d, nm) = (Direction::Forward, Norm::Ortho);
     // 5. transform_axes, transform_axes_u.
     let kinds = [AxisKind::Fourier(d), AxisKind::Real(RealKind::Dct2)];
     let shape = [3_usize, 4];
     let tl = transform_axes_scratch_len(&shape, &kinds);
-    let (x, sd) = (cplx(12, 15), pc(12, 16));
+    let (x, sd) = (cplx::<T>(12, 15), pc::<T>(12, 16));
     let (mut o, mut v) = (vec![Complex::ZERO; 12], zero_var(12));
     sc::transform_axes(&x, &shape, &kinds, nm, &mut o, &mut work(tl)).unwrap();
     all.push(bits_of_c(&o));
@@ -3509,12 +3542,21 @@ fn scratch_run<T: Float>(fill: f64) -> Vec<Vec<u64>> {
     // 6. fft_batch, fft_batch_u.
     let off = [0_usize, 3, 7];
     let bl = fft_batch_scratch_len(&off);
-    let (x, sd) = (cplx(7, 17), pc(7, 18));
+    let (x, sd) = (cplx::<T>(7, 17), pc::<T>(7, 18));
     let (mut o, mut v) = (vec![Complex::ZERO; 7], zero_var(7));
     fft_batch(&x, &off, d, nm, &mut o, &mut work(bl)).unwrap();
     all.push(bits_of_c(&o));
     fft_batch_u(&x, &sd, &off, d, nm, &mut o, &mut v, &mut work(bl)).unwrap();
     all.push([bits_of_c(&o), bits_of_v(&v)].concat());
+}
+
+/// Every scratch-taking function once, with scratch filled by `fill`; the result is all output bits.
+#[cfg(test)]
+fn scratch_run<T: Float>(fill: f64) -> Vec<Vec<u64>> {
+    let mut all = Vec::new();
+    scratch_run_1d::<T>(fill, &mut all);
+    scratch_run_nd::<T>(fill, &mut all);
+    scratch_run_rest::<T>(fill, &mut all);
     all
 }
 
@@ -3547,10 +3589,15 @@ fn native_wasm_bits() {
         .map(|i| Complex::new(input(2 * i), input(2 * i + 1)))
         .collect();
     let x32: Vec<Complex<f32>> = (0..6)
-        .map(|i| Complex::new(input(2 * i) as f32, input(2 * i + 1) as f32))
+        .map(|i| {
+            Complex::new(
+                <f32 as Float>::from_f64(input(2 * i)),
+                <f32 as Float>::from_f64(input(2 * i + 1)),
+            )
+        })
         .collect();
     let r64: Vec<f64> = (0..6).map(input).collect();
-    let r32: Vec<f32> = (0..6).map(|i| input(i) as f32).collect();
+    let r32: Vec<f32> = (0..6).map(|i| <f32 as Float>::from_f64(input(i))).collect();
     for norm in [Norm::Backward, Norm::Ortho, Norm::Forward] {
         for d in [Direction::Forward, Direction::Inverse] {
             let mut o = vec![Complex::ZERO; 6];
@@ -3562,10 +3609,10 @@ fn native_wasm_bits() {
                 &mut vec![Complex::ZERO; fft_scratch_len(6)],
             )
             .unwrap();
-            o.iter().for_each(|c| {
+            for c in &o {
                 bytes.extend(c.re.to_le_bytes());
                 bytes.extend(c.im.to_le_bytes());
-            });
+            }
             let mut o = vec![Complex::ZERO; 6];
             fft(
                 &x32,
@@ -3575,10 +3622,10 @@ fn native_wasm_bits() {
                 &mut vec![Complex::ZERO; fft_scratch_len(6)],
             )
             .unwrap();
-            o.iter().for_each(|c| {
+            for c in &o {
                 bytes.extend(c.re.to_le_bytes());
                 bytes.extend(c.im.to_le_bytes());
-            });
+            }
         }
         for kind in [RealKind::Dct2, RealKind::Dst3] {
             let mut o = vec![0.0_f64; 6];
@@ -3590,7 +3637,9 @@ fn native_wasm_bits() {
                 &mut vec![Complex::ZERO; real_scratch_len(6, kind)],
             )
             .unwrap();
-            o.iter().for_each(|v| bytes.extend(v.to_le_bytes()));
+            for v in &o {
+                bytes.extend(v.to_le_bytes());
+            }
             let mut o = vec![0.0_f32; 6];
             real_transform(
                 &r32,
@@ -3600,7 +3649,118 @@ fn native_wasm_bits() {
                 &mut vec![Complex::ZERO; real_scratch_len(6, kind)],
             )
             .unwrap();
-            o.iter().for_each(|v| bytes.extend(v.to_le_bytes()));
+            for v in &o {
+                bytes.extend(v.to_le_bytes());
+            }
+        }
+    }
+    let p = polar(
+        Complex::new(3.0_f64, 4.0),
+        ComplexVariance {
+            re: 0.01,
+            im: 0.02,
+            covariance: 0.005,
+        },
+    )
+    .unwrap();
+    for v in [p.amplitude, p.amplitude_std_dev, p.phase, p.phase_std_dev] {
+        bytes.extend(v.to_le_bytes());
+    }
+    assert_eq!(format!("{:016x}", fnv(&bytes)), "83d4e793496eeef0");
+}
+
+// D4.21: all 19 scratch-taking public functions, both float types, three kinds of start values.
+#[test]
+fn all_scratch_contents_are_irrelevant() {
+    let base64 = scratch_run::<f64>(0.0);
+    let base32 = scratch_run::<f32>(0.0);
+    assert!(base64.len() >= 30);
+    for fill in [0.0, 37.0, f64::NAN] {
+        assert_eq!(scratch_run::<f64>(fill), base64, "f64 fill {fill}");
+        assert_eq!(scratch_run::<f32>(fill), base32, "f32 fill {fill}");
+    }
+}
+
+/// FNV-1a over the little-endian bytes of the results; `wasm/js/test.mjs` computes the same value.
+#[cfg(test)]
+fn fnv(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, b| {
+        (h ^ u64::from(*b)).wrapping_mul(0x0000_0100_0000_01b3)
+    })
+}
+
+// D4.22: the same operations on the same inputs; the wasm side holds the same digest.
+#[test]
+fn native_wasm_bits() {
+    let input = |i: usize| f64::from(u32::try_from((i * 7 + 3) % 13).unwrap()) / 4.0 - 1.5;
+    let mut bytes: Vec<u8> = Vec::new();
+    let x64: Vec<Complex<f64>> = (0..6)
+        .map(|i| Complex::new(input(2 * i), input(2 * i + 1)))
+        .collect();
+    let x32: Vec<Complex<f32>> = (0..6)
+        .map(|i| {
+            Complex::new(
+                <f32 as Float>::from_f64(input(2 * i)),
+                <f32 as Float>::from_f64(input(2 * i + 1)),
+            )
+        })
+        .collect();
+    let r64: Vec<f64> = (0..6).map(input).collect();
+    let r32: Vec<f32> = (0..6).map(|i| <f32 as Float>::from_f64(input(i))).collect();
+    for norm in [Norm::Backward, Norm::Ortho, Norm::Forward] {
+        for d in [Direction::Forward, Direction::Inverse] {
+            let mut o = vec![Complex::ZERO; 6];
+            fft(
+                &x64,
+                d,
+                norm,
+                &mut o,
+                &mut vec![Complex::ZERO; fft_scratch_len(6)],
+            )
+            .unwrap();
+            for c in &o {
+                bytes.extend(c.re.to_le_bytes());
+                bytes.extend(c.im.to_le_bytes());
+            }
+            let mut o = vec![Complex::ZERO; 6];
+            fft(
+                &x32,
+                d,
+                norm,
+                &mut o,
+                &mut vec![Complex::ZERO; fft_scratch_len(6)],
+            )
+            .unwrap();
+            for c in &o {
+                bytes.extend(c.re.to_le_bytes());
+                bytes.extend(c.im.to_le_bytes());
+            }
+        }
+        for kind in [RealKind::Dct2, RealKind::Dst3] {
+            let mut o = vec![0.0_f64; 6];
+            real_transform(
+                &r64,
+                kind,
+                norm,
+                &mut o,
+                &mut vec![Complex::ZERO; real_scratch_len(6, kind)],
+            )
+            .unwrap();
+            for v in &o {
+                bytes.extend(v.to_le_bytes());
+            }
+            let mut o = vec![0.0_f32; 6];
+            real_transform(
+                &r32,
+                kind,
+                norm,
+                &mut o,
+                &mut vec![Complex::ZERO; real_scratch_len(6, kind)],
+            )
+            .unwrap();
+            for v in &o {
+                bytes.extend(v.to_le_bytes());
+            }
         }
     }
     let p = polar(
