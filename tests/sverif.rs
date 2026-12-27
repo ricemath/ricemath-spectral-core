@@ -3076,7 +3076,7 @@ fn variances_are_positive_semidefinite_and_scale_quadratically() {
 #[test]
 fn scratch_contents_do_not_change_fourier_or_real_transform_bits() {
     for n in [2, 3, 5, 8, 11, 25] {
-        let x = cx(&lcg(912, 2 * n));
+        let x = unpack(&lcg(912, 2 * n));
         let mut baseline = vec![Complex::ZERO; n];
         for norm in [Norm::Backward, Norm::Forward, Norm::Ortho] {
             for d in [Direction::Forward, Direction::Inverse] {
@@ -3196,8 +3196,8 @@ fn repeated_and_out_of_range_axes_are_rejected() {
     let x = [Complex::new(1.0, 0.0); 6];
     for axes in [&[0, 0][..], &[2][..], &[usize::MAX][..]] {
         let mut work = vec![Complex::ZERO; 256];
-        let mut out = [Complex::new(37.0, -19.0); 6];
-        let mut real = [37.0; 6];
+        let mut out = [Complex::new(37.0_f64, -19.0); 6];
+        let mut real = [37.0_f64; 6];
         assert!(matches!(
             fftn(
                 &x,
@@ -3225,7 +3225,9 @@ fn repeated_and_out_of_range_axes_are_rejected() {
             irfftn(&x, &[2, 3], axes, Norm::Backward, &mut real, &mut work),
             Err(Error::InvalidInput { name: "axes", .. })
         ));
-        assert!(out.iter().all(|v| v.re == 37.0 && v.im == -19.0));
-        assert!(real.iter().all(|v| *v == 37.0));
+        assert!(out.iter().all(
+            |v| v.re.to_bits() == 37.0_f64.to_bits() && v.im.to_bits() == (-19.0_f64).to_bits()
+        ));
+        assert!(real.iter().all(|v| v.to_bits() == 37.0_f64.to_bits()));
     }
 }
