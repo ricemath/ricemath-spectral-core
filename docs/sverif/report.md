@@ -515,5 +515,8 @@ Validation so far:
 - cargo test --offline --test trig --test sverif --test user_pages: 80 passed.
 - cargo clippy --offline --locked -j 2 --workspace --all-targets -- -D warnings: passed.
 - python3 -I tools/lint/check_lints.py: passed with the same five exceptions.
+- Local package regression: passed in 16.22 seconds.
+- Oracle regeneration: both tables and the manifest are byte-identical.
+- The original shared fixture table has no diff against the supplied base.
 
 SVERIF: B 2026-12-27 20dcd9889e01e42cfbc72f089622d12f3d9dd156
