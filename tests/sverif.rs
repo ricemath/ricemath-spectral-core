@@ -1726,8 +1726,22 @@ fn subnormal_transforms<T: Float>() {
         &mut w,
     )
     .unwrap();
+    // The constant vector has only a DC coefficient, exactly eight samples.
+    assert_eq!(out[0].re, tiny * T::from_f64(8.0));
+    assert_eq!(out[0].im, T::ZERO);
+    assert!(
+        flat(&out[1..])
+            .iter()
+            .all(|v| v.is_finite() && v.abs() <= 2.0 * tiny.to_f64())
+    );
     rfft(&x, Norm::Backward, &mut out[..5], &mut w).unwrap();
-    assert!(flat(&out).iter().all(|v| v.is_finite()));
+    assert_eq!(out[0].re, tiny * T::from_f64(8.0));
+    assert_eq!(out[0].im, T::ZERO);
+    assert!(
+        flat(&out[1..5])
+            .iter()
+            .all(|v| v.is_finite() && v.abs() <= 2.0 * tiny.to_f64())
+    );
     for (_, kind) in KINDS {
         let mut normal = vec![T::ZERO; 8];
         let mut small = normal.clone();
