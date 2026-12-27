@@ -53,7 +53,7 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D3.6 | yes | tests/sverif.rs::wrong_buffer_lengths_report_expected_and_found; inverse_real_fourier_checks_the_inferred_bin_count; all_real_kinds_check_plain_inverse_and_uncertainty_buffers |
 | D3.7 | yes | same test for fft: empty scratch gives Length name scratch; a longer scratch is accepted; the other 5 scratch functions not checked here |
 | D3.8 | yes | tests/sverif.rs::subnormal_fft_rfft_and_real_transforms_are_finite (f32 and f64; real kernels compared with normal-input scaling) |
-| D3.9 | no | F3: fft of f64::MAX at n=4 returns Ok with NaN output; dft_direct returns Ok with inf and NaN; spec/fft.yaml range_note asks for an error that names x |
+| D3.9 | yes | F3 closed: tests/sverif.rs::a_result_beyond_the_float_range_is_an_error passes (was: F3: fft of f64::MAX at n=4 returns Ok with NaN output; dft_direct returns Ok with inf and NaN; spec/fft.yaml range_note asks for an error that names x ) |
 | D3.10 | yes | tests/sverif.rs::large_values_give_an_error_or_a_finite_result_never_a_silent_infinity (f32 1e30 at n=1000 and f64 1e30 at n=1000 give 1e33) |
 | D3.11 | yes | tests/sverif.rs::zero_samples_and_uncertainties_stay_zero; mdct_and_walsh_are_linear_and_preserve_zero |
 | D3.12 | yes | tests/sverif.rs::linearity_of_fft_at_three_scales (a = 1e-300, -3, 1e150, fft only) |
@@ -108,7 +108,7 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D5.11 | SKIPPED | not checked in this run: time limit of the row |
 | D5.12 | yes | go/go.mod has module and go lines only; go/go.sum does not exist |
 | D5.13 | SKIPPED | not checked in this run: time limit of the row |
-| D5.14 | no | F1: go/cgo/spectralcorecgo.go exports 50 names; it has no Rfftn, Irfftn, RfftnU, IrfftnU, Hartley, HartleyU, InverseHartley, Mdct, Imdct, WalshHadamard, InverseWalshHadamard or their scratch-length forms. Open task rows were not queried (no service access in this run) |
+| D5.14 | yes | F1 closed: tests/sverif.rs::cgo_exports_the_whole_c_header passes (was: F1: go/cgo/spectralcorecgo.go exports 50 names; it has no Rfftn, Irfftn, RfftnU, IrfftnU, Hartley, HartleyU, InverseHartley, Mdct, Imdct, WalshHadamard, InverseWalshHadamard or their scratch-length forms. Open task rows were not queried (no service access in this run) ) |
 | D5.15 | SKIPPED | not checked in this run: time limit of the row |
 | D5.16 | SKIPPED | not checked in this run: time limit of the row |
 | D5.17 | yes | python/pyrmathspectralcore/__init__.py defines all 24 names; std_dev is a keyword in rfft, hartley and others |
@@ -215,3 +215,21 @@ The cache override uses a writable folder. The debug-info flag forces a fresh bu
 Package replay uses a fresh target directory for each unpacked crate. Archive timestamps can make an old test binary appear current in a shared target directory. A fresh build checks the packaged sources.
 
 Check: `XDG_CACHE_HOME="$(mktemp -d)" tools/gate.sh` exited 0. Its last line was `GATE GREEN`. The packaged crate passed 141 tests. This run used no debug-info override. The writable cache lets Go analysis run in a restricted workspace. The focused suite passed 54 tests with zero failures and two ignored findings.
+
+## Recheck 1
+
+Base commit: 56526f08aaec60712123266a38fe844c296c9f36. Date: 2026-12-26.
+
+Command: `cargo test --offline --test sverif` -> `test result: ok. 55 passed; 0 failed; 1 ignored`. The only ignored test is `error_write_can_be_reached_from_a_public_call`.
+
+- F1: closed. `cgo_exports_the_whole_c_header` has no `#[ignore]` and passes (D5.14 now yes).
+- F2: closed. `grep -c` of rm_spectralcore_rfftn, irfftn, hartley, mdct and walsh_hadamard gives 2 or 3 in capi/tests/example.c and 2 in capi/tests/smoke.c.
+- F3: closed. `a_result_beyond_the_float_range_is_an_error` has no `#[ignore]` and passes (D3.9 now yes).
+- F4: open (grade B). The statements listed as still unchecked in F4 stay SKIPPED: this row has a fixed file set and no new check was written for them. `python3 -I -c 'import mpmath'` works, so the tool is not the reason.
+- F5: open (grade B). `error_write_can_be_reached_from_a_public_call` was run with `--ignored` and fails: no public call builds Error::Write. It keeps its `#[ignore]`.
+
+The code is not changed in this row.
+
+Grade: the lowest grade of the open findings (F4 B, F5 B) is B.
+
+SVERIF: B 2026-12-26 56526f08aaec60712123266a38fe844c296c9f36
