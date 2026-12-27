@@ -81,7 +81,7 @@ if have python3; then
   if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
     cp LICENSE-MIT LICENSE-APACHE NOTICE python/
     rm -rf target/notice-wheel
-    python3 -m pip wheel --no-deps --no-build-isolation -q -w target/notice-wheel python
+    python3 -m pip wheel --no-deps --no-build-isolation -q -w target/notice-wheel ./python
     python3 -I - target/notice-wheel LICENSE-MIT LICENSE-APACHE NOTICE <<'PYEOF'
 import glob, sys, zipfile
 from pathlib import Path
