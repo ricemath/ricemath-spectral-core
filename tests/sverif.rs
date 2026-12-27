@@ -3580,113 +3580,19 @@ fn fnv(bytes: &[u8]) -> u64 {
     })
 }
 
-// D4.22: the same operations on the same inputs; the wasm side holds the same digest.
-#[test]
-fn native_wasm_bits() {
-    let input = |i: usize| f64::from(u32::try_from((i * 7 + 3) % 13).unwrap()) / 4.0 - 1.5;
-    let mut bytes: Vec<u8> = Vec::new();
-    let x64: Vec<Complex<f64>> = (0..6)
-        .map(|i| Complex::new(input(2 * i), input(2 * i + 1)))
-        .collect();
-    let x32: Vec<Complex<f32>> = (0..6)
-        .map(|i| {
-            Complex::new(
-                <f32 as Float>::from_f64(input(2 * i)),
-                <f32 as Float>::from_f64(input(2 * i + 1)),
-            )
-        })
-        .collect();
-    let r64: Vec<f64> = (0..6).map(input).collect();
-    let r32: Vec<f32> = (0..6).map(|i| <f32 as Float>::from_f64(input(i))).collect();
-    for norm in [Norm::Backward, Norm::Ortho, Norm::Forward] {
-        for d in [Direction::Forward, Direction::Inverse] {
-            let mut o = vec![Complex::ZERO; 6];
-            fft(
-                &x64,
-                d,
-                norm,
-                &mut o,
-                &mut vec![Complex::ZERO; fft_scratch_len(6)],
-            )
-            .unwrap();
-            for c in &o {
-                bytes.extend(c.re.to_le_bytes());
-                bytes.extend(c.im.to_le_bytes());
-            }
-            let mut o = vec![Complex::ZERO; 6];
-            fft(
-                &x32,
-                d,
-                norm,
-                &mut o,
-                &mut vec![Complex::ZERO; fft_scratch_len(6)],
-            )
-            .unwrap();
-            for c in &o {
-                bytes.extend(c.re.to_le_bytes());
-                bytes.extend(c.im.to_le_bytes());
-            }
-        }
-        for kind in [RealKind::Dct2, RealKind::Dst3] {
-            let mut o = vec![0.0_f64; 6];
-            real_transform(
-                &r64,
-                kind,
-                norm,
-                &mut o,
-                &mut vec![Complex::ZERO; real_scratch_len(6, kind)],
-            )
-            .unwrap();
-            for v in &o {
-                bytes.extend(v.to_le_bytes());
-            }
-            let mut o = vec![0.0_f32; 6];
-            real_transform(
-                &r32,
-                kind,
-                norm,
-                &mut o,
-                &mut vec![Complex::ZERO; real_scratch_len(6, kind)],
-            )
-            .unwrap();
-            for v in &o {
-                bytes.extend(v.to_le_bytes());
-            }
-        }
-    }
-    let p = polar(
-        Complex::new(3.0_f64, 4.0),
-        ComplexVariance {
-            re: 0.01,
-            im: 0.02,
-            covariance: 0.005,
-        },
-    )
-    .unwrap();
-    for v in [p.amplitude, p.amplitude_std_dev, p.phase, p.phase_std_dev] {
-        bytes.extend(v.to_le_bytes());
-    }
-    assert_eq!(format!("{:016x}", fnv(&bytes)), "83d4e793496eeef0");
-}
-
-// D4.21: all 19 scratch-taking public functions, both float types, three kinds of start values.
-#[test]
-fn all_scratch_contents_are_irrelevant() {
-    let base64 = scratch_run::<f64>(0.0);
-    let base32 = scratch_run::<f32>(0.0);
-    assert!(base64.len() >= 30);
-    for fill in [0.0, 37.0, f64::NAN] {
-        assert_eq!(scratch_run::<f64>(fill), base64, "f64 fill {fill}");
-        assert_eq!(scratch_run::<f32>(fill), base32, "f32 fill {fill}");
-    }
-}
-
-/// FNV-1a over the little-endian bytes of the results; `wasm/js/test.mjs` computes the same value.
+/// The little-endian bytes of the four `polar` results for one point.
 #[cfg(test)]
-fn fnv(bytes: &[u8]) -> u64 {
-    bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, b| {
-        (h ^ u64::from(*b)).wrapping_mul(0x0000_0100_0000_01b3)
-    })
+fn polar_bytes() -> Vec<u8> {
+    let var = ComplexVariance {
+        re: 0.01,
+        im: 0.02,
+        covariance: 0.005,
+    };
+    let p = polar(Complex::new(3.0_f64, 4.0), var).unwrap();
+    [p.amplitude, p.amplitude_std_dev, p.phase, p.phase_std_dev]
+        .iter()
+        .flat_map(|v| v.to_le_bytes())
+        .collect()
 }
 
 // D4.22: the same operations on the same inputs; the wasm side holds the same digest.
@@ -3763,17 +3669,6 @@ fn native_wasm_bits() {
             }
         }
     }
-    let p = polar(
-        Complex::new(3.0_f64, 4.0),
-        ComplexVariance {
-            re: 0.01,
-            im: 0.02,
-            covariance: 0.005,
-        },
-    )
-    .unwrap();
-    for v in [p.amplitude, p.amplitude_std_dev, p.phase, p.phase_std_dev] {
-        bytes.extend(v.to_le_bytes());
-    }
+    bytes.extend(polar_bytes());
     assert_eq!(format!("{:016x}", fnv(&bytes)), "83d4e793496eeef0");
 }
