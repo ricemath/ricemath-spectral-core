@@ -236,7 +236,7 @@ SVERIF: B 2026-12-26 56526f08aaec60712123266a38fe844c296c9f36
 
 ## Revision 2: skipped statements checked by section
 
-Base commit: f5b8dc8cf20d30147d3c4544731fa8bb7cb2285d. Date: 2026-12-26.
+Base commit: f5b8dc8cf20d30147d3c4544731fa8bb7cb2285d. Date: 2026-12-27.
 
 The Statements table above is the current result. Earlier sections retain the history.
 No fixture value, generator, library source or plan changed in this revision.
@@ -336,3 +336,19 @@ The no_std builds and forbid(unsafe_code) give separate compiler checks.
 64 passed, zero failed, one ignored, in 0.32 seconds.
 The only ignored test is the existing F5 check for Error::Write.
 The new tests do not need network access or external programs.
+
+`XDG_CACHE_HOME=/tmp/spectralcore-r2-cache tools/gate.sh` exited 0.
+Its last line was `GATE GREEN`.
+The packaged crate passed 151 tests.
+The XLL replay checked 261 rows with zero differences.
+The Octave replay also checked 261 rows with zero differences.
+The cache override gives the gate a writable cache directory.
+No gate script, lint rule or tolerance was changed.
+
+The row audit found an explicit result and evidence for all 12 D1 rows,
+all 23 D4 rows, all 22 D5 rows, all 12 D6 rows and all 12 D7 rows.
+No statement row retains the original time-budget reason.
+The remaining SKIPPED rows name the missing comparison or source limit.
+The grade remains B because F4 and F5 remain open.
+
+SVERIF: B 2026-12-27 f5b8dc8cf20d30147d3c4544731fa8bb7cb2285d
