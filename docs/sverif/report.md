@@ -147,13 +147,19 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 ## Findings
 
 ### F1 (closed; former grade C): Go cgo lacks 11 functions of the C header (D5.14)
-Proof: `grep -n '^func [A-Z]' go/cgo/spectralcorecgo.go` lists 50 names; Rfftn, Irfftn, RfftnU, IrfftnU, Hartley, HartleyU, InverseHartley, Mdct, Imdct, WalshHadamard and InverseWalshHadamard are absent, while the header has rm_spectralcore_rfftn and the others. The row may be open in the task service; this run could not read the service. Ignored test: `cgo_exports_the_whole_c_header`.
+Closed: `tests/sverif.rs::cgo_exports_the_whole_c_header` passes without ignore in recheck 2.
+
+Initial proof (historical): `grep -n '^func [A-Z]' go/cgo/spectralcorecgo.go` lists 50 names; Rfftn, Irfftn, RfftnU, IrfftnU, Hartley, HartleyU, InverseHartley, Mdct, Imdct, WalshHadamard and InverseWalshHadamard are absent, while the header has rm_spectralcore_rfftn and the others. The row may be open in the task service; this run could not read the service. Ignored test: `cgo_exports_the_whole_c_header`.
 
 ### F2 (closed; former grade B): C replay tests do not call the real-axis and trig functions (D5)
-Proof: `grep -c rm_spectralcore_rfftn capi/tests/example.c capi/tests/smoke.c capi/tests/exports.rs` gives 0 for rfftn, irfftn, hartley, mdct and walsh_hadamard (and their _u, scratch and f32 forms). The Python tests name no `_u` call by name (the std_dev keyword form was not traced). No ignored test (grade B).
+Closed: Both C replay programs now call the five listed transform families; the gate runs them successfully.
+
+Initial proof (historical): `grep -c rm_spectralcore_rfftn capi/tests/example.c capi/tests/smoke.c capi/tests/exports.rs` gives 0 for rfftn, irfftn, hartley, mdct and walsh_hadamard (and their _u, scratch and f32 forms). The Python tests name no `_u` call by name (the std_dev keyword form was not traced). No ignored test (grade B).
 
 ### F3 (closed; former grade C): a result beyond the float range gives Ok with NaN (D3.9)
-Proof: `fft` of 4 samples `Complex::new(f64::MAX, 0.0)`, Forward, Backward returns `Ok(())` with out = [NaN, 0, NaN, 0]; `dft_direct` returns Ok with [inf+NaN i, NaN, 0-4.4e292 i, inf+NaN i]. Expected: the error that names x (spec/fft.yaml range_note; the true bin 0 is 4 f64::MAX, beyond the range). Ignored test: `a_result_beyond_the_float_range_is_an_error`.
+Closed: `tests/sverif.rs::a_result_beyond_the_float_range_is_an_error` passes without ignore in recheck 2.
+
+Initial proof (historical): `fft` of 4 samples `Complex::new(f64::MAX, 0.0)`, Forward, Backward returns `Ok(())` with out = [NaN, 0, NaN, 0]; `dft_direct` returns Ok with [inf+NaN i, NaN, 0-4.4e292 i, inf+NaN i]. Expected: the error that names x (spec/fft.yaml range_note; the true bin 0 is 4 f64::MAX, beyond the range). Ignored test: `a_result_beyond_the_float_range_is_an_error`.
 
 ### F4 (open; grade B): remaining verification and documentation gaps
 The initial run left the statements below unchecked. This follow-up adds tests for the fixed packet scope. No library code or fixture values change. The formula tests use the repository specs and direct sums. They do not add external sources.

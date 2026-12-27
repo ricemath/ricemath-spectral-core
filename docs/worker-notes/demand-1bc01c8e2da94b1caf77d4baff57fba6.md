@@ -18,3 +18,5 @@ The gate retry continues through the binding and package checks. No implementati
 The full gate retry is still running. The focused SVERIF result remains 65 passed with zero ignored; the report retains B and six follow-up rows.
 The retry passed the packaged-crate replay: 152 tests. It also passed validation-report comparison and spec checks, and is now checking no_std mode and the remaining language packages.
 - 2026-12-27T06:44:36Z launcher: no commit for 60 s; 668 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-1bc01c8e2da94b1caf77d4baff57fba6.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv.
+Validation is continuing with the unchanged gate script. The requested local-temp failure is preserved as F6; the system-temp retry has passed package replay and report checks.
+The retry passed no_std tests, warning-free docs, the microcontroller build and all Excel checks. It has reached Go validation. Closed finding headings now show the current evidence before historical failures.
