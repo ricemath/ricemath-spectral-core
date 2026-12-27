@@ -249,11 +249,14 @@ fn hartley_core<T: Float>(x: &[T], sd: Option<&[T]>, norm: Norm, inverse: bool, 
 ///
 /// # Examples
 /// ```
+/// # fn main() -> Result<(), ricemath_spectral_core::Error> {
 /// use ricemath_spectral_core::{hartley, Norm};
 /// let mut out = [0.0_f64; 4];
-/// hartley(&[1.0, 2.0, 3.0, 4.0], Norm::Backward, &mut out).unwrap();
+/// hartley(&[1.0, 2.0, 3.0, 4.0], Norm::Backward, &mut out)?;
 /// let want = [10.0, -4.0, -2.0, 0.0];
 /// assert!(out.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-12));
+/// # Ok(())
+/// # }
 /// ```
 ///
 /// # References
@@ -278,12 +281,15 @@ pub fn hartley<T: Float>(x: &[T], norm: Norm, out: &mut [T]) -> Result<(), Error
 ///
 /// # Examples
 /// ```
+/// # fn main() -> Result<(), ricemath_spectral_core::Error> {
 /// use ricemath_spectral_core::{hartley, inverse_hartley, Norm};
 /// let x = [1.0_f64, 2.0, 3.0, 4.0];
 /// let (mut y, mut back) = ([0.0; 4], [0.0; 4]);
-/// hartley(&x, Norm::Backward, &mut y).unwrap();
-/// inverse_hartley(&y, Norm::Backward, &mut back).unwrap();
+/// hartley(&x, Norm::Backward, &mut y)?;
+/// inverse_hartley(&y, Norm::Backward, &mut back)?;
 /// assert!(back.iter().zip(x).all(|(a, b)| (a - b).abs() < 1e-12));
+/// # Ok(())
+/// # }
 /// ```
 ///
 /// # References
@@ -311,12 +317,15 @@ pub fn inverse_hartley<T: Float>(x: &[T], norm: Norm, out: &mut [T]) -> Result<(
 ///
 /// # Examples
 /// ```
+/// # fn main() -> Result<(), ricemath_spectral_core::Error> {
 /// use ricemath_spectral_core::{hartley_u, Norm};
 /// let (mut out, mut sd) = ([0.0_f64; 2], [0.0_f64; 2]);
-/// hartley_u(&[1.0, 2.0], &[0.5], Norm::Backward, &mut out, &mut sd).unwrap();
+/// hartley_u(&[1.0, 2.0], &[0.5], Norm::Backward, &mut out, &mut sd)?;
 /// // y = [x0 + x1, x0 - x1]; each uncertainty is 0.5 * sqrt(2).
 /// assert!((out[0] - 3.0).abs() < 1e-12 && (out[1] + 1.0).abs() < 1e-12);
 /// assert!(sd.iter().all(|s| (s - 0.5 * 2.0_f64.sqrt()).abs() < 1e-12));
+/// # Ok(())
+/// # }
 /// ```
 ///
 /// # References
@@ -372,10 +381,13 @@ fn check_mdct<T: Float>(
 ///
 /// # Examples
 /// ```
+/// # fn main() -> Result<(), ricemath_spectral_core::Error> {
 /// use ricemath_spectral_core::mdct;
 /// let mut out = [0.0_f64; 1];
-/// mdct(&[1.0, 2.0], &[1.0, 1.0], &mut out).unwrap();
+/// mdct(&[1.0, 2.0], &[1.0, 1.0], &mut out)?;
 /// assert!((out[0] + 2.0).abs() < 1e-12);
+/// # Ok(())
+/// # }
 /// ```
 ///
 /// # References
@@ -410,10 +422,13 @@ pub fn mdct<T: Float>(x: &[T], window: &[T], out: &mut [T]) -> Result<(), Error>
 ///
 /// # Examples
 /// ```
+/// # fn main() -> Result<(), ricemath_spectral_core::Error> {
 /// use ricemath_spectral_core::imdct;
 /// let mut out = [0.0_f64; 2];
-/// imdct(&[-2.0], &[1.0, 1.0], &mut out).unwrap();
+/// imdct(&[-2.0], &[1.0, 1.0], &mut out)?;
 /// assert!(out[0].abs() < 1e-12 && (out[1] - 4.0).abs() < 1e-12);
+/// # Ok(())
+/// # }
 /// ```
 ///
 /// # References
@@ -545,10 +560,13 @@ fn permute<T: Float>(out: &mut [T], bits: u32, inverse: bool) {
 ///
 /// # Examples
 /// ```
+/// # fn main() -> Result<(), ricemath_spectral_core::Error> {
 /// use ricemath_spectral_core::{walsh_hadamard, Norm, WalshOrder};
 /// let mut out = [0.0_f64; 4];
-/// walsh_hadamard(&[1.0, 2.0, 3.0, 4.0], WalshOrder::Natural, Norm::Backward, &mut out).unwrap();
+/// walsh_hadamard(&[1.0, 2.0, 3.0, 4.0], WalshOrder::Natural, Norm::Backward, &mut out)?;
 /// assert_eq!(out, [10.0, -2.0, -4.0, 0.0]);
+/// # Ok(())
+/// # }
 /// ```
 ///
 /// # References
@@ -576,10 +594,13 @@ pub fn walsh_hadamard<T: Float>(
 ///
 /// # Examples
 /// ```
+/// # fn main() -> Result<(), ricemath_spectral_core::Error> {
 /// use ricemath_spectral_core::{inverse_walsh_hadamard, Norm, WalshOrder};
 /// let mut out = [0.0_f64; 4];
-/// inverse_walsh_hadamard(&[10.0, -2.0, -4.0, 0.0], WalshOrder::Natural, Norm::Backward, &mut out).unwrap();
+/// inverse_walsh_hadamard(&[10.0, -2.0, -4.0, 0.0], WalshOrder::Natural, Norm::Backward, &mut out)?;
 /// assert_eq!(out, [1.0, 2.0, 3.0, 4.0]);
+/// # Ok(())
+/// # }
 /// ```
 ///
 /// # References
