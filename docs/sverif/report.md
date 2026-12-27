@@ -415,7 +415,7 @@ Cargo.toml and Cargo.lock contain no pyo3 dependency.
 - D5.11, D5.13, D5.15, D5.16, D5.18 to D5.21: complete fresh-input, error-map and bit comparisons remain absent. Python exposes the f64 ctypes structures. The cgo fixture test still permits twice its oracle limit between implementations. D7.12 therefore remains SKIPPED pending a full tolerance audit. R3-3 covers these gaps.
 - D6.2 to D6.7, D6.9 to D6.11 remain no with the table's concrete counterexamples. D6.8 and D6.12 remain SKIPPED: formatting and selected user-page checks do not prove a complete language or per-function binding-doc audit. R3-4 covers these and D1.8.
 - D7.2 remains no: the trig families have no generated fixture rows. D7.4 remains SKIPPED: property-only specs give no complete numeric limit for comparison. D7.7 and D7.8 remain no with the test counterexamples above. R3-5 covers them.
-- D5.22 remains no: the PyO3 package is absent. R3-6 covers this missing binding.
+- D5.22: the PyO3 package now exists in python/pyo3 (own workspace, not published). The gate runs its surface and fixture replays (python/pyo3/tests/replay.rs). The ctypes package is unchanged.
 - D7.11 remains SKIPPED by its own rule: no mutation campaign is authorised. No score or source fault is invented.
 
 No newly observed numeric check failed. No failing numeric test was hidden.

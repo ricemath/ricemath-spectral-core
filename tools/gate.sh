@@ -405,6 +405,11 @@ if have octave && have mkoctfile; then
   echo "MATLAB steps: $((SECONDS - M_START)) s"
 fi
 
+step "PyO3 binding: build the package and run its surface and fixture replays (no publish)"
+if have python3; then
+  cargo test --offline --locked $J --manifest-path python/pyo3/Cargo.toml
+fi
+
 step "User pages: mark, language line, footer, release notes"
 python3 -I tools/check_pages.py
 
