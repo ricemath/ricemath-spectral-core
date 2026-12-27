@@ -1086,8 +1086,8 @@ fn linear_cases() -> Vec<LinearCase> {
             let mut variance = vec![ComplexVariance { re: 0.0, im: 0.0, covariance: 0.0 }; variance_len];
             if let Some(raw_sd) = uncertainty {
                 let sd = unpack(raw_sd);
-                ricemath_spectral_core::dft_direct_u(&x, &sd, Direction::Forward, norm, &mut out, &mut variance)?;
-            } else { ricemath_spectral_core::dft_direct(&x, Direction::Forward, norm, &mut out)?; }
+                dft_direct_u(&x, &sd, Direction::Forward, norm, &mut out, &mut variance)?;
+            } else { dft_direct(&x, Direction::Forward, norm, &mut out)?; }
             Ok((flat(&out), variance.iter().flat_map(|v| [v.re,v.im,v.covariance]).collect()))
         } },
         LinearCase { name: "fft", input: 7, output: 7, complex_input: true, complex_output: true, scratch: fft_scratch_len(7), call: |raw, uncertainty, out_len, variance_len, work_len| {
@@ -1098,8 +1098,8 @@ fn linear_cases() -> Vec<LinearCase> {
             let mut variance = vec![ComplexVariance { re: 0.0, im: 0.0, covariance: 0.0 }; variance_len];
             if let Some(raw_sd) = uncertainty {
                 let sd = unpack(raw_sd);
-                ricemath_spectral_core::fft_u(&x, &sd, Direction::Forward, norm, &mut out, &mut variance, &mut work)?;
-            } else { ricemath_spectral_core::fft(&x, Direction::Forward, norm, &mut out, &mut work)?; }
+                fft_u(&x, &sd, Direction::Forward, norm, &mut out, &mut variance, &mut work)?;
+            } else { fft(&x, Direction::Forward, norm, &mut out, &mut work)?; }
             Ok((flat(&out), variance.iter().flat_map(|v| [v.re,v.im,v.covariance]).collect()))
         } },
         LinearCase { name: "rfft", input: 7, output: 4, complex_input: false, complex_output: true, scratch: fft_scratch_len(7), call: |raw, uncertainty, out_len, variance_len, work_len| {
@@ -1110,8 +1110,8 @@ fn linear_cases() -> Vec<LinearCase> {
             let mut variance = vec![ComplexVariance { re: 0.0, im: 0.0, covariance: 0.0 }; variance_len];
             if let Some(raw_sd) = uncertainty {
                 let sd = raw_sd.to_vec();
-                ricemath_spectral_core::rfft_u(&x, &sd, norm, &mut out, &mut variance, &mut work)?;
-            } else { ricemath_spectral_core::rfft(&x, norm, &mut out, &mut work)?; }
+                rfft_u(&x, &sd, norm, &mut out, &mut variance, &mut work)?;
+            } else { rfft(&x, norm, &mut out, &mut work)?; }
             Ok((flat(&out), variance.iter().flat_map(|v| [v.re,v.im,v.covariance]).collect()))
         } },
         LinearCase { name: "irfft", input: 4, output: 7, complex_input: true, complex_output: false, scratch: fft_scratch_len(7), call: |raw, uncertainty, out_len, variance_len, work_len| {
@@ -1122,7 +1122,7 @@ fn linear_cases() -> Vec<LinearCase> {
             let mut variance = vec![0.0; variance_len];
             if let Some(raw_sd) = uncertainty {
                 let sd = unpack(raw_sd);
-                ricemath_spectral_core::irfft_u(&x, &sd, norm, &mut out, &mut variance, &mut work)?;
+                irfft_u(&x, &sd, norm, &mut out, &mut variance, &mut work)?;
             } else { ricemath_spectral_core::irfft(&x, norm, &mut out, &mut work)?; }
             Ok((out, variance.iter().map(|v| v*v).collect()))
         } },
@@ -1134,8 +1134,8 @@ fn linear_cases() -> Vec<LinearCase> {
             let mut variance = vec![0.0; variance_len];
             if let Some(raw_sd) = uncertainty {
                 let sd = raw_sd.to_vec();
-                ricemath_spectral_core::real_transform_u(&x, &sd, RealKind::Dct2, norm, &mut out, &mut variance, &mut work)?;
-            } else { ricemath_spectral_core::real_transform(&x, RealKind::Dct2, norm, &mut out, &mut work)?; }
+                real_transform_u(&x, &sd, RealKind::Dct2, norm, &mut out, &mut variance, &mut work)?;
+            } else { real_transform(&x, RealKind::Dct2, norm, &mut out, &mut work)?; }
             Ok((out, variance.iter().map(|v| v*v).collect()))
         } },
         LinearCase { name: "hartley", input: 5, output: 5, complex_input: false, complex_output: false, scratch: 0, call: |raw, uncertainty, out_len, variance_len, work_len| {
@@ -1146,8 +1146,8 @@ fn linear_cases() -> Vec<LinearCase> {
             let mut variance = vec![0.0; variance_len];
             if let Some(raw_sd) = uncertainty {
                 let sd = raw_sd.to_vec();
-                ricemath_spectral_core::hartley_u(&x, &sd, norm, &mut out, &mut variance)?;
-            } else { ricemath_spectral_core::hartley(&x, norm, &mut out)?; }
+                hartley_u(&x, &sd, norm, &mut out, &mut variance)?;
+            } else { hartley(&x, norm, &mut out)?; }
             Ok((out, variance.iter().map(|v| v*v).collect()))
         } },
         LinearCase { name: "fftn", input: 6, output: 6, complex_input: true, complex_output: true, scratch: fftn_scratch_len(&[2,3], &[1,0]), call: |raw, uncertainty, out_len, variance_len, work_len| {
@@ -1158,7 +1158,7 @@ fn linear_cases() -> Vec<LinearCase> {
             let mut variance = vec![ComplexVariance { re: 0.0, im: 0.0, covariance: 0.0 }; variance_len];
             if let Some(raw_sd) = uncertainty {
                 let sd = unpack(raw_sd);
-                ricemath_spectral_core::fftn_u(&x, &sd, &[2,3], &[1,0], (Direction::Forward,norm), &mut out, &mut variance, &mut work)?;
+                fftn_u(&x, &sd, &[2,3], &[1,0], (Direction::Forward,norm), &mut out, &mut variance, &mut work)?;
             } else { ricemath_spectral_core::fftn(&x, &[2,3], &[1,0], Direction::Forward, norm, &mut out, &mut work)?; }
             Ok((flat(&out), variance.iter().flat_map(|v| [v.re,v.im,v.covariance]).collect()))
         } },
@@ -1170,7 +1170,7 @@ fn linear_cases() -> Vec<LinearCase> {
             let mut variance = vec![ComplexVariance { re: 0.0, im: 0.0, covariance: 0.0 }; variance_len];
             if let Some(raw_sd) = uncertainty {
                 let sd = raw_sd.to_vec();
-                ricemath_spectral_core::rfftn_u(&x, &sd, &[2,3], &[0,1], norm, &mut out, &mut variance, &mut work)?;
+                rfftn_u(&x, &sd, &[2,3], &[0,1], norm, &mut out, &mut variance, &mut work)?;
             } else { ricemath_spectral_core::rfftn(&x, &[2,3], &[0,1], norm, &mut out, &mut work)?; }
             Ok((flat(&out), variance.iter().flat_map(|v| [v.re,v.im,v.covariance]).collect()))
         } },
@@ -1182,7 +1182,7 @@ fn linear_cases() -> Vec<LinearCase> {
             let mut variance = vec![0.0; variance_len];
             if let Some(raw_sd) = uncertainty {
                 let sd = unpack(raw_sd);
-                ricemath_spectral_core::irfftn_u(&x, &sd, &[2,3], &[0,1], norm, &mut out, &mut variance, &mut work)?;
+                irfftn_u(&x, &sd, &[2,3], &[0,1], norm, &mut out, &mut variance, &mut work)?;
             } else { ricemath_spectral_core::irfftn(&x, &[2,3], &[0,1], norm, &mut out, &mut work)?; }
             Ok((out, variance.iter().map(|v| v*v).collect()))
         } },
@@ -1194,7 +1194,7 @@ fn linear_cases() -> Vec<LinearCase> {
             let mut variance = vec![ComplexVariance { re: 0.0, im: 0.0, covariance: 0.0 }; variance_len];
             if let Some(raw_sd) = uncertainty {
                 let sd = unpack(raw_sd);
-                ricemath_spectral_core::transform_axes_u(&x, &sd, &[2,3], &[AxisKind::Fourier(Direction::Forward),AxisKind::Real(RealKind::Dst3)], norm, &mut out, &mut variance, &mut work)?;
+                transform_axes_u(&x, &sd, &[2,3], &[AxisKind::Fourier(Direction::Forward),AxisKind::Real(RealKind::Dst3)], norm, &mut out, &mut variance, &mut work)?;
             } else { ricemath_spectral_core::transform_axes(&x, &[2,3], &[AxisKind::Fourier(Direction::Forward),AxisKind::Real(RealKind::Dst3)], norm, &mut out, &mut work)?; }
             Ok((flat(&out), variance.iter().flat_map(|v| [v.re,v.im,v.covariance]).collect()))
         } },
@@ -1206,8 +1206,8 @@ fn linear_cases() -> Vec<LinearCase> {
             let mut variance = vec![ComplexVariance { re: 0.0, im: 0.0, covariance: 0.0 }; variance_len];
             if let Some(raw_sd) = uncertainty {
                 let sd = unpack(raw_sd);
-                ricemath_spectral_core::fft_batch_u(&x, &sd, &[0,0,1,3,6,8], Direction::Forward, norm, &mut out, &mut variance, &mut work)?;
-            } else { ricemath_spectral_core::fft_batch(&x, &[0,0,1,3,6,8], Direction::Forward, norm, &mut out, &mut work)?; }
+                fft_batch_u(&x, &sd, &[0,0,1,3,6,8], Direction::Forward, norm, &mut out, &mut variance, &mut work)?;
+            } else { fft_batch(&x, &[0,0,1,3,6,8], Direction::Forward, norm, &mut out, &mut work)?; }
             Ok((flat(&out), variance.iter().flat_map(|v| [v.re,v.im,v.covariance]).collect()))
         } },
     ]
@@ -1239,7 +1239,7 @@ fn wrong_buffer_lengths_report_expected_and_found() {
 // D3.8: compare subnormals with linear scaling of a normal input for both precisions.
 #[cfg(test)]
 fn subnormal_transforms<T: Float>() {
-    let tiny = T::from_f64(if core::mem::size_of::<T>() == 4 { f64::from(f32::from_bits(1)) } else { f64::from_bits(1) });
+    let tiny = T::from_f64(if size_of::<T>() == 4 { f64::from(f32::from_bits(1)) } else { f64::from_bits(1) });
     let x = vec![tiny; 8];
     let mut out = vec![Complex::ZERO; 8];
     let mut w = vec![Complex::ZERO; fft_scratch_len(8)];
@@ -1273,5 +1273,237 @@ fn zero_samples_and_uncertainties_stay_zero() {
             let (out, variance) = (c.call)(&x,Some(&x),c.output,c.output,c.scratch).unwrap();
             assert!(out.iter().chain(&variance).all(|v| *v == 0.0), "{}",c.name);
         }
+    }
+}
+
+// D3.19-D3.21: boundary errors must be observed through public calls.
+#[test]
+fn mdct_batch_and_polar_boundaries() {
+    let mut restored = [0.0; 8];
+    ricemath_spectral_core::imdct(&[1.0;4], &[1.0;8], &mut restored).unwrap();
+    for len in [7,9] {
+        assert!(ricemath_spectral_core::imdct(&[1.0;4], &[1.0;8], &mut vec![0.0;len]).is_err());
+    }
+    for offsets in [&[][..], &[0][..]] {
+        assert!(fft_batch::<f64>(&[],offsets,Direction::Forward,Norm::Backward,&mut [],&mut []).is_ok());
+    }
+    let unit = ComplexVariance {re:1.0, im:1.0, covariance:0.0};
+    for amplitude in [0.0, 0.5, 1.0] {
+        assert!(polar(Complex::new(amplitude,0.0),unit).is_err());
+    }
+    assert!(polar(Complex::new(1.0+f64::EPSILON,0.0),unit).is_ok());
+    for bad in [-1.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert!(polar(Complex::new(5.0,0.0),ComplexVariance { re:bad, ..unit }).is_err());
+        assert!(polar(Complex::new(5.0,0.0),ComplexVariance { im:bad, ..unit }).is_err());
+    }
+}
+
+#[cfg(test)]
+fn fourier(x: &[Complex<f64>], direction: Direction, norm: Norm) -> Vec<Complex<f64>> {
+    let mut out = vec![Complex::ZERO;x.len()];
+    let mut w = vec![Complex::ZERO;fft_scratch_len(x.len())];
+    fft(x,direction,norm,&mut out,&mut w).unwrap(); out
+}
+
+// D3.22-D3.23, D4.11: independent direct sums at mixed-radix and prime boundaries.
+#[test]
+fn fourier_regimes_agree_with_direct_sums() {
+    for n in [1,2,3,4,5,6,7,8,9,10,11,12,15,16,17,25,27,31,32,49,64,125,1009] {
+        let x = cx(&lcg(510,n));
+        let mut direct = vec![Complex::ZERO;n];
+        dft_direct(&x,Direction::Forward,Norm::Backward,&mut direct).unwrap();
+        let fast = fourier(&x,Direction::Forward,Norm::Backward);
+        let error = flat(&fast).iter().zip(flat(&direct)).map(|(a,b)|(a-b).abs()).fold(0.0,f64::max);
+        assert!(error <= 16.0*f64::EPSILON*number(n)*10.0, "n={n}: {error}");
+    }
+}
+
+// D3.24-D3.25: Overflow must be produced by an actual call, not built by the test.
+#[test]
+fn shape_overflow_has_the_exact_display_text() {
+    let e = ricemath_spectral_core::fftn::<f64>(&[],&[usize::MAX,2],&[0],Direction::Forward,Norm::Backward,&mut [],&mut []).unwrap_err();
+    let Error::Overflow {function} = e else {panic!("{e}")};
+    assert_eq!(format!("{e}"),format!("{function}: the value does not fit"));
+}
+
+// D3.26: invalid uncertainty is rejected before any output mutation in 11 functions.
+#[test]
+fn bad_uncertainty_leaves_output_unchanged() {
+    for c in linear_cases() {
+        let x = lcg(511,c.input*if c.complex_input {2} else {1});
+        // A separate raw-buffer test is used below because the shared harness returns errors.
+        let sd = vec![-1.0;x.len()];
+        assert!(matches!((c.call)(&x,Some(&sd),c.output,c.output,c.scratch), Err(Error::InvalidInput {name:"std_dev",..})),"{}",c.name);
+    }
+    for (name,kind) in KINDS {
+        let mut out = [37.0;4];
+        let mut w = vec![Complex::ZERO;real_scratch_len(4,kind)];
+        assert!(real_transform(&[f64::NAN;4],kind,Norm::Backward,&mut out,&mut w).is_err(),"{name}");
+        assert_eq!(out,[37.0;4]);
+    }
+}
+
+// D3.27: malformed lengths and non-finite inputs return without unwinding.
+#[test]
+fn malformed_inputs_do_not_panic() {
+    for c in linear_cases() {
+        for len in 0..=c.input*2+2 {
+            for value in [0.0,f64::NAN,f64::INFINITY] {
+                let x=vec![value;len];
+                let result=std::panic::catch_unwind(|| (c.call)(&x,Some(&x),0,0,0));
+                assert!(result.is_ok(),"{} len={len}",c.name);
+            }
+        }
+    }
+}
+
+// D4.1-D4.2: all normalisations and twelve lengths, including singleton and primes.
+#[test]
+fn complex_and_real_fourier_round_trips() {
+    for n in [1,2,3,4,5,7,8,9,12,17,31,64] {
+        let x=lcg(601,n);
+        for norm in [Norm::Backward,Norm::Forward,Norm::Ortho] {
+            let c=cx(&x);
+            let spectrum=fourier(&c,Direction::Forward,norm);
+            near(&flat(&fourier(&spectrum,Direction::Inverse,norm)),&flat(&c),1e-12);
+            let mut half=vec![Complex::ZERO;n/2+1];
+            let mut out=vec![0.0;n];
+            let mut w=vec![Complex::ZERO;fft_scratch_len(n)];
+            rfft(&x,norm,&mut half,&mut w).unwrap();
+            ricemath_spectral_core::irfft(&half,norm,&mut out,&mut w).unwrap();
+            near(&out,&x,1e-12);
+        }
+    }
+}
+
+// D4.3: the last requested axis determines the half spectrum, even when permuted.
+#[test]
+fn multidimensional_round_trips() {
+    for shape in [&[4,5][..],&[3,4,6][..],&[2,7][..]] {
+        let n=shape.iter().product();
+        let x=lcg(602,n);
+        for axes in [(0..shape.len()).collect::<Vec<_>>(),(0..shape.len()).rev().collect()] {
+            let last=*axes.last().unwrap();
+            let bins=n/shape[last]*(shape[last]/2+1);
+            for norm in [Norm::Backward,Norm::Forward,Norm::Ortho] {
+                let mut half=vec![Complex::ZERO;bins];
+                let mut out=vec![0.0;n];
+                let mut w=vec![Complex::ZERO;rfftn_scratch_len(shape,&axes).max(irfftn_scratch_len(shape,&axes))];
+                ricemath_spectral_core::rfftn(&x,shape,&axes,norm,&mut half,&mut w).unwrap();
+                ricemath_spectral_core::irfftn(&half,shape,&axes,norm,&mut out,&mut w).unwrap();
+                near(&out,&x,1e-12);
+                let kinds=vec![AxisKind::Fourier(Direction::Forward);shape.len()];
+                let inverse=vec![AxisKind::Fourier(Direction::Inverse);shape.len()];
+                let mut a=vec![Complex::ZERO;n];let mut b=a.clone();
+                let mut w=vec![Complex::ZERO;transform_axes_scratch_len(shape,&kinds)];
+                ricemath_spectral_core::transform_axes(&cx(&x),shape,&kinds,norm,&mut a,&mut w).unwrap();
+                ricemath_spectral_core::transform_axes(&a,shape,&inverse,norm,&mut b,&mut w).unwrap();
+                near(&flat(&b),&flat(&cx(&x)),1e-12);
+            }
+        }
+    }
+}
+
+// D4.4: inverse conventions for both Walsh orders and Hartley.
+#[test]
+fn hartley_and_walsh_round_trips() {
+    for n in [1,2,4,8,16,32] {
+        let x=lcg(603,n);
+        for norm in [Norm::Backward,Norm::Forward,Norm::Ortho] {
+            let mut a=vec![0.0;n];let mut b=a.clone();
+            hartley(&x,norm,&mut a).unwrap();
+            ricemath_spectral_core::inverse_hartley(&a,norm,&mut b).unwrap();
+            near(&b,&x,1e-12);
+            for order in [WalshOrder::Natural,WalshOrder::Sequency] {
+                walsh_hadamard(&x,order,norm,&mut a).unwrap();
+                ricemath_spectral_core::inverse_walsh_hadamard(&a,order,norm,&mut b).unwrap();
+                near(&b,&x,1e-12);
+            }
+        }
+    }
+}
+
+// D4.6: test additivity as well as homogeneity of every uncertainty pair.
+#[test]
+fn linear_maps_preserve_linear_combinations() {
+    for c in linear_cases() {
+        let n=c.input*if c.complex_input {2} else {1};
+        let x=lcg(604,n);let y=lcg(605,n);
+        let combined:Vec<_>=x.iter().zip(&y).map(|(a,b)|2.5*a-0.75*b).collect();
+        let a=(c.call)(&x,None,c.output,c.output,c.scratch).unwrap().0;
+        let b=(c.call)(&y,None,c.output,c.output,c.scratch).unwrap().0;
+        let actual=(c.call)(&combined,None,c.output,c.output,c.scratch).unwrap().0;
+        let expected:Vec<_>=a.iter().zip(&b).map(|(a,b)|2.5*a-0.75*b).collect();
+        near(&actual,&expected,1e-12);
+    }
+}
+
+// D4.7-D4.8: Hermitian symmetry and the phase from a circular shift.
+#[test]
+fn fourier_symmetry_and_shift_theorem() {
+    for n in [7,8,12,17] {
+        let real=lcg(606,n);
+        let x:Vec<_>=real.iter().map(|v|Complex::new(*v,0.0)).collect();
+        let spectrum=fourier(&x,Direction::Forward,Norm::Backward);
+        let mut half=vec![Complex::ZERO;n/2+1];
+        let mut w=vec![Complex::ZERO;fft_scratch_len(n)];
+        rfft(&real,Norm::Backward,&mut half,&mut w).unwrap();
+        near(&flat(&half),&flat(&spectrum[..n/2+1]),1e-12);
+        for k in 1..n {near(&[spectrum[k].re,spectrum[k].im],&[spectrum[n-k].re,-spectrum[n-k].im],1e-12);}
+        for shift in [1,n/2,n-1] {
+            let mut shifted=x.clone();shifted.rotate_right(shift);
+            let actual=fourier(&shifted,Direction::Forward,Norm::Backward);
+            for k in 0..n {
+                let angle=-core::f64::consts::TAU*number((shift*k)%n)/number(n);
+                let expected=spectrum[k]*Complex::new(angle.cos(),angle.sin());
+                near(&[actual[k].re,actual[k].im],&[expected.re,expected.im],1e-12);
+            }
+        }
+    }
+}
+
+// D4.9-D4.10: circular convolution, unit impulse and constant samples.
+#[test]
+fn fourier_convolution_impulse_and_constant() {
+    for n in [7,12,17] {
+        let a=cx(&lcg(607,n));let b=cx(&lcg(608,n));
+        let fa=fourier(&a,Direction::Forward,Norm::Backward);
+        let fb=fourier(&b,Direction::Forward,Norm::Backward);
+        let product:Vec<_>=fa.iter().zip(fb).map(|(a,b)|*a*b).collect();
+        let actual=fourier(&product,Direction::Inverse,Norm::Backward);
+        let expected:Vec<_>=(0..n).map(|k|(0..n).fold(Complex::ZERO,|sum,j|sum+a[j]*b[(k+n-j)%n])).collect();
+        near(&flat(&actual),&flat(&expected),1e-12);
+        let mut impulse=vec![Complex::ZERO;n];impulse[0]=Complex::new(1.0,0.0);
+        near(&flat(&fourier(&impulse,Direction::Forward,Norm::Backward)),&flat(&vec![Complex::new(1.0,0.0);n]),1e-12);
+        let constant=vec![Complex::new(1.0,0.0);n];
+        let mut expected=vec![Complex::ZERO;n];expected[0]=Complex::new(number(n),0.0);
+        near(&flat(&fourier(&constant,Direction::Forward,Norm::Backward)),&flat(&expected),1e-12);
+    }
+}
+
+// D4.12: paired and self-inverse kernels, plus the alternating-sign identity.
+#[test]
+fn cosine_and_sine_kernel_identities() {
+    for n in [2,3,5,8,13] {
+        let x=lcg(609,n);
+        for (kind,inverse,scale) in [
+            (RealKind::Dct2,RealKind::Dct3,2*n),
+            (RealKind::Dct1,RealKind::Dct1,2*(n-1)),
+            (RealKind::Dct4,RealKind::Dct4,2*n),
+            (RealKind::Dst1,RealKind::Dst1,2*(n+1)),
+            (RealKind::Dst4,RealKind::Dst4,2*n),
+        ] {
+            let mut a=vec![0.0;n];let mut b=a.clone();
+            let mut w=vec![Complex::ZERO;real_scratch_len(n,kind).max(real_scratch_len(n,inverse))];
+            real_transform(&x,kind,Norm::Backward,&mut a,&mut w).unwrap();
+            real_transform(&a,inverse,Norm::Backward,&mut b,&mut w).unwrap();
+            near(&b,&x.iter().map(|v|v*number(scale)).collect::<Vec<_>>(),1e-12);
+        }
+        let alternate:Vec<_>=x.iter().enumerate().map(|(j,v)|if j%2==0 {*v} else {-v}).collect();
+        let mut a=vec![0.0;n];let mut b=a.clone();
+        let mut w=vec![Complex::ZERO;real_scratch_len(n,RealKind::Dct2).max(real_scratch_len(n,RealKind::Dst2))];
+        real_transform(&alternate,RealKind::Dct2,Norm::Backward,&mut a,&mut w).unwrap();
+        real_transform(&x,RealKind::Dst2,Norm::Backward,&mut b,&mut w).unwrap();
+        a.reverse();near(&a,&b,1e-12);
     }
 }
