@@ -445,4 +445,8 @@ This row adds no protected-path change.
 with the protected paths exits 0. That commit is the supplied merge.
 No source is read through a branch name.
 
+Optional tools were checked again: `cargo public-api --version` exits 101
+with `no such command: public-api`. `cargo llvm-cov --version` reports 0.9.1.
+No coverage campaign was run; coverage alone would not close these findings.
+
 SVERIF: B 2026-12-27 20dcd9889e01e42cfbc72f089622d12f3d9dd156

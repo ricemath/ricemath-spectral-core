@@ -24,3 +24,5 @@ The retry passed no_std tests, warning-free docs, the microcontroller build and 
 Go formatting and lint checks pass with zero issues. The unchanged gate continues through its remaining tests and language bindings.
 Go race tests and cgo tests pass. Cross-build checks are running. Rechecked optional API and coverage tool availability without requesting a mutation or coverage campaign.
 - 2026-12-27T06:47:39Z launcher: no commit for 60 s; 850 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-1bc01c8e2da94b1caf77d4baff57fba6.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv.
+The gate retry remains active. Optional-tool results: cargo public-api is absent; cargo llvm-cov 0.9.1 is available. Neither changes the report grade or the pending proof gaps.
+Go cross builds passed. Ada build, format, lint and SPARK checks passed their gate stages; AUnit tests are now running.
