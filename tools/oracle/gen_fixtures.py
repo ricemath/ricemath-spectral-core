@@ -15,7 +15,6 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import mpmath as mp
-from mpmath.ctx_mp_python import _mpc as mpc, _mpf as mpf
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "tests" / "fixtures" / "values.tsv"
@@ -60,7 +59,7 @@ def total(values: Sequence[complex]) -> str:
     return repr(max(1.0, float(sum(abs(v) for v in values))))
 
 
-def dft(x: list[mpc], sign: int) -> list[mpc]:
+def dft(x: list[mp.mpc], sign: int) -> list[mp.mpc]:
     """Sum the definition with 40 digits."""
     n = len(x)
     return [
@@ -69,7 +68,7 @@ def dft(x: list[mpc], sign: int) -> list[mpc]:
     ]
 
 
-def real_kind(x: list[mpf], kind: str) -> list[mpf]:
+def real_kind(x: list[mp.mpf], kind: str) -> list[mp.mpf]:
     """Give one of the eight real transforms, in the unnormalised form of scipy.fft."""
     n, c, s = len(x), mp.cospi, mp.sinpi
     last = n - 1
@@ -172,7 +171,7 @@ def axes() -> None:
         row("mixed", [list(shape), list(kinds), pairs(x)], pairs(out), scale=total(x))
 
 
-def along(x: list[mpc], shape: tuple[int, ...], kinds: dict[int, str]) -> list[mpc]:
+def along(x: list[mp.mpc], shape: tuple[int, ...], kinds: dict[int, str]) -> list[mp.mpc]:
     """Transform each line along each axis, last index fastest."""
     for axis, kind in kinds.items():
         if kind == "none":
@@ -307,23 +306,27 @@ def mdct_rows() -> None:
     for n in (1, 2, 3, 5, 8, 16):
         for inverse in (False, True):
             x = [v.real for v in sample(n if inverse else 2 * n, 900 + n)]
+            coefficients = [
+                [
+                    mp.cospi(mp.mpf((2 * j + 1 + n) * (2 * k + 1)) / (4 * n))
+                    for k in range(n)
+                ]
+                for j in range(2 * n)
+            ]
             for window in ([1.0] * (2 * n), [0.25, 0.75] * n):
-
-                def coefficient(j: int, k: int, n: int = n) -> mpf:
-                    return mp.cospi(mp.mpf((2 * j + 1 + n) * (2 * k + 1)) / (4 * n))
 
                 if inverse:
                     values = [
                         mp.mpf(2)
                         / n
                         * window[j]
-                        * mp.fsum(x[k] * coefficient(j, k) for k in range(n))
+                        * mp.fsum(x[k] * coefficients[j][k] for k in range(n))
                         for j in range(2 * n)
                     ]
                 else:
                     values = [
                         mp.fsum(
-                            x[j] * window[j] * coefficient(j, k) for j in range(2 * n)
+                            x[j] * window[j] * coefficients[j][k] for j in range(2 * n)
                         )
                         for k in range(n)
                     ]
