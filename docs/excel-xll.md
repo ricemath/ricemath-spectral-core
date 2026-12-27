@@ -9,10 +9,10 @@ The XLL is not signed and it is not published. Use it on Windows desktop only. T
 
 ## Install
 
-These steps are for the owner of the computer.
+Do these steps by hand on your computer.
 
 1. Copy `ricemath_spectralcore.xll` to a trusted folder.
-2. The XLL is never signed (owner decision D55). If you downloaded the file, right-click it, choose Properties, tick Unblock and choose OK. Do this before you add it.
+2. The XLL is never signed. If you downloaded the file, right-click it, choose Properties, tick Unblock and choose OK. Do this before you add it.
 3. In Excel, choose File > Options > Add-ins. In the box Manage, choose Excel Add-ins and choose Go. Choose Browse, pick the XLL file and choose OK.
 4. Windows SmartScreen or Excel can show a warning that the add-in is not signed. This is normal for this file. Continue only when you trust the source of the file.
 
@@ -1151,7 +1151,7 @@ Version 0.1: first XLL. 28 functions. Not signed, not published.
 
 ## Help
 
-Read [c-api.md](c-api.md) for the C function behind each name. Report problems to the project owner.
+Read [c-api.md](c-api.md) for the C function behind each name. Report problems to the maker of this library.
 
 ## Technical notes
 

@@ -9,7 +9,7 @@ This library finds the frequencies that are hidden in a list of numbers, for exa
 
 The package is not published. Build it from the repository.
 
-**Build with Octave.** These commands are the commands of `tools/gate.sh`:
+**Build with Octave.** Use these commands:
 
 ```sh
 cargo build --release -p ricemath-spectral-core-capi
@@ -38,7 +38,7 @@ pkg('load', 'ricemath-spectralcore');
 mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_spectral_core_capi.a -output ricemath_spectralcore_mex
 ```
 
-The gate does not run this step, because it has no MATLAB licence. The `checkcode` check is a step for the owner.
+The `checkcode` check is a check that you can run.
 
 ## Quick start
 

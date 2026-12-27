@@ -118,7 +118,7 @@ The last line is `END` and a tab and the number of `R` lines. The program ends w
 
 ## Example
 
-The gate builds this program, runs it and compares the output with the block that follows.
+This program prints the output in the block that follows.
 
 ```c
 /* The example of docs/c-api.md: a forward transform with uncertainties, then amplitude and phase. */

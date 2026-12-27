@@ -579,17 +579,19 @@ No callback program or `SET ... TO ENTRY` call is needed.
 The first COBOL binding has copybooks, direct C calls, both float widths,
 and the `_u` forms. The two polar calls need a C adapter.
 
-## Tests
+[Source folder](https://github.com/ricemath/ricemath-spectral-core/tree/main/cobol)
+
+Licence: MIT OR Apache-2.0. See the source repository for licence text.
+
+## Technical notes
+
+### Tests
 
 Build the C library, then run `bash cobol/test.sh`.
 The tests replay repository fixtures and compare other calls with the C result.
 They check error statuses and continue after rejected input.
 Run `bash tools/gate.sh` for the full check.
 The gate requires GnuCOBOL 3 or later. It does not install tools.
-
-[Source folder](https://github.com/ricemath/ricemath-spectral-core/tree/main/cobol)
-
-Licence: MIT OR Apache-2.0. See the source repository for licence text.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
