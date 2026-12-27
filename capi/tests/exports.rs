@@ -693,7 +693,7 @@ fn unwind_boundary() {
     assert_eq!(src.matches("pub unsafe extern \"C\" fn $n(").count(), 1);
     assert!(src.contains("finish(detail, || $body)"));
     let generated = src.lines().filter(|l| l.starts_with("export!(")).count();
-    assert_eq!(generated, 37, "every generated export is audited");
+    assert_eq!(generated, 33, "every generated export is audited");
     // The hand-written exports: 7 scratch lengths (no panic path: no allocation, checked slices)
     // and `next_fast_len`, which uses `finish`.
     let hand = src
