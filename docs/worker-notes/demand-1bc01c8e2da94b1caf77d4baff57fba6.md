@@ -15,3 +15,5 @@ Recorded the local temporary-directory gate failure as F6 (B), grouped its follo
 - 2026-12-27T06:42:04Z launcher: no commit for 60 s; 515 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-1bc01c8e2da94b1caf77d4baff57fba6.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv.
 The gate retry continues through the binding and package checks. No implementation, gate, fixture-source or plan file was edited by this row.
 - 2026-12-27T06:43:04Z launcher: no commit for 60 s; 576 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-1bc01c8e2da94b1caf77d4baff57fba6.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv.
+The full gate retry is still running. The focused SVERIF result remains 65 passed with zero ignored; the report retains B and six follow-up rows.
+The retry passed the packaged-crate replay: 152 tests. It also passed validation-report comparison and spec checks, and is now checking no_std mode and the remaining language packages.

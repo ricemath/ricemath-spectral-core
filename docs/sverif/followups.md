@@ -36,7 +36,7 @@ KEY_TAIL: SVERIF-FIX-R3-4-DOCS-AND-CITATIONS
 TITLE: Spectralcore SVERIF fix R3 4: close documentation and citation gaps
 SIZE: m
 DEPENDS_ON: none
-TEXT: F4 (grade B), D1.8 and D6.2 to D6.12. No ignored test to turn on. Retain the scope decisions and update the scope inventory, stale plan status, public function list, doc examples, units, float rules, error guarantees and independence assumptions. Use only permitted sources for citations and derivations. Do not add an API to satisfy an upstream inventory. Files it may change: PLAN.md, README.md, CHANGELOG.md, src/trig.rs, docs/bibliography/functions.toml, docs/bibliography/first-gaps.txt, docs/missing-citations.txt, docs/methods/, docs/go.md, docs/c-api.md, go/README.md, wasm/js/README.md, python/README.md, docs/sverif/report.md. Limits: documentation only; no implementation change.
+TEXT: F4 (grade B), D1.8 and D6.2 to D6.12. No ignored test to turn on. Retain the scope decisions and update the scope inventory, stale plan status, public function list, doc examples, units, float rules, error guarantees and independence assumptions. Use only permitted sources for citations and derivations. Do not add an API to satisfy an upstream inventory. Files it may change: PLAN.md, README.md, CHANGELOG.md, src/, docs/bibliography/functions.toml, docs/bibliography/first-gaps.txt, docs/missing-citations.txt, docs/methods/, docs/go.md, docs/c-api.md, go/README.md, wasm/js/README.md, python/README.md, docs/sverif/report.md. Limits: documentation only; no implementation change.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
 1. Given the public API, when doc tests and the documentation audit run, then each public function has a tested example, units, a float rule, errors, output guarantees and uncertainty assumptions where applicable (Rust doc tests and tests/user_pages.rs, public_function_docs).
@@ -45,7 +45,7 @@ CRITERIA:
 4. Given repository documents, when the language and permitted-name audit runs, then each reported violation is corrected and the report records the coverage (tests/user_pages.rs, document_wording).
 
 KEY_TAIL: SVERIF-FIX-R3-5-FIXTURES-AND-TEST-RULES
-TITLE: Spectralcore SVERIF fix R3 5: cover missing fixtures and test rules
+TITLE: Spectralcore SVERIF fix R3 5: close fixture and gate test gaps
 SIZE: m
 DEPENDS_ON: none
 TEXT: F4 and F6 (grade B), D7.2, D7.4, D7.7 and D7.8. No ignored test to turn on. Generate missing Hartley, MDCT and Walsh fixtures through the oracle, state justified tolerance limits, assert expected values in acceptance-only tests and add required cfg(test) attributes. Make package replay independent of temporary-directory placement. Never hand-edit fixture values. Files it may change: tools/oracle/gen_fixtures.py, tests/fixtures/, spec/hartley.yaml, spec/mdct.yaml, spec/walsh_hadamard.yaml, tests/sverif.rs, tests/trig.rs, tests/user_pages.rs, tests/package_tested_as_shipped.rs, tools/gate.sh, docs/sverif/report.md.
