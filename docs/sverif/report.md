@@ -449,4 +449,17 @@ Optional tools were checked again: `cargo public-api --version` exits 101
 with `no such command: public-api`. `cargo llvm-cov --version` reports 0.9.1.
 No coverage campaign was run; coverage alone would not close these findings.
 
+### Recheck 2 final validation
+
+- `cargo test --offline --test sverif`: 65 passed, zero failed, zero ignored, 0.37 seconds.
+- The requested gate with temporary and cache folders under target exited 1 at package replay (F6).
+- The unchanged `bash tools/gate.sh`, with the system temporary directory and XDG_CACHE_HOME set to target/sverif-cache, exited 0. Its last line was `GATE GREEN`.
+- Package replay: 152 tests passed. Workspace, no_std, doc, binding and cross-build stages passed.
+- The report/follow-up audit passed: current finding status, a valid grade footer and six R3 blocks, each with two to six Given/When/Then criteria.
+- `git diff --check` passed. Protected paths match the supplied merge; the named-base exception is documented above.
+
+No implementation, gate script, oracle source, plan or committed fixture was changed by this row.
+The fresh SVERIF table was regenerated only by tools/sverif/fresh_points.py.
+The grade is B because F4 and F6 remain open.
+
 SVERIF: B 2026-12-27 20dcd9889e01e42cfbc72f089622d12f3d9dd156

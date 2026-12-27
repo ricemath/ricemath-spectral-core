@@ -29,3 +29,4 @@ Go cross builds passed. Ada build, format, lint and SPARK checks passed their ga
 The full gate is still active after Ada static checks. No new failure has appeared in the system-temporary-directory retry.
 Ada tests completed, Fortran checks passed, and Perl tests passed. XLL cross-build and lint checks are running. The PyO3 follow-up explicitly includes gate integration.
 The gate retry continues through XLL validation. The report and six follow-ups remain ready; final gate status will be recorded before stopping.
+Finished: system-temp gate exited 0 with GATE GREEN; package replay passed 152 tests; all 65 SVERIF tests pass with none ignored. Final report/follow-up audit and whitespace checks pass. Grade B, six R3 follow-ups; local-temp failure and inherited named-base source difference are explicitly recorded.
