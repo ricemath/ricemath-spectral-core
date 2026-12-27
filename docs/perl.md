@@ -1151,8 +1151,12 @@ my $r = irfftn([[10,0],[-2,0],[-4,0],[0,0]],[2,2],[0,1],0);
 
 ```perl
 use Math::RiceMath::SpectralCore qw(irfftn_u);
-my $r = irfftn_u([[10,0],[-2,0],[-4,0],[0,0]],1,[2,2],[0,1],0);
-# the std_dev has 4 items
+my ($out, $out_std_dev) = irfftn_u([[10,0],[-2,0],[-4,0],[0,0]],[[0.1,0.1],[0.1,0.1],[0.1,0.1],[0.1,0.1]],[2,2],[0,1],0);
+print 'irfftn_u: ', join( q{ }, map { sprintf '%.3f', $_ } @{$out} ), "\n";
+```
+
+```text
+irfftn_u: 1.000 2.000 3.000 4.000
 ```
 
 ### `hartley`
@@ -1190,9 +1194,13 @@ my $r = hartley([1,0,0,0],0);
 **Example:**
 
 ```perl
-use Math::RiceMath::SpectralCore qw(inverse_hartley);
+use Math::RiceMath::SpectralCore qw(hartley inverse_hartley);
 my $r = inverse_hartley(hartley([1,2,3,4],0),0);
-# [1,2,3,4]
+print 'inverse_hartley: ', join( q{ }, map { sprintf '%.3f', $_ } @{$r} ), "\n";
+```
+
+```text
+inverse_hartley: 1.000 2.000 3.000 4.000
 ```
 
 ### `hartley_u`
