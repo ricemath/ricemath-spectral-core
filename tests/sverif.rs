@@ -988,7 +988,7 @@ fn each_error_variant_is_reached_and_its_text_is_checked() {
     );
     let text = format!("{e}");
     assert_eq!(text, format!("x: {}", e_reason(&e)));
-    assert!(!e_reason(&e).is_empty());
+    assert_ne!(e_reason(&e), "");
     let e = hartley(&[1.0, 1.0], Norm::Backward, &mut out[..1]).unwrap_err();
     assert_eq!(
         e,
