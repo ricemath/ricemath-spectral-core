@@ -5,3 +5,4 @@ I will run the focused Rust tests and the declared gate before completion.
 The focused suite passed: 54 passed and two ignored findings. The requested checks already exist; I am reproducing the package-only failure and running the full gate.
 The unpacked crate passes all 54 SVERIF checks. I am checking the full package with the gate's restricted tool path to distinguish a package defect from a test-launch failure.
 The restricted-path package run also passes the SVERIF suite. The gate has passed Rust lint, C lint, JavaScript, COBOL and Python checks; it is now running the remaining language checks.
+The complete restricted-path package replay passed, including 34 doctests. No code change is justified yet; the full gate is checking C# after R and Java passed.
