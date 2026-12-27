@@ -1,7 +1,6 @@
 # PLAN: ricemath-spectral-core
 
-Status: seeded. The seed holds the error type, `dft_direct`, `dft_direct_u`, `polar`, types `Complex`, `ComplexVariance`, `Direction` and `Norm`, the fixtures of every planned function and
-the gate. The other functions come row by row. The crate is published as 0.1.0.
+Status: implemented. The Rust surface holds the Fourier, real, N-d, mixed-axes, batch, Hartley, MDCT and Walsh-Hadamard transforms with their `_u` forms, and the bindings for C, Go, wasm, Python and the other languages are in the repository. The function list below is the list of the public surface. Later rows only fix gaps. The crate is published as 0.1.0.
 
 Discrete Fourier, cosine and sine transforms for f32 and f64 with numpy conventions: any length, any choice of axes, a different transform on each axis, batches of unequal length and exact output uncertainties. no_std, no allocation, bit-identical on every platform through libm.
 
@@ -12,10 +11,15 @@ Discrete Fourier, cosine and sine transforms for f32 and f64 with numpy conventi
 - `fourier`: fft_scratch_len(n), fft(x, direction, norm, out, scratch), rfft(x: &[T], norm, out, scratch), irfft(x, norm, out: &mut [T], scratch), fft_u, rfft_u, irfft_u, next_fast_len(n) (the next product of 2, 3 and 5)
 - `cosine`: RealKind { Dct1..Dct4, Dst1..Dst4 }, real_transform(x: &[T], kind, norm, out: &mut [T], scratch), inverse_real_transform, real_transform_u (std_dev in, std_dev out)
 - `axes`: fftn(x, shape: &[usize], axes: &[usize], direction, norm, out, scratch), fftn_u, fftfreq(spacing, out), rfftfreq(spacing, out), fftshift(x, shape, axes), ifftshift
+- `trig`: WalshOrder { Natural, Sequency }, hartley(x, norm, out), inverse_hartley, hartley_u(x, std_dev, norm, out, std_out), mdct(x, window, out), imdct, walsh_hadamard(x, order, norm, out), inverse_walsh_hadamard
 - `mixed`: AxisKind { None, Fourier(Direction), Real(RealKind) }, transform_axes(x, shape, kinds, norm, out, scratch), transform_axes_u, fft_batch(x, offsets: &[usize], direction, norm, out, scratch) (row i is x[offsets[i]..offsets[i + 1]]), fft_batch_u
 
 Signatures are the short form: a function that can fail gives `Result<_, Error>`, `out` and `work` or
 `scratch` are slices of the caller, and a float function is generic over the sealed trait `Float`.
+
+## Scope inventory against the local upstream
+
+The local numpy 2.3.5 and scipy 1.16.3 `__all__` lists were compared with the public surface. Excluded by decision, with no API added to match the upstream list: `hfft`, `ihfft`, `fht`, `ifht` and `prev_fast_len`. Reason: they are outside the transform set above (Hermitian-input FFT, fast Hankel transform and the previous fast length); a later owner row can add them. Each supported function has an error mapping in its binding page (`docs/go.md`, `docs/c-api.md`, `wasm/js/README.md`, `python/README.md`).
 
 ## Limits of the scope
 

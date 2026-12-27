@@ -17,6 +17,7 @@ const near = (got, want, eps, scale, label) => {
   const limit = eps * Number.EPSILON * Number(scale);
   got.forEach((g, i) => assert.ok(Math.abs(g - want[i]) <= limit, `${label}: ${g} != ${want[i]}`));
 };
+const DETAIL = 104;
 let checked = 0;
 const done = () => { checked += 1; };
 
@@ -91,6 +92,62 @@ for (const r of rows('polar')) {
   const p = sc.polar(v.slice(0, 2), v.slice(2));
   const got = [p.amplitude, p.amplitudeStdDev, p.phase, p.phaseStdDev];
   nums(r.value).forEach((e, i) => assert.ok(Math.abs(got[i] - e) <= 1e-14 * (1 + Math.abs(e))));
+  done();
+}
+
+// 2b. native_wasm_bits (D4.22): the same operations and inputs as tests/sverif.rs
+// `native_wasm_bits`; the FNV-1a digest of every result byte must equal the native digest.
+{
+  const raw = (await WebAssembly.instantiate(module, {})).exports;
+  const input = (i) => ((i * 7 + 3) % 13) / 4 - 1.5;
+  const parts = [];
+  const status = (s) => assert.equal(s, 0, 'raw export failed');
+  // One call of a raw export with float width `w` (8 or 4): `make` gives the arguments.
+  const call = (name, w, inputs, outCount, scratchLen, tail) => {
+    const ptrs = [];
+    const put = (data) => {
+      const p = raw.rmw_alloc(data.byteLength);
+      new Uint8Array(raw.memory.buffer, p, data.byteLength).set(new Uint8Array(data.buffer));
+      ptrs.push([p, data.byteLength]);
+      return p;
+    };
+    const Float = w === 8 ? Float64Array : Float32Array;
+    const x = put(Float.from(inputs));
+    const outBytes = outCount * w;
+    const out = raw.rmw_alloc(outBytes);
+    const scratchBytes = scratchLen * 2 * w;
+    const scratch = scratchBytes === 0 ? 0 : raw.rmw_alloc(scratchBytes);
+    const detail = raw.rmw_alloc(512);
+    status(raw[name](x, tail.xLen, ...tail.mid, out, tail.outLen, scratch, scratchLen, detail));
+    parts.push(new Uint8Array(raw.memory.buffer, out, outBytes).slice());
+    raw.rmw_free(x, ptrs[0][1]);
+    raw.rmw_free(out, outBytes);
+    if (scratch !== 0) raw.rmw_free(scratch, scratchBytes);
+    raw.rmw_free(detail, 512);
+  };
+  const cin = Array.from({ length: 12 }, (_, i) => input(i));
+  const rin = Array.from({ length: 6 }, (_, i) => input(i));
+  for (const norm of [0, 1, 2]) {
+    for (const dir of [0, 1]) {
+      for (const [suffix, w] of [['', 8], ['_f32', 4]]) {
+        call(`rm_spectralcore_fft${suffix}`, w, cin, 12, raw.rm_spectralcore_fft_scratch_len(6),
+          { xLen: 6, mid: [dir, norm], outLen: 6 });
+      }
+    }
+    for (const kind of [1, 6]) {
+      for (const [suffix, w] of [['', 8], ['_f32', 4]]) {
+        call(`rm_spectralcore_real_transform${suffix}`, w, rin, 6, raw.rm_spectralcore_real_scratch_len(6, kind),
+          { xLen: 6, mid: [kind, norm], outLen: 6 });
+      }
+    }
+  }
+  const p = sc.polar([3, 4], [0.01, 0.02, 0.005]);
+  parts.push(new Uint8Array(Float64Array.of(p.amplitude, p.amplitudeStdDev, p.phase, p.phaseStdDev).buffer));
+  let h = 0xcbf29ce484222325n;
+  for (const part of parts) {
+    for (const b of part) h = BigInt.asUintN(64, (h ^ BigInt(b)) * 0x100000001b3n);
+  }
+  assert.equal(h.toString(16).padStart(16, '0'), '83d4e793496eeef0');
   done();
 }
 
@@ -170,6 +227,106 @@ bad(() => sc.walshHadamard([1, 2, 3]), 'x');
 bad(() => sc.walshHadamard([1, 2], { order: 'x' }), 'order');
 bad(() => sc.mdct([1, 2, 3], { window: [1, 1, 1] }), 'x');
 bad(() => sc.rfftn([1, 2, 3], { shape: [2, 2], axes: [0, 1] }), 'x');
+done();
+
+// float_routes_and_errors: the f32 and f64 C entry points of the module, called directly. Values
+// stay within 8 eps of the oracle (the bound of the C replay) and the f32 route has the f32 bits;
+// bad inputs give the same class and argument on both routes as on the C side.
+const raw = (await WebAssembly.instantiate(module, {})).exports;
+const rawDft = (suffix, x, direction, norm, { nullX = false, outLen } = {}) => {
+  const size = suffix === '' ? 8 : 4; // bytes per float
+  const n = x.length / 2;
+  const xs = raw.rmw_alloc(x.length * size);
+  const out = raw.rmw_alloc(x.length * size);
+  const detail = raw.rmw_alloc(DETAIL);
+  try {
+    const view = suffix === '' ? new Float64Array(raw.memory.buffer, xs, x.length)
+      : new Float32Array(raw.memory.buffer, xs, x.length);
+    view.set(x);
+    const fn = raw[`rm_spectralcore_dft_direct${suffix}`];
+    const status = fn(nullX ? 0 : xs, n, direction, norm, out, outLen ?? n, detail);
+    const buf = raw.memory.buffer;
+    const result = suffix === '' ? Array.from(new Float64Array(buf, out, x.length))
+      : Array.from(new Float32Array(buf, out, x.length));
+    const bytes = new Uint8Array(buf, detail, DETAIL);
+    const text = (from, len) => {
+      const part = bytes.subarray(from, from + len);
+      const end = part.indexOf(0);
+      return new TextDecoder().decode(end < 0 ? part : part.subarray(0, end));
+    };
+    return { status, result, kind: new Int32Array(buf, detail, 1)[0], argument: text(4, 32) };
+  } finally {
+    raw.rmw_free(xs, x.length * size);
+    raw.rmw_free(out, x.length * size);
+    raw.rmw_free(detail, DETAIL);
+  }
+};
+for (const r of rows('dft').filter((_, i) => i % 3 === 0).slice(0, 20)) {
+  const x = nums(r.args[2]);
+  const direction = r.args[0] === 'forward' ? 0 : 1;
+  const norm = bigNorm.indexOf(r.args[1]);
+  const want = nums(r.value);
+  const f64 = rawDft('', x, direction, norm);
+  assert.equal(f64.status, 0);
+  near(f64.result, want, 8, r.scale, 'raw f64');
+  assert.deepEqual(f64.result, Array.from(sc.dftDirect(x, { direction: r.args[0], norm: r.args[1] })));
+  const f32 = rawDft('_f32', x, direction, norm);
+  assert.equal(f32.status, 0);
+  near(f32.result, want, 8 * 2 ** 29, r.scale, 'raw f32'); // f32 epsilon is 2^29 times larger
+  done();
+}
+for (const suffix of ['', '_f32']) {
+  const x = [1, 0, 2, 0];
+  const badDirection = rawDft(suffix, x, 7, 0);
+  assert.deepEqual([badDirection.status, badDirection.kind, badDirection.argument], [1, 1, 'direction']);
+  const badNorm = rawDft(suffix, x, 0, 9);
+  assert.deepEqual([badNorm.status, badNorm.kind, badNorm.argument], [1, 1, 'norm']);
+  const nullX = rawDft(suffix, x, 0, 0, { nullX: true });
+  assert.deepEqual([nullX.status, nullX.kind, nullX.argument], [4, 4, 'x']);
+  const shortOut = rawDft(suffix, x, 0, 0, { outLen: 1 });
+  assert.equal(shortOut.status, 2);
+  assert.equal(shortOut.argument, 'out');
+  done();
+}
+
+// 5. Fresh points of tests/sverif/generated/fresh_points.tsv (fresh_cross_binding_values). The limits are
+// the Rust oracle limits of tests/sverif.rs; they are tolerance checks and do not claim equal bits.
+const fresh = readFileSync(new URL('../../tests/sverif/generated/fresh_points.tsv', import.meta.url), 'utf8')
+  .split('\n').slice(2).filter((l) => l !== '').map((l) => l.split('\t'))
+  .map(([fn, args, value, , scale]) => ({ fn, args: args.split(';'), value, scale }));
+const freshRows = (fn) => {
+  const found = fresh.filter((r) => r.fn === fn);
+  assert.ok(found.length >= 10, `${fn}: ${found.length} fresh points`);
+  return found;
+};
+const rustLimit = { dft_direct: 8, fft: 16, rfft: 16, real_transform: 48 };
+const wasmLimit = { dft_direct: 8, fft: 16, rfft: 16, real_transform: 48 };
+// binding_tolerance_audit: no wasm limit is wider than the Rust one.
+for (const k of Object.keys(rustLimit)) assert.ok(wasmLimit[k] <= rustLimit[k], k);
+for (const r of freshRows('dft')) {
+  const x = nums(r.args[2]);
+  near(sc.dftDirect(x, { direction: r.args[0], norm: r.args[1] }), nums(r.value), wasmLimit.dft_direct, r.scale, 'fresh dft');
+  near(sc.fft(x, { direction: r.args[0], norm: r.args[1] }), nums(r.value), wasmLimit.fft, r.scale, 'fresh fft');
+}
+for (const r of freshRows('rfft')) near(sc.rfft(nums(r.args[0])), nums(r.value), wasmLimit.rfft, r.scale, 'fresh rfft');
+for (const r of freshRows('real_transform')) {
+  near(sc.realTransform(nums(r.args[1]), { kind: r.args[0] }), nums(r.value), wasmLimit.real_transform, r.scale, 'fresh real');
+}
+for (const r of freshRows('polar')) {
+  const v = r.args.map(Number);
+  const p = sc.polar(v.slice(0, 2), v.slice(2));
+  const got = [p.amplitude, p.amplitudeStdDev, p.phase, p.phaseStdDev];
+  nums(r.value).forEach((e, i) => assert.ok(Math.abs(got[i] - e) <= 1e-14 * (1 + Math.abs(e))));
+}
+done();
+
+// 6. Error table (cross_binding_errors): NaN, zero length and a bad length. The JavaScript functions
+// allocate their own output, so a short caller buffer is not exposed (documented unavailable case).
+bad(() => sc.fft([NaN, 0]), 'x', 'invalid-input');
+bad(() => sc.rfft([NaN, 1]), 'x', 'invalid-input');
+bad(() => sc.fft([]), 'x');
+bad(() => sc.fft([1, 2, 3]), 'x');
+bad(() => sc.fftfreq(0, 1), 'out');
 done();
 
 console.log(`node replay ok: ${checked} groups`);
