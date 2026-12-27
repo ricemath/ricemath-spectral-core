@@ -27,8 +27,6 @@ pub enum Error {
         /// The name of the function.
         function: &'static str,
     },
-    /// The writer that the caller gave reported an error.
-    Write,
 }
 
 impl fmt::Display for Error {
@@ -41,7 +39,6 @@ impl fmt::Display for Error {
                 found,
             } => write!(f, "{name}: length {found}, expected {expected}"),
             Self::Overflow { function } => write!(f, "{function}: the value does not fit"),
-            Self::Write => f.write_str("the writer reported an error"),
         }
     }
 }

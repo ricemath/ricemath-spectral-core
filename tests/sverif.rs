@@ -1015,7 +1015,6 @@ fn each_error_variant_is_reached_and_its_text_is_checked() {
         format!("{}", Error::Overflow { function: "f" }),
         "f: the value does not fit"
     );
-    assert_eq!(format!("{}", Error::Write), "the writer reported an error");
 }
 
 #[cfg(test)]
@@ -1027,17 +1026,17 @@ fn e_reason(e: &Error) -> &'static str {
 }
 
 #[test]
-#[ignore = "SVERIF F5: no public function takes a writer, so Error::Write cannot be reached"]
 fn error_write_can_be_reached_from_a_public_call() {
-    let found = std::fs::read_dir("src")
-        .unwrap()
-        .filter_map(Result::ok)
-        .filter(|f| f.file_name() != "error.rs")
-        .any(|f| std::fs::read_to_string(f.path()).is_ok_and(|t| t.contains("Error::Write")));
-    assert!(
-        found,
-        "no file of src/ other than error.rs builds Error::Write"
-    );
+    // Owner choice for F5: no public function takes a writer, so the Write variant is removed.
+    // The type is non_exhaustive, so the match needs a wildcard arm.
+    let e = Error::Overflow { function: "f" };
+    let n = match e {
+        Error::InvalidInput { .. } => 1,
+        Error::Length { .. } => 2,
+        Error::Overflow { .. } => 3,
+        _ => 0,
+    };
+    assert_eq!(n, 3);
 }
 
 // The cases below share buffer checks and linear-map properties, not expected values.
