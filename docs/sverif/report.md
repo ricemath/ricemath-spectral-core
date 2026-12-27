@@ -525,4 +525,18 @@ Validation for R3-5:
 - F6 is closed by this run. The unrelated open parts of F4 remain open.
 
 
+R3-5 author type-check repair:
+
+- The scale helper accepts a covariant sequence of complex-compatible values.
+  Real fixture inputs now meet its annotation.
+- MDCT coefficients are computed once in a matrix at the same precision.
+  This removes the nested helper's invalid dynamic mpmath type annotation.
+- Regeneration preserves both fixture tables byte for byte.
+  The generator writes the new manifest hash.
+- All 86 focused Rust tests pass, including the local package replay.
+- Ruff and the repository lint check pass without new exceptions.
+- Pyright reports six existing mpmath annotation errors on both the supplied
+  base oracle and the repaired oracle. The five reported new errors are gone.
+
+
 SVERIF: B 2026-12-27 20dcd9889e01e42cfbc72f089622d12f3d9dd156
