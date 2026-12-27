@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pages for Kotlin, PHP, Swift and Visual Basic (packages in preparation), the plain names in the Languages line, and a gate step for each folder.
 - The C shared library now names its file, not the build folder, so a program that links with it starts on another Mac or Linux machine.
 - Node examples on the npm page now load the wasm file from the installed package.
 - Documentation only (SVERIF F4): the doc comments of `hartley`, `inverse_hartley`, `hartley_u`, `mdct`, `imdct`, `walsh_hadamard` and `inverse_walsh_hadamard` give units, the float rule, the error guarantee for `out`, and a tested example. `README.md` lists them. `PLAN.md` has the current status and the scope inventory against numpy and scipy.
