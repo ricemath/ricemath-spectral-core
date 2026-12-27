@@ -27,3 +27,4 @@ Go race tests and cgo tests pass. Cross-build checks are running. Rechecked opti
 The gate retry remains active. Optional-tool results: cargo public-api is absent; cargo llvm-cov 0.9.1 is available. Neither changes the report grade or the pending proof gaps.
 Go cross builds passed. Ada build, format, lint and SPARK checks passed their gate stages; AUnit tests are now running.
 The full gate is still active after Ada static checks. No new failure has appeared in the system-temporary-directory retry.
+Ada tests completed, Fortran checks passed, and Perl tests passed. XLL cross-build and lint checks are running. The PyO3 follow-up explicitly includes gate integration.

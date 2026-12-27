@@ -60,8 +60,9 @@ KEY_TAIL: SVERIF-FIX-R3-6-PYO3-BINDING
 TITLE: Spectralcore SVERIF fix R3 6: supply the missing PyO3 binding
 SIZE: m
 DEPENDS_ON: none
-TEXT: F4 (grade B), D5.22. No ignored test to turn on. The done bar includes PyO3; the ctypes package does not meet it. Add the binding over the existing Rust API and reuse generated fixture inputs. Keep this work in the Python binding folder and preserve the ctypes API. Files it may change: python/pyo3/, docs/sverif/report.md.
+TEXT: F4 (grade B), D5.22. No ignored test to turn on. The done bar includes PyO3; the ctypes package does not meet it. Add the binding over the existing Rust API and reuse generated fixture inputs. Keep this work in the Python binding folder and preserve the ctypes API. Files it may change: python/pyo3/, tools/gate.sh, PROVENANCE.md, docs/sverif/report.md.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
 1. Given the public transform families, when the PyO3 package is imported and its surface test runs, then the promised values, uncertainties and error classes are callable (python/pyo3/tests/replay.rs, public_surface).
 2. Given generated fixtures and invalid inputs, when the PyO3 replay runs, then values meet Rust tolerances and errors retain the argument name (python/pyo3/tests/replay.rs, fixtures_and_errors).
+3. Given the PyO3 package, when the offline project gate runs, then it builds the package and runs its surface and fixture replays without publishing (tools/gate.sh and python/pyo3/tests/replay.rs).
