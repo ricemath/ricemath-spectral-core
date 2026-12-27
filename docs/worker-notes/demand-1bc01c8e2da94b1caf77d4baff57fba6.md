@@ -28,3 +28,4 @@ The gate retry remains active. Optional-tool results: cargo public-api is absent
 Go cross builds passed. Ada build, format, lint and SPARK checks passed their gate stages; AUnit tests are now running.
 The full gate is still active after Ada static checks. No new failure has appeared in the system-temporary-directory retry.
 Ada tests completed, Fortran checks passed, and Perl tests passed. XLL cross-build and lint checks are running. The PyO3 follow-up explicitly includes gate integration.
+The gate retry continues through XLL validation. The report and six follow-ups remain ready; final gate status will be recorded before stopping.
