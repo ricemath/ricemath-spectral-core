@@ -706,8 +706,8 @@ fn fresh(function: &str) -> Vec<(Vec<&'static str>, Vec<f64>, f64)> {
 }
 
 /// Given the fresh dft points, when the C export runs, then it has the bits of the Rust function
-/// (a bit check, not a tolerance check) and is within the Rust oracle limit (fresh_cross_binding_values,
-/// binding_tolerance_audit).
+/// (a bit check, not a tolerance check) and is within the Rust oracle limit (`fresh_cross_binding_values`,
+/// `binding_tolerance_audit`).
 #[test]
 fn fresh_points_through_the_exports_have_the_bits_of_the_rust_results() {
     for (args, oracle, scale) in fresh("dft") {
@@ -748,7 +748,7 @@ fn fresh_points_through_the_exports_have_the_bits_of_the_rust_results() {
 }
 
 /// Given NaN, zero length, a short output and overflow, when the C exports run, then the status,
-/// kind and argument are the ones of the error table (cross_binding_errors). A short caller buffer is
+/// kind and argument are the ones of the error table (`cross_binding_errors`). A short caller buffer is
 /// the `out` length case; it is the only buffer the C ABI lets the caller size.
 #[test]
 fn nan_zero_length_short_output_and_overflow_give_their_status_and_argument() {
