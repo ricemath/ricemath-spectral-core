@@ -2,7 +2,7 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-spectral-core/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-spectral-core/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-spectral-core/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-spectral-core/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-spectral-core/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-spectral-core/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-spectral-core/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-spectral-core/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-spectral-core/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/pages/under-construction.md#vb)
 
-The crate `ricemath-spectral-core-capi` in `capi/` is the C library. It is the base of the other languages. The header is `capi/include/ricemath_spectral_core.h`. `tools/gen_capi.py` writes it from the exports. The gate fails when the committed header differs.
+The crate `ricemath-spectral-core-capi` in `capi/` is the C library. It is the base of the other languages. The header is `capi/include/ricemath_spectral_core.h`.
 
 ## Build and link
 
@@ -118,7 +118,7 @@ The last line is `END` and a tab and the number of `R` lines. The program ends w
 
 ## Example
 
-The gate builds this program, runs it and compares the output with the block that follows.
+This program prints the output in the block that follows.
 
 ```c
 /* The example of docs/c-api.md: a forward transform with uncertainties, then amplitude and phase. */
@@ -222,6 +222,10 @@ status 4: x: pointer is null
 ## Release notes
 
 - 0.1.0: first version. It has every function of the C library. See [CHANGELOG.md](https://github.com/ricemath/ricemath-spectral-core/blob/main/CHANGELOG.md).
+
+## Technical notes
+
+`tools/gen_capi.py` writes the header from the exports. The gate fails when the committed header differs.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

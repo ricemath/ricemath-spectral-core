@@ -7,10 +7,20 @@ It uses Office.js and the WebAssembly package of this repository.
 All functions use double precision.
 The namespace is `SPECTRALCORE`.
 
-## Status
+## Install
 
-Nothing is published. The add-in is not in AppSource and not on npm.
-The XLL chain follows in a later step.
+Nothing is published. The add-in is not in AppSource and not on npm. The XLL version is not available yet.
+
+Do these steps by hand on your computer.
+
+1. Build the add-in: `node excel/tools/addin.mjs build target/excel/dist`.
+2. Serve `target/excel/dist` over HTTPS on `localhost:3000`.
+3. In Excel, use Insert > Add-ins > Upload My Add-in and choose the manifest.
+4. Type a formula, for example `=SPECTRALCORE.NEXT_FAST_LEN(1001)`.
+
+The URLs in the manifest are placeholders.
+Change them before you serve the add-in from a real host.
+The online check `office-addin-manifest validate` is a check that you can run.
 
 ## Functions
 
@@ -94,38 +104,6 @@ The file `excel/generated/functions.json` is generated from the JSDoc of `excel/
 Do not edit it by hand.
 The functions have no mathematics: each one checks its inputs and calls the wasm wrapper.
 The wrapper calls the Rust code of this library.
-
-## Build and sideload
-
-These are owner steps. The gate does not run them.
-
-1. Build the add-in: `node excel/tools/addin.mjs build target/excel/dist`.
-2. Serve `target/excel/dist` over HTTPS on `localhost:3000`.
-3. In Excel, use Insert > Add-ins > Upload My Add-in and choose the manifest.
-4. Type a formula, for example `=SPECTRALCORE.NEXT_FAST_LEN(1001)`.
-
-The URLs in the manifest are placeholders.
-Change them before you serve the add-in from a real host.
-The online check `office-addin-manifest validate` is an owner check.
-
-## Lint and tests
-
-The gate (`tools/gate.sh`) runs these Excel steps:
-`functions.json` check, `tsc --strict`, `eslint` with `typescript-eslint`, `prettier --check`,
-the manifest check, the tests under Node, and the add-in build.
-The tests are in `excel/tests/`. They need no Excel.
-
-The gate does not install tools. Install them once on the host:
-
-```text
-npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
-```
-
-Write a lint exception only in this form:
-
-```text
-// eslint-disable-next-line <rule> -- <reason>
-```
 
 ## Example
 
@@ -217,6 +195,27 @@ if (process.argv[1] === import.meta.filename) {
 ## Release notes
 
 - 0.1.0: first version. It has every function of the C library. See [CHANGELOG.md](https://github.com/ricemath/ricemath-spectral-core/blob/main/CHANGELOG.md).
+
+## Technical notes
+
+### Lint and tests
+
+The gate (`tools/gate.sh`) runs these Excel steps:
+`functions.json` check, `tsc --strict`, `eslint` with `typescript-eslint`, `prettier --check`,
+the manifest check, the tests under Node, and the add-in build.
+The tests are in `excel/tests/`. They need no Excel.
+
+The gate does not install tools. Install them once on the host:
+
+```text
+npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
+```
+
+Write a lint exception only in this form:
+
+```text
+// eslint-disable-next-line <rule> -- <reason>
+```
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

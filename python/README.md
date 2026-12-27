@@ -59,15 +59,17 @@ Names and keyword names are the Rust names. Choices are strings: `direction` is 
 
 Only `float64` is wrapped. The functions are safe to call from several threads.
 
-## Tests
+## Release notes
+
+- 0.1.0: first version. It has every function of the C library. See [CHANGELOG.md](https://github.com/ricemath/ricemath-spectral-core/blob/main/CHANGELOG.md).
+
+## Technical notes
+
+### Tests
 
 Build the C library with `cargo build --offline --locked --release --manifest-path capi/Cargo.toml`.
 Run `bash python/test.sh` from the repository root. The tests replay the fixtures and call from four threads.
 Run `bash tools/gate.sh` for all checks. No check installs a package from the network.
-
-## Release notes
-
-- 0.1.0: first version. It has every function of the C library. See [CHANGELOG.md](https://github.com/ricemath/ricemath-spectral-core/blob/main/CHANGELOG.md).
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
