@@ -18,3 +18,4 @@ The gate found strict float-comparison lint errors in sentinel checks. Replaced 
 Added independent Hartley/Walsh/MDCT formula tests and documented the checks in the report. Added irfft inferred-bin checks and the explicit prime-length accuracy ratio and source panic audit.
 
 All 54 active SVERIF tests pass in 0.31 seconds. The new prime accuracy-ratio check passes; Error::Write remains the existing F5 finding. The full gate is in progress.
+Re-ran the ignored F5 test: it fails because no public call produces Error::Write. Recorded the evidence; kept the library unchanged. The gate passed Rust lint and wasm replay and is running COBOL checks.

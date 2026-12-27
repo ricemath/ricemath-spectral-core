@@ -199,3 +199,5 @@ The tests in this follow-up use no new fixture values. They use deterministic in
 Focused check: `cargo test --offline --locked --test sverif` passed with 54 tests, zero failures and two ignored tests in 0.31 seconds. F1 and F5 remain ignored. The former F3 regression now passes on the supplied base. The old ignored-test output above is historical.
 
 The new formula checks for D2.5, D2.10, D2.13, D2.15 and D2.18 use direct definitions or index permutations. They do not claim a new numpy or scipy replay. The uncertainty checks sum squared basis responses from the value map, independently of the uncertainty implementation. D2.12 also uses explicit real-transform kernel coefficients. This tests propagation of independent input errors, including covariance and interior half-spectrum bin weights.
+
+F5 was run again with `cargo test --offline --locked --test sverif error_write_can_be_reached_from_a_public_call -- --ignored --exact`. It failed in 0.00 seconds: no file of src/ other than error.rs builds Error::Write. The ignored regression remains in place. The passing Display test covers all four variants. Public-call tests reach InvalidInput, Length and Overflow.
