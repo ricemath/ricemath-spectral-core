@@ -12,3 +12,5 @@ Added boundary, round-trip, Fourier theorem, and DCT/DST identity tests. The fir
 The focused tests exposed three test setup assumptions: irfft infers its length from out, an empty batch may return an input error, and oversized shape dimensions precede product overflow. Corrected these checks to follow their public contracts.
 
 The expanded focused suite passed (46 tests, 2 known ignored findings) before the final Hartley/Walsh/MDCT checks. Added those checks and started the full gate.
+
+The gate found strict float-comparison lint errors in sentinel checks. Replaced them with exact bit comparisons, without adding lint exceptions.

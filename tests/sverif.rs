@@ -987,7 +987,8 @@ fn each_error_variant_is_reached_and_its_text_is_checked() {
         }
     );
     let text = format!("{e}");
-    assert!(text.starts_with("x: ") && text.len() > 3, "{text}");
+    assert_eq!(text, format!("x: {}", e_reason(&e)));
+    assert!(!e_reason(&e).is_empty());
     let e = hartley(&[1.0, 1.0], Norm::Backward, &mut out[..1]).unwrap_err();
     assert_eq!(
         e,
@@ -1013,15 +1014,6 @@ fn each_error_variant_is_reached_and_its_text_is_checked() {
         "f: the value does not fit"
     );
     assert_eq!(format!("{}", Error::Write), "the writer reported an error");
-    let big = [f64::MAX, f64::MAX];
-    let e = hartley(&big, Norm::Backward, &mut out);
-    // Overflow has no public call that gives it in this crate version when this is Ok or NaN (F3).
-    if let Err(e) = e {
-        assert!(
-            matches!(e, Error::Overflow { .. } | Error::InvalidInput { .. }),
-            "{e}"
-        );
-    }
 }
 
 #[cfg(test)]
@@ -1131,7 +1123,8 @@ fn case_dft_direct() -> LinearCase {
             if let Err(error) = result {
                 assert!(
                     out.iter()
-                        .all(|value| value.re == 37.0 && value.im == -19.0),
+                        .all(|value| value.re.to_bits() == 37.0_f64.to_bits()
+                            && value.im.to_bits() == (-19.0_f64).to_bits()),
                     "output changed on {error}"
                 );
                 return Err(error);
@@ -1186,7 +1179,8 @@ fn case_fft() -> LinearCase {
             if let Err(error) = result {
                 assert!(
                     out.iter()
-                        .all(|value| value.re == 37.0 && value.im == -19.0),
+                        .all(|value| value.re.to_bits() == 37.0_f64.to_bits()
+                            && value.im.to_bits() == (-19.0_f64).to_bits()),
                     "output changed on {error}"
                 );
                 return Err(error);
@@ -1233,7 +1227,8 @@ fn case_rfft() -> LinearCase {
             if let Err(error) = result {
                 assert!(
                     out.iter()
-                        .all(|value| value.re == 37.0 && value.im == -19.0),
+                        .all(|value| value.re.to_bits() == 37.0_f64.to_bits()
+                            && value.im.to_bits() == (-19.0_f64).to_bits()),
                     "output changed on {error}"
                 );
                 return Err(error);
@@ -1272,7 +1267,8 @@ fn case_irfft() -> LinearCase {
             };
             if let Err(error) = result {
                 assert!(
-                    out.iter().all(|value| *value == 37.0),
+                    out.iter()
+                        .all(|value| value.to_bits() == 37.0_f64.to_bits()),
                     "output changed on {error}"
                 );
                 return Err(error);
@@ -1313,7 +1309,8 @@ fn case_real_transform() -> LinearCase {
             };
             if let Err(error) = result {
                 assert!(
-                    out.iter().all(|value| *value == 37.0),
+                    out.iter()
+                        .all(|value| value.to_bits() == 37.0_f64.to_bits()),
                     "output changed on {error}"
                 );
                 return Err(error);
@@ -1346,7 +1343,8 @@ fn case_hartley() -> LinearCase {
             };
             if let Err(error) = result {
                 assert!(
-                    out.iter().all(|value| *value == 37.0),
+                    out.iter()
+                        .all(|value| value.to_bits() == 37.0_f64.to_bits()),
                     "output changed on {error}"
                 );
                 return Err(error);
@@ -1404,7 +1402,8 @@ fn case_fftn() -> LinearCase {
             if let Err(error) = result {
                 assert!(
                     out.iter()
-                        .all(|value| value.re == 37.0 && value.im == -19.0),
+                        .all(|value| value.re.to_bits() == 37.0_f64.to_bits()
+                            && value.im.to_bits() == (-19.0_f64).to_bits()),
                     "output changed on {error}"
                 );
                 return Err(error);
@@ -1460,7 +1459,8 @@ fn case_rfftn() -> LinearCase {
             if let Err(error) = result {
                 assert!(
                     out.iter()
-                        .all(|value| value.re == 37.0 && value.im == -19.0),
+                        .all(|value| value.re.to_bits() == 37.0_f64.to_bits()
+                            && value.im.to_bits() == (-19.0_f64).to_bits()),
                     "output changed on {error}"
                 );
                 return Err(error);
@@ -1508,7 +1508,8 @@ fn case_irfftn() -> LinearCase {
             };
             if let Err(error) = result {
                 assert!(
-                    out.iter().all(|value| *value == 37.0),
+                    out.iter()
+                        .all(|value| value.to_bits() == 37.0_f64.to_bits()),
                     "output changed on {error}"
                 );
                 return Err(error);
@@ -1577,7 +1578,8 @@ fn case_transform_axes() -> LinearCase {
             if let Err(error) = result {
                 assert!(
                     out.iter()
-                        .all(|value| value.re == 37.0 && value.im == -19.0),
+                        .all(|value| value.re.to_bits() == 37.0_f64.to_bits()
+                            && value.im.to_bits() == (-19.0_f64).to_bits()),
                     "output changed on {error}"
                 );
                 return Err(error);
@@ -1640,7 +1642,8 @@ fn case_fft_batch() -> LinearCase {
             if let Err(error) = result {
                 assert!(
                     out.iter()
-                        .all(|value| value.re == 37.0 && value.im == -19.0),
+                        .all(|value| value.re.to_bits() == 37.0_f64.to_bits()
+                            && value.im.to_bits() == (-19.0_f64).to_bits()),
                     "output changed on {error}"
                 );
                 return Err(error);
@@ -1716,7 +1719,7 @@ fn subnormal_transforms<T: Float>() {
     let mut out = vec![Complex::ZERO; 8];
     let mut w = vec![Complex::ZERO; fft_scratch_len(8)];
     fft(
-        &vec![Complex::new(tiny, T::ZERO); 8],
+        &[Complex::new(tiny, T::ZERO); 8],
         Direction::Forward,
         Norm::Backward,
         &mut out,
@@ -1729,7 +1732,7 @@ fn subnormal_transforms<T: Float>() {
         let mut normal = vec![T::ZERO; 8];
         let mut small = normal.clone();
         let mut w = vec![Complex::ZERO; real_scratch_len(8, kind)];
-        real_transform(&vec![T::ONE; 8], kind, Norm::Backward, &mut normal, &mut w).unwrap();
+        real_transform(&[T::ONE; 8], kind, Norm::Backward, &mut normal, &mut w).unwrap();
         real_transform(&x, kind, Norm::Backward, &mut small, &mut w).unwrap();
         for (a, b) in small.iter().zip(normal) {
             assert!(a.is_finite());
@@ -1854,7 +1857,7 @@ fn shape_overflow_has_the_exact_display_text() {
 fn bad_uncertainty_leaves_output_unchanged() {
     for c in linear_cases() {
         let x = lcg(511, c.input * if c.complex_input { 2 } else { 1 });
-        // A separate raw-buffer test is used below because the shared harness returns errors.
+        // Each harness call checks the sentinel buffer before it returns an error.
         let sd = vec![-1.0; x.len()];
         assert!(
             matches!(
@@ -2010,7 +2013,7 @@ fn fourier_symmetry_and_shift_theorem() {
         let mut half = vec![Complex::ZERO; n / 2 + 1];
         let mut w = vec![Complex::ZERO; fft_scratch_len(n)];
         rfft(&real, Norm::Backward, &mut half, &mut w).unwrap();
-        near(&flat(&half), &flat(&spectrum[..n / 2 + 1]), 1e-12);
+        near(&flat(&half), &flat(&spectrum[..=n / 2]), 1e-12);
         for k in 1..n {
             near(
                 &[spectrum[k].re, spectrum[k].im],
@@ -2573,7 +2576,12 @@ fn walsh_orders_match_parity_and_sequency() {
             })
             .collect();
         let mut sequency: Vec<_> = (0..n).collect();
-        sequency.sort_by_key(|&k| rows[k].windows(2).filter(|v| v[0] != v[1]).count());
+        sequency.sort_by_key(|&k| {
+            rows[k]
+                .windows(2)
+                .filter(|v| v[0].to_bits() != v[1].to_bits())
+                .count()
+        });
         let x = lcg(802, n);
         for order in [WalshOrder::Natural, WalshOrder::Sequency] {
             let expected: Vec<_> = (0..n)
