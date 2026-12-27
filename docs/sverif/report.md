@@ -213,3 +213,5 @@ The cache override uses a writable folder. The debug-info flag forces a fresh bu
 ## Package replay correction
 
 Package replay uses a fresh target directory for each unpacked crate. Archive timestamps can make an old test binary appear current in a shared target directory. A fresh build checks the packaged sources.
+
+Check: `XDG_CACHE_HOME="$(mktemp -d)" tools/gate.sh` exited 0. Its last line was `GATE GREEN`. The packaged crate passed 141 tests. This run used no debug-info override. The writable cache lets Go analysis run in a restricted workspace. The focused suite passed 54 tests with zero failures and two ignored findings.

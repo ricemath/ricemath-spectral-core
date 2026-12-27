@@ -21,3 +21,4 @@ The final run passed the fresh package replay again and is continuing through no
 The writable cache resolved the Go analyzer failure. Go lint, race tests and cross builds passed. The gate has reached Ada checks.
 Go, Ada (73 tests), Fortran and Perl passed. The gate is checking the Windows XLL build and remaining bindings; no further changes are required so far.
 The XLL replay passed 261 rows with zero differences. MATLAB lint and the first Octave tests passed; the gate is checking the Octave package test. The report now describes the permanent package-cache correction.
+Final: the gate exited 0 and ended with GATE GREEN using a writable XDG cache. The package replay passed 141 tests. The focused suite passed 54 tests with two recorded findings ignored. The report records the fix and validation; no library code or fixtures changed.
