@@ -2,6 +2,21 @@
 
 use crate::{Complex, ComplexVariance, Error, Float};
 
+/// Gives an error that names `x` when a result value is not finite.
+pub(crate) fn check_result<T: Float>(
+    values: impl Iterator<Item = Complex<T>>,
+) -> Result<(), Error> {
+    let mut all = values;
+    if all.all(|v| v.re.is_finite() && v.im.is_finite()) {
+        Ok(())
+    } else {
+        Err(Error::InvalidInput {
+            name: "x",
+            reason: "the result is beyond the float range",
+        })
+    }
+}
+
 /// The direction of a transform.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Direction {
@@ -67,7 +82,9 @@ pub(crate) fn factor<T: Float>(n: usize, direction: Direction, norm: Norm) -> T 
 ///
 /// # Errors
 /// [`Error::Length`] when `x` is empty or has more than `2^32 - 1` items, or when `out` does not
-/// have the length of `x`; [`Error::InvalidInput`] when `x` is not finite. `out` is then unchanged.
+/// have the length of `x`; [`Error::InvalidInput`] naming `x` when `x` is not finite. The same error
+/// comes when the result is beyond the float range (an overflow). After an overflow error `out` is
+/// not trusted: it may hold infinite or NaN values.
 ///
 /// # How it fits
 ///
@@ -118,7 +135,7 @@ pub fn dft_direct<T: Float>(
         let terms = x.iter().zip(kernel(k, n, direction));
         *to = terms.fold(Complex::ZERO, |sum, (&v, w)| sum + v * w) * scale;
     }
-    Ok(())
+    check_result(out.iter().copied())
 }
 
 /// Does the work of [`dft_direct`](crate::dft_direct) and also gives the uncertainty of each result. Use it when the samples have measurement errors.
