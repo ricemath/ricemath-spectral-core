@@ -23,3 +23,5 @@ Re-ran the ignored F5 test: it fails because no public call produces Error::Writ
 Strengthened the subnormal FFT and rFFT checks: DC equals eight samples and other bins stay near zero at subnormal resolution. The focused subnormal test and workspace clippy pass. The gate has reached C# checks.
 
 The gate passed Java, C# and the package replay. It is now running the full Rust workspace tests; the diff has no whitespace errors.
+
+The full workspace tests passed, including 54 active SVERIF tests. The package replay passed 141 tests. The gate is now checking no_std and the remaining language bindings.
