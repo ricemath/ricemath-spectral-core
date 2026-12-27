@@ -1,4 +1,4 @@
-"""Write tests/fixtures/values.tsv and its MANIFEST: python3 -I tools/oracle/gen_fixtures.py.
+"""Write tests/fixtures/ tables and their MANIFEST: python3 -I tools/oracle/gen_fixtures.py.
 
 The generator sums each definition with mpmath at 40 digits. The real transforms have the
 unnormalised form of `scipy.fft`.
@@ -18,6 +18,8 @@ import mpmath as mp
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "tests" / "fixtures" / "values.tsv"
 ROWS: list[str] = []
+TRIG_NAMES = {"hartley", "inverse_hartley", "hartley_u", "mdct", "imdct",
+              "walsh_hadamard", "inverse_walsh_hadamard"}
 
 
 def text(value: object) -> str:
@@ -416,9 +418,14 @@ def main() -> None:
         "function\targs\terror\tvalue\tscale",
     ]
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text("\n".join(head + ROWS) + "\n", encoding="utf-8")
+    trig_out = OUT.with_name("trig.tsv")
+    ordinary = [r for r in ROWS if r.split("\t", 1)[0] not in TRIG_NAMES]
+    trig = [r for r in ROWS if r.split("\t", 1)[0] in TRIG_NAMES]
+    for path, rows in ((OUT, ordinary), (trig_out, trig)):
+        path.write_text("\n".join(head + rows) + "\n", encoding="utf-8")
     lines = ["# sha256, data rows, file"]
-    for path, count in ((OUT, len(ROWS)), (Path(__file__).resolve(), 0)):
+    for path, count in ((OUT, len(ordinary)), (trig_out, len(trig)),
+                        (Path(__file__).resolve(), 0)):
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         lines.append(f"{digest} {count} {path.relative_to(ROOT)}")
     (OUT.parent / "MANIFEST").write_text("\n".join(lines) + "\n", encoding="utf-8")

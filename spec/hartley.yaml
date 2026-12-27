@@ -16,7 +16,7 @@ signatures: |
       std_out: &mut [T],
   ) -> Result<(), Error>
 summary: "The discrete Hartley transform by the defining sum, its inverse and the exact uncertainty form."
-fixture: "tests/fixtures/values.tsv function=hartley"
+fixture: "tests/fixtures/trig.tsv function=hartley"
 formula: "y[k] = sum_j x[j] * (cos(2*pi*j*k/n) + sin(2*pi*j*k/n)). Backward norm: no scale. Forward norm: scale 1/n. Ortho norm: scale 1/sqrt(n). The cost is n^2."
 range_note: "x not empty and finite; out has the length of x; std_dev of the right length, finite and not negative."
 citations: []

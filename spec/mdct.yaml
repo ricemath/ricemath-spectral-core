@@ -8,7 +8,7 @@ signatures: |
   pub fn mdct<T: Float>(x: &[T], window: &[T], out: &mut [T]) -> Result<(), Error>
   pub fn imdct<T: Float>(x: &[T], window: &[T], out: &mut [T]) -> Result<(), Error>
 summary: "The modified discrete cosine transform of a block of 2N samples and its inverse."
-fixture: "tests/fixtures/values.tsv function=mdct"
+fixture: "tests/fixtures/trig.tsv function=mdct"
 formula: "X[k] = sum_n window[n]*x[n]*cos(pi/N*(n+1/2+N/2)*(k+1/2)); imdct: y[n] = 2/N * window[n] * sum_k X[k]*cos(pi/N*(n+1/2+N/2)*(k+1/2)). With a Princen-Bradley window (w[n]^2 + w[n+N]^2 = 1) the overlapped blocks add up to the signal."
 range_note: "x of even nonzero length 2N; window of the same length; out of N items (mdct) or 2N items (imdct); values finite."
 citations: []

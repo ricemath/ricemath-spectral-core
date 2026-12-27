@@ -372,6 +372,7 @@ fn mdct_errors() {
 }
 
 // Limits are in epsilon times the generated row scale. See the three transform specs.
+const _: fn(&str) -> Vec<common::Row> = common::rows;
 const HARTLEY_FACTOR: f64 = 64.0;
 const MDCT_FACTOR: f64 = 64.0;
 const WALSH_FACTOR: f64 = 8.0;
@@ -385,8 +386,28 @@ fn fixture_values<T: Float>(text: &str) -> Vec<T> {
 }
 
 #[cfg(test)]
+fn trig_rows(name: &str) -> Vec<common::Row> {
+    let found: Vec<common::Row> = include_str!("fixtures/trig.tsv")
+        .lines()
+        .skip(2)
+        .filter_map(|line| {
+            let fields: Vec<&str> = line.split('\t').collect();
+            assert_eq!(fields.len(), 5);
+            (fields[0] == name).then(|| common::Row {
+                args: fields[1].split(';').collect(),
+                error: fields[2],
+                value: fields[3],
+                scale: fields[4],
+            })
+        })
+        .collect();
+    assert!(!found.is_empty(), "no trig fixtures for {name}");
+    found
+}
+
+#[cfg(test)]
 fn replay_trig<T: Float>(name: &str, factor: f64) {
-    let rows = common::rows(name);
+    let rows = trig_rows(name);
     assert!(rows.iter().any(|r| r.error.is_empty()));
     assert!(rows.iter().any(|r| !r.error.is_empty()));
     for row in rows {

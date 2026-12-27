@@ -30,10 +30,10 @@ def main() -> int:
     errors += [
         f"{p}: not in the MANIFEST" for p in sorted(FIX.iterdir()) if p not in listed
     ]
-    needed = {FIX / "values.tsv", ROOT / "tools" / "oracle" / "gen_fixtures.py"}
+    needed = {FIX / "values.tsv", FIX / "trig.tsv", ROOT / "tools" / "oracle" / "gen_fixtures.py"}
     errors += [f"{p}: the MANIFEST has no line for it" for p in sorted(needed - listed)]
     rows = [
-        line.split("\t") for line in (FIX / "values.tsv").read_text().splitlines()[2:]
+        line.split("\t") for line in (FIX / "trig.tsv").read_text().splitlines()[2:]
     ]
     for family in (
         "hartley",

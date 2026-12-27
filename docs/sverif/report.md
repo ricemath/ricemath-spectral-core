@@ -474,7 +474,9 @@ inverse MDCT, Walsh and inverse Walsh definitions at 40 decimal digits.
 It uses the definitions in docs/methods/trig.md and the three transform specs.
 It does not call the crate. Sequency rows are sorted by counted sign changes.
 This route does not use the library's bit permutation.
-The existing fixture rows are preserved. New values and the manifest come only
+The existing shared table is preserved. The new rows are in tests/fixtures/trig.tsv.
+This keeps existing binding readers on their supported function labels.
+New values and the manifest come only
 from tools/oracle/gen_fixtures.py.
 
 The new rows cover all three norms, both Walsh orders, unit and nonuniform
