@@ -3392,9 +3392,17 @@ fn scratch_run<T: Float>(fill: f64) -> Vec<Vec<u64>> {
             .collect()
     };
     let real = |n: usize, seed: u64| -> Vec<T> { lcg(seed, n).into_iter().map(t).collect() };
+    // Standard deviations must not be negative.
+    let pr = |n: usize, seed: u64| -> Vec<T> { lcg(seed, n).into_iter().map(|v| t(v.abs())).collect() };
+    let pc = |n: usize, seed: u64| -> Vec<Complex<T>> {
+        lcg(seed, 2 * n)
+            .chunks_exact(2)
+            .map(|v| Complex::new(t(v[0].abs()), t(v[1].abs())))
+            .collect()
+    };
     let mut all: Vec<Vec<u64>> = Vec::new();
     // 1. fft, fft_u (n = 6).
-    let (x, sd) = (cplx(6, 1), cplx(6, 2));
+    let (x, sd) = (cplx(6, 1), pc(6, 2));
     let mut o = vec![Complex::ZERO; 6];
     let mut v = zero_var(6);
     fft(&x, d, nm, &mut o, &mut work(fft_scratch_len(6))).unwrap();
@@ -3418,7 +3426,7 @@ fn scratch_run<T: Float>(fill: f64) -> Vec<Vec<u64>> {
     all.push(bits_of_c(&h));
     rfft_u(
         &r,
-        &real(6, 4),
+        &pr(6, 4),
         nm,
         &mut h,
         &mut hv,
@@ -3426,7 +3434,7 @@ fn scratch_run<T: Float>(fill: f64) -> Vec<Vec<u64>> {
     )
     .unwrap();
     all.push([bits_of_c(&h), bits_of_v(&hv)].concat());
-    let (hx, hs) = (cplx(4, 5), cplx(4, 6));
+    let (hx, hs) = (cplx(4, 5), pc(4, 6));
     let (mut back, mut back_sd) = (vec![T::ZERO; 6], vec![T::ZERO; 6]);
     sc::irfft(&hx, nm, &mut back, &mut work(fft_scratch_len(6))).unwrap();
     all.push(bits_of(&back));
@@ -3443,7 +3451,7 @@ fn scratch_run<T: Float>(fill: f64) -> Vec<Vec<u64>> {
     // 3. real_transform, inverse_real_transform, real_transform_u for the 8 kinds (n = 5).
     for (_, kind) in KINDS {
         let len = real_scratch_len(5, kind);
-        let (r5, s5) = (real(5, 7), real(5, 8));
+        let (r5, s5) = (real(5, 7), pr(5, 8));
         let (mut a, mut b) = (vec![T::ZERO; 5], vec![T::ZERO; 5]);
         real_transform(&r5, kind, nm, &mut a, &mut work(len)).unwrap();
         all.push(bits_of(&a));
@@ -3595,7 +3603,7 @@ fn native_wasm_bits() {
         }
     }
     let p = polar(
-        Complex::new(3.0, 4.0),
+        Complex::new(3.0_f64, 4.0),
         ComplexVariance {
             re: 0.01,
             im: 0.02,
