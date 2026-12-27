@@ -1028,15 +1028,14 @@ fn e_reason(e: &Error) -> &'static str {
 #[test]
 fn error_write_can_be_reached_from_a_public_call() {
     // Owner choice for F5: no public function takes a writer, so the Write variant is removed.
-    // The type is non_exhaustive, so the match needs a wildcard arm.
-    let e = Error::Overflow { function: "f" };
-    let n = match e {
-        Error::InvalidInput { .. } => 1,
-        Error::Length { .. } => 2,
-        Error::Overflow { .. } => 3,
-        _ => 0,
-    };
-    assert_eq!(n, 3);
+    let source = include_str!("../src/error.rs");
+    assert!(
+        !source.lines().any(|line| line.trim() == "Write,"),
+        "F5: the removed Write variant must not return without a public producer"
+    );
+    let mut out = [0.0_f64; 2];
+    let error = hartley(&[1.0, 1.0], Norm::Backward, &mut out[..1]).unwrap_err();
+    assert!(matches!(error, Error::Length { name: "out", .. }));
 }
 
 // The cases below share buffer checks and linear-map properties, not expected values.
