@@ -59,7 +59,10 @@ if rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown;
   cp "$W" wasm/js/spectral_core.wasm
   cp NOTICE wasm/js/NOTICE
   cmp NOTICE wasm/js/NOTICE
-  if have node; then node wasm/js/test.mjs "$W"; fi
+  if have node; then
+    node wasm/js/test.mjs "$W"
+    node --test wasm/tests/package.mjs
+  fi
 else
   echo "SKIPPED: rust target wasm32-unknown-unknown is not installed on this host"
 fi

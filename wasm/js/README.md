@@ -32,7 +32,7 @@ The package has an ES module, a `.d.ts` file and the file `spectral_core.wasm`. 
 import { readFileSync } from 'node:fs';
 import { init, fft, SpectralError } from '@ricemath/spectral-core';
 
-await init(readFileSync('spectral_core.wasm'));
+await init(readFileSync(new URL(import.meta.resolve('@ricemath/spectral-core/spectral_core.wasm'))));
 const r = fft([1, 0, 2, 0, 3, 0, 4, 0], { stdDev: 0.5 });
 console.log(r.value);
 console.log(r.variance);
