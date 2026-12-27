@@ -354,3 +354,63 @@ The remaining SKIPPED rows name the missing comparison or source limit.
 The grade remains B because F4 and F5 remain open.
 
 SVERIF: B 2026-12-27 f5b8dc8cf20d30147d3c4544731fa8bb7cb2285d
+
+## Recheck 2
+
+Base commit: 20dcd9889e01e42cfbc72f089622d12f3d9dd156. Date: 2026-12-27.
+
+The supplied checkout already includes the F5 dependency change.
+This row preserves that change. It adds no implementation change.
+The statement table is current. Older sections above retain historical results.
+
+### Findings checked again
+
+- F1: closed. `cgo_exports_the_whole_c_header` passes without ignore.
+- F2: closed. The C example and smoke program contain calls to rfftn, irfftn, Hartley, MDCT and Walsh. The gate reruns these programs.
+- F3: closed. `a_result_beyond_the_float_range_is_an_error` passes without ignore.
+- F4: open, grade B. The remaining no and SKIPPED rows are listed below. A passing gate does not prove these stronger statements. This is a proof and documentation finding; it has no ignored numeric regression.
+- F5: closed under the recorded owner choice to remove Write. The regression now checks the embedded enum source and a public Length error. The error and Display tests also pass. Rust has three error variants; C boundary statuses are separate.
+
+### Oracle and audit results
+
+`python3 -I -c 'import mpmath'` succeeds: version 1.3.0.
+The oracle module imports with 40 decimal digits.
+The local upstream modules are numpy 2.3.5 and scipy 1.16.3.
+No tool fallback or network access was needed.
+
+`tools/sverif/fresh_points.py` was rerun with the local upstream modules.
+It wrote 205 rows. The saved base table had 47 rows.
+The regenerated table passes all six fresh-point tests for both supported float types where applicable.
+No fixture value in tests/fixtures/ was changed.
+Three successful real_transform fixture rows also passed an independent scipy replay:
+DCT-I, DCT-II and DCT-III matched within eight f64 eps relative error.
+Their saved f64 values equal the 40-digit oracle values rounded to f64.
+D7.3 is now yes.
+
+The local callable upstream inventory establishes the D1.8 counterexample.
+The five named operations are absent from the plan and Rust surface.
+D1.8 is now no, with evidence, rather than SKIPPED.
+The existing local audit commands above were rerun successfully:
+42 spec signatures agree; all 45 validation references exist.
+README still lacks the seven listed trig function names.
+The dependency audit still finds libm only and no named allocation or unsafe construct.
+The trig doc audit still finds no fenced example or f32 rule for the seven listed functions.
+The citation gap lists still contain unread-source and unnamed-source gaps.
+The three trig spec files still declare `fixture: "none"`.
+The one-sample real-transform test checks finiteness, not expected values.
+`tests/user_pages.rs::root` still lacks cfg(test).
+Cargo.toml and Cargo.lock contain no pyo3 dependency.
+
+### Remaining rows and follow-up coverage
+
+- D4.20: the polar remainder bound is absent. D4.21: the scratch check covers only FFT and real transforms. D4.22: no common native/wasm bit comparison exists. These remain SKIPPED; R3-1 covers them.
+- D5.4, D5.5, D5.7, D5.8: universal unwind, fresh C replay, full error messages and wasm f32 replay remain unproved. The gate checks existing fixtures and reachable error cases. R3-2 covers the missing comparisons.
+- D5.11, D5.13, D5.15, D5.16, D5.18 to D5.21: complete fresh-input, error-map and bit comparisons remain absent. Python exposes the f64 ctypes structures. The cgo fixture test still permits twice its oracle limit between implementations. D7.12 therefore remains SKIPPED pending a full tolerance audit. R3-3 covers these gaps.
+- D6.2 to D6.7, D6.9 to D6.11 remain no with the table's concrete counterexamples. D6.8 and D6.12 remain SKIPPED: formatting and selected user-page checks do not prove a complete language or per-function binding-doc audit. R3-4 covers these and D1.8.
+- D7.2 remains no: the trig families have no generated fixture rows. D7.4 remains SKIPPED: property-only specs give no complete numeric limit for comparison. D7.7 and D7.8 remain no with the test counterexamples above. R3-5 covers them.
+- D5.22 remains no: the PyO3 package is absent. R3-6 covers this missing binding.
+- D7.11 remains SKIPPED by its own rule: no mutation campaign is authorised. No score or source fault is invented.
+
+No newly observed numeric check failed. No failing numeric test was hidden.
+There are no ignored tests in tests/sverif.rs.
+The lowest open finding is F4, grade B. Grade A is not established.
