@@ -36,3 +36,5 @@ The rerun passed COBOL and Python and reached R and Java. The only gate failure 
 
 The rerun passed R, Java and C# tests. C# package replay is still running; no test source changed during this rerun.
 The second gate exposed a cached absolute-path bug in the new source audit during package replay. Use the Cargo test working directory for src; rerun the focused audit and the full gate with the writable cache.
+
+The corrected source-audit test passes. A direct Go staticcheck run also passes with the writable cache, which confirms the environment workaround. The full gate rerun is in progress.
