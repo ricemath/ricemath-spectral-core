@@ -77,7 +77,7 @@ fn quick_start_prints_what_the_readme_shows() {
 }
 
 fn read(path: &str) -> String {
-    std::fs::read_to_string(format!("{}/{path}", root())).expect("file is readable")
+    fs::read_to_string(format!("{}/{path}", root())).expect("file is readable")
 }
 
 #[test]
