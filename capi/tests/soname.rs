@@ -7,7 +7,7 @@ use std::process::Command;
 
 const SHORT_NAME: &str = "libricemath_spectral_core_capi.so";
 
-/// Collects every file named SHORT_NAME below a folder.
+/// Collects every file named `SHORT_NAME` below a folder.
 fn find_named(dir: &Path, found: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
@@ -31,7 +31,7 @@ fn shared_library() -> PathBuf {
     found
         .into_iter()
         .max_by_key(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok())
-        .expect("shared library is built under target/")
+        .unwrap()
 }
 
 /// Runs `readelf -d` on a file and returns its output.
@@ -40,7 +40,7 @@ fn readelf_dynamic(path: &Path) -> String {
         .arg("-d")
         .arg(path)
         .output()
-        .expect("readelf runs");
+        .unwrap();
     assert!(
         out.status.success(),
         "readelf -d failed on {}",
@@ -72,7 +72,7 @@ fn shared_library_has_short_soname() {
         .find(|line| line.contains("(SONAME)"))
         .and_then(|line| line.split('[').nth(1))
         .and_then(|rest| rest.split(']').next())
-        .expect("the library has a SONAME");
+        .unwrap();
     assert_eq!(soname, SHORT_NAME);
 }
 
@@ -85,7 +85,7 @@ fn program_linked_by_full_path_needs_short_name_only() {
     let source = root.join("tests/smoke.c");
     let include = root.join("include");
     let out_dir = std::env::temp_dir().join(format!("soname-link-{}", std::process::id()));
-    std::fs::create_dir_all(&out_dir).expect("temp folder");
+    std::fs::create_dir_all(&out_dir).unwrap();
     let program = out_dir.join("smoke-linked");
 
     let status = Command::new("cc")
@@ -97,7 +97,7 @@ fn program_linked_by_full_path_needs_short_name_only() {
         .args(["-lm", "-ldl", "-lpthread", "-o"])
         .arg(&program)
         .status()
-        .expect("cc runs");
+        .unwrap();
     assert!(status.success(), "linking with the full path failed");
 
     let needed = needed_entries(&readelf_dynamic(&program));
