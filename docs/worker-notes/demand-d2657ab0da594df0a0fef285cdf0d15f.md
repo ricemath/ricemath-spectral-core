@@ -31,3 +31,5 @@ The gate passed no_std tests, documentation, the microcontroller build, and all 
 The full gate stopped at Go staticcheck because its default cache is read-only. Rerun with XDG_CACHE_HOME in /tmp; no gate or source change is needed.
 
 The cache-adjusted gate passed the initial lint and wasm steps and is repeating the required COBOL checks. The test and report files are complete.
+
+The rerun passed COBOL and Python and reached R and Java. The only gate failure so far was the read-only default cache path.
