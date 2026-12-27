@@ -2670,3 +2670,74 @@ fn mdct_and_walsh_are_linear_and_preserve_zero() {
         assert!(run(&[-0.0; 8]).iter().all(|v| *v == 0.0));
     }
 }
+
+// D3.6: irfft's output sets n; both n=6 and n=7 accept four input bins.
+#[test]
+fn inverse_real_fourier_checks_the_inferred_bin_count() {
+    for n in [5, 6, 7, 8] {
+        let mut out = vec![37.0; n];
+        let mut w = vec![Complex::ZERO; fft_scratch_len(n)];
+        let result = ricemath_spectral_core::irfft(
+            &[Complex::new(1.0, 0.0); 4],
+            Norm::Backward,
+            &mut out,
+            &mut w,
+        );
+        if n == 6 || n == 7 {
+            result.unwrap();
+        } else {
+            assert_eq!(
+                result,
+                Err(Error::Length {
+                    name: "x",
+                    expected: n / 2 + 1,
+                    found: 4
+                })
+            );
+            assert!(out.iter().all(|v| v.to_bits() == 37.0_f64.to_bits()));
+        }
+    }
+}
+
+// D3.6 and D3.26: the inverse and all eight real kernels reject bad buffers early.
+#[test]
+fn all_real_kinds_check_plain_inverse_and_uncertainty_buffers() {
+    for (_, kind) in KINDS {
+        let size = real_scratch_len(5, kind);
+        for len in [4, 6] {
+            let mut out = vec![37.0; len];
+            let mut w = vec![Complex::ZERO; size];
+            let expected = Err(Error::Length {
+                name: "out",
+                expected: 5,
+                found: len,
+            });
+            assert_eq!(
+                real_transform(&[1.0; 5], kind, Norm::Backward, &mut out, &mut w),
+                expected
+            );
+            assert_eq!(
+                inverse_real_transform(&[1.0; 5], kind, Norm::Backward, &mut out, &mut w),
+                expected
+            );
+            assert!(out.iter().all(|v| v.to_bits() == 37.0_f64.to_bits()));
+        }
+        if size > 0 {
+            let mut out = [37.0; 5];
+            let mut w = vec![Complex::ZERO; size - 1];
+            let expected = Err(Error::Length {
+                name: "scratch",
+                expected: size,
+                found: size - 1,
+            });
+            assert_eq!(
+                real_transform(&[1.0; 5], kind, Norm::Backward, &mut out, &mut w),
+                expected
+            );
+            assert_eq!(
+                inverse_real_transform(&[1.0; 5], kind, Norm::Backward, &mut out, &mut w),
+                expected
+            );
+        }
+    }
+}
