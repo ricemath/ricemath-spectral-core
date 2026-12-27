@@ -3256,3 +3256,24 @@ fn empty_transform_inputs_leave_output_unchanged() {
     assert!(ricemath_spectral_core::imdct(&[], &[], &mut out).is_err());
     assert!(out.iter().all(|v| v.to_bits() == 37.0_f64.to_bits()));
 }
+
+#[test]
+fn spec_tolerance_audit() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    // Specs are repository inputs and are not part of the shipped crate.
+    if !root.join("spec").is_dir() { return; }
+    let replay = std::fs::read_to_string(root.join("tests/trig.rs")).unwrap();
+    for (spec, constant) in [("hartley", "HARTLEY_FACTOR"), ("mdct", "MDCT_FACTOR"),
+                              ("walsh_hadamard", "WALSH_FACTOR")] {
+        let text = std::fs::read_to_string(root.join(format!("spec/{spec}.yaml"))).unwrap();
+        let field = |key: &str| text.lines().find_map(|line| line.strip_prefix(key)).unwrap().trim();
+        let limit: f64 = field("tolerance_factor:").parse().unwrap();
+        assert!(limit.is_finite() && limit > 0.0);
+        assert!(field("tolerance_rule:").contains("epsilon * scale"));
+        assert!(field("tolerance_reason:").len() > 40);
+        let declaration = format!("const {constant}: f64 = ");
+        let used: f64 = replay.split_once(&declaration).unwrap().1.split(';').next().unwrap().parse().unwrap();
+        assert!(used <= limit, "{spec}: {used} exceeds {limit}");
+        assert!(text.contains("tests/trig.rs::generated_trig_fixtures"));
+    }
+}
