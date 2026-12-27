@@ -7,6 +7,7 @@ items by a comma. No route calls the crate.
 """
 
 import hashlib
+import itertools
 import math
 import platform
 import random
@@ -28,7 +29,9 @@ def text(value: object) -> str:
     return str(value)
 
 
-def row(name: str, args: list[object], value: object, *, error: str = "", scale: str = "") -> None:
+def row(
+    name: str, args: list[object], value: object, *, error: str = "", scale: str = ""
+) -> None:
     """Add one fixture row."""
     joined = ";".join(text(a) for a in args)
     ROWS.append("\t".join([name, joined, error, text(value), scale]))
@@ -59,7 +62,9 @@ def dft(x: list[mp.mpc], sign: int) -> list[mp.mpc]:
     """Sum the definition with 40 digits."""
     n = len(x)
     return [
-        mp.fsum(v * mp.expjpi(mp.mpf(2 * sign * (j * k % n)) / n) for j, v in enumerate(x))
+        mp.fsum(
+            v * mp.expjpi(mp.mpf(2 * sign * (j * k % n)) / n) for j, v in enumerate(x)
+        )
         for k in range(n)
     ]
 
@@ -75,9 +80,14 @@ def real_kind(x: list[mp.mpf], kind: str) -> list[mp.mpf]:
             inner = mp.fsum(x[j] * c(mp.mpf(k * j) / last) for j in range(1, last))
             out.append(x[0] + sign * x[last] + 2 * inner)
         elif kind == "dct2":
-            out.append(2 * mp.fsum(x[j] * c(mp.mpf(k * (2 * j + 1)) / (2 * n)) for j in range(n)))
+            out.append(
+                2
+                * mp.fsum(x[j] * c(mp.mpf(k * (2 * j + 1)) / (2 * n)) for j in range(n))
+            )
         elif kind == "dct3":
-            inner = mp.fsum(x[j] * c(mp.mpf((2 * k + 1) * j) / (2 * n)) for j in range(1, n))
+            inner = mp.fsum(
+                x[j] * c(mp.mpf((2 * k + 1) * j) / (2 * n)) for j in range(1, n)
+            )
             out.append(x[0] + 2 * inner)
         elif kind == "dct4":
             angle = [mp.mpf((2 * k + 1) * (2 * j + 1)) / (4 * n) for j in range(n)]
@@ -90,7 +100,9 @@ def real_kind(x: list[mp.mpf], kind: str) -> list[mp.mpf]:
             out.append(2 * mp.fsum(x[j] * s(angle[j]) for j in range(n)))
         elif kind == "dst3":
             angle = [mp.mpf((2 * k + 1) * (j + 1)) / (2 * n) for j in range(last)]
-            out.append(sign * x[last] + 2 * mp.fsum(x[j] * s(angle[j]) for j in range(last)))
+            out.append(
+                sign * x[last] + 2 * mp.fsum(x[j] * s(angle[j]) for j in range(last))
+            )
         else:
             angle = [mp.mpf((2 * k + 1) * (2 * j + 1)) / (4 * n) for j in range(n)]
             out.append(2 * mp.fsum(x[j] * s(angle[j]) for j in range(n)))
@@ -108,8 +120,17 @@ def fourier() -> None:
                 if norm == "ortho":
                     c = 1 / mp.sqrt(n)
                 else:
-                    c = mp.mpf(1) / n if (norm == "forward") == (sign == -1) else mp.mpf(1)
-                row("dft", [direction, norm, pairs(x)], pairs([v * c for v in out]), scale=total(x))
+                    c = (
+                        mp.mpf(1) / n
+                        if (norm == "forward") == (sign == -1)
+                        else mp.mpf(1)
+                    )
+                row(
+                    "dft",
+                    [direction, norm, pairs(x)],
+                    pairs([v * c for v in out]),
+                    scale=total(x),
+                )
         real = [mp.mpf(v.real) for v in x]
         half = dft([mp.mpc(v) for v in real], -1)[: n // 2 + 1]
         row("rfft", [[v.real for v in x]], pairs(half), scale=total(x))
@@ -167,7 +188,9 @@ def axes() -> None:
         row("mixed", [list(shape), list(kinds), pairs(x)], pairs(out), scale=total(x))
 
 
-def along(x: list[mp.mpc], shape: tuple[int, ...], kinds: dict[int, str]) -> list[mp.mpc]:
+def along(
+    x: list[mp.mpc], shape: tuple[int, ...], kinds: dict[int, str]
+) -> list[mp.mpc]:
     """Transform each line along each axis, last index fastest."""
     for axis, kind in kinds.items():
         if kind == "none":
@@ -188,7 +211,9 @@ def along(x: list[mp.mpc], shape: tuple[int, ...], kinds: dict[int, str]) -> lis
 
 def helpers() -> None:
     """Rows of next_fast_len (n; the next product of 2, 3, 5), fftfreq and rfftfreq (n, spacing)."""
-    good = sorted(2**a * 3**b * 5**c for a in range(12) for b in range(8) for c in range(6))
+    good = sorted(
+        2**a * 3**b * 5**c for a in range(12) for b in range(8) for c in range(6)
+    )
     for n in (*range(1, 60), 1001, 1025, 2049):
         row("next_fast_len", [n], next(v for v in good if v >= n))
     for n in (1, 2, 5, 8):
@@ -196,7 +221,9 @@ def helpers() -> None:
             half = (n - 1) // 2
             order = [*range(half + 1), *range(-(n // 2), 0)]
             row("fftfreq", [n, spacing], [i / (n * spacing) for i in order])
-            row("rfftfreq", [n, spacing], [i / (n * spacing) for i in range(n // 2 + 1)])
+            row(
+                "rfftfreq", [n, spacing], [i / (n * spacing) for i in range(n // 2 + 1)]
+            )
 
 
 def polar() -> None:
@@ -205,14 +232,17 @@ def polar() -> None:
         for a, b, c in ((0.25, 0.25, 0.0), (0.5, 0.125, 0.125), (0.0, 0.0625, 0.0)):
             size = mp.sqrt(mp.mpf(re) ** 2 + mp.mpf(im) ** 2)
             spreads = []
-            for f in (lambda x, y: mp.sqrt(x * x + y * y), lambda x, y: mp.arg(mp.mpc(x, y))):
+            for f in (
+                lambda x, y: mp.sqrt(x * x + y * y),
+                lambda x, y: mp.arg(mp.mpc(x, y)),
+            ):
                 dx, dy = mp.diff(f, (re, im), (1, 0)), mp.diff(f, (re, im), (0, 1))
                 spreads.append(float(mp.sqrt(a * dx**2 + b * dy**2 + 2 * c * dx * dy)))
             value = [float(size), spreads[0], float(mp.arg(mp.mpc(re, im))), spreads[1]]
             row("polar", [re, im, a, b, c], value)
 
 
-def trig_families() -> None:
+def hartley_rows() -> None:
     """Direct sums of the definitions in docs/methods/trig.md, at 40 digits.
 
     Args are norm, Walsh order, samples, window or standard uncertainties, output length.
@@ -222,63 +252,159 @@ def trig_families() -> None:
     for n in (1, 2, 3, 5, 8, 16):
         x = [v.real for v in sample(n, 700 + n)]
         sd = [abs(v.real) / 8 for v in sample(n, 800 + n)]
-        matrix = [[mp.cospi(mp.mpf(2 * j * k) / n) + mp.sinpi(mp.mpf(2 * j * k) / n)
-                   for j in range(n)] for k in range(n)]
-        values = [mp.fsum(a * b for a, b in zip(kernel, x, strict=True)) for kernel in matrix]
+        matrix = [
+            [
+                mp.cospi(mp.mpf(2 * j * k) / n) + mp.sinpi(mp.mpf(2 * j * k) / n)
+                for j in range(n)
+            ]
+            for k in range(n)
+        ]
+        values = [
+            mp.fsum(a * b for a, b in zip(kernel, x, strict=True)) for kernel in matrix
+        ]
         for norm in norms:
-            scale = mp.mpf(1) / (mp.sqrt(n) if norm == "ortho" else n if norm == "forward" else 1)
-            inverse_scale = mp.mpf(1) / (mp.sqrt(n) if norm == "ortho" else n if norm == "backward" else 1)
-            for name, factor in (("hartley", scale), ("inverse_hartley", inverse_scale)):
-                row(name, [norm, "natural", x, [], n], [float(v * factor) for v in values],
-                    scale=total(x))
+            scale = mp.mpf(1) / (
+                mp.sqrt(n) if norm == "ortho" else n if norm == "forward" else 1
+            )
+            inverse_scale = mp.mpf(1) / (
+                mp.sqrt(n) if norm == "ortho" else n if norm == "backward" else 1
+            )
+            for name, factor in (
+                ("hartley", scale),
+                ("inverse_hartley", inverse_scale),
+            ):
+                row(
+                    name,
+                    [norm, "natural", x, [], n],
+                    [float(v * factor) for v in values],
+                    scale=total(x),
+                )
             for uncertainty in (sd, [0.125], [0.0]):
                 expanded = uncertainty * n if len(uncertainty) == 1 else uncertainty
-                spreads = [mp.sqrt(mp.fsum((a * b) ** 2 for a, b in zip(kernel, expanded, strict=True)))
-                           for kernel in matrix]
-                row("hartley_u", [norm, "natural", x, uncertainty, n],
-                    [float(v * scale) for v in values + spreads], scale=total(x + expanded))
-        if n & (n - 1) == 0:
-            natural = [[(-1) ** (j & k).bit_count() for j in range(n)] for k in range(n)]
-            sequency = sorted(natural, key=lambda r: sum(a != b for a, b in zip(r, r[1:])))
-            for order, kernel in (("natural", natural), ("sequency", sequency)):
-                for norm in norms:
-                    for inverse in (False, True):
-                        factor = mp.mpf(1) / (mp.sqrt(n) if norm == "ortho" else
-                                             n if (norm == "backward") == inverse else 1)
-                        matrix = list(zip(*kernel, strict=True)) if inverse else kernel
-                        out = [float(factor * mp.fsum(a * b for a, b in zip(r, x, strict=True)))
-                               for r in matrix]
-                        name = "inverse_walsh_hadamard" if inverse else "walsh_hadamard"
-                        row(name, [norm, order, x, [], n], out, scale=total(x))
+                spreads = [
+                    mp.sqrt(
+                        mp.fsum(
+                            (a * b) ** 2 for a, b in zip(kernel, expanded, strict=True)
+                        )
+                    )
+                    for kernel in matrix
+                ]
+                row(
+                    "hartley_u",
+                    [norm, "natural", x, uncertainty, n],
+                    [float(v * scale) for v in values + spreads],
+                    scale=total(x + expanded),
+                )
+
+
+def walsh_rows() -> None:
+    """Natural rows and rows sorted by counted sign changes, plus their transposes."""
+    norms = ("backward", "forward", "ortho")
+    for n in (1, 2, 8, 16):
+        x = [v.real for v in sample(n, 700 + n)]
+        natural = [[(-1) ** (j & k).bit_count() for j in range(n)] for k in range(n)]
+        sequency = sorted(
+            natural, key=lambda r: sum(a != b for a, b in itertools.pairwise(r))
+        )
+        for order, kernel in (("natural", natural), ("sequency", sequency)):
+            for norm in norms:
+                for inverse in (False, True):
+                    factor = mp.mpf(1) / (
+                        mp.sqrt(n)
+                        if norm == "ortho"
+                        else n
+                        if (norm == "backward") == inverse
+                        else 1
+                    )
+                    matrix = list(zip(*kernel, strict=True)) if inverse else kernel
+                    out = [
+                        float(
+                            factor * mp.fsum(a * b for a, b in zip(r, x, strict=True))
+                        )
+                        for r in matrix
+                    ]
+                    name = "inverse_walsh_hadamard" if inverse else "walsh_hadamard"
+                    row(name, [norm, order, x, [], n], out, scale=total(x))
+
+
+def mdct_rows() -> None:
+    """Forward and inverse MDCT sums with unit and nonuniform windows."""
     for n in (1, 2, 3, 5, 8, 16):
         for inverse in (False, True):
             x = [v.real for v in sample(n if inverse else 2 * n, 900 + n)]
             for window in ([1.0] * (2 * n), [0.25, 0.75] * n):
-                def coefficient(j: int, k: int) -> mp.mpf:
+
+                def coefficient(j: int, k: int, n: int = n) -> mp.mpf:
                     return mp.cospi(mp.mpf((2 * j + 1 + n) * (2 * k + 1)) / (4 * n))
+
                 if inverse:
-                    values = [mp.mpf(2) / n * window[j] * mp.fsum(x[k] * coefficient(j, k) for k in range(n))
-                              for j in range(2 * n)]
+                    values = [
+                        mp.mpf(2)
+                        / n
+                        * window[j]
+                        * mp.fsum(x[k] * coefficient(j, k) for k in range(n))
+                        for j in range(2 * n)
+                    ]
                 else:
-                    values = [mp.fsum(x[j] * window[j] * coefficient(j, k) for j in range(2 * n))
-                              for k in range(n)]
+                    values = [
+                        mp.fsum(
+                            x[j] * window[j] * coefficient(j, k) for j in range(2 * n)
+                        )
+                        for k in range(n)
+                    ]
                 name = "imdct" if inverse else "mdct"
-                row(name, ["backward", "natural", x, window, len(values)],
-                    [float(v) for v in values], scale=total(x) if not inverse else
-                    repr(max(1.0, float(2 * mp.fsum(abs(v) for v in x) / n))))
-    for name in ("hartley", "inverse_hartley", "hartley_u", "mdct", "imdct",
-                 "walsh_hadamard", "inverse_walsh_hadamard"):
-        aux = [1.0] if name == "hartley_u" else [1.0] * 4 if name in ("mdct", "imdct") else []
+                row(
+                    name,
+                    ["backward", "natural", x, window, len(values)],
+                    [float(v) for v in values],
+                    scale=total(x)
+                    if not inverse
+                    else repr(max(1.0, float(2 * mp.fsum(abs(v) for v in x) / n))),
+                )
+
+
+def trig_error_rows() -> None:
+    """Invalid inputs with their specified error kind and argument name."""
+    for name in (
+        "hartley",
+        "inverse_hartley",
+        "hartley_u",
+        "mdct",
+        "imdct",
+        "walsh_hadamard",
+        "inverse_walsh_hadamard",
+    ):
+        aux = (
+            [1.0]
+            if name == "hartley_u"
+            else [1.0] * 4
+            if name in ("mdct", "imdct")
+            else []
+        )
         nout = 4 if name == "imdct" else 1 if name == "mdct" else 2
-        cases = [([1.0, 2.0], aux, nout + 1, "length:out"),
-                 ([float("nan"), 2.0], aux, nout, "invalid_input:x")]
+        cases = [
+            ([1.0, 2.0], aux, nout + 1, "length:out"),
+            ([float("nan"), 2.0], aux, nout, "invalid_input:x"),
+        ]
         if name in ("mdct", "imdct"):
             valid = [1.0] * (4 if name == "mdct" else 2)
-            cases = [(valid, [1.0] * 4, (2 if name == "mdct" else 4) + 1, "length:out"),
-                     ([float("nan")] + valid[1:], [1.0] * 4, 2 if name == "mdct" else 4, "invalid_input:x"),
-                     (valid, [1.0], 2 if name == "mdct" else 4, "length:window"),
-                     (valid, [float("inf")] * 4, 2 if name == "mdct" else 4, "invalid_input:window"),
-                     ([], [], 0, "invalid_input:x")]
+            cases = [
+                (valid, [1.0] * 4, (2 if name == "mdct" else 4) + 1, "length:out"),
+                (
+                    [float("nan"), *valid[1:]],
+                    [1.0] * 4,
+                    2 if name == "mdct" else 4,
+                    "invalid_input:x",
+                ),
+                (valid, [1.0], 2 if name == "mdct" else 4, "length:window"),
+                (
+                    valid,
+                    [float("inf")] * 4,
+                    2 if name == "mdct" else 4,
+                    "invalid_input:window",
+                ),
+                ([], [], 0, "invalid_input:x"),
+            ]
             if name == "mdct":
                 cases.append(([1.0] * 3, [1.0] * 3, 1, "invalid_input:x"))
         else:
@@ -286,14 +412,27 @@ def trig_families() -> None:
         if "walsh" in name:
             cases.append(([1.0] * 3, [], 3, "invalid_input:x"))
         if name == "hartley_u":
-            cases += [([1.0, 2.0], [-1.0], 2, "invalid_input:std_dev"),
-                      ([1.0, 2.0], [1.0] * 3, 2, "length:std_dev"),
-                      ([1.0, 2.0], [float("inf")], 2, "invalid_input:std_dev")]
+            cases += [
+                ([1.0, 2.0], [-1.0], 2, "invalid_input:std_dev"),
+                ([1.0, 2.0], [1.0] * 3, 2, "length:std_dev"),
+                ([1.0, 2.0], [float("inf")], 2, "invalid_input:std_dev"),
+            ]
         for x, aux, count, error in cases:
             row(name, ["backward", "natural", x, aux, count], "", error=error)
 
 
-GROUPS = (fourier, variances, cosines, axes, helpers, polar, trig_families)
+GROUPS = (
+    fourier,
+    variances,
+    cosines,
+    axes,
+    helpers,
+    polar,
+    hartley_rows,
+    walsh_rows,
+    mdct_rows,
+    trig_error_rows,
+)
 
 
 def main() -> None:

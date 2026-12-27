@@ -373,11 +373,10 @@ fn dct1_needs_two_samples_and_other_kinds_accept_one() {
         real_transform(&x, *kind, Norm::Backward, &mut out, &mut s)
             .unwrap_or_else(|e| panic!("{name}: {e}"));
         let expected = match kind {
-            RealKind::Dct2 | RealKind::Dst1 | RealKind::Dst3 => 3.0,
-            RealKind::Dct3 => 1.5,
+            RealKind::Dct2 | RealKind::Dst1 | RealKind::Dst2 => 3.0,
+            RealKind::Dct3 | RealKind::Dst3 => 1.5,
             RealKind::Dct4 | RealKind::Dst4 => 1.5 * core::f64::consts::SQRT_2,
-            RealKind::Dst2 => 3.0,
-            _ => unreachable!(),
+            other => panic!("unexpected singleton kind {other:?}"),
         };
         assert!((out[0] - expected).abs() <= 8.0 * f64::EPSILON * expected.abs());
     }

@@ -158,7 +158,7 @@ import glob, sys, tarfile
 from pathlib import Path
 
 # Stop workspace discovery before it can reach the checkout above TMPDIR.
-Path(sys.argv[1], "Cargo.toml").write_text('[workspace]\nmembers = ["*"]\n')
+Path(sys.argv[1], "Cargo.toml").write_text('[workspace]\nmembers = ["*"]\nresolver = "3"\n')
 crates = glob.glob("target/package/ricemath-spectral-core-*.crate")
 if len(crates) != 1:
     sys.exit("expected exactly one .crate file, found %d" % len(crates))
