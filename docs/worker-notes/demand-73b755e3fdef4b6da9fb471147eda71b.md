@@ -17,3 +17,4 @@ committed; running gate
 - 2026-12-27T09:08:39Z launcher: no commit for 60 s; 1062 s elapsed. Files changed so far: capi/tests/exports.rs, docs/sverif/report.md, docs/worker-notes/demand-73b755e3fdef4b6da9fb471147eda71b.md, wasm/js/test.mjs.
 - 2026-12-27T09:09:40Z launcher: no commit for 60 s; 1123 s elapsed. Files changed so far: capi/tests/exports.rs, docs/sverif/report.md, docs/worker-notes/demand-73b755e3fdef4b6da9fb471147eda71b.md, wasm/js/test.mjs.
 - 2026-12-27T09:10:45Z launcher: no commit for 60 s; 1188 s elapsed. Files changed so far: capi/tests/exports.rs, docs/sverif/report.md, docs/worker-notes/demand-73b755e3fdef4b6da9fb471147eda71b.md, wasm/js/test.mjs.
+gate green; done
