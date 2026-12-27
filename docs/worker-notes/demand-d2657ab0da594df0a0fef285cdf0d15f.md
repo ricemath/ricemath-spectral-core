@@ -13,3 +13,4 @@ The focused suite still passes (54 passed, two ignored) after the package isolat
 The second gate run has passed lint, C checks and wasm replay. Package targets now live beside the unpacked crate and are fresh on every run; all test commands remain enabled.
 The second gate run passed COBOL, Python, R and Java. C# is running; the next decisive check is the package replay with the fresh target directory.
 C# and workspace Rust checks passed again. The fixed gate is now compiling and testing the packaged crate in a fresh target directory.
+The fixed package replay passed all 141 tests. The gate passed no_std and Excel, then Go staticcheck failed on the read-only default cache. I will rerun with XDG_CACHE_HOME in a writable temporary directory, as the existing report describes.
