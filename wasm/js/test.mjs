@@ -17,6 +17,7 @@ const near = (got, want, eps, scale, label) => {
   const limit = eps * Number.EPSILON * Number(scale);
   got.forEach((g, i) => assert.ok(Math.abs(g - want[i]) <= limit, `${label}: ${g} != ${want[i]}`));
 };
+const DETAIL = 104;
 let checked = 0;
 const done = () => { checked += 1; };
 
@@ -227,6 +228,66 @@ bad(() => sc.walshHadamard([1, 2], { order: 'x' }), 'order');
 bad(() => sc.mdct([1, 2, 3], { window: [1, 1, 1] }), 'x');
 bad(() => sc.rfftn([1, 2, 3], { shape: [2, 2], axes: [0, 1] }), 'x');
 done();
+
+// float_routes_and_errors: the f32 and f64 C entry points of the module, called directly. Values
+// stay within 8 eps of the oracle (the bound of the C replay) and the f32 route has the f32 bits;
+// bad inputs give the same class and argument on both routes as on the C side.
+const raw = (await WebAssembly.instantiate(module, {})).exports;
+const rawDft = (suffix, x, direction, norm, { nullX = false, outLen } = {}) => {
+  const size = suffix === '' ? 8 : 4; // bytes per float
+  const n = x.length / 2;
+  const xs = raw.rmw_alloc(x.length * size);
+  const out = raw.rmw_alloc(x.length * size);
+  const detail = raw.rmw_alloc(DETAIL);
+  try {
+    const view = suffix === '' ? new Float64Array(raw.memory.buffer, xs, x.length)
+      : new Float32Array(raw.memory.buffer, xs, x.length);
+    view.set(x);
+    const fn = raw[`rm_spectralcore_dft_direct${suffix}`];
+    const status = fn(nullX ? 0 : xs, n, direction, norm, out, outLen ?? n, detail);
+    const buf = raw.memory.buffer;
+    const result = suffix === '' ? Array.from(new Float64Array(buf, out, x.length))
+      : Array.from(new Float32Array(buf, out, x.length));
+    const bytes = new Uint8Array(buf, detail, DETAIL);
+    const text = (from, len) => {
+      const part = bytes.subarray(from, from + len);
+      const end = part.indexOf(0);
+      return new TextDecoder().decode(end < 0 ? part : part.subarray(0, end));
+    };
+    return { status, result, kind: new Int32Array(buf, detail, 1)[0], argument: text(4, 32) };
+  } finally {
+    raw.rmw_free(xs, x.length * size);
+    raw.rmw_free(out, x.length * size);
+    raw.rmw_free(detail, DETAIL);
+  }
+};
+for (const r of rows('dft').filter((_, i) => i % 3 === 0).slice(0, 20)) {
+  const x = nums(r.args[2]);
+  const direction = r.args[0] === 'forward' ? 0 : 1;
+  const norm = bigNorm.indexOf(r.args[1]);
+  const want = nums(r.value);
+  const f64 = rawDft('', x, direction, norm);
+  assert.equal(f64.status, 0);
+  near(f64.result, want, 8, r.scale, 'raw f64');
+  assert.deepEqual(f64.result, Array.from(sc.dftDirect(x, { direction: r.args[0], norm: r.args[1] })));
+  const f32 = rawDft('_f32', x, direction, norm);
+  assert.equal(f32.status, 0);
+  near(f32.result, want, 8 * 2 ** 29, r.scale, 'raw f32'); // f32 epsilon is 2^29 times larger
+  done();
+}
+for (const suffix of ['', '_f32']) {
+  const x = [1, 0, 2, 0];
+  const badDirection = rawDft(suffix, x, 7, 0);
+  assert.deepEqual([badDirection.status, badDirection.kind, badDirection.argument], [1, 1, 'direction']);
+  const badNorm = rawDft(suffix, x, 0, 9);
+  assert.deepEqual([badNorm.status, badNorm.kind, badNorm.argument], [1, 1, 'norm']);
+  const nullX = rawDft(suffix, x, 0, 0, { nullX: true });
+  assert.deepEqual([nullX.status, nullX.kind, nullX.argument], [4, 4, 'x']);
+  const shortOut = rawDft(suffix, x, 0, 0, { outLen: 1 });
+  assert.equal(shortOut.status, 2);
+  assert.equal(shortOut.argument, 'out');
+  done();
+}
 
 // 5. Fresh points of tests/sverif/generated/fresh_points.tsv (fresh_cross_binding_values). The limits are
 // the Rust oracle limits of tests/sverif.rs; they are tolerance checks and do not claim equal bits.
