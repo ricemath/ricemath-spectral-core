@@ -6,6 +6,7 @@ use std::process::Command;
 
 use ricemath_spectral_core::{Complex, Direction, Norm, dft_direct};
 
+#[cfg(test)]
 fn root() -> &'static str {
     env!("CARGO_MANIFEST_DIR")
 }

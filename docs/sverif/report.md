@@ -100,11 +100,11 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D5.1 | yes | capi/include header holds rm_spectralcore_<name> and _f32 for each of the 44 names; the 7 scratch-length functions and next_fast_len have no _f32 form (no float argument) |
 | D5.2 | yes | capi/src/lib.rs defines C statuses 1..5 and keeps INTERNAL as a boundary status. Rust now has three Error variants. capi/tests/exports.rs checks null, input and length errors; the gate runs the C smoke program with address/undefined-behaviour sanitizers. |
 | D5.3 | yes | `capi/tests/exports.rs::{negative_std_dev_gives_status_and_detail_and_writes_no_output,invalid_direction_gives_status_and_detail_and_writes_no_output,wrong_output_length_gives_status_and_detail_and_writes_no_output}` check argument, reason and the length detail against the Rust rule. |
-| D5.4 | SKIPPED | The gate checks undocumented unsafe blocks with clippy, and capi/src/lib.rs uses boundary plus catch_unwind. This is not an induced-panic check of every generated export. The universal unwind claim is not proved by the existing value tests. |
-| D5.5 | SKIPPED | The gate passes the C example/smoke and capi/tests/exports.rs bit comparisons (DFT plus six uncertainty exports). These are existing fixtures and deterministic cases, not 20 fresh oracle points for each of six families as D5.5 requests. |
+| D5.4 | partial | `capi/tests/exports.rs::unwind_boundary` audits the source: one macro generates all 33 value-export pairs and wraps each body in `finish` (catch_unwind); `next_fast_len` also uses `finish`; the 7 scratch-length exports have no panic path and are not wrapped (a panic there aborts the process, it does not unwind). Six hostile calls (bad direction, bad norm, null input, short output, overflow length, null output) run under catch_unwind and give statuses 1 to 5. The library has no hook to induce a panic, so a real induced panic is not tested. |
+| D5.5 | partial | `capi/tests/exports.rs::fresh_families` replays 20 fresh oracle points from tests/sverif/generated/fresh_points.tsv for the dft family (f64 and f32 C exports, 8 eps) and 20 for the real_transform family (48 eps). The rfft (11 points) and polar (10 points) families have fewer than twenty fresh points and are not replayed through C. |
 | D5.6 | yes | `node wasm/js/test.mjs <wasm-file>` in the gate checks each native wasm export against sc.functions and index.d.ts, then runs fixture and uncertainty checks. The re-export map includes the trig and real-axis functions. |
-| D5.7 | SKIPPED | F5 is closed: Rust Write was removed. wasm still has boundary status codes. The gate checks named invalid-input exceptions, but no runtime matrix induces every remaining Rust variant and checks distinct JS messages. No full error-map proof is claimed. |
-| D5.8 | SKIPPED | The wasm module exports f32 and f64 C entry points. wasm/js/test.mjs replays fixtures through the f64 JavaScript wrapper. It does not replay the f32 C exports against native C results. |
+| D5.7 | partial | `wasm/js/test.mjs` (float_routes_and_errors) calls the raw f32 and f64 `dft_direct` exports with bad direction, bad norm, null input and short output: both routes give the same status, kind and argument (invalid-input/direction, invalid-input/norm, null-pointer/x, length/out). The three remaining Rust variants are reached only where the inputs allow; the wasm layer does not map each to a distinct message. |
+| D5.8 | partial | `wasm/js/test.mjs` replays 20 dft fixture rows through the raw f64 export (8 eps, and equal bits to the JavaScript wrapper) and the raw f32 export (8 f32 eps). The values are checked against the oracle, as the C test does; native C result bits are not read by Node. |
 | D5.9 | yes | wasm/js/test.mjs:118-124 calls FFT, its uncertainty form and invalid inputs in a 3000-iteration loop, then asserts memoryBytes equals its initial value. This check passes in the gate. |
 | D5.10 | yes | go/*.go: each name exists as an exported function (Polar is NewPolar) |
 | D5.11 | SKIPPED | Revision 3 added tests: go/errors_test.go TestTypedErrorsForFloat32AndFloat64 checks the Go classes and argument names for NaN, zero length, short output and overflow in float32 and float64, and the typed Is method of WriteError. A public ErrWrite producer is still absent (unavailable case), so the full four-error call test is not established. |
@@ -411,7 +411,7 @@ Cargo.toml and Cargo.lock contain no pyo3 dependency.
 ### Remaining rows and follow-up coverage
 
 - D4.20: the polar remainder bound is absent. D4.21: the scratch check covers only FFT and real transforms. D4.22: no common native/wasm bit comparison exists. These remain SKIPPED; R3-1 covers them.
-- D5.4, D5.5, D5.7, D5.8: universal unwind, fresh C replay, full error messages and wasm f32 replay remain unproved. The gate checks existing fixtures and reachable error cases. R3-2 covers the missing comparisons.
+- D5.4, D5.5, D5.7, D5.8: R3-2 adds the unwind audit with hostile calls, 20 fresh points for two families through C, and the f32 and f64 wasm replay with errors. Each is partial as the rows say: no induced panic, no C replay of rfft and polar fresh points.
 - D5.11, D5.13, D5.15, D5.16, D5.18 to D5.21: complete fresh-input, error-map and bit comparisons remain absent. Python exposes the f64 ctypes structures. The cgo fixture test still permits twice its oracle limit between implementations. D7.12 therefore remains SKIPPED pending a full tolerance audit. R3-3 covers these gaps.
 - D6.2 to D6.7, D6.9 to D6.11 remain no with the table's concrete counterexamples. D6.8 and D6.12 remain SKIPPED: formatting and selected user-page checks do not prove a complete language or per-function binding-doc audit. R3-4 covers these and D1.8.
 - D7.2 remains no: the trig families have no generated fixture rows. D7.4 remains SKIPPED: property-only specs give no complete numeric limit for comparison. D7.7 and D7.8 remain no with the test counterexamples above. R3-5 covers them.
@@ -468,6 +468,85 @@ No coverage campaign was run; coverage alone would not close these findings.
 No implementation, gate script, oracle source, plan or committed fixture was changed by this row.
 The fresh SVERIF table was regenerated only by tools/sverif/fresh_points.py.
 The grade is B because F4 and F6 remain open.
+
+
+## R3-5: fixture and test-rule repair
+
+This section supersedes the D7.2, D7.7 and D7.8 counterexamples above.
+It also supplies numeric fixture limits for the three specs named by this row.
+Other open parts of F4 remain open. The grade remains B.
+
+The oracle now sums the Hartley, inverse Hartley, Hartley uncertainty, MDCT,
+inverse MDCT, Walsh and inverse Walsh definitions at 40 decimal digits.
+It uses the definitions in docs/methods/trig.md and the three transform specs.
+It does not call the crate. Sequency rows are sorted by counted sign changes.
+This route does not use the library's bit permutation.
+The existing shared table is preserved. The new rows are in tests/fixtures/trig.tsv.
+This keeps existing binding readers on their supported function labels.
+New values and the manifest come only
+from tools/oracle/gen_fixtures.py.
+
+The new rows cover all three norms, both Walsh orders, unit and nonuniform
+windows, scalar and per-sample uncertainties, and zero uncertainties.
+They include empty, odd and non-power-of-two lengths, short output and window
+buffers, nonfinite values, and invalid uncertainty values and lengths.
+Error replay checks both the error kind and the argument name.
+
+The three specs state fixture limits in type epsilon times row scale.
+Hartley and MDCT use a factor of 64. Walsh uses a factor of 8.
+Each spec states the operation budget, lengths and scale behind its limit.
+These are regression limits for the generated inputs. They do not claim a
+universal error bound. tests/sverif.rs::spec_tolerance_audit checks that all
+three limits are explicit and justified, and that replay factors do not exceed
+them. tests/trig.rs::generated_trig_fixtures checks actual output lengths and
+values for all seven entry points, in f32 and f64.
+The fixture checker also requires numeric and error rows for each entry point.
+
+The one-sample real-transform cases now assert the value from each defining
+kernel. Walsh's accepted one-sample case already checks its value.
+All helpers in the edited Rust test files now have cfg(test).
+No lint exception or lint baseline was changed.
+
+F6 is repaired by a workspace boundary around the extracted archive.
+The archive's manifest and source files are not changed for replay.
+The gate keeps captured test output in memory and counts successful tests.
+It does not read a test output file.
+The new tests/package_tested_as_shipped.rs::local_temporary_directory_is_isolated
+runs the gate's actual package block with TMPDIR below target.
+Before the fix it failed with the workspace-discovery error quoted above.
+
+Validation for R3-5:
+
+- The three new regressions failed before their fixes.
+- python3 -I tools/check_fixtures.py: fixtures: OK.
+- cargo test --offline --test trig --test sverif --test user_pages: 80 passed.
+- cargo clippy --offline --locked -j 2 --workspace --all-targets -- -D warnings: passed.
+- python3 -I tools/lint/check_lints.py: passed with the same five exceptions.
+- Local package regression: passed in 16.22 seconds.
+- Oracle regeneration: both tables and the manifest are byte-identical.
+- The original shared fixture table has no diff against the supplied base.
+- The new table has 193 rows: 162 numeric rows and 31 error rows.
+- TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh: exit 0; last line GATE GREEN.
+- The full gate passed workspace tests, both package replays, no_std tests,
+  all binding stages and user-page checks with the temporary folder in the checkout.
+- F6 is closed by this run. The unrelated open parts of F4 remain open.
+
+
+R3-5 author type-check repair:
+
+- The scale helper accepts a covariant sequence of complex-compatible values.
+  Real fixture inputs now meet its annotation.
+- MDCT coefficients are computed once in a matrix at the same precision.
+  This removes the nested helper's invalid dynamic mpmath type annotation.
+- Regeneration preserves both fixture tables byte for byte.
+  The generator writes the new manifest hash.
+- All 86 focused Rust tests pass, including the local package replay.
+- Ruff and the repository lint check pass without new exceptions.
+- Pyright reports six existing mpmath annotation errors on both the supplied
+  base oracle and the repaired oracle. The five reported new errors are gone.
+- The final gate uses XDG_CACHE_HOME under target/sverif-cache. It exits 0
+  and ends with GATE GREEN. The default cache path is read-only in this run.
+
 
 SVERIF: B 2026-12-27 20dcd9889e01e42cfbc72f089622d12f3d9dd156
 
