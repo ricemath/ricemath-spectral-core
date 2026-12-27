@@ -121,7 +121,7 @@ fn fixtures_and_errors() -> PyResult<()> {
                 "next_fast_len" => {
                     let n: usize = args.parse().unwrap();
                     let got: usize = m.getattr("next_fast_len")?.call1((n,))?.extract()?;
-                    assert_eq!(got as f64, want[0], "{line}");
+                    assert_eq!(got.to_string(), c[3], "{line}");
                 }
                 "fftfreq" => {
                     let a: Vec<&str> = args.split(';').collect();
@@ -130,7 +130,7 @@ fn fixtures_and_errors() -> PyResult<()> {
                         .getattr("fftfreq")?
                         .call1((n, a[1].parse::<f64>().unwrap()))?
                         .extract()?;
-                    check(&got, &want, 4.0 * eps * got.len() as f64, line);
+                    check(&got, &want, 64.0 * eps, line);
                 }
                 _ => continue,
             }
