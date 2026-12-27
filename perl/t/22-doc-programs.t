@@ -33,7 +33,7 @@ sub trim_end {
 my $doc = slurp( File::Spec->catfile( $root, 'docs', 'perl.md' ) );
 my $dir = File::Temp->newdir();
 
-my @inc = ( "-I$lib", map {"-I$_"} @INC );
+my @inc   = ( "-I$lib", map {"-I$_"} @INC );
 my $count = 0;
 
 while ( $doc =~ /^```perl\n(.*?)^```\n(.*?)(?=^```perl\n|\z)/gmxs ) {
@@ -46,7 +46,10 @@ while ( $doc =~ /^```perl\n(.*?)^```\n(.*?)(?=^```perl\n|\z)/gmxs ) {
 
     # The expected output is a text block or an Output: line that follows the block.
     my ( $expected, $is_text );
-    if ( $tail =~ /\A(?:[ \t]*\n|<!--[^\n]*-->\n)*(?:Output:[ \t]*(.*)\n|```text\n(.*?)^```)/xms ) {
+    my $skip      = qr/(?:[ \t]*\n|<!--[^\n]*-->\n)*/xms;
+    my $line_form = qr/Output:[ \t]*(.*)\n/xms;
+    my $text_form = qr/```text\n(.*?)^```/xms;
+    if ( $tail =~ /\A$skip(?:$line_form|$text_form)/xms ) {
         $is_text  = defined $2;
         $expected = $is_text ? $2 : $1;
     }
@@ -54,7 +57,7 @@ while ( $doc =~ /^```perl\n(.*?)^```\n(.*?)(?=^```perl\n|\z)/gmxs ) {
     my $file = File::Spec->catfile( $dir, "block_$count.pl" );
     open my $out, '>', $file or croak "$file: $!";
     print {$out} $code or croak "$file: $!";
-    close $out or croak "$file: $!";
+    close $out         or croak "$file: $!";
 
     open my $run, q{-|}, $^X, @inc, $file or croak "run: $!";
     local $/ = undef;
