@@ -76,7 +76,9 @@ fn cross_config_has_the_qemu_native_runner_for_big_endian_and_ppc() {
 #[test]
 fn local_temporary_directory_is_isolated() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let local = root.join("target").join(format!("package-local-{}", std::process::id()));
+    let local = root
+        .join("target")
+        .join(format!("package-local-{}", std::process::id()));
     fs::create_dir_all(&local).unwrap();
     let gate = read("tools/gate.sh");
     let block = gate.split_once("step \"package test:").unwrap().1;
@@ -84,10 +86,17 @@ fn local_temporary_directory_is_isolated() {
     let block = block.split_once("\nstep ").unwrap().0;
     let result = std::process::Command::new("bash")
         .args(["-euo", "pipefail", "-c", block])
-        .current_dir(root).env("TMPDIR", &local)
-        .env("CARGO_NET_OFFLINE", "true").output().unwrap();
+        .current_dir(root)
+        .env("TMPDIR", &local)
+        .env("CARGO_NET_OFFLINE", "true")
+        .output()
+        .unwrap();
     fs::remove_dir_all(local).unwrap();
-    assert!(result.status.success(), "{}\n{}",
-        String::from_utf8_lossy(&result.stdout), String::from_utf8_lossy(&result.stderr));
+    assert!(
+        result.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&result.stdout),
+        String::from_utf8_lossy(&result.stderr)
+    );
     assert!(String::from_utf8_lossy(&result.stdout).contains("tests passed"));
 }

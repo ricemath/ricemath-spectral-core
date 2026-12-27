@@ -8,11 +8,17 @@ signatures: |
   pub fn mdct<T: Float>(x: &[T], window: &[T], out: &mut [T]) -> Result<(), Error>
   pub fn imdct<T: Float>(x: &[T], window: &[T], out: &mut [T]) -> Result<(), Error>
 summary: "The modified discrete cosine transform of a block of 2N samples and its inverse."
-fixture: "none"
+fixture: "tests/fixtures/values.tsv function=mdct"
 formula: "X[k] = sum_n window[n]*x[n]*cos(pi/N*(n+1/2+N/2)*(k+1/2)); imdct: y[n] = 2/N * window[n] * sum_k X[k]*cos(pi/N*(n+1/2+N/2)*(k+1/2)). With a Princen-Bradley window (w[n]^2 + w[n+N]^2 = 1) the overlapped blocks add up to the signal."
 range_note: "x of even nonzero length 2N; window of the same length; out of N items (mdct) or 2N items (imdct); values finite."
 citations: []
+tolerance_factor: 64
+tolerance_rule: "abs(got - expected) <= tolerance_factor * epsilon * scale; epsilon is the tested type epsilon and scale is the generated row scale."
+tolerance_reason: "For generated half-lengths 1 to 16 and windows with magnitude at most 1, 64 eps covers reduced angles, cosine, products and at most 32 summed terms. Inverse scale includes 2/N. This is a regression limit for this fixture set, not a bound for all inputs."
 validation:
+  - route: "O"
+    what: "generated forward, inverse and error rows, f32 and f64"
+    test: "tests/trig.rs::generated_trig_fixtures"
   - route: "P"
     what: "matches the definition and overlap-add restores the signal"
     test: "tests/trig.rs::mdct_matches_definition_and_overlap_add_restores"

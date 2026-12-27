@@ -16,11 +16,17 @@ signatures: |
       std_out: &mut [T],
   ) -> Result<(), Error>
 summary: "The discrete Hartley transform by the defining sum, its inverse and the exact uncertainty form."
-fixture: "none"
+fixture: "tests/fixtures/values.tsv function=hartley"
 formula: "y[k] = sum_j x[j] * (cos(2*pi*j*k/n) + sin(2*pi*j*k/n)). Backward norm: no scale. Forward norm: scale 1/n. Ortho norm: scale 1/sqrt(n). The cost is n^2."
 range_note: "x not empty and finite; out has the length of x; std_dev of the right length, finite and not negative."
 citations: []
+tolerance_factor: 64
+tolerance_rule: "abs(got - expected) <= tolerance_factor * epsilon * scale; epsilon is the tested type epsilon and scale is the generated row scale."
+tolerance_reason: "For generated lengths 1 to 16, 64 eps covers angle rounding, two elementary functions, products, summation and norm scaling. The scale is max(1, sum abs(x) + sum std_dev); cas has magnitude at most sqrt(2). This is a regression limit for this fixture set, not a bound for all inputs."
 validation:
+  - route: "O"
+    what: "generated forward, inverse and error rows, f32 and f64"
+    test: "tests/trig.rs::generated_trig_fixtures"
   - route: "P"
     what: "definition, inverse and energy"
     test: "tests/trig.rs::hartley_definition_inverse_energy"
