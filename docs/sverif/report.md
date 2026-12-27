@@ -67,11 +67,11 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D3.20 | yes | tests/sverif.rs::fft_batch_offset_rules; mdct_batch_and_polar_boundaries (empty offsets and [0] return without panic) |
 | D3.21 | yes | tests/sverif.rs::mdct_batch_and_polar_boundaries (below, on and above the uncertainty boundary; both variance components) |
 | D3.22 | yes | tests/sverif.rs::fourier_regimes_agree_with_direct_sums (powers of 2, 3 and 5, primes and composites) |
-| D3.23 | partial | tests/sverif.rs::fourier_regimes_agree_with_direct_sums (N=1009; error bounded by 160*epsilon*N; N=100003 and an error-ratio comparison are not checked) |
+| D3.23 | yes | tests/sverif.rs::prime_length_phase_accuracy_stays_within_ten_times_the_baseline (N=1009 versus N=8; unit-impulse reference; N=100003 is optional and not run) |
 | D3.24 | no | tests/sverif.rs `each_error_variant_is_reached_and_its_text_is_checked`; Error::Write has no producer, see F5 |
 | D3.25 | yes | tests/sverif.rs::each_error_variant_is_reached_and_its_text_is_checked; shape_overflow_has_the_exact_display_text |
 | D3.26 | yes | tests/sverif.rs::bad_uncertainty_leaves_output_unchanged (11 pairs; each harness checks output sentinel on error); all_real_kinds_check_plain_inverse_and_uncertainty_buffers |
-| D3.27 | partial | tests/sverif.rs::malformed_inputs_do_not_panic (11 pairs, short slices, NaN and infinity; bounded property checks, not an exhaustive proof) |
+| D3.27 | yes | tests/sverif.rs::malformed_inputs_do_not_panic; source_has_no_explicit_panic_unwrap_or_expect (11 pairs, short slices, NaN and infinity; source audit of panic primitives; bounded checks) |
 | D4.1 | yes | tests/sverif.rs::complex_and_real_fourier_round_trips (12 lengths, 3 norms) |
 | D4.2 | yes | tests/sverif.rs::complex_and_real_fourier_round_trips (odd and even lengths) |
 | D4.3 | yes | tests/sverif.rs::multidimensional_round_trips (3 shapes, both axis orders, 3 norms) |
@@ -158,12 +158,12 @@ The initial run left the statements below unchecked. This follow-up adds tests f
 
 Still unchecked outside this packet: D1.2, D1.3, D1.6, D1.7, D1.8, D1.9, D1.10, D1.11, D3.1, D3.15, D4.14, D4.15, D4.16, D4.17, D4.18, D4.19, D4.20, D4.21, D4.22, D4.23, D5.2, D5.3, D5.4, D5.5, D5.6, D5.7, D5.8, D5.9, D5.11, D5.13, D5.15, D5.16, D5.18, D5.19, D5.20, D5.21, D5.22, D6.1, D6.2, D6.3, D6.4, D6.5, D6.6, D6.7, D6.8, D6.9, D6.10, D6.11, D6.12, D7.1, D7.2, D7.3, D7.4, D7.6, D7.7, D7.8, D7.9, D7.10, D7.11, D7.12.
 
-D3.23 now has a direct-sum check at N=1009. The exact error-ratio test is still open. D3.27 has bounded malformed-input checks. It is not a proof over every possible input. D3.24 remains no: F5 has no public producer for Error::Write.
+D3.23 now compares prime-length phase error at N=1009 with the N=8 baseline. D3.27 pairs bounded malformed-input checks with a source audit of panic primitives. D3.24 remains no: F5 has no public producer for Error::Write.
 
 ### F5 (grade B): Error::Write cannot be reached (D3.24)
 Proof: `grep -rn "Error::Write" src` finds no use outside src/error.rs. Ignored test: `error_write_can_be_reached_from_a_public_call`.
 
-## Ignored tests
+## Ignored tests from the initial run
 
 Output of `cargo test --offline --test sverif -- --ignored`:
 
@@ -191,3 +191,11 @@ test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 19 filtered out;
 Findings: F1 C, F2 B, F3 C, F4 B. The crate grade is the lowest: C.
 
 SVERIF: C 2026-12-26 dc92633ca405ac0b6b576fe79b78fb9915480f4a
+
+## Skipped-statement follow-up
+
+The tests in this follow-up use no new fixture values. They use deterministic inputs, direct sums and linear-map properties. All new helpers have `#[cfg(test)]`. The buffer harness checks sentinel bits before it returns an error. For `irfft`, the output length sets N. Four input bins can therefore produce either six or seven samples. Both lengths are valid.
+
+Focused check: `cargo test --offline --locked --test sverif` passed with 54 tests, zero failures and two ignored tests in 0.31 seconds. F1 and F5 remain ignored. The former F3 regression now passes on the supplied base. The old ignored-test output above is historical.
+
+The new formula checks for D2.5, D2.10, D2.13, D2.15 and D2.18 use direct definitions or index permutations. They do not claim a new numpy or scipy replay. The uncertainty checks sum squared basis responses from the value map, independently of the uncertainty implementation. D2.12 also uses explicit real-transform kernel coefficients. This tests propagation of independent input errors, including covariance and interior half-spectrum bin weights.

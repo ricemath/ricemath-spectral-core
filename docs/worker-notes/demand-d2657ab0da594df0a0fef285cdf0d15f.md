@@ -16,3 +16,5 @@ The expanded focused suite passed (46 tests, 2 known ignored findings) before th
 The gate found strict float-comparison lint errors in sentinel checks. Replaced them with exact bit comparisons, without adding lint exceptions.
 
 Added independent Hartley/Walsh/MDCT formula tests and documented the checks in the report. Added irfft inferred-bin checks and the explicit prime-length accuracy ratio and source panic audit.
+
+All 54 active SVERIF tests pass in 0.31 seconds. The new prime accuracy-ratio check passes; Error::Write remains the existing F5 finding. The full gate is in progress.
