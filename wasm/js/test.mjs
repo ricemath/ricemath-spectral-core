@@ -94,6 +94,62 @@ for (const r of rows('polar')) {
   done();
 }
 
+// 2b. native_wasm_bits (D4.22): the same operations and inputs as tests/sverif.rs
+// `native_wasm_bits`; the FNV-1a digest of every result byte must equal the native digest.
+{
+  const raw = (await WebAssembly.instantiate(module, {})).exports;
+  const input = (i) => ((i * 7 + 3) % 13) / 4 - 1.5;
+  const parts = [];
+  const status = (s) => assert.equal(s, 0, 'raw export failed');
+  // One call of a raw export with float width `w` (8 or 4): `make` gives the arguments.
+  const call = (name, w, inputs, outCount, scratchLen, tail) => {
+    const ptrs = [];
+    const put = (data) => {
+      const p = raw.rmw_alloc(data.byteLength);
+      new Uint8Array(raw.memory.buffer, p, data.byteLength).set(new Uint8Array(data.buffer));
+      ptrs.push([p, data.byteLength]);
+      return p;
+    };
+    const Float = w === 8 ? Float64Array : Float32Array;
+    const x = put(Float.from(inputs));
+    const outBytes = outCount * w;
+    const out = raw.rmw_alloc(outBytes);
+    const scratchBytes = scratchLen * 2 * w;
+    const scratch = scratchBytes === 0 ? 0 : raw.rmw_alloc(scratchBytes);
+    const detail = raw.rmw_alloc(512);
+    status(raw[name](x, tail.xLen, ...tail.mid, out, tail.outLen, scratch, scratchLen, detail));
+    parts.push(new Uint8Array(raw.memory.buffer, out, outBytes).slice());
+    raw.rmw_free(x, ptrs[0][1]);
+    raw.rmw_free(out, outBytes);
+    if (scratch !== 0) raw.rmw_free(scratch, scratchBytes);
+    raw.rmw_free(detail, 512);
+  };
+  const cin = Array.from({ length: 12 }, (_, i) => input(i));
+  const rin = Array.from({ length: 6 }, (_, i) => input(i));
+  for (const norm of [0, 1, 2]) {
+    for (const dir of [0, 1]) {
+      for (const [suffix, w] of [['', 8], ['_f32', 4]]) {
+        call(`rm_spectralcore_fft${suffix}`, w, cin, 12, raw.rm_spectralcore_fft_scratch_len(6),
+          { xLen: 6, mid: [dir, norm], outLen: 6 });
+      }
+    }
+    for (const kind of [1, 6]) {
+      for (const [suffix, w] of [['', 8], ['_f32', 4]]) {
+        call(`rm_spectralcore_real_transform${suffix}`, w, rin, 6, raw.rm_spectralcore_real_scratch_len(6, kind),
+          { xLen: 6, mid: [kind, norm], outLen: 6 });
+      }
+    }
+  }
+  const p = sc.polar([3, 4], [0.01, 0.02, 0.005]);
+  parts.push(new Uint8Array(Float64Array.of(p.amplitude, p.amplitudeStdDev, p.phase, p.phaseStdDev).buffer));
+  let h = 0xcbf29ce484222325n;
+  for (const part of parts) {
+    for (const b of part) h = BigInt.asUintN(64, (h ^ BigInt(b)) * 0x100000001b3n);
+  }
+  assert.equal(h.toString(16).padStart(16, '0'), '83d4e793496eeef0');
+  done();
+}
+
 // 3. Errors name the argument and the reason, and give the memory back.
 const bad = (f, argument, kind) => {
   try { f(); } catch (e) {

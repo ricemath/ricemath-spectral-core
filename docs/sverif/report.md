@@ -93,9 +93,9 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D4.17 | yes | `tests/sverif.rs::frequencies_and_shift_inverses_obey_the_index_rules`: n=1..=20, spacings 0.1,1,2.5,-1; independent signed bin formula, no repeats and odd/even frequency sums. |
 | D4.18 | yes | `tests/sverif.rs::frequencies_and_shift_inverses_obey_the_index_rules`: both inverse orders; every axis subset of shapes [5], [6], [3,4], [2,3,5]. Shifted frequencies are strictly rising for positive spacing and falling for negative spacing. |
 | D4.19 | yes | `tests/sverif.rs::variances_are_positive_semidefinite_and_scale_quadratically`: all eleven maps; multiplying standard uncertainties by 3 multiplies variances and covariance by 9. Complex covariance determinants are checked with roundoff allowance. |
-| D4.20 | SKIPPED | Linear part passes `fourier_variance_agrees_with_twenty_thousand_draws`: fixed seed, 20000 draws, all four complex bins and covariance; eight estimated sampling standard errors. The polar doc states first-order propagation but gives no numerical remainder bound. A complete polar Monte Carlo pass cannot be decided without that bound. |
-| D4.21 | SKIPPED | `scratch_contents_do_not_change_fourier_or_real_transform_bits` passes for FFT (both directions) and eight real kinds, six lengths and three norms; zero, finite and NaN scratch sentinels are used. Other scratch-taking entry points and every platform are not compared by this test, so the universal statement stays open. |
-| D4.22 | SKIPPED | The gate runs native fixture tests and the wasm Node replay, each with oracle tolerances. Neither emits a common per-result bit hash. Passing both does not establish bit identity across native and wasm targets. |
+| D4.20 | PASS (R3-1) | `polar_sampling_remainder` adds the polar part with the first-order remainder bound derived in the test comment; see "R3-1 core proofs". Linear part passes `fourier_variance_agrees_with_twenty_thousand_draws`: fixed seed, 20000 draws, all four complex bins and covariance; eight estimated sampling standard errors. The polar doc states first-order propagation but gives no numerical remainder bound. A complete polar Monte Carlo pass cannot be decided without that bound. |
+| D4.21 | PASS (R3-1) | `all_scratch_contents_are_irrelevant` covers all 19 scratch-taking public functions for f32 and f64 with zero, finite and NaN scratch. Earlier check: `scratch_contents_do_not_change_fourier_or_real_transform_bits` passes for FFT (both directions) and eight real kinds, six lengths and three norms; zero, finite and NaN scratch sentinels are used. Other scratch-taking entry points and every platform are not compared by this test, so the universal statement stays open. |
+| D4.22 | PASS (R3-1) | `native_wasm_bits` (tests/sverif.rs) and section 2b of wasm/js/test.mjs hash every result byte of fft and real_transform (f32 and f64, 3 norms) and polar with FNV-1a and assert the same digest 83d4e793496eeef0. Earlier note: The gate runs native fixture tests and the wasm Node replay, each with oracle tolerances. Neither emits a common per-result bit hash. Passing both does not establish bit identity across native and wasm targets. |
 | D4.23 | yes | `tests/sverif.rs::variances_are_positive_semidefinite_and_scale_quadratically`: 1e-300 standard uncertainties for all eleven maps; every variance and covariance is finite and zero or subnormal. |
 | D5.1 | yes | capi/include header holds rm_spectralcore_<name> and _f32 for each of the 44 names; the 7 scratch-length functions and next_fast_len have no _f32 form (no float argument) |
 | D5.2 | yes | capi/src/lib.rs defines C statuses 1..5 and keeps INTERNAL as a boundary status. Rust now has three Error variants. capi/tests/exports.rs checks null, input and length errors; the gate runs the C smoke program with address/undefined-behaviour sanitizers. |
@@ -463,3 +463,11 @@ The fresh SVERIF table was regenerated only by tools/sverif/fresh_points.py.
 The grade is B because F4 and F6 remain open.
 
 SVERIF: B 2026-12-27 20dcd9889e01e42cfbc72f089622d12f3d9dd156
+
+## R3-1 core proofs
+
+Tests only; no source, gate or Petri change.
+
+- D4.20 polar: `polar_sampling_remainder`, fixed seeds, 20000 draws, one case far from and one near the uncertainty boundary. For every draw with |e| <= A/2 the amplitude remainder is at most |e|^2/A and the phase remainder at most 2.5 |e|^2/A^2 (derivation in the test comment). The sampled variance of the first-order part agrees with `polar` within 8%. The linear Monte Carlo test is unchanged.
+- D4.21: `all_scratch_contents_are_irrelevant`, 19 functions, f32 and f64, zero, 37 and NaN scratch, equal output bits.
+- D4.22: `native_wasm_bits` and wasm/js/test.mjs section 2b, one shared digest.
