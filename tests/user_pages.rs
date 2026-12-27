@@ -75,3 +75,71 @@ fn quick_start_prints_what_the_readme_shows() {
     let text = fs::read_to_string(format!("{}/README.md", root())).expect("README");
     assert!(text.contains("```text\n3.000 0.000\n-1.000 -0.000\n```"));
 }
+
+fn read(path: &str) -> String {
+    std::fs::read_to_string(format!("{}/{path}", root())).expect("file is readable")
+}
+
+#[test]
+fn public_function_docs() {
+    let src = read("src/trig.rs");
+    for name in [
+        "hartley",
+        "inverse_hartley",
+        "hartley_u",
+        "mdct",
+        "imdct",
+        "walsh_hadamard",
+        "inverse_walsh_hadamard",
+    ] {
+        let at = src
+            .find(&format!("pub fn {name}<"))
+            .expect("function is in the module");
+        let doc: Vec<&str> = src[..at]
+            .lines()
+            .rev()
+            .take_while(|l| l.starts_with("///"))
+            .collect();
+        let doc = doc.join("\n");
+        for part in ["# Units", "# Float rule", "# Errors", "```"] {
+            assert!(doc.contains(part), "{name} doc has no {part}");
+        }
+        assert!(
+            doc.contains("unchanged"),
+            "{name} doc does not say that out is unchanged"
+        );
+    }
+    assert!(src.contains("# Uncertainty assumptions"));
+    assert!(src.contains("independent"));
+}
+
+#[test]
+fn scope_and_binding_docs() {
+    let readme = read("README.md");
+    let plan = read("PLAN.md");
+    for name in [
+        "hartley",
+        "inverse_hartley",
+        "hartley_u",
+        "mdct",
+        "imdct",
+        "walsh_hadamard",
+        "inverse_walsh_hadamard",
+    ] {
+        assert!(readme.contains(&format!("`{name}`")), "README lacks {name}");
+        assert!(plan.contains(name), "PLAN lacks {name}");
+    }
+    for name in ["hfft", "ihfft", "fht", "ifht", "prev_fast_len"] {
+        assert!(plan.contains(name), "PLAN scope inventory lacks {name}");
+    }
+    assert!(!plan.contains("Status: seeded"));
+}
+
+#[test]
+fn document_wording() {
+    for path in ["README.md", "PLAN.md"] {
+        let text = read(path);
+        assert!(!text.contains("public domain"), "{path} says public domain");
+        assert!(!text.contains("TODO"), "{path} has a TODO");
+    }
+}

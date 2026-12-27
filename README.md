@@ -50,6 +50,7 @@ The page with every function, drawings and word explanations is [docs/pages/func
 - `fft`, `fft_u`, `rfft`, `rfft_u`, `irfft`, `irfft_u`, `fft_scratch_len`, `next_fast_len`
 - `fftn`, `fftn_u`, `fftn_scratch_len`, `rfftn`, `rfftn_u`, `irfftn`, `irfftn_u`, `rfftn_scratch_len`, `irfftn_scratch_len`, `fftfreq`, `rfftfreq`, `fftshift`, `ifftshift`
 - `AxisKind`, `transform_axes`, `transform_axes_u`, `transform_axes_scratch_len`, `fft_batch`, `fft_batch_u`, `fft_batch_scratch_len`
+- `hartley`, `inverse_hartley`, `hartley_u`, `mdct`, `imdct`, `walsh_hadamard`, `inverse_walsh_hadamard`, type `WalshOrder`
 - `dft_direct`, `dft_direct_u`, `polar`, types `Complex`, `ComplexVariance`, `Direction` and `Norm`
 
 ## C library
