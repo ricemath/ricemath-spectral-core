@@ -16,3 +16,4 @@ C# and workspace Rust checks passed again. The fixed gate is now compiling and t
 The fixed package replay passed all 141 tests. The gate passed no_std and Excel, then Go staticcheck failed on the read-only default cache. I will rerun with XDG_CACHE_HOME in a writable temporary directory, as the existing report describes.
 The final gate run uses a writable temporary XDG cache. The package replay fix remains in place, and all acceptance tests passed in the focused run.
 The writable-cache gate run passed the initial language checks and is continuing through R, Java and C#. No additional source changes are needed.
+R and Java passed with the writable cache; C# also built without warnings. The gate is continuing toward the fresh package replay and Go analysis.
