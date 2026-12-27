@@ -14,3 +14,4 @@ The second gate run has passed lint, C checks and wasm replay. Package targets n
 The second gate run passed COBOL, Python, R and Java. C# is running; the next decisive check is the package replay with the fresh target directory.
 C# and workspace Rust checks passed again. The fixed gate is now compiling and testing the packaged crate in a fresh target directory.
 The fixed package replay passed all 141 tests. The gate passed no_std and Excel, then Go staticcheck failed on the read-only default cache. I will rerun with XDG_CACHE_HOME in a writable temporary directory, as the existing report describes.
+The final gate run uses a writable temporary XDG cache. The package replay fix remains in place, and all acceptance tests passed in the focused run.
