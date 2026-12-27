@@ -3231,3 +3231,30 @@ fn repeated_and_out_of_range_axes_are_rejected() {
         assert!(real.iter().all(|v| v.to_bits() == 37.0_f64.to_bits()));
     }
 }
+
+// D3.1: shared harness checks sentinel bits whenever the public call fails.
+#[test]
+fn empty_transform_inputs_leave_output_unchanged() {
+    for c in linear_cases() {
+        for uncertainty in [None, Some(&[][..])] {
+            let error = (c.call)(&[], uncertainty, c.output, c.output, c.scratch).unwrap_err();
+            assert!(
+                matches!(error, Error::InvalidInput { .. } | Error::Length { .. }),
+                "{}: {error}",
+                c.name
+            );
+        }
+    }
+    let mut out = [37.0_f64; 4];
+    assert!(ricemath_spectral_core::inverse_hartley(&[], Norm::Backward, &mut out).is_err());
+    for order in [WalshOrder::Natural, WalshOrder::Sequency] {
+        assert!(walsh_hadamard(&[], order, Norm::Backward, &mut out).is_err());
+        assert!(
+            ricemath_spectral_core::inverse_walsh_hadamard(&[], order, Norm::Backward, &mut out)
+                .is_err()
+        );
+    }
+    assert!(mdct(&[], &[], &mut out).is_err());
+    assert!(ricemath_spectral_core::imdct(&[], &[], &mut out).is_err());
+    assert!(out.iter().all(|v| v.to_bits() == 37.0_f64.to_bits()));
+}
