@@ -19,6 +19,6 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />
-    <None Include="$(NativeDir)/**/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)" Condition="'$(NativeDir)' != '' And Exists('$(NativeDir)')" />
+    <None Include="$(NativeDir)/**/*" Pack="true" PackagePath="runtimes" Condition="'$(NativeDir)' != '' And Exists('$(NativeDir)')" />
   </ItemGroup>
 </Project>

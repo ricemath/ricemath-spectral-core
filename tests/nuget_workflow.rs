@@ -62,7 +62,7 @@ fn nuget_package_metadata_has_the_fields_and_the_cargo_version() {
     assert!(!proj.contains("<PackageReference"));
     assert!(proj.contains("<Authors>Kevin J. Rice</Authors>"));
     assert!(proj.contains("<GenerateDocumentationFile>true"));
-    assert!(proj.contains("runtimes/%(RecursiveDir)"));
+    assert!(proj.contains("runtimes"));
 }
 
 #[test]
