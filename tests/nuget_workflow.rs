@@ -35,7 +35,13 @@ fn nuget_workflow_pins_actions_and_publishes_only_on_a_version_tag() {
     for forbidden in ["environment:", "secrets.", "nuget push", "NUGET_API_KEY"] {
         assert!(!wf.contains(forbidden), "publish text: {forbidden}");
     }
-    for rid in ["linux-x64", "linux-arm64", "osx-x64", "osx-arm64", "win-x64"] {
+    for rid in [
+        "linux-x64",
+        "linux-arm64",
+        "osx-x64",
+        "osx-arm64",
+        "win-x64",
+    ] {
         assert!(wf.contains(rid), "missing {rid}");
     }
 }
