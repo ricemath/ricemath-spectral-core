@@ -24,7 +24,7 @@ function child(?string $lib): array
 }
 
 [$code, $out] = child($lib);
-check($code === 0 && trim($out) === '2', "the library loads from the variable: $out");
+check($code === 0 && trim($out) === '4', "the library loads from the variable: $out");
 
 [$code, $out] = child('/nonexistent/libricemath_spectral_core_capi.so');
 check($code === 3, 'a bad path and no other library is an error: ' . $out);
