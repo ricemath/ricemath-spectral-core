@@ -20,6 +20,17 @@ What you can do with it:
 cargo add ricemath-spectral-core
 ```
 
+### Without the standard library
+
+The default build has the feature `std`. This library has no feature that you must select. The feature `std` is on by default, and the library has no code that needs it today, so it gives no function. For a system without the standard library, such as a small chip, turn the default off in `Cargo.toml`:
+
+```toml
+[dependencies]
+ricemath-spectral-core = { version = "0.1.0", default-features = false }
+```
+
+The library has no other features that you can select.
+
 ## Quick start
 
 ```rust

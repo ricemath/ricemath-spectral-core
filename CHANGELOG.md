@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Documentation only: `README.md` and the crate text of `src/lib.rs` show the dependency line with `default-features = false` for a system without the standard library, and say what the feature `std` gives (no code today). The library has no other feature to select.
 - Pages for Kotlin, PHP, Swift and Visual Basic (packages in preparation), the plain names in the Languages line, and a gate step for each folder.
 - The C shared library now names its file, not the build folder, so a program that links with it starts on another Mac or Linux machine.
 - Node examples on the npm page now load the wasm file from the installed package.
