@@ -23,7 +23,7 @@ final class BehaviourTests: XCTestCase {
         let c: [Double] = [1, 0, 2, 0, 3, 0, 4, 0]
         close(try fftn(try fftn(c, shape: shape, axes: axes, .forward, .backward), shape: shape, axes: axes, .inverse,
             .backward), c)
-        close(try irfftn(try rfftn([1, 2, 3, 4], shape: shape, axes: axes, .backward), shape: shape, axes: axes,
+        close(try irfftn(try rfftn([1, 2, 3, 4] as [Double], shape: shape, axes: axes, .backward), shape: shape, axes: axes,
             .backward), [1, 2, 3, 4])
     }
 
@@ -39,11 +39,11 @@ final class BehaviourTests: XCTestCase {
         let x: [Double] = [0, 0, 1, 0, 2, 0, 3, 0]
         close(try ifftshift(try fftshift(x, shape: [4], axes: [0]), shape: [4], axes: [0]), x)
         XCTAssertEqual(try fftshift(x, shape: [4], axes: [0]), [2, 0, 3, 0, 0, 0, 1, 0])
-        let batch = try fftBatch([1, 0, 2, 0, 3, 0], offsets: [0, 2, 3], .forward, .backward)
+        let batch = try fftBatch([1, 0, 2, 0, 3, 0] as [Double], offsets: [0, 2, 3], .forward, .backward)
         close(batch, [3, 0, -1, 0, 3, 0])
         let w = [Double](repeating: 1, count: 8)
-        XCTAssertEqual(try mdct([1, 2, 3, 4, 5, 6, 7, 8], window: w).count, 4)
-        XCTAssertEqual(try imdct([1, 2, 3, 4], window: [Double](repeating: 1, count: 8)).count, 8)
+        XCTAssertEqual(try mdct([1, 2, 3, 4, 5, 6, 7, 8] as [Double], window: w).count, 4)
+        XCTAssertEqual(try imdct([1, 2, 3, 4] as [Double], window: [Double](repeating: 1, count: 8)).count, 8)
     }
 
     func testUncertaintyCalls() throws {
@@ -52,9 +52,9 @@ final class BehaviourTests: XCTestCase {
         XCTAssertEqual(r.values, [3, 0, -1, 0])
         XCTAssertEqual(r.variance.count, 6)
         XCTAssertEqual(r.variance[0], 0.5, accuracy: 1e-12)
-        let real = try hartleyU([1, 2, 3, 4], stdDev: [0.1], .backward)
+        let real = try hartleyU([1, 2, 3, 4] as [Double], stdDev: [0.1], .backward)
         XCTAssertEqual(real.stdDev.count, 4)
-        XCTAssertEqual(try irfftU([1, 0, 0, 0, 0, 0], stdDev: [0.1, 0.1], .backward, n: 4).values.count, 4)
+        XCTAssertEqual(try irfftU([1, 0, 0, 0, 0, 0] as [Double], stdDev: [0.1, 0.1], .backward, n: 4).values.count, 4)
     }
 
     func testPolarResult() throws {
