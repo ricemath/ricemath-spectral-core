@@ -1,0 +1,1 @@
+Plan: build kotlin wrapper over Java, TestMain, gate.sh, README. Start by reading AGENTS.md, java layout.
