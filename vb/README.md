@@ -40,7 +40,12 @@ End Module
 Output:
 
 ```text
-OUTPUT```
+y[0] = 10.000+0.000i, variance 1.000 1.000 0.000
+y[1] = -2.000+2.000i, variance 1.000 1.000 0.000
+y[2] = -2.000+0.000i, variance 1.000 1.000 0.000
+y[3] = -2.000-2.000i, variance 1.000 1.000 0.000
+InvalidInput std_dev must be finite and not negative
+```
 
 ## Errors
 
