@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>RiceMath.SpectralCore.Vb.Tests</AssemblyName>
+    <RootNamespace>RiceMath.SpectralCore.Vb.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../csharp/src/RiceMath.SpectralCore.csproj" />
+  </ItemGroup>
+</Project>
