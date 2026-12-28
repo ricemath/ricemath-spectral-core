@@ -1,1 +1,0 @@
-- fmt fix in tests/nuget_workflow.rs via cargo fmt
