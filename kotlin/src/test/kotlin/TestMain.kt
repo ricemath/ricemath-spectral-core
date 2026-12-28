@@ -189,7 +189,7 @@ private fun page(root: String) {
     val names = headerNames(root)
     val tsv = File("$root/kotlin/not-in-this-package.tsv").readLines().filter { it.isNotBlank() }.map { it.split("\t")[0] }
     for (n in tsv) if (!page.contains("`$n`")) fail("the page has no line for $n")
-    val methods = Class.forName("com.ricemath.spectralcore.kotlin.SpectralCoreKt").methods.map { it.name }.filter { !it.contains('$') }.toSortedSet()
+    val methods = Class.forName("com.ricemath.spectralcore.kotlin.SpectralCoreKt").declaredMethods.filter { java.lang.reflect.Modifier.isPublic(it.modifiers) }.map { it.name }.filter { !it.contains('$') }.toSortedSet()
     for (m in methods) if (!page.contains("`$m`")) fail("the page has no line for $m")
     if (names.isEmpty()) fail("no function in the headers")
     for (h in listOf("## Install", "## Example", "## Errors", "## Release notes")) if (!page.contains(h)) fail("the page has no $h")
