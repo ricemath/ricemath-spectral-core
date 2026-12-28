@@ -158,7 +158,7 @@ private fun replay(root: String) {
         doubleArrayOf(10.0, 0.0, -2.0, 0.0, -4.0, 0.0, 0.0, 0.0), 4.0, 10.0, "rfftn")
     val none = headerNames(root).filter { it !in seen }
     println("replay ok: $count rows")
-    println("no replay data in tests/fixtures/values.tsv (not a failure; the three examples above check three of them): " + none.joinToString(", "))
+    println("no replay data in tests/fixtures/values.tsv (not a failure; three examples check some of them): " + none.joinToString(", "))
 }
 
 private fun errors() {
@@ -189,7 +189,7 @@ private fun page(root: String) {
     val names = headerNames(root)
     val tsv = File("$root/kotlin/not-in-this-package.tsv").readLines().filter { it.isNotBlank() }.map { it.split("\t")[0] }
     for (n in tsv) if (!page.contains("`$n`")) fail("the page has no line for $n")
-    val methods = Class.forName("com.ricemath.spectralcore.kotlin.SpectralCoreKt").methods.map { it.name }.toSortedSet()
+    val methods = Class.forName("com.ricemath.spectralcore.kotlin.SpectralCoreKt").methods.map { it.name }.filter { !it.contains('$') }.toSortedSet()
     for (m in methods) if (!page.contains("`$m`")) fail("the page has no line for $m")
     if (names.isEmpty()) fail("no function in the headers")
     for (h in listOf("## Install", "## Example", "## Errors", "## Release notes")) if (!page.contains(h)) fail("the page has no $h")
