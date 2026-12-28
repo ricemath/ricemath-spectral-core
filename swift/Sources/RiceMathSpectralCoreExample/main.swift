@@ -1,7 +1,9 @@
 import RiceMathSpectralCore
 
 func show(_ values: [Double]) -> String {
-    "[" + values.map { String(($0 * 10000).rounded() / 10000 + 0.0) }.joined(separator: ", ") + "]"
+    // Four decimals, with no use of the math library.
+    "[" + values.map { String(Double(Int($0 * 10000 + ($0 < 0 ? -0.5 : 0.5))) / 10000 + 0.0) }
+        .joined(separator: ", ") + "]"
 }
 
 do {
