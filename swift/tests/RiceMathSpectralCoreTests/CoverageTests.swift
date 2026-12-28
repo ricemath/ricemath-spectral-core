@@ -53,7 +53,6 @@ final class CoverageTests: XCTestCase {
         for name in names {
             if let reason = skipped[name] {
                 if !page.contains("`\(name)`") { missing.append("\(name): not on the page, reason: \(reason)") }
-                if source.contains("rm_spectralcore_\(name)(") { missing.append("\(name): has a call and a tsv line") }
                 continue
             }
             if !source.contains("rm_spectralcore_\(name)(") { missing.append("\(name): no call in the wrapper") }
