@@ -2,15 +2,44 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-spectral-core/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-spectral-core/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-spectral-core/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-spectral-core/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-spectral-core/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-spectral-core/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-spectral-core/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-spectral-core/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-spectral-core/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-spectral-core/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-spectral-core/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-spectral-core/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-spectral-core/blob/main/vb/README.md)
 
-Fourier, cosine and sine transforms for Python, with exact output uncertainties. It follows the numpy conventions. It has no dependency: it calls the C library of `ricemath-spectral-core` with `ctypes`. Python 3.10 or later. Licence: MIT OR Apache-2.0. This package is not published yet.
+Fourier, cosine and sine transforms for Python, with exact output uncertainties. It follows the numpy conventions. It has no dependency: it calls the C library of `ricemath-spectral-core` with `ctypes`. Python 3.10 or later. Licence: MIT OR Apache-2.0.
 
 ## Install
 
-The wheel holds the C library in `pyrmathspectralcore/_lib/`. To build a wheel from this repository:
+Install the release from PyPI:
 
-1. `cargo build --release --manifest-path capi/Cargo.toml`
-2. Copy `target/release/libricemath_spectral_core_capi.so` (or `.dylib`, `.dll`) to `python/pyrmathspectralcore/_lib/`.
-3. In `python/`, run `python -m build` (or `pip install .`).
+```bash
+pip install pyrmathspectralcore
+```
+
+The release on PyPI can have fewer functions than this page.
+
+### Build from the source
+
+Run these steps in order from the root of a fresh clone of this repository. The folder `python/pyrmathspectralcore/_lib/` is not in git, so step 2 creates it.
+
+1. Build the C library:
+
+   ```bash
+   cargo build --release --manifest-path capi/Cargo.toml
+   ```
+
+2. Copy the C library into the package, and the licence file `NOTICE` next to the package (use `.dylib` on macOS or `.dll` on Windows):
+
+   ```bash
+   mkdir -p python/pyrmathspectralcore/_lib
+   cp target/release/libricemath_spectral_core_capi.so python/pyrmathspectralcore/_lib/
+   cp NOTICE python/
+   ```
+
+3. Build the wheel:
+
+   ```bash
+   cd python
+   python -m build
+   ```
+
+   Or run `pip install .` in `python/` instead.
 
 In a checkout, the package also finds `target/release`. Set `PYRMATHSPECTRALCORE_LIB` to use another file.
 
