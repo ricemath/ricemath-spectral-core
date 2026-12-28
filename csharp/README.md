@@ -157,9 +157,9 @@ The package holds the C library in `runtimes/<rid>/native/` for these platforms:
 - osx-x64
 - osx-arm64
 - win-x64
-- win-arm64
 
-`.github/workflows/c-release.yml` builds all six. No listed platform is missing.
+`.github/workflows/nuget.yml` builds all five. No listed platform is missing.
+The .NET loader finds the file in `runtimes/<rid>/native/` with no setting.
 Other platforms (for example linux-musl) are not built.
 For one of them, build the C library and set `RICEMATH_SPECTRAL_CORE_LIB` to its path.
 

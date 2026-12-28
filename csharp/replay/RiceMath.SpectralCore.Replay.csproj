@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The replay of csharp/tests, built against the NuGet package from a local folder. No project reference. -->
+  <!-- Old replay project. csharp/pack.sh now writes its own replay project under target/csharp/pkgtest. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>RiceMath.SpectralCore.Replay</AssemblyName>

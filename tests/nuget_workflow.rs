@@ -30,21 +30,12 @@ fn nuget_workflow_pins_actions_and_publishes_only_on_a_version_tag() {
     }
     assert!(count >= 4);
     assert!(wf.contains("tags: ['v*']"));
-    assert!(wf.contains("environment: nuget"));
-    assert_eq!(
-        wf.matches("startsWith(github.ref, 'refs/tags/v')").count(),
-        1
-    );
-    assert!(wf.contains("is not set"));
-    assert!(wf.contains("is already on NuGet"));
-    for rid in [
-        "linux-x64",
-        "linux-arm64",
-        "osx-x64",
-        "osx-arm64",
-        "win-x64",
-        "win-arm64",
-    ] {
+    assert!(wf.contains("name: nuget-package"));
+    assert!(wf.contains("bash csharp/pack.sh"));
+    for forbidden in ["environment:", "secrets.", "nuget push", "NUGET_API_KEY"] {
+        assert!(!wf.contains(forbidden), "publish text: {forbidden}");
+    }
+    for rid in ["linux-x64", "linux-arm64", "osx-x64", "osx-arm64", "win-x64"] {
         assert!(wf.contains(rid), "missing {rid}");
     }
 }
@@ -69,4 +60,17 @@ fn nuget_package_metadata_has_the_fields_and_the_cargo_version() {
         assert!(proj.contains(field), "missing {field}");
     }
     assert!(!proj.contains("<PackageReference"));
+    assert!(proj.contains("<Authors>Kevin J. Rice</Authors>"));
+    assert!(proj.contains("<GenerateDocumentationFile>true"));
+    assert!(proj.contains("runtimes/%(RecursiveDir)"));
+}
+
+#[test]
+fn gate_runs_the_pack_script_and_the_script_replays_the_fixtures() {
+    let gate = read("tools/gate.sh");
+    assert!(gate.contains("bash csharp/pack.sh"));
+    let pack = read("csharp/pack.sh");
+    assert!(pack.contains("dotnet pack csharp/src"));
+    assert!(pack.contains("PackageReplay.dll"));
+    assert!(pack.contains("unset RICEMATH_SPECTRAL_CORE_LIB"));
 }

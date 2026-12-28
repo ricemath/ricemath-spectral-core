@@ -131,7 +131,7 @@ fi
 step "C# package: dotnet pack, then the replay against the package only"
 if have dotnet; then
   cargo build --offline --locked $J --release -p ricemath-spectral-core-capi
-  bash csharp/pack-test.sh
+  bash csharp/pack.sh
 else
   echo "SKIPPED: dotnet is not installed"
 fi
