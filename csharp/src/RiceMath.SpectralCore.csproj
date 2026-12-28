@@ -6,7 +6,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>RiceMath.SpectralCore</PackageId>
     <Version>0.1.0</Version>
-    <Authors>RiceMath</Authors>
+    <Authors>Kevin J. Rice</Authors>
     <Description>Fourier, cosine and sine transforms with exact output uncertainties. Calls the C library of ricemath-spectral-core.</Description>
     <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
@@ -14,12 +14,11 @@
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>fft;dct;dst;uncertainty</PackageTags>
-    <!-- The folder that holds runtimes/&lt;rid&gt;/native/. The gate and nuget.yml fill it. -->
-    <NativeStage Condition="'$(NativeStage)' == ''">$(MSBuildThisFileDirectory)../../target/csharp/stage</NativeStage>
-    <PackageOutputPath Condition="'$(PackageOutputPath)' == ''">$(MSBuildThisFileDirectory)../../target/csharp/pack</PackageOutputPath>
+    <!-- NativeDir holds &lt;rid&gt;/native/&lt;file&gt; for each platform. csharp/pack.sh and nuget.yml fill it. -->
+    <PackageOutputPath Condition="'$(PackageOutputPath)' == ''">$(MSBuildThisFileDirectory)../../target/csharp/pkg</PackageOutputPath>
   </PropertyGroup>
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />
-    <None Include="$(NativeStage)/runtimes/**/*" Pack="true" PackagePath="runtimes" Condition="Exists('$(NativeStage)/runtimes')" />
+    <None Include="$(NativeDir)/**/*" Pack="true" PackagePath="runtimes" Condition="'$(NativeDir)' != '' And Exists('$(NativeDir)')" />
   </ItemGroup>
 </Project>
