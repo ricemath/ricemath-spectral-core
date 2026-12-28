@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The PHP package: lint each file, run the tests and the example of the page with the built C library.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "${BASH_SOURCE[0]%/*}/.."
 
 command -v php >/dev/null 2>&1 || { echo "SKIPPED: PHP: php is not installed, nothing was tested"; exit 0; }
 if ! php -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);'; then
