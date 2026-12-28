@@ -110,7 +110,7 @@ TABLES = (
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SKIP = {"target", ".git", "node_modules"}
+SKIP = {"target", ".git", "node_modules", ".build"}
 
 
 def files(root: Path) -> Iterator[Path]:
