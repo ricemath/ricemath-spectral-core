@@ -1,0 +1,15 @@
+{
+    "name": "ricemath/spectral-core",
+    "description": "Fourier, cosine and sine transforms with exact output uncertainties. PHP package over the ricemath-spectral-core C library, with FFI.",
+    "type": "library",
+    "license": ["MIT", "Apache-2.0"],
+    "require": {
+        "php": ">=8.2",
+        "ext-ffi": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "RiceMath\\SpectralCore\\": "src/"
+        }
+    }
+}
