@@ -1,0 +1,7 @@
+fft_scratch_len	The functions size their own buffers.
+real_scratch_len	The functions size their own buffers.
+fftn_scratch_len	The functions size their own buffers.
+rfftn_scratch_len	The functions size their own buffers.
+irfftn_scratch_len	The functions size their own buffers.
+transform_axes_scratch_len	The functions size their own buffers.
+fft_batch_scratch_len	The functions size their own buffers.
