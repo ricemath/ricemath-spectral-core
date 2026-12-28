@@ -34,8 +34,13 @@ final class ErrorTests: XCTestCase {
         }
     }
 
-    func testEmptyInputGivesEmptyResult() throws {
-        XCTAssertEqual(try fft([] as [Double], .forward, .backward), [])
-        XCTAssertEqual(try rfft([] as [Float], .backward), [])
+    func testEmptyInputIsALengthError() {
+        // The library refuses an empty array; the error names the argument.
+        XCTAssertThrowsError(try fft([] as [Double], .forward, .backward)) { error in
+            XCTAssertEqual((error as? SpectralError)?.kind, .length)
+        }
+        XCTAssertThrowsError(try rfft([] as [Float], .backward)) { error in
+            XCTAssertEqual((error as? SpectralError)?.kind, .length)
+        }
     }
 }

@@ -118,8 +118,6 @@ Choices are enums: `Direction` (`.forward`, `.inverse`), `Norm` (`.backward`, `.
 
 The note for `polar`: it gives the amplitude and the phase with standard deviations from the first derivative. It throws for a value that is zero. The standard deviation is the square root of the variance of the input, so give the variances (the squares), not the standard deviations.
 
-Some `bulk` calls of the C library work on a whole column. In this release the `batch` calls `fftBatch` and `fftBatchU` are the calls of this kind.
-
 The real transforms use the unnormalised form of `scipy.fft`.
 
 ### Functions with no Swift function
