@@ -74,7 +74,8 @@ fn nuget_package_metadata_has_the_fields_and_the_cargo_version() {
 #[test]
 fn gate_runs_the_pack_script_and_the_script_replays_the_fixtures() {
     let gate = read("tools/gate.sh");
-    assert!(gate.contains("bash csharp/pack.sh"));
+    assert!(gate.contains("bash csharp/pack-test.sh"));
+    assert!(read("csharp/pack-test.sh").contains("pack.sh"));
     let pack = read("csharp/pack.sh");
     assert!(pack.contains("dotnet pack csharp/src"));
     assert!(pack.contains("PackageReplay.dll"));
