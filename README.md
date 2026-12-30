@@ -98,7 +98,7 @@ MIT OR Apache-2.0. See `PROVENANCE.md` for the sources.
 The [COBOL binding](cobol/README.md) calls the C library with GnuCOBOL 3 or later.
 Its copybooks cover both float widths and the uncertainty functions.
 
-The [bibliography](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/pages/bibliography.md) names the source of each function.
+The [bibliography](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/bibliography/README.md) names the source of each function.
 
 ## Release notes
 
