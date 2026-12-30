@@ -20,8 +20,7 @@ GAP_WORDS = {
     "via": "read through another work",
     "direct": "read",
 }
-START = "<!-- bibliography:start -->"
-END = "<!-- bibliography:end -->"
+MADE = ("docs/bibliography/works.bib", "docs/pages/bibliography.md")
 
 
 def slug(heading):
@@ -340,16 +339,6 @@ def rewrite_functions_page(reg, text):
     return "\n".join(out).rstrip("\n") + "\n"
 
 
-def readme_text(reg, text):
-    total = len(reg.src)
-    done = sum(1 for n in reg.src if reg.complete(n))
-    line = (f"{START}\nSources: {done} of {total} public functions show a complete source and method; "
-            f"{len(reg.gaps)} stay in the gap list. See [the bibliography](docs/pages/bibliography.md).\n{END}")
-    if START in text and END in text:
-        return re.sub(re.escape(START) + r".*?" + re.escape(END), lambda _: line, text, flags=re.DOTALL)
-    return text.rstrip("\n") + "\n\n" + line + "\n"
-
-
 def expected(reg):
     """Every generated file: relative path -> text."""
     root = reg.root
@@ -363,8 +352,6 @@ def expected(reg):
     fp = root / "docs" / "pages" / "functions.md"
     if fp.exists():
         files["docs/pages/functions.md"] = rewrite_functions_page(reg, fp.read_text())
-    rp = root / "README.md"
-    files["README.md"] = readme_text(reg, rp.read_text() if rp.exists() else "# README\n")
     return files
 
 
@@ -376,11 +363,14 @@ def main() -> int:
     args = ap.parse_args()
     reg = Register(Path(args.root))
     files = expected(reg)
+    for rel in MADE:
+        (reg.root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (reg.root / rel).write_text(files.pop(rel))
     if args.write:
         for rel, text in files.items():
             (reg.root / rel).parent.mkdir(parents=True, exist_ok=True)
             (reg.root / rel).write_text(text)
-        print(f"bibliography: wrote {len(files)} files")
+        print(f"bibliography: wrote {len(files) + len(MADE)} files")
         return 0
     errs = check_register(reg)
     for rel, text in sorted(files.items()):
