@@ -14,6 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BLOCK = re.compile(r"```c\n(.*?)```\n+(?:Output:\n+```text\n(.*?)```)?", re.DOTALL)
+
+
 def main() -> None:
     """Check each program of the page."""
     library = Path(sys.argv[1]).resolve()
@@ -32,8 +34,11 @@ def main() -> None:
                 [
                     "/bin/sh",
                     "-c",
-                    "exec cc -std=c99 -Wall -Wextra -Werror -pedantic"
-                    ' -I "$RM_INCLUDE" "$RM_SOURCE" "$RM_LIBRARY" -ldl -lpthread -lm -o "$RM_BINARY"',
+                    (
+                        "exec cc -std=c99 -Wall -Wextra -Werror -pedantic"
+                        ' -I "$RM_INCLUDE" "$RM_SOURCE" "$RM_LIBRARY"'
+                        ' -ldl -lpthread -lm -o "$RM_BINARY"'
+                    ),
                 ],
                 env=env,
                 capture_output=True,
