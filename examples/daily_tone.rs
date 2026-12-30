@@ -1,7 +1,7 @@
 //! Daily work 1: find the tone in a vibration recording.
 
+use core::error::Error;
 use ricemath_spectral_core::{Complex, Norm, fft_scratch_len, rfft, rfftfreq};
-use std::error::Error;
 use std::io::Write as _;
 
 fn main() -> Result<(), Box<dyn Error>> {

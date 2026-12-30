@@ -1,7 +1,7 @@
 //! Daily work 2: put error bars on a measured spectrum.
 
+use core::error::Error;
 use ricemath_spectral_core::{Complex, ComplexVariance, Direction, Norm, fft_scratch_len, fft_u};
-use std::error::Error;
 use std::io::Write as _;
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -9,7 +9,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     let x = [1.0_f64, 2.0, 3.0, 4.0].map(|v| Complex::new(v, 0.0));
     let std_dev = [Complex::new(0.1_f64, 0.0); 4];
     let mut bins = [Complex::ZERO; 4];
-    let mut variance = [ComplexVariance { re: 0.0, im: 0.0, covariance: 0.0 }; 4];
+    let mut variance = [ComplexVariance {
+        re: 0.0,
+        im: 0.0,
+        covariance: 0.0,
+    }; 4];
     let mut scratch = vec![Complex::ZERO; fft_scratch_len(4)];
     fft_u(
         &x,

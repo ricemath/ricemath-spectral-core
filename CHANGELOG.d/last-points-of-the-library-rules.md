@@ -1,0 +1,1 @@
+- A page of three complete examples from daily work (`docs/pages/examples.md`, `examples/daily_*.rs`); a test runs each one and compares its output with the page.
