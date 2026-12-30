@@ -60,7 +60,7 @@ fn flat(list: &[Complex<f64>]) -> Vec<f64> {
 fn zs(v: &[f64; 8], n: usize) -> Vec<Complex<f64>> {
     (0..n)
         .map(|i| Complex {
-            re: v[i % 8] + 0.1 * i as f64,
+            re: v[i % 8] + 0.1 * f64::from(u32::try_from(i).unwrap()),
             im: v[(3 * i + 1) % 8],
         })
         .collect()
@@ -279,9 +279,9 @@ fn hartley_and_walsh_hadamard_have_inverses() {
 fn the_mdct_blocks_add_up_to_the_signal() {
     // The sine window has `w[n]^2 + w[n+N]^2 = 1`. Two overlapping blocks give back the middle of the signal.
     law8(53, |v| {
-        let n = 4;
+        let n = 4_usize;
         let window: Vec<f64> = (0..2 * n)
-            .map(|i| (core::f64::consts::PI * (i as f64 + 0.5) / (2 * n) as f64).sin())
+            .map(|i| (core::f64::consts::PI * (f64::from(u32::try_from(i).unwrap()) + 0.5) / 8.0).sin())
             .collect();
         let signal: Vec<f64> = [v.to_vec(), v.to_vec()].concat()[..12].to_vec();
         let block = |start: usize| {
@@ -292,7 +292,6 @@ fn the_mdct_blocks_add_up_to_the_signal() {
         };
         let (a, b) = (block(0), block(n));
         let middle: Vec<f64> = (0..n).map(|i| a[n + i] + b[i]).collect();
-        // The sine window adds 2/N-scaled aliasing terms that cancel; the sum is the signal in the middle.
         same("mdct overlap", &middle, &signal[n..2 * n]);
     });
 }
@@ -337,7 +336,7 @@ fn the_amplitude_is_the_length_and_follows_a_scale() {
 #[test]
 fn the_next_fast_length_is_an_order_and_a_fixed_point() {
     law(61, [(1.0, 5000.0)], |[n]| {
-        let n = n as usize;
+        let n: usize = format!("{n:.0}").parse().unwrap();
         let m = next_fast_len(n).unwrap();
         assert!(
             m >= n && next_fast_len(m).unwrap() == m,

@@ -90,11 +90,16 @@ const KINDS: [RealKind; 4] = [
     RealKind::Dct4,
 ];
 
+/// A list index or a size as a number for a message; a huge size gives the largest `u32`.
+fn f(n: usize) -> f64 {
+    f64::from(u32::try_from(n).unwrap_or(u32::MAX))
+}
+
 /// `n` complex numbers: the pairs of `v` first, then fixed numbers.
 fn zl(v: &[f64], n: usize) -> Vec<Z> {
     (0..n)
         .map(|k| Z {
-            re: v.get(2 * k).copied().unwrap_or(0.5 + k as f64),
+            re: v.get(2 * k).copied().unwrap_or(0.5 + f(k)),
             im: v.get(2 * k + 1).copied().unwrap_or(0.25),
         })
         .collect()
@@ -103,7 +108,7 @@ fn zl(v: &[f64], n: usize) -> Vec<Z> {
 /// `n` real numbers: `v` first, then fixed numbers.
 fn rl(v: &[f64], n: usize) -> Vec<f64> {
     (0..n)
-        .map(|k| v.get(k).copied().unwrap_or(0.5 + k as f64))
+        .map(|k| v.get(k).copied().unwrap_or(0.5 + f(k)))
         .collect()
 }
 
@@ -159,6 +164,10 @@ fn fourier_life() {
         dft_direct_u(&zl(&[a, b], 2), &zl(&[s, t], 2), F, B, &mut out, &mut var)
             .map(|()| (out, var))
     });
+}
+
+#[test]
+fn fourier_life_two() {
     sweep("rfft", [1.5, 2.5, 0.5], |[a, b, c]| {
         let mut out = z(2);
         rfft(&rl(&[a, b, c], 3), B, &mut out, &mut scratch(3)).map(|()| out)
@@ -249,7 +258,6 @@ fn real_transform_life() {
 
 #[test]
 fn several_axes_life() {
-    let kinds = [AxisKind::Fourier(F), AxisKind::Real(RealKind::Dct2)];
     sweep("fftn", [1.5, 2.5, 0.5], |[a, b, c]| {
         let mut out = z(4);
         fftn(
@@ -303,6 +311,10 @@ fn several_axes_life() {
         )
         .map(|()| (out, var))
     });
+}
+
+#[test]
+fn several_axes_life_two() {
     sweep("irfftn", [1.5, 2.5, 0.5], |[a, b, c]| {
         let mut out = vec![0.0; 4];
         irfftn(
@@ -329,6 +341,11 @@ fn several_axes_life() {
         )
         .map(|()| (out, sd))
     });
+}
+
+#[test]
+fn several_axes_life_three() {
+    let kinds = [AxisKind::Fourier(F), AxisKind::Real(RealKind::Dct2)];
     sweep("transform_axes", [1.5, 2.5, 0.5], |[a, b, c]| {
         let mut out = z(4);
         transform_axes(
@@ -432,7 +449,7 @@ const WHOLE: [usize; 5] = [0, 1, 2, usize::MAX - 1, usize::MAX];
 #[test]
 fn whole_number_life() {
     for n in WHOLE {
-        let a = [n as f64];
+        let a = [f(n)];
         run("next_fast_len", &a, || next_fast_len(n));
         run("fft_scratch_len", &a, || Ok::<_, Error>(fft_scratch_len(n)));
         for kind in KINDS {
@@ -443,7 +460,7 @@ fn whole_number_life() {
         run("rfftfreq", &a, || rfftfreq(n.min(8), 0.5, &mut [0.0; 3]));
         run("rfftfreq", &a, || rfftfreq(n, 0.5, &mut [0.0; 3]));
         for m in WHOLE {
-            let a = [n as f64, m as f64];
+            let a = [f(n), f(m)];
             let kinds = [AxisKind::Fourier(F), AxisKind::Real(RealKind::Dct2)];
             run("fftn_scratch_len", &a, || {
                 Ok::<_, Error>(fftn_scratch_len(&[n, m], &[0, 1]))
@@ -514,7 +531,7 @@ fn whole_number_life() {
 fn empty_and_wrong_length_lists() {
     for n in [0, 1, 2, 3, 5] {
         for m in [0, 1, 3, 4, 7] {
-            let a = [n as f64, m as f64];
+            let a = [f(n), f(m)];
             run("fft", &a, || fft(&zl(&[], n), F, B, &mut z(m), &mut z(m)));
             run("fft_u", &a, || {
                 fft_u(
@@ -569,6 +586,15 @@ fn empty_and_wrong_length_lists() {
                     )
                 });
             }
+        }
+    }
+}
+
+#[test]
+fn empty_and_wrong_length_lists_two() {
+    for n in [0, 1, 2, 3, 5] {
+        for m in [0, 1, 3, 4, 7] {
+            let a = [f(n), f(m)];
             run("fftn_u", &a, || {
                 fftn_u(
                     &zl(&[], n),
@@ -630,6 +656,15 @@ fn empty_and_wrong_length_lists() {
                     &mut z(m),
                 )
             });
+        }
+    }
+}
+
+#[test]
+fn empty_and_wrong_length_lists_three() {
+    for n in [0, 1, 2, 3, 5] {
+        for m in [0, 1, 3, 4, 7] {
+            let a = [f(n), f(m)];
             run("fftfreq", &a, || fftfreq(0.5, &mut vec![0.0; n]));
             run("rfftfreq", &a, || rfftfreq(m, 0.5, &mut vec![0.0; n]));
             run("hartley", &a, || hartley(&rl(&[], n), B, &mut vec![0.0; m]));
