@@ -128,3 +128,4 @@ Undef: the C detail has no position.
 The text of the error. The object gives it when used as a string.
 
 =cut
+
