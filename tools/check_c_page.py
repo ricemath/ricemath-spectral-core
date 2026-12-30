@@ -28,7 +28,7 @@ def main() -> None:
         for number, (code, expected) in enumerate(programs, 1):
             source, binary = Path(tmp) / f"p{number}.c", Path(tmp) / f"p{number}"
             source.write_text(code, encoding="utf-8")
-            env = {**os.environ, "RM_SOURCE": str(source), "RM_BINARY": str(binary)}
+            env = os.environ | {"RM_SOURCE": str(source)} | {"RM_BINARY": str(binary)}
             env |= {"RM_LIBRARY": str(library), "RM_INCLUDE": str(ROOT / "capi/include")}
             built = subprocess.run(
                 [
