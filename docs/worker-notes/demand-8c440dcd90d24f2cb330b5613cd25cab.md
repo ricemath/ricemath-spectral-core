@@ -1,0 +1,1 @@
+Plan: add tools/gate_scope.py verbatim from the packet, insert the SCOPED block into tools/gate.sh after cd line, add a Rust test in tests/, add a CHANGELOG line, then run self-test and the one-blank-line proof.
