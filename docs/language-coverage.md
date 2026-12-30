@@ -1,14 +1,17 @@
 # Language coverage
 
-Each language folder has each function of the C header `capi/include/`. This table lists the exceptions.
-`tools/check_language_functions.py` reads it. An entry that is not necessary fails the check. A reason
-such as "not written yet" fails the check too.
+Each language has each function of the C header in `capi/include/`, under its own name or with an option. This table lists the functions that a language does not have, or has under another name, and the reason. The three functions in `tools/language_gaps.txt` are not written yet for C#; the list only becomes shorter.
 
-R and Excel (the add-in and the XLL) have no 32-bit number type, so they get one line for all `*_f32` functions.
-Python and WebAssembly take the standard uncertainties as the option `std_dev` of the plain function, so the `_u` names of the header are that option.
-
-| language | function | other name or reason |
+| language | function | reason |
 |---|---|---|
 | r | `*_f32` | R has no 32-bit number type: every number is a double |
 | excel | `*_f32` | a cell holds a double: Excel has no 32-bit number type |
 | excel-xll | `*_f32` | a cell holds a double: Excel has no 32-bit number type |
+| python | `*_u` | the name is the plain function with the option `std_dev` |
+| wasm | `*_u` | the name is the plain function with the option `std_dev` |
+| python | `*_f32` | the name is the plain function: a 32-bit array selects the 32-bit form |
+| wasm | `*_f32` | the name is the plain function: a 32-bit array selects the 32-bit form |
+| ada | `*_f32` | the name is the plain function: the type of the array selects the 32-bit form |
+| matlab | `*_f32` | the name is the plain function: a single array selects the 32-bit form |
+| excel | `*_scratch_len` | the work buffer is inside the add-in: a cell has no buffer to size |
+| excel-xll | `*_scratch_len` | the work buffer is inside the add-in: a cell has no buffer to size |
