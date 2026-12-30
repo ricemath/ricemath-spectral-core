@@ -71,7 +71,7 @@ fn transform(x: &[Complex<f64>], d: Direction, norm: Norm) -> Vec<Complex<f64>> 
 }
 
 #[test]
-fn life_and_strength_are_inverse_functions() {
+fn the_fft_and_its_inverse_give_back_the_signal() {
     law8(13, |v| {
         let x = zs(&v, 6);
         let back = transform(&transform(&x, Direction::Forward, Norm::Backward), Direction::Inverse, Norm::Backward);
