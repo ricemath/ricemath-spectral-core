@@ -1,0 +1,1 @@
+- Release workflows run to their end: edited cpan.yml, maven.yml; test tests/release_workflows_run_to_their_end.rs; the change log names no other fault found in release/npm/wheels/nuget.
