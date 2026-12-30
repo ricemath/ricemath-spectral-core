@@ -1,0 +1,2 @@
+- `tools/check_basics.py` checks the needed files, one version in every package, the workflows, the links and the words of the user pages, and the crate file; the gate runs it. `rust-toolchain.toml` names one exact Rust version, and `.zenodo.json` is new.
+- The release workflows write a parts list (SBOM) and a build proof for the crate file and for the C archives, and the C archives have a pkg-config file (`tools/make_sbom.py`, `tools/c_pkg_config.py`).
