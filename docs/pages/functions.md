@@ -12,7 +12,7 @@ This library finds the frequencies that are hidden in a list of numbers, for exa
 - Find the frequencies in an image or another array with several axes: [fftn](#fftn), or a different transform on each axis with [transform_axes](#transform_axes).
 - Transform many rows of unequal length in one call: [fft_batch](#fft_batch).
 - Compute a cosine or sine transform of types I to IV: [real_transform](#real_transform) and [inverse_real_transform](#inverse_real_transform).
-- Get an uncertainty for each result, from the uncertainty of each sample: the `_u` forms, such as [fft_u](#fft_u) and [real_transform_u](#real_transform_u).
+- Get an uncertainty for each result, from the uncertainty of each sample: the `_u` forms, such as [fft_u](#fft_u) and [real_transform_u](#real_transform_u). The guide [numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md) explains them.
 - Turn a result and its uncertainty into an amplitude and a phase: [polar](#polar).
 - Label and arrange a spectrum: [fftfreq](#fftfreq), [rfftfreq](#rfftfreq), [fftshift](#fftshift) and [ifftshift](#ifftshift).
 - Find a good length for a fast transform: [next_fast_len](#next_fast_len).
