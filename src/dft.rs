@@ -207,7 +207,7 @@ pub fn dft_direct_u<T: Float>(
             covariance: sum.covariance * square,
         };
     }
-    Ok(())
+    no_nan("dft_direct_u", variances_of(variance).chain(parts_of(out)))
 }
 
 /// Checks a list of standard uncertainties: `n` values or one value for all.
@@ -233,4 +233,28 @@ pub(crate) fn check_std_dev<S: Copy, T: Float>(
             reason: "must be finite and not negative",
         })
     }
+}
+
+/// Checks that a result has no NaN. A NaN in a result comes from an overflow (infinity minus infinity,
+/// or zero times infinity) and is an error, never a value.
+pub(crate) fn no_nan<T: Float>(
+    function: &'static str,
+    values: impl Iterator<Item = T>,
+) -> Result<(), Error> {
+    let mut all = values;
+    if all.all(|v| v == v) {
+        Ok(())
+    } else {
+        Err(Error::Overflow { function })
+    }
+}
+
+/// The values of a list of complex numbers, for [`no_nan`].
+pub(crate) fn parts_of<T: Float>(list: &[Complex<T>]) -> impl Iterator<Item = T> + '_ {
+    list.iter().flat_map(|v| [v.re, v.im])
+}
+
+/// The values of a list of variances, for [`no_nan`].
+pub(crate) fn variances_of<T: Float>(list: &[ComplexVariance<T>]) -> impl Iterator<Item = T> + '_ {
+    list.iter().flat_map(|v| [v.re, v.im, v.covariance])
 }

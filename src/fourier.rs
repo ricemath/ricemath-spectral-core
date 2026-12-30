@@ -3,7 +3,7 @@
 //! Lengths with factors 2, 3 and 5 use radix steps. Other lengths use Bluestein's method. The
 //! caller gives the scratch buffer: its length is [`fft_scratch_len`] for every function here.
 
-use crate::dft::{check_result, check_std_dev, factor};
+use crate::dft::{check_result, check_std_dev, factor, no_nan, parts_of, variances_of};
 use crate::kernel::{Source, bluestein, bluestein_len, fill_roots, is_smooth, smooth};
 use crate::{Complex, ComplexVariance, Direction, Error, Float, Norm};
 
@@ -321,7 +321,8 @@ pub fn fft_u<T: Float>(
     check_finite(x.iter().flat_map(|v| [v.re, v.im]))?;
     transform(&Source::new(&diff), n, direction, out, scratch)?;
     spread(total, out, factor(n, direction, norm), variance);
-    fft(x, direction, norm, out, scratch)
+    fft(x, direction, norm, out, scratch)?;
+    no_nan("fft_u", variances_of(variance).chain(parts_of(out)))
 }
 
 /// Finds the frequencies in a list of real samples, such as sensor readings. It gives only the bins from frequency 0 up, because the other bins mirror them.
@@ -439,7 +440,8 @@ pub fn rfft_u<T: Float>(
     })?;
     transform(&Source::new(&get), n, Direction::Forward, buf, work)?;
     spread(total, buf, factor(n, Direction::Forward, norm), variance);
-    rfft(x, norm, out, scratch)
+    rfft(x, norm, out, scratch)?;
+    no_nan("rfft_u", variances_of(variance).chain(parts_of(out)))
 }
 
 /// Bin `i` of the whole spectrum from its half, by the symmetry of a real signal. The imaginary
@@ -586,5 +588,5 @@ pub fn irfft_u<T: Float>(
         let v = (base + d) * c * c;
         *to = if v > T::ZERO { v.sqrt() } else { T::ZERO };
     }
-    Ok(())
+    no_nan("irfft_u", out_std_dev.iter().copied().chain(out.iter().copied()))
 }
