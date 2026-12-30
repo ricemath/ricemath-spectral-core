@@ -279,10 +279,7 @@ pub fn fftn_u<T: Float>(
     for &axis in axes {
         let n = shape.get(axis).copied().unwrap_or(1);
         let step = stride(shape, axis);
-        for start in 0..total {
-            if (start / step) % n != 0 {
-                continue;
-            }
+        for start in (0..total).filter(|s| (s / step) % n == 0) {
             let at = |i: usize| start + i * step;
             let line = (0..n).fold(T::ZERO, |sum, i| {
                 sum + variance.get(at(i)).map_or(T::ZERO, |v| v.re)

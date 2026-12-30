@@ -242,7 +242,7 @@ pub(crate) fn no_nan<T: Float>(
     values: impl Iterator<Item = T>,
 ) -> Result<(), Error> {
     let mut all = values;
-    if all.all(|v| v == v) {
+    if all.all(|v| v.partial_cmp(&v).is_some()) {
         Ok(())
     } else {
         Err(Error::Overflow { function })
