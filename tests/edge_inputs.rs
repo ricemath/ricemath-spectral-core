@@ -88,9 +88,9 @@ const KINDS: [RealKind; 4] = [RealKind::Dct1, RealKind::Dct2, RealKind::Dct3, Re
 /// `n` complex numbers: the pairs of `v` first, then fixed numbers.
 fn zl(v: &[f64], n: usize) -> Vec<Z> {
     (0..n)
-        .map(|k| match (v.get(2 * k), v.get(2 * k + 1)) {
-            (Some(&re), Some(&im)) => Z { re, im },
-            _ => Z { re: 0.5 + k as f64, im: 0.25 },
+        .map(|k| Z {
+            re: v.get(2 * k).copied().unwrap_or(0.5 + k as f64),
+            im: v.get(2 * k + 1).copied().unwrap_or(0.25),
         })
         .collect()
 }
