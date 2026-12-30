@@ -39,6 +39,13 @@ fn page() -> String {
 
 #[test]
 fn page_has_each_output() -> Result<(), ricemath_spectral_core::Error> {
+    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("docs")
+        .is_dir()
+    {
+        // A packaged copy of the crate has no docs folder: only the repository checks the page.
+        return Ok(());
+    }
     let text = page();
     assert_ne!(text, "");
     for l in example_lines()? {
