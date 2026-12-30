@@ -476,7 +476,7 @@ func InverseWalshHadamard[T Float](x []T, order WalshOrder, norm Norm, out []T) 
 // overflow (infinity minus infinity) and is an error, never a value.
 func noNaN[T Float](function string, out []T) error {
 	for _, v := range out {
-		if v != v {
+		if math.IsNaN(float64(v)) {
 			return &OverflowError{Function: function}
 		}
 	}
