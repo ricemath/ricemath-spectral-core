@@ -1,0 +1,51 @@
+# Functions of the C header that a language does not have yet. Write them; add no line.
+dft_direct_f32: ada matlab python wasm
+dft_direct_u: python wasm
+dft_direct_u_f32: ada matlab python wasm
+fft_batch_f32: ada matlab python wasm
+fft_batch_scratch_len: excel
+fft_batch_u: python wasm
+fft_batch_u_f32: ada matlab python wasm
+fft_f32: ada matlab python wasm
+fft_scratch_len: excel
+fft_u_f32: ada matlab python wasm
+fftfreq_f32: ada matlab python wasm
+fftn_f32: ada matlab python wasm
+fftn_scratch_len: excel
+fftn_u: python wasm
+fftn_u_f32: ada matlab python wasm
+fftshift_f32: ada matlab python wasm
+hartley_f32: ada matlab python wasm
+hartley_u: python wasm
+hartley_u_f32: ada csharp matlab python wasm
+ifftshift_f32: ada matlab python wasm
+imdct_f32: ada matlab python wasm
+inverse_hartley_f32: ada matlab python wasm
+inverse_real_transform_f32: ada matlab python wasm
+inverse_walsh_hadamard_f32: ada matlab python wasm
+irfft_f32: ada matlab python wasm
+irfft_u: python wasm
+irfft_u_f32: ada matlab python wasm
+irfftn_f32: ada matlab python wasm
+irfftn_scratch_len: excel excel-xll
+irfftn_u: python wasm
+irfftn_u_f32: ada csharp matlab python wasm
+mdct_f32: ada matlab python wasm
+polar_f32: ada matlab python wasm
+real_scratch_len: excel
+real_transform_f32: ada matlab python wasm
+real_transform_u: python wasm
+real_transform_u_f32: ada matlab python wasm
+rfft_f32: ada matlab python wasm
+rfft_u: wasm
+rfft_u_f32: ada matlab python wasm
+rfftfreq_f32: ada matlab python wasm
+rfftn_f32: ada matlab python wasm
+rfftn_scratch_len: excel excel-xll
+rfftn_u: python wasm
+rfftn_u_f32: ada csharp matlab python wasm
+transform_axes_f32: ada matlab python wasm
+transform_axes_scratch_len: excel
+transform_axes_u: python wasm
+transform_axes_u_f32: ada matlab python wasm
+walsh_hadamard_f32: ada matlab python wasm
