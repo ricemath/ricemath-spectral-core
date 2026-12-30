@@ -24,7 +24,9 @@ fn lib_names(text: &str) -> Vec<String> {
         let boundary = i == 0 || !(bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'_');
         if boundary && &bytes[i..i + 4] == b"LIB_" {
             let mut j = i + 4;
-            while j < bytes.len() && (bytes[j].is_ascii_uppercase() || bytes[j].is_ascii_digit() || bytes[j] == b'_') {
+            while j < bytes.len()
+                && (bytes[j].is_ascii_uppercase() || bytes[j].is_ascii_digit() || bytes[j] == b'_')
+            {
                 j += 1;
             }
             names.push(text[i..j].to_string());
@@ -61,7 +63,10 @@ fn jobs(text: &str) -> Vec<(String, String)> {
 fn calls(job: &str, word: &str) -> bool {
     job.lines().any(|l| {
         let t = l.trim_start();
-        !t.starts_with('#') && !t.starts_with("uses:") && !t.starts_with("- uses:") && !t.starts_with("name:")
+        !t.starts_with('#')
+            && !t.starts_with("uses:")
+            && !t.starts_with("- uses:")
+            && !t.starts_with("name:")
             && t.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.'))
                 .any(|w| w == word)
     })
@@ -71,7 +76,9 @@ fn calls(job: &str, word: &str) -> bool {
 fn problems(file: &str, text: &str) -> Vec<String> {
     let mut found = Vec::new();
     for name in lib_names(text) {
-        let defined = text.lines().any(|l| l.trim_start().starts_with(&format!("{name}:")));
+        let defined = text
+            .lines()
+            .any(|l| l.trim_start().starts_with(&format!("{name}:")));
         if !defined {
             found.push(format!("{file}: {name} is used and not defined"));
         }
@@ -80,21 +87,31 @@ fn problems(file: &str, text: &str) -> Vec<String> {
         if calls(&body, "cpanm") {
             let first = body.find("cpanm ").unwrap_or(0);
             let install = body.find("install -y cpanminus");
-            let env = body.find("PERL5LIB=").filter(|_| body.contains("GITHUB_ENV"));
-            if !install.is_some_and(|p| p < first) || !env.is_some_and(|p| p < first) {
-                found.push(format!("{file}: job {job} calls cpanm without an earlier install and PERL5LIB"));
+            let env = body
+                .find("PERL5LIB=")
+                .filter(|_| body.contains("GITHUB_ENV"));
+            if install.is_none_or(|p| p >= first) || env.is_none_or(|p| p >= first) {
+                found.push(format!(
+                    "{file}: job {job} calls cpanm without an earlier install and PERL5LIB"
+                ));
             }
         }
         if calls(&body, "pytest") {
             let first = body.find("pytest").unwrap_or(0);
             let install = body.find("pip install pytest");
-            if !install.is_some_and(|p| p < first) {
-                found.push(format!("{file}: job {job} calls pytest without an earlier install"));
+            if install.is_none_or(|p| p >= first) {
+                found.push(format!(
+                    "{file}: job {job} calls pytest without an earlier install"
+                ));
             }
         }
-        let java = ["javac", "java", "mvn", "jar"].iter().any(|w| calls(&body, w));
+        let java = ["javac", "java", "mvn", "jar"]
+            .iter()
+            .any(|w| calls(&body, w));
         if java && !body.contains("actions/setup-java@") {
-            found.push(format!("{file}: job {job} uses Java without the setup-java step"));
+            found.push(format!(
+                "{file}: job {job} uses Java without the setup-java step"
+            ));
         }
     }
     found
@@ -127,9 +144,22 @@ fn the_check_rejects_a_job_that_calls_cpanm_or_java_without_setup() {
 #[test]
 fn cpan_and_maven_have_the_setup_steps() {
     let all = read_workflows();
-    let cpan = &all.iter().find(|(f, _)| f.ends_with("cpan.yml")).expect("cpan").1;
+    let cpan = &all
+        .iter()
+        .find(|(f, _)| f.ends_with("cpan.yml"))
+        .expect("cpan")
+        .1;
     assert!(cpan.contains("name: Install cpanm"));
-    let maven = &all.iter().find(|(f, _)| f.ends_with("maven.yml")).expect("maven").1;
-    assert_eq!(maven.matches("actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5").count(), 3);
+    let maven = &all
+        .iter()
+        .find(|(f, _)| f.ends_with("maven.yml"))
+        .expect("maven")
+        .1;
+    assert_eq!(
+        maven
+            .matches("actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5")
+            .count(),
+        3
+    );
     assert!(!maven.contains("JAVA_HOME_"));
 }
