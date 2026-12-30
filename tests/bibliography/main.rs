@@ -183,13 +183,27 @@ fn a_generated_file_that_was_edited_fails() {
         &[("docs/bibliography/functions.toml", DEFINITION)],
     );
     assert!(check_after_write(&root).0);
-    fs::write(root.join("docs/bibliography/works.bib"), "edited\n").unwrap();
+    fs::write(
+        root.join("src/a.rs"),
+        "/// Alpha.\n/// edited\npub fn alpha() {}\n",
+    )
+    .unwrap();
     let (ok, text) = tool(&root, "--check");
     assert!(!ok);
     assert!(
-        text.contains("works.bib: differs from the generated text"),
+        text.contains("src/a.rs: differs from the generated text"),
         "{text}"
     );
+}
+
+#[test]
+fn the_made_files_are_written_and_not_compared() {
+    let root = sample("made", &[("docs/bibliography/functions.toml", DEFINITION)]);
+    assert!(check_after_write(&root).0);
+    fs::write(root.join("docs/bibliography/works.bib"), "edited\n").unwrap();
+    assert!(tool(&root, "--check").0);
+    let bib = fs::read_to_string(root.join("docs/bibliography/works.bib")).unwrap();
+    assert!(bib.contains("paper1990"), "{bib}");
 }
 
 #[test]

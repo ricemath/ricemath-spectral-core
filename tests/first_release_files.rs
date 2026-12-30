@@ -2,9 +2,21 @@
 //! and the release order page.
 
 use std::fs;
+use std::process::Command;
 
 fn read(path: &str) -> String {
     fs::read_to_string(format!("{}/{path}", env!("CARGO_MANIFEST_DIR"))).expect("file is readable")
+}
+
+/// The text of a joined file, made at run time by the parts tool.
+fn joined(name: &str) -> String {
+    let out = Command::new("python3")
+        .args(["-I", "tools/parts.py", "--show", name])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("python3 runs");
+    assert!(out.status.success(), "parts.py --show {name} failed");
+    String::from_utf8(out.stdout).expect("utf-8 text")
 }
 
 const FILES: [(&str, &str); 3] = [
@@ -49,7 +61,7 @@ fn wheels_workflow_publishes_only_on_py_tags_and_the_version_is_0_1_0() {
     let cargo = read("Cargo.toml");
     assert!(cargo.contains("version = \"0.1.0\""));
     assert!(!cargo.contains("publish = false"));
-    assert!(read("CHANGELOG.md").contains("## 0.1.0 - 2026-12-24"));
+    assert!(joined("CHANGELOG.md").contains("## 0.1.0 - 2026-12-24"));
 }
 
 #[test]
