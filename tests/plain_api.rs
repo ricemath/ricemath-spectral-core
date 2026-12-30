@@ -34,25 +34,31 @@ fn changes(old: &str, new: &str) -> Vec<String> {
 
 type Z = Complex<f64>;
 type Done<T> = (Result<(), Error>, Vec<T>);
+type Pair = (Result<(), Error>, Vec<f64>, Result<(), Error>, Vec<f64>);
+
+/// A small index as a number.
+fn f(i: usize) -> f64 {
+    f64::from(u32::try_from(i).unwrap())
+}
 
 /// Numbers that are not round: only `+`, `-` and `*`, so the bits are the same on each computer.
 fn xs(n: usize) -> Vec<f64> {
     (0..n)
-        .map(|i| 0.37 + 1.13 * i as f64 - 0.071 * (i * i) as f64)
+        .map(|i| 0.37 + 1.13 * f(i) - 0.071 * f(i * i))
         .collect()
 }
 
 fn zs(n: usize) -> Vec<Z> {
     (0..n)
         .map(|i| Z {
-            re: 0.37 + 1.13 * i as f64 - 0.071 * (i * i) as f64,
-            im: 0.91 - 0.43 * i as f64 + 0.029 * (i * i) as f64,
+            re: 0.37 + 1.13 * f(i) - 0.071 * f(i * i),
+            im: 0.91 - 0.43 * f(i) + 0.029 * f(i * i),
         })
         .collect()
 }
 
 fn sd(n: usize) -> Vec<f64> {
-    (0..n).map(|i| 0.013 + 0.0071 * i as f64).collect()
+    (0..n).map(|i| 0.013 + 0.0071 * f(i)).collect()
 }
 
 fn zd(n: usize) -> Vec<Z> {
@@ -268,16 +274,13 @@ fn fft_batch_u_run(
     )
 }
 
-fn freq_run(n: usize, spacing: f64) -> (Result<(), Error>, Vec<f64>, Result<(), Error>, Vec<f64>) {
+fn freq_run(n: usize, spacing: f64) -> Pair {
     let mut a = vec![0.0; n];
     let mut b = vec![0.0; n / 2 + 1];
     (fftfreq(spacing, &mut a), a, rfftfreq(n, spacing, &mut b), b)
 }
 
-fn shift_run(
-    shape: &[usize],
-    axes: &[usize],
-) -> (Result<(), Error>, Vec<f64>, Result<(), Error>, Vec<f64>) {
+fn shift_run(shape: &[usize], axes: &[usize]) -> Pair {
     let n: usize = shape.iter().product();
     let (mut a, mut b) = (xs(n), xs(n));
     (

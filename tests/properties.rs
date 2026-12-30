@@ -281,7 +281,9 @@ fn the_mdct_blocks_add_up_to_the_signal() {
     law8(53, |v| {
         let n = 4_usize;
         let window: Vec<f64> = (0..2 * n)
-            .map(|i| (core::f64::consts::PI * (f64::from(u32::try_from(i).unwrap()) + 0.5) / 8.0).sin())
+            .map(|i| {
+                (core::f64::consts::PI * (f64::from(u32::try_from(i).unwrap()) + 0.5) / 8.0).sin()
+            })
             .collect();
         let signal: Vec<f64> = [v.to_vec(), v.to_vec()].concat()[..12].to_vec();
         let block = |start: usize| {
