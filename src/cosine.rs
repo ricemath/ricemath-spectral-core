@@ -1,6 +1,6 @@
 //! Real cosine and sine transforms through a phase-rotated Fourier transform.
 
-use crate::dft::{check_std_dev, real};
+use crate::dft::{check_std_dev, no_nan, real};
 use crate::{Complex, Direction, Error, Float, Norm, fft, fft_scratch_len};
 
 /// The cosine and sine transforms, with the conventions of `scipy.fft`.
@@ -391,12 +391,20 @@ pub fn real_transform_u<T: Float>(
     scratch: &mut [Complex<T>],
 ) -> Result<(), Error> {
     if extended(kind) {
-        return crate::trig::trig_transform_u(x, std_dev, kind, norm, out, std_out);
+        crate::trig::trig_transform_u(x, std_dev, kind, norm, out, std_out)?;
+        return no_nan(
+            "real_transform_u",
+            std_out.iter().copied().chain(out.iter().copied()),
+        );
     }
     check_std_dev("std_dev", std_dev, x.len(), |s| [s, s])?;
     exact("std_out", x.len(), std_out.len())?;
     real_transform(x, kind, norm, out, scratch)?;
-    uncertainty(std_dev, kind, norm, std_out, scratch)
+    uncertainty(std_dev, kind, norm, std_out, scratch)?;
+    no_nan(
+        "real_transform_u",
+        std_out.iter().copied().chain(out.iter().copied()),
+    )
 }
 
 /// Doubled-angle Fourier sum of weighted sample variances.

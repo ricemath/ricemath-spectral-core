@@ -329,7 +329,7 @@ func Mdct[T Float](x, window, out []T) error {
 		}
 		out[k] = sum
 	}
-	return nil
+	return noNaN("mdct", out)
 }
 
 // Imdct is the Rust function imdct. It turns N coefficients into a block of
@@ -360,7 +360,7 @@ func Imdct[T Float](x, window, out []T) error {
 		}
 		out[i] = T(T(sum*window[i]) * scale)
 	}
-	return nil
+	return noNaN("imdct", out)
 }
 
 // walshRow is the row of the Walsh matrix in natural order for the output position s.
@@ -470,4 +470,15 @@ func WalshHadamard[T Float](x []T, order WalshOrder, norm Norm, out []T) error {
 // WalshHadamard.
 func InverseWalshHadamard[T Float](x []T, order WalshOrder, norm Norm, out []T) error {
 	return walshRun(x, order, norm, true, out)
+}
+
+// noNaN returns an *OverflowError when a result has a NaN: it comes from an
+// overflow (infinity minus infinity) and is an error, never a value.
+func noNaN[T Float](function string, out []T) error {
+	for _, v := range out {
+		if math.IsNaN(float64(v)) {
+			return &OverflowError{Function: function}
+		}
+	}
+	return nil
 }
