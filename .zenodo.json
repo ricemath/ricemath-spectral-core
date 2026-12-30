@@ -4,7 +4,6 @@
   "upload_type": "software",
   "description": "Discrete Fourier, cosine and sine transforms for f32 and f64 with numpy conventions: any length, any choice of axes, a different transform on each axis, batches of unequal length and exact output uncertainties. no_std, no allocation, bit-identical on every platform through libm.",
   "creators": [{ "name": "Rice, Kevin J." }],
-  "license": "MIT",
   "keywords": ["fft", "dct", "dst", "uncertainty", "no-std"],
   "related_identifiers": [
     {
