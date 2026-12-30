@@ -40,7 +40,7 @@ fn page() -> String {
 #[test]
 fn page_has_each_output() -> Result<(), ricemath_spectral_core::Error> {
     let text = page();
-    assert!(!text.is_empty());
+    assert_ne!(text, "");
     for l in example_lines()? {
         assert!(text.contains(&l), "page lacks: {l}");
     }
