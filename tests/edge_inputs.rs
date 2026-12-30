@@ -83,7 +83,12 @@ fn sweep_nan<const N: usize, R: Debug, E: Debug>(
 type Z = Complex<f64>;
 const F: Direction = Direction::Forward;
 const B: Norm = Norm::Backward;
-const KINDS: [RealKind; 4] = [RealKind::Dct1, RealKind::Dct2, RealKind::Dct3, RealKind::Dct4];
+const KINDS: [RealKind; 4] = [
+    RealKind::Dct1,
+    RealKind::Dct2,
+    RealKind::Dct3,
+    RealKind::Dct4,
+];
 
 /// `n` complex numbers: the pairs of `v` first, then fixed numbers.
 fn zl(v: &[f64], n: usize) -> Vec<Z> {
@@ -97,7 +102,9 @@ fn zl(v: &[f64], n: usize) -> Vec<Z> {
 
 /// `n` real numbers: `v` first, then fixed numbers.
 fn rl(v: &[f64], n: usize) -> Vec<f64> {
-    (0..n).map(|k| v.get(k).copied().unwrap_or(0.5 + k as f64)).collect()
+    (0..n)
+        .map(|k| v.get(k).copied().unwrap_or(0.5 + k as f64))
+        .collect()
 }
 
 fn zero() -> Z {
@@ -105,7 +112,11 @@ fn zero() -> Z {
 }
 
 fn var0() -> ComplexVariance<f64> {
-    ComplexVariance { re: 0.0, im: 0.0, covariance: 0.0 }
+    ComplexVariance {
+        re: 0.0,
+        im: 0.0,
+        covariance: 0.0,
+    }
 }
 
 fn z(n: usize) -> Vec<Z> {
@@ -128,7 +139,16 @@ fn fourier_life() {
     });
     sweep("fft_u", [1.5, 2.5, 0.1, 0.2], |[a, b, s, t]| {
         let (mut out, mut var) = (z(2), v(2));
-        fft_u(&zl(&[a, b], 2), &zl(&[s, t], 2), F, B, &mut out, &mut var, &mut scratch(2)).map(|()| (out, var))
+        fft_u(
+            &zl(&[a, b], 2),
+            &zl(&[s, t], 2),
+            F,
+            B,
+            &mut out,
+            &mut var,
+            &mut scratch(2),
+        )
+        .map(|()| (out, var))
     });
     sweep("dft_direct", [1.5, 2.5, 0.5], |[a, b, c]| {
         let mut out = z(2);
@@ -136,7 +156,8 @@ fn fourier_life() {
     });
     sweep("dft_direct_u", [1.5, 2.5, 0.1, 0.2], |[a, b, s, t]| {
         let (mut out, mut var) = (z(2), v(2));
-        dft_direct_u(&zl(&[a, b], 2), &zl(&[s, t], 2), F, B, &mut out, &mut var).map(|()| (out, var))
+        dft_direct_u(&zl(&[a, b], 2), &zl(&[s, t], 2), F, B, &mut out, &mut var)
+            .map(|()| (out, var))
     });
     sweep("rfft", [1.5, 2.5, 0.5], |[a, b, c]| {
         let mut out = z(2);
@@ -144,7 +165,15 @@ fn fourier_life() {
     });
     sweep("rfft_u", [1.5, 2.5, 0.1, 0.2], |[a, b, s, t]| {
         let (mut out, mut var) = (z(2), v(2));
-        rfft_u(&rl(&[a, b], 3), &rl(&[s, t], 3), B, &mut out, &mut var, &mut scratch(3)).map(|()| (out, var))
+        rfft_u(
+            &rl(&[a, b], 3),
+            &rl(&[s, t], 3),
+            B,
+            &mut out,
+            &mut var,
+            &mut scratch(3),
+        )
+        .map(|()| (out, var))
     });
     sweep("irfft", [1.5, 2.5, 0.5], |[a, b, c]| {
         let mut out = vec![0.0; 2];
@@ -152,16 +181,41 @@ fn fourier_life() {
     });
     sweep("irfft_u", [1.5, 2.5, 0.1, 0.2], |[a, b, s, t]| {
         let (mut out, mut sd) = (vec![0.0; 2], vec![0.0; 2]);
-        irfft_u(&zl(&[a, b], 2), &zl(&[s, t], 2), B, &mut out, &mut sd, &mut scratch(2)).map(|()| (out, sd))
+        irfft_u(
+            &zl(&[a, b], 2),
+            &zl(&[s, t], 2),
+            B,
+            &mut out,
+            &mut sd,
+            &mut scratch(2),
+        )
+        .map(|()| (out, sd))
     });
     sweep("fft_batch", [1.5, 2.5, 0.5], |[a, b, c]| {
         let mut out = z(3);
-        fft_batch(&zl(&[a, b, c], 3), &[0, 1, 3], F, B, &mut out, &mut scratch(3)).map(|()| out)
+        fft_batch(
+            &zl(&[a, b, c], 3),
+            &[0, 1, 3],
+            F,
+            B,
+            &mut out,
+            &mut scratch(3),
+        )
+        .map(|()| out)
     });
     sweep("fft_batch_u", [1.5, 2.5, 0.1, 0.2], |[a, b, s, t]| {
         let (mut out, mut var) = (z(3), v(3));
-        fft_batch_u(&zl(&[a, b], 3), &zl(&[s, t], 3), &[0, 1, 3], F, B, &mut out, &mut var, &mut scratch(3))
-            .map(|()| (out, var))
+        fft_batch_u(
+            &zl(&[a, b], 3),
+            &zl(&[s, t], 3),
+            &[0, 1, 3],
+            F,
+            B,
+            &mut out,
+            &mut var,
+            &mut scratch(3),
+        )
+        .map(|()| (out, var))
     });
 }
 
@@ -174,12 +228,21 @@ fn real_transform_life() {
         });
         sweep("inverse_real_transform", [1.5, 2.5, 0.5], |[a, b, c]| {
             let mut out = vec![0.0; 3];
-            inverse_real_transform(&rl(&[a, b, c], 3), kind, B, &mut out, &mut scratch(3)).map(|()| out)
+            inverse_real_transform(&rl(&[a, b, c], 3), kind, B, &mut out, &mut scratch(3))
+                .map(|()| out)
         });
         sweep("real_transform_u", [1.5, 2.5, 0.1, 0.2], |[a, b, s, t]| {
             let (mut out, mut sd) = (vec![0.0; 3], vec![0.0; 3]);
-            real_transform_u(&rl(&[a, b], 3), &rl(&[s, t], 3), kind, B, &mut out, &mut sd, &mut scratch(3))
-                .map(|()| (out, sd))
+            real_transform_u(
+                &rl(&[a, b], 3),
+                &rl(&[s, t], 3),
+                kind,
+                B,
+                &mut out,
+                &mut sd,
+                &mut scratch(3),
+            )
+            .map(|()| (out, sd))
         });
     }
 }
@@ -189,39 +252,108 @@ fn several_axes_life() {
     let kinds = [AxisKind::Fourier(F), AxisKind::Real(RealKind::Dct2)];
     sweep("fftn", [1.5, 2.5, 0.5], |[a, b, c]| {
         let mut out = z(4);
-        fftn(&zl(&[a, b, c], 4), &[2, 2], &[0, 1], F, B, &mut out, &mut scratch(8)).map(|()| out)
+        fftn(
+            &zl(&[a, b, c], 4),
+            &[2, 2],
+            &[0, 1],
+            F,
+            B,
+            &mut out,
+            &mut scratch(8),
+        )
+        .map(|()| out)
     });
     sweep("fftn_u", [1.5, 2.5, 0.1, 0.2], |[a, b, s, t]| {
         let (mut out, mut var) = (z(4), v(4));
-        fftn_u(&zl(&[a, b], 4), &zl(&[s, t], 4), &[2, 2], &[0, 1], (F, B), &mut out, &mut var, &mut scratch(8))
-            .map(|()| (out, var))
+        fftn_u(
+            &zl(&[a, b], 4),
+            &zl(&[s, t], 4),
+            &[2, 2],
+            &[0, 1],
+            (F, B),
+            &mut out,
+            &mut var,
+            &mut scratch(8),
+        )
+        .map(|()| (out, var))
     });
     sweep("rfftn", [1.5, 2.5, 0.5], |[a, b, c]| {
         let mut out = z(4);
-        rfftn(&rl(&[a, b, c], 4), &[2, 2], &[0, 1], B, &mut out, &mut scratch(8)).map(|()| out)
+        rfftn(
+            &rl(&[a, b, c], 4),
+            &[2, 2],
+            &[0, 1],
+            B,
+            &mut out,
+            &mut scratch(8),
+        )
+        .map(|()| out)
     });
     sweep("rfftn_u", [1.5, 2.5, 0.1, 0.2], |[a, b, s, t]| {
         let (mut out, mut var) = (z(4), v(4));
-        rfftn_u(&rl(&[a, b], 4), &rl(&[s, t], 4), &[2, 2], &[0, 1], B, &mut out, &mut var, &mut scratch(8))
-            .map(|()| (out, var))
+        rfftn_u(
+            &rl(&[a, b], 4),
+            &rl(&[s, t], 4),
+            &[2, 2],
+            &[0, 1],
+            B,
+            &mut out,
+            &mut var,
+            &mut scratch(8),
+        )
+        .map(|()| (out, var))
     });
     sweep("irfftn", [1.5, 2.5, 0.5], |[a, b, c]| {
         let mut out = vec![0.0; 4];
-        irfftn(&zl(&[a, b, c], 4), &[2, 2], &[0, 1], B, &mut out, &mut scratch(8)).map(|()| out)
+        irfftn(
+            &zl(&[a, b, c], 4),
+            &[2, 2],
+            &[0, 1],
+            B,
+            &mut out,
+            &mut scratch(8),
+        )
+        .map(|()| out)
     });
     sweep("irfftn_u", [1.5, 2.5, 0.1, 0.2], |[a, b, s, t]| {
         let (mut out, mut sd) = (vec![0.0; 4], vec![0.0; 4]);
-        irfftn_u(&zl(&[a, b], 4), &zl(&[s, t], 4), &[2, 2], &[0, 1], B, &mut out, &mut sd, &mut scratch(8))
-            .map(|()| (out, sd))
+        irfftn_u(
+            &zl(&[a, b], 4),
+            &zl(&[s, t], 4),
+            &[2, 2],
+            &[0, 1],
+            B,
+            &mut out,
+            &mut sd,
+            &mut scratch(8),
+        )
+        .map(|()| (out, sd))
     });
     sweep("transform_axes", [1.5, 2.5, 0.5], |[a, b, c]| {
         let mut out = z(4);
-        transform_axes(&zl(&[a, b, c], 4), &[2, 2], &kinds, B, &mut out, &mut scratch(8)).map(|()| out)
+        transform_axes(
+            &zl(&[a, b, c], 4),
+            &[2, 2],
+            &kinds,
+            B,
+            &mut out,
+            &mut scratch(8),
+        )
+        .map(|()| out)
     });
     sweep("transform_axes_u", [1.5, 2.5, 0.1, 0.2], |[a, b, s, t]| {
         let (mut out, mut var) = (z(4), v(4));
-        transform_axes_u(&zl(&[a, b], 4), &zl(&[s, t], 4), &[2, 2], &kinds, B, &mut out, &mut var, &mut scratch(8))
-            .map(|()| (out, var))
+        transform_axes_u(
+            &zl(&[a, b], 4),
+            &zl(&[s, t], 4),
+            &[2, 2],
+            &kinds,
+            B,
+            &mut out,
+            &mut var,
+            &mut scratch(8),
+        )
+        .map(|()| (out, var))
     });
 }
 
@@ -278,9 +410,20 @@ fn real_signal_life() {
             inverse_walsh_hadamard(&rl(&[a, b, c], 4), order, B, &mut out).map(|()| out)
         });
     }
-    sweep("polar", [1.5, 2.5, 0.1, 0.2, 0.01], |[re, im, vr, vi, cov]| {
-        polar(Z { re, im }, ComplexVariance { re: vr, im: vi, covariance: cov })
-    });
+    sweep(
+        "polar",
+        [1.5, 2.5, 0.1, 0.2, 0.01],
+        |[re, im, vr, vi, cov]| {
+            polar(
+                Z { re, im },
+                ComplexVariance {
+                    re: vr,
+                    im: vi,
+                    covariance: cov,
+                },
+            )
+        },
+    );
 }
 
 const WHOLE: [usize; 5] = [0, 1, 2, usize::MAX - 1, usize::MAX];
@@ -293,32 +436,75 @@ fn whole_number_life() {
         run("next_fast_len", &a, || next_fast_len(n));
         run("fft_scratch_len", &a, || Ok::<_, Error>(fft_scratch_len(n)));
         for kind in KINDS {
-            run("real_scratch_len", &a, || Ok::<_, Error>(real_scratch_len(n, kind)));
+            run("real_scratch_len", &a, || {
+                Ok::<_, Error>(real_scratch_len(n, kind))
+            });
         }
         run("rfftfreq", &a, || rfftfreq(n.min(8), 0.5, &mut [0.0; 3]));
         run("rfftfreq", &a, || rfftfreq(n, 0.5, &mut [0.0; 3]));
         for m in WHOLE {
             let a = [n as f64, m as f64];
             let kinds = [AxisKind::Fourier(F), AxisKind::Real(RealKind::Dct2)];
-            run("fftn_scratch_len", &a, || Ok::<_, Error>(fftn_scratch_len(&[n, m], &[0, 1])));
-            run("rfftn_scratch_len", &a, || Ok::<_, Error>(rfftn_scratch_len(&[n, m], &[0, 1])));
-            run("irfftn_scratch_len", &a, || Ok::<_, Error>(irfftn_scratch_len(&[n, m], &[0, 1])));
+            run("fftn_scratch_len", &a, || {
+                Ok::<_, Error>(fftn_scratch_len(&[n, m], &[0, 1]))
+            });
+            run("rfftn_scratch_len", &a, || {
+                Ok::<_, Error>(rfftn_scratch_len(&[n, m], &[0, 1]))
+            });
+            run("irfftn_scratch_len", &a, || {
+                Ok::<_, Error>(irfftn_scratch_len(&[n, m], &[0, 1]))
+            });
             run("transform_axes_scratch_len", &a, || {
                 Ok::<_, Error>(transform_axes_scratch_len(&[n, m], &kinds))
             });
-            run("fft_batch_scratch_len", &a, || Ok::<_, Error>(fft_batch_scratch_len(&[n, m])));
-            run("fftn", &a, || {
-                fftn(&zl(&[], 4), &[n, m], &[0, 1], F, B, &mut z(4), &mut scratch(8))
+            run("fft_batch_scratch_len", &a, || {
+                Ok::<_, Error>(fft_batch_scratch_len(&[n, m]))
             });
-            run("rfftn", &a, || rfftn(&rl(&[], 4), &[n, m], &[0, 1], B, &mut z(4), &mut scratch(8)));
-            run("irfftn", &a, || irfftn(&zl(&[], 4), &[n, m], &[0, 1], B, &mut [0.0; 4], &mut scratch(8)));
+            run("fftn", &a, || {
+                fftn(
+                    &zl(&[], 4),
+                    &[n, m],
+                    &[0, 1],
+                    F,
+                    B,
+                    &mut z(4),
+                    &mut scratch(8),
+                )
+            });
+            run("rfftn", &a, || {
+                rfftn(&rl(&[], 4), &[n, m], &[0, 1], B, &mut z(4), &mut scratch(8))
+            });
+            run("irfftn", &a, || {
+                irfftn(
+                    &zl(&[], 4),
+                    &[n, m],
+                    &[0, 1],
+                    B,
+                    &mut [0.0; 4],
+                    &mut scratch(8),
+                )
+            });
             run("transform_axes", &a, || {
                 transform_axes(&zl(&[], 4), &[n, m], &kinds, B, &mut z(4), &mut scratch(8))
             });
-            run("fft_batch", &a, || fft_batch(&zl(&[], 4), &[n, m], F, B, &mut z(4), &mut scratch(8)));
+            run("fft_batch", &a, || {
+                fft_batch(&zl(&[], 4), &[n, m], F, B, &mut z(4), &mut scratch(8))
+            });
             run("fftshift", &a, || fftshift(&mut [0.0; 4], &[n, m], &[0, 1]));
-            run("ifftshift", &a, || ifftshift(&mut [0.0; 4], &[n, m], &[0, 1]));
-            run("fftn_axes", &a, || fftn(&zl(&[], 4), &[2, 2], &[n, m], F, B, &mut z(4), &mut scratch(8)));
+            run("ifftshift", &a, || {
+                ifftshift(&mut [0.0; 4], &[n, m], &[0, 1])
+            });
+            run("fftn_axes", &a, || {
+                fftn(
+                    &zl(&[], 4),
+                    &[2, 2],
+                    &[n, m],
+                    F,
+                    B,
+                    &mut z(4),
+                    &mut scratch(8),
+                )
+            });
         }
     }
 }
@@ -330,42 +516,144 @@ fn empty_and_wrong_length_lists() {
         for m in [0, 1, 3, 4, 7] {
             let a = [n as f64, m as f64];
             run("fft", &a, || fft(&zl(&[], n), F, B, &mut z(m), &mut z(m)));
-            run("fft_u", &a, || fft_u(&zl(&[], n), &zl(&[], m), F, B, &mut z(n), &mut v(m), &mut z(m)));
-            run("dft_direct", &a, || dft_direct(&zl(&[], n), F, B, &mut z(m)));
-            run("dft_direct_u", &a, || dft_direct_u(&zl(&[], n), &zl(&[], m), F, B, &mut z(n), &mut v(m)));
+            run("fft_u", &a, || {
+                fft_u(
+                    &zl(&[], n),
+                    &zl(&[], m),
+                    F,
+                    B,
+                    &mut z(n),
+                    &mut v(m),
+                    &mut z(m),
+                )
+            });
+            run("dft_direct", &a, || {
+                dft_direct(&zl(&[], n), F, B, &mut z(m))
+            });
+            run("dft_direct_u", &a, || {
+                dft_direct_u(&zl(&[], n), &zl(&[], m), F, B, &mut z(n), &mut v(m))
+            });
             run("rfft", &a, || rfft(&rl(&[], n), B, &mut z(m), &mut z(m)));
-            run("rfft_u", &a, || rfft_u(&rl(&[], n), &rl(&[], m), B, &mut z(n), &mut v(m), &mut z(m)));
-            run("irfft", &a, || irfft(&zl(&[], n), B, &mut vec![0.0; m], &mut z(m)));
-            run("irfft_u", &a, || irfft_u(&zl(&[], n), &zl(&[], m), B, &mut vec![0.0; n], &mut vec![0.0; m], &mut z(m)));
+            run("rfft_u", &a, || {
+                rfft_u(&rl(&[], n), &rl(&[], m), B, &mut z(n), &mut v(m), &mut z(m))
+            });
+            run("irfft", &a, || {
+                irfft(&zl(&[], n), B, &mut vec![0.0; m], &mut z(m))
+            });
+            run("irfft_u", &a, || {
+                irfft_u(
+                    &zl(&[], n),
+                    &zl(&[], m),
+                    B,
+                    &mut vec![0.0; n],
+                    &mut vec![0.0; m],
+                    &mut z(m),
+                )
+            });
             for kind in KINDS {
-                run("real_transform", &a, || real_transform(&rl(&[], n), kind, B, &mut vec![0.0; m], &mut z(m)));
+                run("real_transform", &a, || {
+                    real_transform(&rl(&[], n), kind, B, &mut vec![0.0; m], &mut z(m))
+                });
                 run("inverse_real_transform", &a, || {
                     inverse_real_transform(&rl(&[], n), kind, B, &mut vec![0.0; m], &mut z(m))
                 });
                 run("real_transform_u", &a, || {
-                    real_transform_u(&rl(&[], n), &rl(&[], m), kind, B, &mut vec![0.0; n], &mut vec![0.0; m], &mut z(m))
+                    real_transform_u(
+                        &rl(&[], n),
+                        &rl(&[], m),
+                        kind,
+                        B,
+                        &mut vec![0.0; n],
+                        &mut vec![0.0; m],
+                        &mut z(m),
+                    )
                 });
             }
-            run("fftn_u", &a, || fftn_u(&zl(&[], n), &zl(&[], m), &[2, 2], &[0, 1], (F, B), &mut z(n), &mut v(m), &mut z(m)));
-            run("rfftn_u", &a, || rfftn_u(&rl(&[], n), &rl(&[], m), &[2, 2], &[0, 1], B, &mut z(n), &mut v(m), &mut z(m)));
+            run("fftn_u", &a, || {
+                fftn_u(
+                    &zl(&[], n),
+                    &zl(&[], m),
+                    &[2, 2],
+                    &[0, 1],
+                    (F, B),
+                    &mut z(n),
+                    &mut v(m),
+                    &mut z(m),
+                )
+            });
+            run("rfftn_u", &a, || {
+                rfftn_u(
+                    &rl(&[], n),
+                    &rl(&[], m),
+                    &[2, 2],
+                    &[0, 1],
+                    B,
+                    &mut z(n),
+                    &mut v(m),
+                    &mut z(m),
+                )
+            });
             run("irfftn_u", &a, || {
-                irfftn_u(&zl(&[], n), &zl(&[], m), &[2, 2], &[0, 1], B, &mut vec![0.0; n], &mut vec![0.0; m], &mut z(m))
+                irfftn_u(
+                    &zl(&[], n),
+                    &zl(&[], m),
+                    &[2, 2],
+                    &[0, 1],
+                    B,
+                    &mut vec![0.0; n],
+                    &mut vec![0.0; m],
+                    &mut z(m),
+                )
             });
             let kinds = [AxisKind::Fourier(F), AxisKind::None];
             run("transform_axes_u", &a, || {
-                transform_axes_u(&zl(&[], n), &zl(&[], m), &[2, 2], &kinds, B, &mut z(n), &mut v(m), &mut z(m))
+                transform_axes_u(
+                    &zl(&[], n),
+                    &zl(&[], m),
+                    &[2, 2],
+                    &kinds,
+                    B,
+                    &mut z(n),
+                    &mut v(m),
+                    &mut z(m),
+                )
             });
             run("fft_batch_u", &a, || {
-                fft_batch_u(&zl(&[], n), &zl(&[], m), &[0, n, m], F, B, &mut z(n), &mut v(m), &mut z(m))
+                fft_batch_u(
+                    &zl(&[], n),
+                    &zl(&[], m),
+                    &[0, n, m],
+                    F,
+                    B,
+                    &mut z(n),
+                    &mut v(m),
+                    &mut z(m),
+                )
             });
             run("fftfreq", &a, || fftfreq(0.5, &mut vec![0.0; n]));
             run("rfftfreq", &a, || rfftfreq(m, 0.5, &mut vec![0.0; n]));
             run("hartley", &a, || hartley(&rl(&[], n), B, &mut vec![0.0; m]));
-            run("inverse_hartley", &a, || inverse_hartley(&rl(&[], n), B, &mut vec![0.0; m]));
-            run("hartley_u", &a, || hartley_u(&rl(&[], n), &rl(&[], m), B, &mut vec![0.0; n], &mut vec![0.0; m]));
-            run("mdct", &a, || mdct(&rl(&[], n), &rl(&[], m), &mut vec![0.0; m]));
-            run("imdct", &a, || imdct(&rl(&[], n), &rl(&[], m), &mut vec![0.0; m]));
-            run("walsh_hadamard", &a, || walsh_hadamard(&rl(&[], n), WalshOrder::Natural, B, &mut vec![0.0; m]));
+            run("inverse_hartley", &a, || {
+                inverse_hartley(&rl(&[], n), B, &mut vec![0.0; m])
+            });
+            run("hartley_u", &a, || {
+                hartley_u(
+                    &rl(&[], n),
+                    &rl(&[], m),
+                    B,
+                    &mut vec![0.0; n],
+                    &mut vec![0.0; m],
+                )
+            });
+            run("mdct", &a, || {
+                mdct(&rl(&[], n), &rl(&[], m), &mut vec![0.0; m])
+            });
+            run("imdct", &a, || {
+                imdct(&rl(&[], n), &rl(&[], m), &mut vec![0.0; m])
+            });
+            run("walsh_hadamard", &a, || {
+                walsh_hadamard(&rl(&[], n), WalshOrder::Natural, B, &mut vec![0.0; m])
+            });
             run("inverse_walsh_hadamard", &a, || {
                 inverse_walsh_hadamard(&rl(&[], n), WalshOrder::Sequency, B, &mut vec![0.0; m])
             });

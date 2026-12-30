@@ -588,5 +588,8 @@ pub fn irfft_u<T: Float>(
         let v = (base + d) * c * c;
         *to = if v > T::ZERO { v.sqrt() } else { T::ZERO };
     }
-    no_nan("irfft_u", out_std_dev.iter().copied().chain(out.iter().copied()))
+    no_nan(
+        "irfft_u",
+        out_std_dev.iter().copied().chain(out.iter().copied()),
+    )
 }

@@ -488,7 +488,10 @@ pub fn transform_axes_u<T: Float>(
         };
     }
     transform_axes(x, shape, kinds, norm, out, scratch)?;
-    no_nan("transform_axes_u", variances_of(variance).chain(parts_of(out)))
+    no_nan(
+        "transform_axes_u",
+        variances_of(variance).chain(parts_of(out)),
+    )
 }
 
 /// Adds the square of the Fourier kernel column `j` times `s` and `d` to the outputs.

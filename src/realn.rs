@@ -565,5 +565,8 @@ pub fn irfftn_u<T: Float>(
         *to = c * sum.sqrt();
     }
     irfftn(x, shape, axes, norm, out, scratch)?;
-    no_nan("irfftn_u", out_std_dev.iter().copied().chain(out.iter().copied()))
+    no_nan(
+        "irfftn_u",
+        out_std_dev.iter().copied().chain(out.iter().copied()),
+    )
 }

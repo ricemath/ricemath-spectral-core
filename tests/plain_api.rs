@@ -37,12 +37,17 @@ type Done<T> = (Result<(), Error>, Vec<T>);
 
 /// Numbers that are not round: only `+`, `-` and `*`, so the bits are the same on each computer.
 fn xs(n: usize) -> Vec<f64> {
-    (0..n).map(|i| 0.37 + 1.13 * i as f64 - 0.071 * (i * i) as f64).collect()
+    (0..n)
+        .map(|i| 0.37 + 1.13 * i as f64 - 0.071 * (i * i) as f64)
+        .collect()
 }
 
 fn zs(n: usize) -> Vec<Z> {
     (0..n)
-        .map(|i| Z { re: 0.37 + 1.13 * i as f64 - 0.071 * (i * i) as f64, im: 0.91 - 0.43 * i as f64 + 0.029 * (i * i) as f64 })
+        .map(|i| Z {
+            re: 0.37 + 1.13 * i as f64 - 0.071 * (i * i) as f64,
+            im: 0.91 - 0.43 * i as f64 + 0.029 * (i * i) as f64,
+        })
         .collect()
 }
 
@@ -51,7 +56,13 @@ fn sd(n: usize) -> Vec<f64> {
 }
 
 fn zd(n: usize) -> Vec<Z> {
-    sd(n).into_iter().map(|s| Z { re: s, im: 0.5 * s + 0.003 }).collect()
+    sd(n)
+        .into_iter()
+        .map(|s| Z {
+            re: s,
+            im: 0.5 * s + 0.003,
+        })
+        .collect()
 }
 
 fn zero() -> Z {
@@ -59,7 +70,11 @@ fn zero() -> Z {
 }
 
 fn var0() -> ComplexVariance<f64> {
-    ComplexVariance { re: 0.0, im: 0.0, covariance: 0.0 }
+    ComplexVariance {
+        re: 0.0,
+        im: 0.0,
+        covariance: 0.0,
+    }
 }
 
 const B: Norm = Norm::Backward;
@@ -71,7 +86,12 @@ fn fft_run(x: &[Z], d: Direction, norm: Norm) -> Done<Z> {
     (fft(x, d, norm, &mut out, &mut s), out)
 }
 
-fn fft_u_run(x: &[Z], e: &[Z], d: Direction, norm: Norm) -> (Result<(), Error>, Vec<Z>, Vec<ComplexVariance<f64>>) {
+fn fft_u_run(
+    x: &[Z],
+    e: &[Z],
+    d: Direction,
+    norm: Norm,
+) -> (Result<(), Error>, Vec<Z>, Vec<ComplexVariance<f64>>) {
     let mut out = vec![zero(); x.len()];
     let mut v = vec![var0(); x.len()];
     let mut s = vec![zero(); fft_scratch_len(x.len())];
@@ -130,7 +150,11 @@ fn real_u_run(x: &[f64], e: &[f64], kind: RealKind) -> (Result<(), Error>, Vec<f
     let mut out = vec![0.0; x.len()];
     let mut o = vec![0.0; x.len()];
     let mut s = vec![zero(); real_scratch_len(x.len(), kind)];
-    (real_transform_u(x, e, kind, B, &mut out, &mut o, &mut s), out, o)
+    (
+        real_transform_u(x, e, kind, B, &mut out, &mut o, &mut s),
+        out,
+        o,
+    )
 }
 
 fn fftn_run(x: &[Z], shape: &[usize], axes: &[usize], d: Direction) -> Done<Z> {
@@ -139,11 +163,20 @@ fn fftn_run(x: &[Z], shape: &[usize], axes: &[usize], d: Direction) -> Done<Z> {
     (fftn(x, shape, axes, d, B, &mut out, &mut s), out)
 }
 
-fn fftn_u_run(x: &[Z], e: &[Z], shape: &[usize], axes: &[usize]) -> (Result<(), Error>, Vec<Z>, Vec<ComplexVariance<f64>>) {
+fn fftn_u_run(
+    x: &[Z],
+    e: &[Z],
+    shape: &[usize],
+    axes: &[usize],
+) -> (Result<(), Error>, Vec<Z>, Vec<ComplexVariance<f64>>) {
     let mut out = vec![zero(); x.len()];
     let mut v = vec![var0(); x.len()];
     let mut s = vec![zero(); fftn_scratch_len(shape, axes)];
-    (fftn_u(x, e, shape, axes, (F, B), &mut out, &mut v, &mut s), out, v)
+    (
+        fftn_u(x, e, shape, axes, (F, B), &mut out, &mut v, &mut s),
+        out,
+        v,
+    )
 }
 
 fn rfftn_run(x: &[f64], shape: &[usize], axes: &[usize], m: usize) -> Done<Z> {
@@ -152,11 +185,21 @@ fn rfftn_run(x: &[f64], shape: &[usize], axes: &[usize], m: usize) -> Done<Z> {
     (rfftn(x, shape, axes, B, &mut out, &mut s), out)
 }
 
-fn rfftn_u_run(x: &[f64], e: &[f64], shape: &[usize], axes: &[usize], m: usize) -> (Result<(), Error>, Vec<Z>, Vec<ComplexVariance<f64>>) {
+fn rfftn_u_run(
+    x: &[f64],
+    e: &[f64],
+    shape: &[usize],
+    axes: &[usize],
+    m: usize,
+) -> (Result<(), Error>, Vec<Z>, Vec<ComplexVariance<f64>>) {
     let mut out = vec![zero(); m];
     let mut v = vec![var0(); m];
     let mut s = vec![zero(); rfftn_scratch_len(shape, axes)];
-    (rfftn_u(x, e, shape, axes, B, &mut out, &mut v, &mut s), out, v)
+    (
+        rfftn_u(x, e, shape, axes, B, &mut out, &mut v, &mut s),
+        out,
+        v,
+    )
 }
 
 fn irfftn_run(x: &[Z], shape: &[usize], axes: &[usize], n: usize) -> Done<f64> {
@@ -165,11 +208,21 @@ fn irfftn_run(x: &[Z], shape: &[usize], axes: &[usize], n: usize) -> Done<f64> {
     (irfftn(x, shape, axes, B, &mut out, &mut s), out)
 }
 
-fn irfftn_u_run(x: &[Z], e: &[Z], shape: &[usize], axes: &[usize], n: usize) -> (Result<(), Error>, Vec<f64>, Vec<f64>) {
+fn irfftn_u_run(
+    x: &[Z],
+    e: &[Z],
+    shape: &[usize],
+    axes: &[usize],
+    n: usize,
+) -> (Result<(), Error>, Vec<f64>, Vec<f64>) {
     let mut out = vec![0.0; n];
     let mut o = vec![0.0; n];
     let mut s = vec![zero(); irfftn_scratch_len(shape, axes)];
-    (irfftn_u(x, e, shape, axes, B, &mut out, &mut o, &mut s), out, o)
+    (
+        irfftn_u(x, e, shape, axes, B, &mut out, &mut o, &mut s),
+        out,
+        o,
+    )
 }
 
 fn transform_axes_run(x: &[Z], shape: &[usize], kinds: &[AxisKind]) -> Done<Z> {
@@ -178,11 +231,20 @@ fn transform_axes_run(x: &[Z], shape: &[usize], kinds: &[AxisKind]) -> Done<Z> {
     (transform_axes(x, shape, kinds, B, &mut out, &mut s), out)
 }
 
-fn transform_axes_u_run(x: &[Z], e: &[Z], shape: &[usize], kinds: &[AxisKind]) -> (Result<(), Error>, Vec<Z>, Vec<ComplexVariance<f64>>) {
+fn transform_axes_u_run(
+    x: &[Z],
+    e: &[Z],
+    shape: &[usize],
+    kinds: &[AxisKind],
+) -> (Result<(), Error>, Vec<Z>, Vec<ComplexVariance<f64>>) {
     let mut out = vec![zero(); x.len()];
     let mut v = vec![var0(); x.len()];
     let mut s = vec![zero(); transform_axes_scratch_len(shape, kinds)];
-    (transform_axes_u(x, e, shape, kinds, B, &mut out, &mut v, &mut s), out, v)
+    (
+        transform_axes_u(x, e, shape, kinds, B, &mut out, &mut v, &mut s),
+        out,
+        v,
+    )
 }
 
 fn fft_batch_run(x: &[Z], offsets: &[usize]) -> Done<Z> {
@@ -191,11 +253,19 @@ fn fft_batch_run(x: &[Z], offsets: &[usize]) -> Done<Z> {
     (fft_batch(x, offsets, F, B, &mut out, &mut s), out)
 }
 
-fn fft_batch_u_run(x: &[Z], e: &[Z], offsets: &[usize]) -> (Result<(), Error>, Vec<Z>, Vec<ComplexVariance<f64>>) {
+fn fft_batch_u_run(
+    x: &[Z],
+    e: &[Z],
+    offsets: &[usize],
+) -> (Result<(), Error>, Vec<Z>, Vec<ComplexVariance<f64>>) {
     let mut out = vec![zero(); x.len()];
     let mut v = vec![var0(); x.len()];
     let mut s = vec![zero(); fft_batch_scratch_len(offsets)];
-    (fft_batch_u(x, e, offsets, F, B, &mut out, &mut v, &mut s), out, v)
+    (
+        fft_batch_u(x, e, offsets, F, B, &mut out, &mut v, &mut s),
+        out,
+        v,
+    )
 }
 
 fn freq_run(n: usize, spacing: f64) -> (Result<(), Error>, Vec<f64>, Result<(), Error>, Vec<f64>) {
@@ -204,15 +274,27 @@ fn freq_run(n: usize, spacing: f64) -> (Result<(), Error>, Vec<f64>, Result<(), 
     (fftfreq(spacing, &mut a), a, rfftfreq(n, spacing, &mut b), b)
 }
 
-fn shift_run(shape: &[usize], axes: &[usize]) -> (Result<(), Error>, Vec<f64>, Result<(), Error>, Vec<f64>) {
+fn shift_run(
+    shape: &[usize],
+    axes: &[usize],
+) -> (Result<(), Error>, Vec<f64>, Result<(), Error>, Vec<f64>) {
     let n: usize = shape.iter().product();
     let (mut a, mut b) = (xs(n), xs(n));
-    (fftshift(&mut a, shape, axes), a, ifftshift(&mut b, shape, axes), b)
+    (
+        fftshift(&mut a, shape, axes),
+        a,
+        ifftshift(&mut b, shape, axes),
+        b,
+    )
 }
 
 fn hartley_run(x: &[f64], norm: Norm, inverse: bool) -> Done<f64> {
     let mut out = vec![0.0; x.len()];
-    let r = if inverse { inverse_hartley(x, norm, &mut out) } else { hartley(x, norm, &mut out) };
+    let r = if inverse {
+        inverse_hartley(x, norm, &mut out)
+    } else {
+        hartley(x, norm, &mut out)
+    };
     (r, out)
 }
 
@@ -280,7 +362,11 @@ fn first_calls() -> Vec<(&'static str, String)> {
 
 fn other_calls() -> Vec<(&'static str, String)> {
     let shape = [3, 4, 5];
-    let kinds = [AxisKind::Fourier(F), AxisKind::Real(RealKind::Dct2), AxisKind::None];
+    let kinds = [
+        AxisKind::Fourier(F),
+        AxisKind::Real(RealKind::Dct2),
+        AxisKind::None,
+    ];
     pins! {
         fftn_scratch_len(&shape, &[0, 2]);
         rfftn_scratch_len(&shape, &[0, 1, 2]);
