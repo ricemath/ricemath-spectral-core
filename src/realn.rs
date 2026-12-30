@@ -1,6 +1,6 @@
 //! Real Fourier transforms along several axes of an array: `rfftn` and `irfftn`.
 
-use crate::dft::{check_std_dev, factor, unit};
+use crate::dft::{check_std_dev, factor, no_nan, parts_of, unit, variances_of};
 use crate::{
     Complex, ComplexVariance, Direction, Error, Float, Norm, fft, fft_scratch_len, fftn_scratch_len,
 };
@@ -389,7 +389,8 @@ pub fn rfftn_u<T: Float>(
             covariance: d.im * half * square,
         };
     }
-    rfftn(x, shape, axes, norm, out, scratch)
+    rfftn(x, shape, axes, norm, out, scratch)?;
+    no_nan("rfftn_u", variances_of(variance).chain(parts_of(out)))
 }
 
 /// Goes back from the half spectrum of [`rfftn`](crate::rfftn) to the real array.
@@ -563,5 +564,6 @@ pub fn irfftn_u<T: Float>(
         }
         *to = c * sum.sqrt();
     }
-    irfftn(x, shape, axes, norm, out, scratch)
+    irfftn(x, shape, axes, norm, out, scratch)?;
+    no_nan("irfftn_u", out_std_dev.iter().copied().chain(out.iter().copied()))
 }

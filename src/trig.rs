@@ -1,6 +1,6 @@
 //! Cosine and sine transforms of types V to VIII, the Hartley transform, the MDCT and the Walsh-Hadamard transform, each from its defining sum.
 
-use crate::dft::{check_std_dev, real};
+use crate::dft::{check_std_dev, no_nan, real};
 use crate::{Error, Float, Norm, RealKind};
 
 /// Order of the Walsh-Hadamard outputs.
@@ -343,7 +343,10 @@ pub fn hartley_u<T: Float>(
     check_trig(x, out)?;
     hartley_core(x, None, norm, false, out);
     hartley_core(x, Some(std_dev), norm, false, std_out);
-    Ok(())
+    no_nan(
+        "hartley_u",
+        std_out.iter().copied().chain(out.iter().copied()),
+    )
 }
 
 fn check_mdct<T: Float>(
@@ -404,7 +407,7 @@ pub fn mdct<T: Float>(x: &[T], window: &[T], out: &mut [T]) -> Result<(), Error>
         }
         *to = sum;
     }
-    Ok(())
+    no_nan("mdct", out.iter().copied())
 }
 
 /// Inverse MDCT of `N` coefficients to a block of `2N` samples: `y[n] = 2/N * window[n] * sum_k X[k]*cos(pi/N*(n+1/2+N/2)*(k+1/2))`.
@@ -446,7 +449,7 @@ pub fn imdct<T: Float>(x: &[T], window: &[T], out: &mut [T]) -> Result<(), Error
         }
         *to = sum * *w * scale;
     }
-    Ok(())
+    no_nan("imdct", out.iter().copied())
 }
 
 /// Row of the Walsh matrix in natural order for the output position `s`.
