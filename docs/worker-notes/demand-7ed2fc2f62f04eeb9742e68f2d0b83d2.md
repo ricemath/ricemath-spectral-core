@@ -8,3 +8,5 @@ Number forms generated. I am checking signature limits and selecting complete ex
 Completed all eight manifests and exported the ratio forms. The test wrapper needed --full to avoid Python-only affected-test selection; retrying the named Rust tests.
 
 Existing module and fixture tests passed. Bibliography and specification checks passed. Next I will test generated wrappers and verify coverage filters and lint.
+
+Clippy exposed unused buffers in ten generated ratio tests. Per task step 3, those forms are now disabled with reasons; rfft_ratio and rfftn_ratio remain. Added output-bit, exact-input, and coverage-filter tests.

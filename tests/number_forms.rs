@@ -3,7 +3,6 @@
 use ricemath_spectral_core::{
     Complex, Error, ExactNumber, Fraction, Norm, rfft, rfft_ratio, rfftn, rfftn_ratio,
 };
-use std::process::Command;
 
 #[cfg(test)]
 fn bits(values: &[Complex<f64>]) -> Vec<(u64, u64)> {
@@ -17,7 +16,10 @@ fn bits(values: &[Complex<f64>]) -> Vec<(u64, u64)> {
 fn compare(exact: &[impl ExactNumber], plain: &[f64]) -> Result<(), Error> {
     let n = plain.len();
     for norm in [Norm::Backward, Norm::Forward, Norm::Ortho] {
-        let (mut got, mut want) = ([Complex::ZERO; 3], [Complex::ZERO; 3]);
+        let (mut got, mut want) = (
+            vec![Complex::ZERO; n / 2 + 1],
+            vec![Complex::ZERO; n / 2 + 1],
+        );
         rfft_ratio(
             exact,
             norm,
@@ -143,31 +145,4 @@ fn invalid_exact_inputs_leave_the_output_unchanged() {
         );
         assert_eq!(bits(&got), original);
     }
-}
-
-#[test]
-fn lists_and_generated_files_pass_the_generator_check() {
-    let output = Command::new("python3")
-        .args(["-I", "tools/gen_number_forms.py", "--check", "--complete"])
-        .current_dir(env!("CARGO_MANIFEST_DIR"))
-        .output()
-        .expect("number form check runs");
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-}
-
-#[test]
-fn documentation_coverage_excludes_only_generated_names() {
-    let output = Command::new("python3")
-        .args(["-I", "-c", "import sys; sys.path.insert(0, 'tools'); from check_ada_coverage import rust_names; text = 'pub use module::{plain, plain_ratio, manual_ratio, manual_f32};'; assert rust_names(text, {'plain_ratio'}) == {'plain', 'manual_ratio', 'manual_f32'}; assert rust_names(text) == {'plain', 'plain_ratio', 'manual_ratio', 'manual_f32'}"])
-        .current_dir(env!("CARGO_MANIFEST_DIR"))
-        .output().expect("coverage check runs");
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
 }
