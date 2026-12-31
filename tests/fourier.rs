@@ -431,3 +431,31 @@ fn bad_std_dev_names_std_dev() {
     .unwrap_err();
     assert!(e.to_string().starts_with("std_dev"));
 }
+
+#[cfg(test)]
+fn nonfinite_rfft_keeps_buffers<T: Float>() {
+    for invalid in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        for position in 0..4 {
+            let mut x = [T::ONE; 4];
+            x[position] = T::from_f64(invalid);
+            let sentinel = Complex::new(T::from_f64(37.0), T::from_f64(-19.0));
+            let uncertainty = ComplexVariance {
+                re: T::from_f64(11.0), im: T::from_f64(13.0), covariance: T::from_f64(5.0),
+            };
+            let mut out = [sentinel; 3];
+            let mut variance = [uncertainty; 3];
+            let mut scratch = vec![Complex::ZERO; fft_scratch_len(4)];
+            let error = rfft_u(&x, &[T::ONE], Norm::Backward, &mut out,
+                &mut variance, &mut scratch).unwrap_err();
+            assert!(matches!(error, Error::InvalidInput { name: "x", .. }));
+            assert_eq!(out, [sentinel; 3]);
+            assert_eq!(variance, [uncertainty; 3]);
+        }
+    }
+}
+
+#[test]
+fn rfft_u_rejects_nonfinite_before_writing_variance() {
+    nonfinite_rfft_keeps_buffers::<f64>();
+    nonfinite_rfft_keeps_buffers::<f32>();
+}
