@@ -3279,9 +3279,19 @@ fn spec_tolerance_audit() {
         let validation = text.split_once("validation:\n").unwrap().1;
         for entry in validation.split("  - route:").skip(1) {
             let entry = entry.split("\ntypes:").next().unwrap();
-            for field in ["    limit:", "    reason:"] {
+            for field in ["    limit:", "    reason:", "    limit_code:"] {
                 assert!(entry.contains(field), "{}: missing {field}: {entry}", path.display());
             }
+            let field = |key: &str| {
+                entry.lines().find_map(|line| line.strip_prefix(key))
+                    .unwrap().trim().trim_matches('"')
+            };
+            let test = field("    test:");
+            let (file, _) = test.split_once("::").unwrap();
+            let source = std::fs::read_to_string(root.join(file)).unwrap();
+            assert!(source.contains(field("    limit_code:")), "{test}: limit code changed");
+            assert!(field("    limit:").contains(|c: char| c.is_ascii_digit()), "{test}: no numeric limit");
+            assert!(field("    reason:").len() > 40, "{test}: missing limit reason");
         }
     }
     let replay = std::fs::read_to_string(root.join("tests/trig.rs")).unwrap();

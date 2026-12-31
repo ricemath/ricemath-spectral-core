@@ -58,7 +58,7 @@ validation:
   - route: "P"
     what: "uncertainty against the direct sum, identical values"
     test: "tests/cosine.rs::uncertainty_direct_sum_and_identical_values"
-    limit: "256 epsilon max(1, expected) for uncertainty; 0 for value equality"
+    limit: "256 epsilon max(1, expected variance) for variance; 64 epsilon max(1, sum abs(x)) for values; 0 for plain value equality"
     reason: "Independent kernel coefficients and squared sums round separately; plain value equality is exact."
     limit_code: "(got - want).abs() < 256.0 * T::EPSILON.to_f64()"
   - route: "P"
