@@ -63,3 +63,17 @@ fn polar_rejects_the_largest_covariance_axis() {
         assert!(polar(Complex::new(2.0, 0.0), variance).is_ok());
     }
 }
+
+#[test]
+fn polar_zero_uncertainty_has_positive_zero_bits() {
+    for covariance in [0.0_f64, -0.0_f64] {
+        let variance = ComplexVariance {
+            re: -0.0,
+            im: -0.0,
+            covariance,
+        };
+        let result = polar(Complex::new(3.0, 4.0), variance).unwrap();
+        assert_eq!(result.amplitude_std_dev.to_bits(), 0.0_f64.to_bits());
+        assert_eq!(result.phase_std_dev.to_bits(), 0.0_f64.to_bits());
+    }
+}
