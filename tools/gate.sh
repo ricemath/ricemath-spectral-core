@@ -158,6 +158,7 @@ step "cargo test"
 cargo test --offline --locked $J --workspace
 
 step "package test: the crate package as a user gets it, with no python3, node or git"
+pkgroot="$PWD"
 pkgtmp="$(mktemp -d)"
 pkgbin="$pkgtmp/bin"
 mkdir -p "$pkgbin" "$pkgtmp/unpacked"
@@ -169,7 +170,7 @@ for tool in python3 node git; do
   printf '#!/bin/sh\necho "%s is not available in the package test" >&2\nexit 127\n' "$tool" >"$pkgbin/$tool"
   chmod +x "$pkgbin/$tool"
 done
-cargo package --no-verify --allow-dirty --offline --config "patch.crates-io.ricemath-core.path='$PWD/vendor/generated/num-core'"
+cargo package --no-verify --allow-dirty --offline --config "patch.crates-io.ricemath-core.path='$pkgroot/vendor/generated/num-core'"
 python3 -I - "$pkgtmp/unpacked" <<'PY'
 import glob, sys, tarfile
 from pathlib import Path
@@ -184,7 +185,7 @@ with tarfile.open(crates[0]) as t:
 PY
 pkgdirs=("$pkgtmp"/unpacked/ricemath-spectral-core-*)
 # Use a fresh target: archive timestamps can make a prior test binary look current.
-if ! pkgout="$(cd "${pkgdirs[0]}" && PATH="$pkgbin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$pkgtmp/target" cargo test --offline --config "patch.crates-io.ricemath-core.path='$PWD/vendor/generated/num-core'" 2>&1)"; then
+if ! pkgout="$(cd "${pkgdirs[0]}" && PATH="$pkgbin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$pkgtmp/target" cargo test --offline --config "patch.crates-io.ricemath-core.path='$pkgroot/vendor/generated/num-core'" 2>&1)"; then
   printf '%s\n' "$pkgout"
   rm -rf "$pkgtmp"
   echo "package test failed" >&2
