@@ -123,7 +123,7 @@ These C functions have no Kotlin function. Each function sizes its own buffers, 
 
 ## Release notes
 
-Not published yet. The first release has every function of the C library, except the scratch size functions above.
+The package has every function of the C library, except the scratch size functions above.
 
 ## Source
 
