@@ -264,3 +264,23 @@ fn local_derivations_cover_unread_methods() {
         assert!(text.contains(name), "derivation lacks {name}");
     }
 }
+
+#[test]
+fn complete_document_corpus_audit() {
+    let out = Command::new("node")
+        .args(["tools/sverif/audit.mjs", "documents"])
+        .current_dir(root())
+        .output()
+        .expect("node starts");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+}
+
+#[test]
+fn verification_audits_reject_counterexamples() {
+    let out = Command::new("node")
+        .args(["--test", "tests/sverif/audits.mjs"])
+        .current_dir(root())
+        .output()
+        .expect("node starts");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stdout));
+}

@@ -3879,3 +3879,17 @@ fn five_definition_faults_are_caught() {
     );
     assert!(String::from_utf8_lossy(&result.stdout).contains("5 caught"));
 }
+
+#[test]
+fn complete_spec_limit_comparison() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("spec").is_dir() {
+        return;
+    }
+    let out = std::process::Command::new("node")
+        .args(["tools/sverif/audit.mjs", "limits"])
+        .current_dir(root)
+        .output()
+        .expect("node starts");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+}
