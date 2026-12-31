@@ -858,7 +858,7 @@ Each function takes cell ranges and whole numbers. A complex sample is one row o
 | `#NUM!` | The C function refused the input: `shape` or `axes` do not fit `x`, `x` is not finite, or `norm` is not 0 to 2. | Change the input to the limits above. |
 | `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
 
-**Example:** `=SPECTRALCORE.RFFTN(x,shape,axes,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+**Example:** `=SPECTRALCORE.RFFTN(x,shape,axes,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.h` replays the shared fixtures for this function and checks the result against the Rust result.
 
 **Method:** the XLL calls `rm_spectralcore_rfftn` and copies the result to cells.
 
@@ -887,7 +887,7 @@ Each function takes cell ranges and whole numbers. A complex sample is one row o
 | `#NUM!` | The C function refused the input: `std_dev` is negative or has a wrong length, or an RFFTN error applies. | Change the input to the limits above. |
 | `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
 
-**Example:** `=SPECTRALCORE.RFFTN_U(x,std_dev,shape,axes,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+**Example:** `=SPECTRALCORE.RFFTN_U(x,std_dev,shape,axes,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.h` replays the shared fixtures for this function and checks the result against the Rust result.
 
 **Method:** the XLL calls `rm_spectralcore_rfftn_u` and copies the result to cells.
 
@@ -915,7 +915,7 @@ Each function takes cell ranges and whole numbers. A complex sample is one row o
 | `#NUM!` | The C function refused the input: `x` has the wrong number of rows for `shape` and `axes`, or is not finite. | Change the input to the limits above. |
 | `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
 
-**Example:** `=SPECTRALCORE.IRFFTN(x,shape,axes,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+**Example:** `=SPECTRALCORE.IRFFTN(x,shape,axes,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.h` replays the shared fixtures for this function and checks the result against the Rust result.
 
 **Method:** the XLL calls `rm_spectralcore_irfftn` and copies the result to cells.
 
@@ -944,7 +944,7 @@ Each function takes cell ranges and whole numbers. A complex sample is one row o
 | `#NUM!` | The C function refused the input: `std_dev` is negative or has a wrong length, or an IRFFTN error applies. | Change the input to the limits above. |
 | `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
 
-**Example:** `=SPECTRALCORE.IRFFTN_U(x,std_dev,shape,axes,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+**Example:** `=SPECTRALCORE.IRFFTN_U(x,std_dev,shape,axes,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.h` replays the shared fixtures for this function and checks the result against the Rust result.
 
 **Method:** the XLL calls `rm_spectralcore_irfftn_u` and copies the result to cells.
 
@@ -970,7 +970,7 @@ Each function takes cell ranges and whole numbers. A complex sample is one row o
 | `#NUM!` | The C function refused the input: `x` is empty or not finite, or `norm` is not 0 to 2. | Change the input to the limits above. |
 | `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
 
-**Example:** `=SPECTRALCORE.HARTLEY(x,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+**Example:** `=SPECTRALCORE.HARTLEY(x,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.h` replays the shared fixtures for this function and checks the result against the Rust result.
 
 **Method:** the XLL calls `rm_spectralcore_hartley` and copies the result to cells.
 
@@ -996,7 +996,7 @@ Each function takes cell ranges and whole numbers. A complex sample is one row o
 | `#NUM!` | The C function refused the input: The same as HARTLEY. | Change the input to the limits above. |
 | `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
 
-**Example:** `=SPECTRALCORE.INVERSE_HARTLEY(x,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+**Example:** `=SPECTRALCORE.INVERSE_HARTLEY(x,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.h` replays the shared fixtures for this function and checks the result against the Rust result.
 
 **Method:** the XLL calls `rm_spectralcore_inverse_hartley` and copies the result to cells.
 
@@ -1023,7 +1023,7 @@ Each function takes cell ranges and whole numbers. A complex sample is one row o
 | `#NUM!` | The C function refused the input: `std_dev` is negative or has a wrong length, or a HARTLEY error applies. | Change the input to the limits above. |
 | `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
 
-**Example:** `=SPECTRALCORE.HARTLEY_U(x,std_dev,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+**Example:** `=SPECTRALCORE.HARTLEY_U(x,std_dev,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.h` replays the shared fixtures for this function and checks the result against the Rust result.
 
 **Method:** the XLL calls `rm_spectralcore_hartley_u` and copies the result to cells.
 
@@ -1049,7 +1049,7 @@ Each function takes cell ranges and whole numbers. A complex sample is one row o
 | `#NUM!` | The C function refused the input: `x` has an odd length, `window` has another length than `x`, or a value is not finite. | Change the input to the limits above. |
 | `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
 
-**Example:** `=SPECTRALCORE.MDCT(x,window)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+**Example:** `=SPECTRALCORE.MDCT(x,window)` with the arguments in cells. The harness in `excel-xll/tests/replay.h` replays the shared fixtures for this function and checks the result against the Rust result.
 
 **Method:** the XLL calls `rm_spectralcore_mdct` and copies the result to cells.
 
@@ -1075,7 +1075,7 @@ Each function takes cell ranges and whole numbers. A complex sample is one row o
 | `#NUM!` | The C function refused the input: `window` has another length than 2N, or a value is not finite. | Change the input to the limits above. |
 | `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
 
-**Example:** `=SPECTRALCORE.IMDCT(x,window)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+**Example:** `=SPECTRALCORE.IMDCT(x,window)` with the arguments in cells. The harness in `excel-xll/tests/replay.h` replays the shared fixtures for this function and checks the result against the Rust result.
 
 **Method:** the XLL calls `rm_spectralcore_imdct` and copies the result to cells.
 
@@ -1102,7 +1102,7 @@ Each function takes cell ranges and whole numbers. A complex sample is one row o
 | `#NUM!` | The C function refused the input: `x` is empty, not finite, or its length is not a power of 2; or `order` or `norm` is not a known code. | Change the input to the limits above. |
 | `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
 
-**Example:** `=SPECTRALCORE.WALSH_HADAMARD(x,order,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+**Example:** `=SPECTRALCORE.WALSH_HADAMARD(x,order,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.h` replays the shared fixtures for this function and checks the result against the Rust result.
 
 **Method:** the XLL calls `rm_spectralcore_walsh_hadamard` and copies the result to cells.
 
@@ -1129,7 +1129,7 @@ Each function takes cell ranges and whole numbers. A complex sample is one row o
 | `#NUM!` | The C function refused the input: The same as WALSH_HADAMARD. | Change the input to the limits above. |
 | `#VALUE!` | An argument has the wrong type, for example text. | Give a number or a range of numbers. |
 
-**Example:** `=SPECTRALCORE.INVERSE_WALSH_HADAMARD(x,order,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.c` replays the shared fixtures for this function and checks the result against the Rust result.
+**Example:** `=SPECTRALCORE.INVERSE_WALSH_HADAMARD(x,order,norm)` with the arguments in cells. The harness in `excel-xll/tests/replay.h` replays the shared fixtures for this function and checks the result against the Rust result.
 
 **Method:** the XLL calls `rm_spectralcore_inverse_walsh_hadamard` and copies the result to cells.
 

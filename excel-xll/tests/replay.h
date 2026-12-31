@@ -1,3 +1,6 @@
+#ifndef RM_XLL_TEST_REPLAY_H
+#define RM_XLL_TEST_REPLAY_H
+
 /*
  * Replay of the fixture results file through the UDFs of the XLL. The file is one unit with
  * harness.c (harness.c includes it) and uses its helpers: check, bits_equal, is_err, num_cell,
@@ -639,3 +642,5 @@ static void run_replay(HMODULE dll, const char *path)
     (void)printf("replay: %u lines, %u replayed, %u not registered, %u skipped (size or 2^53), %u differences\n",
                  st.lines, st.replayed, st.unregistered, st.too_big, st.differences);
 }
+
+#endif /* RM_XLL_TEST_REPLAY_H */
