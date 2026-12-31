@@ -18,3 +18,4 @@ The gate continues at: package test: the crate package as a user gets it, with n
 The gate continues at: cargo test --no-default-features (no_std mode on the host). The XLL replay passed with 261 rows and zero differences.
 The gate continues at: Excel: eslint (typescript-eslint strict) and prettier --check. The XLL replay passed with 261 rows and zero differences.
 The gate passed 222 shipped-crate tests, validation-report equality, no_std tests, and docs. It stopped at Excel because the native Node binary lacks TypeScript support. I will check the existing Node choices without changing code or checks.
+The gate retry uses the installed TypeScript-capable Node and continues at: Lint of the other languages (tools/lint.sh).
