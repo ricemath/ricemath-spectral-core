@@ -28,3 +28,4 @@ The gate retry uses the installed TypeScript-capable Node and continues at: Exce
 The gate retry uses the installed TypeScript-capable Node and continues at: Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x.
 The gate retry uses the installed TypeScript-capable Node and continues at: Ada: AUnit tests for Float and Long_Float.
 The gate retry uses the installed TypeScript-capable Node and continues at: Perl: tests under prove.
+The gate retry uses the installed TypeScript-capable Node and continues at: XLL: clang-tidy and cppcheck.
