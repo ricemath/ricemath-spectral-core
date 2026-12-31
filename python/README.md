@@ -109,8 +109,9 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 ## Error codes
 
-The ctypes boundary maps C code 1 to `InvalidInputError`, code 2 to
-`LengthError` and code 3 to `OverflowError`. Each carries `kind` and `name`.
+The ctypes boundary maps C codes 1 and 2 to `SpectralError` with kind
+`invalid-input` and `length`. Code 3 gives `SpectralOverflowError` with
+kind `overflow`. Each exception carries `kind` and `name`.
 Code 4 reports a null pointer; code 5 reports an internal failure.
 The public functions allocate output buffers. Short and null output
 pointers are available only at the ctypes boundary.
