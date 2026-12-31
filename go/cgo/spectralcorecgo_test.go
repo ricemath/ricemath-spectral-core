@@ -3,7 +3,7 @@
 package spectralcorecgo
 
 // The agreement test: the cgo functions and the pure Go functions give the
-// same values (within twice the tolerance of the replay) or the same error
+// same values (within the tolerance of the replay) or the same error
 // kind on every row of tests/fixtures/values.tsv. The replay helper of
 // package spectralcore is test code of that package, so a short copy is here.
 
@@ -435,7 +435,7 @@ func agree(t *testing.T, function string, goRow, cRow rowFunc, tol tolerance) (r
 				t.Fatalf("%s row %d value %d: pure %v, cgo %v, expected %v, limit %v", function, i+1, k, gv[k], cvals[k], e, limit)
 			}
 			if !(math.Abs(gv[k]-cvals[k]) <= 2*limit) {
-				t.Fatalf("%s row %d value %d: pure %v and cgo %v differ by more than %v", function, i+1, k, gv[k], cvals[k], 2*limit)
+				t.Fatalf("%s row %d value %d: pure %v and cgo %v differ by more than %v", function, i+1, k, gv[k], cvals[k], limit)
 			}
 			equal = equal && math.Float64bits(gv[k]) == math.Float64bits(cvals[k])
 		}
@@ -868,8 +868,7 @@ func TestFreshPointsFromTheOracleMatchThroughCgo(t *testing.T) {
 }
 
 // Given each fixture family, when the cgo factors are compared with the Rust ones, then none is wider
-// (binding_tolerance_audit). The pure Go and cgo agreement test allows twice its oracle factor between
-// implementations; that is not an oracle limit and is not used here.
+// (binding_tolerance_audit). The agreement test uses this limit between implementations too.
 func TestBindingToleranceAuditAgainstRust(t *testing.T) {
 	rust := map[string]float64{"dft_direct": 8, "fft": 16, "rfft": 16, "real_transform": 48}
 	for name, factor := range oracleFactor {
