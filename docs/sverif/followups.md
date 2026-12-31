@@ -57,8 +57,8 @@ No grade is assigned here.
 | D4.22 | repaired | The existing `native_wasm_bits` test passes in `mw-test --full tests/sverif.rs`. This run does not claim a new wasm execution. |
 | D5.4 | repaired | `mw-test --full -p ricemath-spectral-core-capi --lib an_induced_panic_becomes_internal_status_and_detail` passes. A controlled panic exercises the same private finish handler used by the audited exports. It checks status 5, cleared argument, internal-error text and a null detail pointer. No production panic hook is added. |
 | D5.5 | repaired | `mw-test --full -p ricemath-spectral-core-capi capi/tests/exports.rs` passes 22 tests. Fresh rFFT and polar replays now join the DFT and real-transform replays. They compare the independent oracle and exact native Rust bits. Existing export tests cover the remaining real-axis and trig families. |
-| D5.7 | partly repaired | `mw-test --full wasm/tests/raw_fresh.mjs` passes 12 tests. It checks raw FFT, rFFT and real-transform error details for both widths: NaN, short output, null input and empty input. The remaining raw ABI families still need their error replay. This is not a complete all-family check. |
-| D5.8 | partly repaired | `mw-test --full wasm/tests/raw_fresh.mjs` replays every fresh FFT, rFFT and real-transform row for f32 and f64 at factors 16, 16 and 48 times type epsilon and row scale. A raw all-family replay, including N-d and mixed transforms, remains to be written. |
+| D5.7 | partly repaired | `mw-test --full wasm/tests/raw_fresh.mjs wasm/tests/raw_surface.mjs` checks both widths. Ten array families check NaN, short output and null input, including uncertainty forms. Negative spread and shape overflow also preserve output sentinels. The fresh replay checks detail kind too. The existing JavaScript replay checks exception fields. This does not assert all error cases for every scalar or trig export. |
+| D5.8 | partly repaired | The same raw command passes 56 tests. It adds independent fresh N-d and mixed-axis sums, generated Hartley, Walsh and MDCT sums, and zero-spread value-bit checks for ten array families. `tests/sverif.rs::fresh_tensor_points_agree_with_the_oracle` proves the new tensor points natively at the same 16 epsilon times row scale. Nonzero uncertainty oracle replay through every raw family remains unfinished. |
 | D5.11 | open | A public Go Write producer cannot be supplied by the Rust core: the core has no writer argument and its enum has three variants. `go/errors_test.go::TestTypedErrorsForFloat32AndFloat64` covers the reachable errors and the legacy Go Write type separately. The four-producer claim is unavailable. |
 | D5.15 | open | A short Go slice gives C status 2, not status 4. `ptr` returns nil only for an empty slice, whose C length is also zero. Safe public wrappers cannot express a null pointer with positive length. `go/cgo/spectralcorecgo_test.go::TestCgoErrorTableForNaNZeroLengthOverflowAndShortOutput` passes for statuses 1 to 3. Status 4 remains a formatted error if the boundary ever supplies it. No synthetic status is called an induced C error. |
 | D5.16 | repaired | `go test ./cgo -count=1` from `go/` passes. `TestFreshDftBitsMatchNativeC` builds `go/cgo/testdata/native_bits.c` and runs it in a separate process. Every fresh DFT component has the same bits through C and cgo, for f32 and f64, both directions and all norms. |
@@ -68,9 +68,9 @@ No grade is assigned here.
 | D6.7 | open | The named-paper gaps stay open because nobody read the paper here. Replacing them with paid-standard closure reasons would be false. `docs/methods/derivations.md` supplies local algebra and direct-sum proof, without asserting a read external source. |
 | D6.8 | open | Cannot close with the selected-page wording tests alone. `mw-test --full tests/user_pages.rs` passes, but no complete corpus wording and permitted-name audit is implemented. |
 | D6.12 | repaired | `mw-test --full tests/user_pages.rs` checks all Python __all__ entries, all JavaScript export-map names, C header names and the Go plain and scratch families. Missing C scratch queries, wasm N-d names, the Go README inventory and Python status map are added. The audit failed before these document repairs. |
-| D7.4 | open | Cannot close with the three-family `spec_tolerance_audit` alone. It passes for Hartley, MDCT and Walsh. Other spec validation entries still lack explicit numeric limits with reasons and a matching test audit. |
+| D7.4 | partly repaired | Every validation entry in all 18 specs now states its numeric limit, reason and a source anchor. `tests/sverif.rs::spec_tolerance_audit` failed before these fields existed and passes after them. It checks each anchor against the test source and checks the three trig replay factors numerically. A complete comparison of every test constant with every applicable bound remains unfinished; source-anchor checks alone do not prove that stronger claim. |
 | D7.11 | partly repaired | The completed polar campaign tested 62 mutants: 53 caught, 2 missed, 7 unviable and zero timeouts. The missed names are src/uncertainty.rs:85:36 (plus to minus) and :97:28 (greater than to greater than or equal). New tests in `tests/polar.rs` cover the largest covariance axis and positive-zero uncertainty bits. `docs/sverif/mutation.json`, written by `tools/sverif/mutation_summary.py`, records the initial campaign and the final targeted rerun: both missed mutants are now caught. The four other requested fault sites still need campaigns. |
-| D7.12 | partly repaired | `cgo_agreement_does_not_double_the_oracle_limit` and the existing cgo replay cover the doubled-limit repair. PyO3 variance and frequency limits now equal Rust limits; all 3 replay tests pass. The wasm direct-variance replay now uses the Rust oracle limit, and its 313 groups pass. A complete all-family tolerance audit remains open with D7.4. |
+| D7.12 | partly repaired | The cgo and PyO3 repairs remain. The wasm MDCT example now uses its direct cosine definition and 64 epsilon times the sum of input magnitudes. It removes rounded expected values and the former 1e9 scale. Raw tensor sums use the native 16 epsilon factor and generated trig sums use native factors 64 or 8. `mw-test --full wasm/js/test.mjs wasm/tests/raw_fresh.mjs wasm/tests/raw_surface.mjs` checks these routes. A complete audit of all binding tolerance expressions remains unfinished. |
 
 The C and cgo bit test checks the same DFT family as the existing native
 C-to-Rust bit test. It uses generated fresh inputs, not copied expected bits.
@@ -84,3 +84,35 @@ Post-check FURB109: repaired. The C-status matrix in
 `python/tests/test_package.py` uses a tuple for its fixed cases.
 `refurb python/tests/test_package.py` reported FURB109 before this change
 and exits 0 after it. The cases and their error assertions are unchanged.
+
+## Continued focused repair
+
+The work packets at the start of this file are unchanged.
+The fresh-point generator now adds 12 N-d and 12 mixed-axis points.
+Their inputs come from the existing deterministic sample generator.
+Their expected values come from high-precision line sums in the oracle.
+The N-d rows also contain local numpy comparisons.
+No expected value was typed or copied from a library result.
+
+`raw_surface.mjs` reads array signatures from the local C header.
+It checks both float widths at the memory boundary.
+It replays the generated trig sums at the Rust factors.
+It also checks plain value bits, zero spread and output sentinels.
+The 56 raw tests complete in less than one second as a group.
+The merge gate step runs both raw scripts.
+
+The spec audit now visits every validation entry.
+Each entry gives the current test limit and a short reason.
+Each source anchor must still occur in the named test file.
+These are regression limits for the tested input domains.
+They are not error bounds for arbitrary lengths or data.
+The three trig fixture factors retain their numeric comparison.
+The stronger whole-test tolerance audit remains open.
+
+The merged PyO3 tests pass: three tests in `python/pyo3/tests/replay.rs`.
+That result does not close the missing public families.
+The complete corpus wording and permitted-name audit remains open.
+These are implementation gaps, not unavailable papers.
+No complete result or new grade is claimed for this task.
+The unread-paper findings retain the reason "nobody read the paper here".
+The full gate was not run. Merge tests must prove its final result.

@@ -713,3 +713,37 @@ transforms and shifts remain outside this campaign.
 The final targeted campaign caught both previously missed mutants: 2 caught,
 zero missed, zero unviable and zero timeouts. Its structured evidence is
 the second record in `docs/sverif/mutation.json`.
+
+### Continued raw ABI and limit evidence
+
+The current state remains in the repair table of `followups.md`.
+No grade is assigned here.
+
+The fresh generator adds 12 N-d and 12 mixed-axis points from independent
+high-precision line sums. The native tensor replay passes for f32 and f64.
+The raw wasm replay uses the same points and the same factor of 16 epsilon
+times the row scale. The generated trig replay uses the native factors:
+64 for Hartley and MDCT, and 8 for Walsh.
+
+The new raw surface check reads array signatures from the local C header.
+Ten array families check plain value equality, zero uncertainty, NaN input,
+negative spread, short output and null input. Error calls preserve sentinels
+in the output and uncertainty buffers. A shape product that exceeds the
+wasm address range gives status 3 and names shape. Both float widths pass.
+This does not prove a nonzero oracle replay for every uncertainty family.
+
+All 18 specs now state a limit and reason for each validation entry.
+The audit failed on missing fields before this repair. It now checks every
+entry and requires its source anchor to occur in the named test file.
+The existing numeric comparison for the three trig factors remains.
+This check does not yet compare every constant in every test expression.
+The spec reasons describe bounded regression domains, not universal bounds.
+
+The wasm MDCT example now uses the direct cosine sum. It removes the rounded
+expected values and the 1e9 scale. Its limit is 64 epsilon times the sum of
+input magnitudes, as in the native generated MDCT replay.
+
+The PyO3 replay passes all three tests with the interpreter library directory
+in the process environment. Its public-family gap remains open.
+The corpus-wide wording audit and complete binding-limit audit also remain.
+The full gate is reserved for merge tests.
