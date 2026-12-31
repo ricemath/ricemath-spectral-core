@@ -11,7 +11,7 @@ cargo build --release -p ricemath-spectral-core-capi
 cc -std=c99 -I capi/include program.c target/release/libricemath_spectral_core_capi.a -ldl -lpthread -lm -o program
 ```
 
-The build makes `libricemath_spectral_core_capi.a` (static) and `libricemath_spectral_core_capi.so` (shared) in `target/release/`. A C++ program can include the same header. The library is not published.
+The build makes `libricemath_spectral_core_capi.a` (static) and `libricemath_spectral_core_capi.so` (shared) in `target/release/`. A C++ program can include the same header.
 
 A program finds the shared library through its name, not through the build folder. On Linux the library has the SONAME `libricemath_spectral_core_capi.so`, and on macOS its install name is `@rpath/libricemath_spectral_core_capi.dylib`, so a program looks in the standard folders or in an rpath that you set.
 

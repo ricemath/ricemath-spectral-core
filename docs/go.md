@@ -6,7 +6,7 @@ This library finds the frequencies that are hidden in a list of numbers, for lis
 
 ## Install
 
-The package is not published. Use it from a clone of the repository.
+If the registry does not have this version, build it from the source in a clone of the repository.
 
 - Module path: `ricemath.com/spectral-core`
 - Package name: `spectralcore`
