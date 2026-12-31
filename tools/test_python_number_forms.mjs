@@ -2,7 +2,6 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import assert from 'node:assert/strict';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 test('Python number forms and existing package fixtures', () => {
@@ -14,6 +13,8 @@ test('Python number forms and existing package fixtures', () => {
   });
   const detail = result.stderr.split("\n").filter(line =>
     /^(ERROR:|FAIL:|[A-Za-z]+Error:|Ran |FAILED)/.test(line)).join(" | ");
-  if (result.status !== 0) process.on("exit", () => console.error(detail));
-  assert.equal(result.status, 0, detail);
+  if (result.status !== 0) {
+    console.error(detail.split(" | ").map(line => line.slice(0, 180)).join("\n"));
+    process.exit(1);
+  }
 });
