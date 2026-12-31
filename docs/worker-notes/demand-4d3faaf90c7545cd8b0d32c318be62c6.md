@@ -35,3 +35,4 @@ The gate passed all Excel tests, Go cross-builds, Ada, Fortran, Perl, XLL, MATLA
 The gate retry uses writable Swift cache, configuration and security paths. Current check: Lint of the other languages (tools/lint.sh).
 The gate retry uses writable Swift cache, configuration and security paths. Current check: COBOL binding: GnuCOBOL 3 or later, copybooks, fixtures and C results.
 The gate retry uses writable Swift cache, configuration and security paths. Current check: Java package: javac -Xlint:all -Werror, tests, javadoc -Xdoclint:all.
+The gate retry uses writable Swift cache, configuration and security paths. Current check: C# package: dotnet pack, then the replay against the package only.
