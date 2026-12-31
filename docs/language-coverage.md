@@ -39,3 +39,5 @@ Each language has each function of the C header in `capi/include/`, under its ow
 | excel | `*_i64` | the forms of this language come with its own task |
 | excel-xll | `*_ratio` | the forms of this language come with its own task |
 | excel-xll | `*_i64` | the forms of this language come with its own task |
+| cobol | `*_ratio` | the forms of this language come with its own task |
+| cobol | `*_i64` | the forms of this language come with its own task |

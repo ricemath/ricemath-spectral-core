@@ -4,12 +4,25 @@ import ctypes as ct
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 HEADER = (ROOT / 'capi/include/ricemath_spectral_core.h').read_text()
 PROTOTYPES = re.findall(r'(int32_t|size_t) rm_spectralcore_(\w+)\(([^;]+)\);', HEADER)
+NAMES = {name for _, name, _ in PROTOTYPES}
+COVERAGE = (ROOT / 'docs/language-coverage.md').read_text().splitlines()
+for _, name, _ in PROTOTYPES:
+    if name.endswith(('_ratio', '_i64')):
+        plain, form = name.rsplit('_', 1)
+        assert plain in NAMES, f'No plain C function for {name}'
+        reason = f'| cobol | `*_{form}` | the forms of this language come with its own task |'
+        assert reason in COVERAGE, f'No documented COBOL reason for {name}'
+PROTOTYPES = [p for p in PROTOTYPES if not p[1].endswith(('_ratio', '_i64'))]
+if '--coverage-only' in sys.argv:
+    print(f'COBOL coverage: {len(PROTOTYPES)} native exports; number forms have documented reasons')
+    sys.exit(0)
 LIB = ct.CDLL(str(ROOT / 'target/release/libricemath_spectral_core_capi.so'))
 # A conda gcc on PATH cannot see libcob.h; the system gcc can.
 if 'COB_CC' not in os.environ and Path('/usr/bin/gcc').exists():

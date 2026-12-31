@@ -33,5 +33,3 @@
 01 rm-kinds-len usage binary-double unsigned.
 01 rm-offsets usage pointer.
 01 rm-offsets-len usage binary-double unsigned.
-01 rm-work usage pointer.
-01 rm-work-len usage binary-double unsigned.
