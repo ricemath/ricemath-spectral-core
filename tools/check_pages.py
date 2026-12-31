@@ -64,6 +64,15 @@ def self_test() -> None:
     assert not faults(page, base + "\n## Functions\n## Example\n"), "full page must pass"
     registry_page = base + "\nThe package is not on NuGet yet.\n"
     assert any("not on NuGet" in fault for fault in faults("test.md", registry_page)), "registry absence must fail"
+    for wording in (
+        "The package is not on NuGet yet.",
+        "The package is not on npm.",
+        "The package is not published yet on CPAN.",
+        "The registry does not have this version of the Maven Central package.",
+        "The package is not yet available from PyPI.",
+        "The crate is not in crates.io yet.",
+    ):
+        assert faults("test.md", base + "\n" + wording), f"registry absence must fail: {wording}"
     print("check_pages self-test: ok")
 
 
