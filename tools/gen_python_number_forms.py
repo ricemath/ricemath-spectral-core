@@ -23,7 +23,7 @@ def generate() -> str:
         '"""Type-directed wrappers. The C library owns each numerical operation."""',
         "from __future__ import annotations",
         "import sys\nfrom collections.abc import Sequence\nfrom typing import cast\n",
-        "from . import ComplexResult, Polar, RealResult, StdDev, _dispatch",
+        "from . import ComplexResult, Polar, RealResult, StdDev, _dispatch\n"
         "from ._dispatch import ComplexInput, RealInput",
         "FORMS: dict[str, tuple[str, str, str]] = {\n"
         + "".join(f"    {key!r}: {value!r},\n" for key, value in forms.items()) + "}",

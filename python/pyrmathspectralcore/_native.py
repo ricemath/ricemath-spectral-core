@@ -87,7 +87,8 @@ class NumberForm(NamedTuple):
     ratios: Sequence[int | Fraction] | None = None
 
 
-number_form: ContextVar[NumberForm] = ContextVar("number_form", default=NumberForm())
+_DEFAULT_FORM = NumberForm()
+number_form: ContextVar[NumberForm] = ContextVar("number_form", default=_DEFAULT_FORM)
 
 
 def scalar(value: float) -> Any:
