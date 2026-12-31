@@ -1,0 +1,1427 @@
+{
+ "library": "pyrmathspectralcore",
+ "groups": [
+  {
+   "id": "fourier",
+   "title": "Fourier transforms of one list"
+  },
+  {
+   "id": "real",
+   "title": "Cosine, sine and other real transforms"
+  },
+  {
+   "id": "array",
+   "title": "Arrays with several axes and spectrum shifts"
+  },
+  {
+   "id": "frequency",
+   "title": "Frequency lists for labels"
+  },
+  {
+   "id": "length",
+   "title": "Fast transform lengths"
+  },
+  {
+   "id": "uncertainty",
+   "title": "Amplitude and phase with uncertainty"
+  }
+ ],
+ "functions": [
+  {
+   "function": "dft_direct",
+   "summary": "Frequency content of a short list of complex samples, by the plain defining sum",
+   "other_names": [
+    "DFT",
+    "discrete Fourier transform",
+    "slow Fourier transform",
+    "naive DFT",
+    "reference spectrum"
+   ],
+   "group": "fourier",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "any",
+     "meaning": "complex samples"
+    },
+    {
+     "name": "direction",
+     "unit": "1",
+     "meaning": "forward or inverse"
+    },
+    {
+     "name": "norm",
+     "unit": "1",
+     "meaning": "scaling rule: backward, ortho or forward"
+    },
+    {
+     "name": "std_dev",
+     "unit": "same as x",
+     "meaning": "standard uncertainty of each sample, or one for all; the call then also gives the uncertainty of each result"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "same as x",
+     "meaning": "the complex bins, one for each sample"
+    },
+    {
+     "name": "uncertainty",
+     "unit": "same as x",
+     "meaning": "exact uncertainty of each value, only when std_dev is given"
+    }
+   ],
+   "forms": [
+    "dft_direct_u"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    "result": [
+     "(10+0j)",
+     "(-1.9999999999999996+1.9999999999999996j)",
+     "(-2-7.347880794884119e-16j)",
+     "(-1.9999999999999996-2.0000000000000004j)"
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "fft",
+   "summary": "Frequency content of a list of complex samples of any length, fast",
+   "other_names": [
+    "FFT",
+    "fast Fourier transform",
+    "spectrum",
+    "FFT function of a spreadsheet",
+    "fourier analysis"
+   ],
+   "group": "fourier",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "any",
+     "meaning": "complex samples"
+    },
+    {
+     "name": "direction",
+     "unit": "1",
+     "meaning": "forward or inverse"
+    },
+    {
+     "name": "norm",
+     "unit": "1",
+     "meaning": "scaling rule: backward, ortho or forward"
+    },
+    {
+     "name": "std_dev",
+     "unit": "same as x",
+     "meaning": "standard uncertainty of each sample, or one for all; the call then also gives the uncertainty of each result"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "same as x",
+     "meaning": "the complex bins, one for each sample"
+    },
+    {
+     "name": "uncertainty",
+     "unit": "same as x",
+     "meaning": "exact uncertainty of each value, only when std_dev is given"
+    }
+   ],
+   "forms": [
+    "fft_u",
+    "fft_batch",
+    "fft_batch_u"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    "result": [
+     "(10+0j)",
+     "(-2+2j)",
+     "(-2+0j)",
+     "(-2-2j)"
+    ]
+   },
+   "source": "cooley1965"
+  },
+  {
+   "function": "fftfreq",
+   "summary": "Frequency of each bin of a full spectrum, to label a plot",
+   "other_names": [
+    "FFT frequencies",
+    "frequency axis",
+    "bin frequencies",
+    "x axis of a spectrum",
+    "frequency labels"
+   ],
+   "group": "frequency",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of samples"
+    },
+    {
+     "name": "spacing",
+     "unit": "any",
+     "meaning": "distance between two samples"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "frequencies",
+     "unit": "1/spacing",
+     "meaning": "cycles for each unit of spacing, one for each bin"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "n": 5,
+     "spacing": 0.5
+    },
+    "result": [
+     0.0,
+     0.4,
+     0.8,
+     -0.8,
+     -0.4
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "fftn",
+   "summary": "Frequency content of an image or data cube along the axes that you choose",
+   "other_names": [
+    "2D FFT",
+    "FFT2",
+    "multi-dimensional FFT",
+    "image spectrum",
+    "FFTN"
+   ],
+   "group": "array",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "any",
+     "meaning": "complex items in C order"
+    },
+    {
+     "name": "shape",
+     "unit": "1",
+     "meaning": "the length of each axis"
+    },
+    {
+     "name": "axes",
+     "unit": "1",
+     "meaning": "the axes to transform"
+    },
+    {
+     "name": "direction",
+     "unit": "1",
+     "meaning": "forward or inverse"
+    },
+    {
+     "name": "norm",
+     "unit": "1",
+     "meaning": "scaling rule: backward, ortho or forward"
+    },
+    {
+     "name": "std_dev",
+     "unit": "same as x",
+     "meaning": "standard uncertainty of each sample, or one for all; the call then also gives the uncertainty of each result"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "same as x",
+     "meaning": "array of the same shape"
+    },
+    {
+     "name": "uncertainty",
+     "unit": "same as x",
+     "meaning": "exact uncertainty of each value, only when std_dev is given"
+    }
+   ],
+   "forms": [
+    "fftn_u"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "shape": [
+      2,
+      2
+     ],
+     "axes": [
+      0,
+      1
+     ]
+    },
+    "result": [
+     "(10+0j)",
+     "(-2+0j)",
+     "(-4+0j)",
+     "0j"
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "fftshift",
+   "summary": "Move the zero frequency to the centre of a spectrum",
+   "other_names": [
+    "centre the spectrum",
+    "shift zero frequency",
+    "FFTSHIFT",
+    "swap halves of a spectrum",
+    "centred plot"
+   ],
+   "group": "array",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "any",
+     "meaning": "items in C order"
+    },
+    {
+     "name": "shape",
+     "unit": "1",
+     "meaning": "the length of each axis"
+    },
+    {
+     "name": "axes",
+     "unit": "1",
+     "meaning": "the axes to transform"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "same as x",
+     "meaning": "new list with the zero frequency in the middle"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "x": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "shape": [
+      4
+     ],
+     "axes": [
+      0
+     ]
+    },
+    "result": [
+     "(2+0j)",
+     "(3+0j)",
+     "0j",
+     "(1+0j)"
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "hartley",
+   "summary": "Real-valued cousin of the Fourier transform: sums of cosine plus sine",
+   "other_names": [
+    "DHT",
+    "discrete Hartley transform",
+    "Hartley",
+    "real Fourier alternative",
+    "cas transform"
+   ],
+   "group": "real",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "any",
+     "meaning": "real samples"
+    },
+    {
+     "name": "norm",
+     "unit": "1",
+     "meaning": "scaling rule: backward, ortho or forward"
+    },
+    {
+     "name": "std_dev",
+     "unit": "same as x",
+     "meaning": "standard uncertainty of each sample, or one for all; the call then also gives the uncertainty of each result"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "same as x",
+     "meaning": "real coefficients"
+    },
+    {
+     "name": "uncertainty",
+     "unit": "same as x",
+     "meaning": "exact uncertainty of each value, only when std_dev is given"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "x": [
+      1,
+      2
+     ]
+    },
+    "result": [
+     3.0,
+     -0.9999999999999998
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "ifftshift",
+   "summary": "Move the centred zero frequency back to the start of a spectrum",
+   "other_names": [
+    "undo the shift",
+    "IFFTSHIFT",
+    "uncentre the spectrum",
+    "swap halves back",
+    "restore the order of bins"
+   ],
+   "group": "array",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "any",
+     "meaning": "items in C order"
+    },
+    {
+     "name": "shape",
+     "unit": "1",
+     "meaning": "the length of each axis"
+    },
+    {
+     "name": "axes",
+     "unit": "1",
+     "meaning": "the axes to transform"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "same as x",
+     "meaning": "new list with the zero frequency first"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "x": [
+      2,
+      3,
+      0,
+      1
+     ],
+     "shape": [
+      4
+     ],
+     "axes": [
+      0
+     ]
+    },
+    "result": [
+     "0j",
+     "(1+0j)",
+     "(2+0j)",
+     "(3+0j)"
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "imdct",
+   "summary": "Block of 2N samples from N coefficients of an overlapping cosine transform",
+   "other_names": [
+    "IMDCT",
+    "inverse MDCT",
+    "inverse modified cosine transform",
+    "audio decode block",
+    "overlap-add block"
+   ],
+   "group": "real",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "any",
+     "meaning": "N coefficients"
+    },
+    {
+     "name": "window",
+     "unit": "1",
+     "meaning": "2N window weights"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "same as x",
+     "meaning": "2N samples to overlap-add"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "x": [
+      1,
+      2
+     ],
+     "window": [
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "result": [
+     -1.4650756326574839,
+     1.4650756326574834,
+     -1.6892463972414662,
+     -1.6892463972414675
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "inverse_hartley",
+   "summary": "Samples back from a Hartley transform",
+   "other_names": [
+    "inverse DHT",
+    "inverse Hartley",
+    "undo Hartley",
+    "IDHT",
+    "decode Hartley"
+   ],
+   "group": "real",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "any",
+     "meaning": "Hartley coefficients"
+    },
+    {
+     "name": "norm",
+     "unit": "1",
+     "meaning": "scaling rule: backward, ortho or forward"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "same as x",
+     "meaning": "the real samples"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "x": [
+      3,
+      -1
+     ]
+    },
+    "result": [
+     1.0,
+     2.0
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "inverse_real_transform",
+   "summary": "Samples back from the coefficients of a cosine or sine transform",
+   "other_names": [
+    "inverse DCT",
+    "inverse DST",
+    "IDCT",
+    "undo cosine transform",
+    "decode DCT"
+   ],
+   "group": "real",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "any",
+     "meaning": "the coefficients"
+    },
+    {
+     "name": "kind",
+     "unit": "1",
+     "meaning": "the kind that made them"
+    },
+    {
+     "name": "norm",
+     "unit": "1",
+     "meaning": "scaling rule: backward, ortho or forward"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "same as x",
+     "meaning": "the real samples"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "x": [
+      6,
+      -1,
+      2
+     ],
+     "kind": "dct2"
+    },
+    "result": [
+     1.0446581987385204,
+     0.33333333333333326,
+     1.6220084679281461
+    ]
+   },
+   "source": "makhoul1980"
+  },
+  {
+   "function": "inverse_walsh_hadamard",
+   "summary": "Samples back from a Walsh-Hadamard transform",
+   "other_names": [
+    "inverse WHT",
+    "inverse Hadamard",
+    "undo Walsh",
+    "IWHT",
+    "decode Hadamard"
+   ],
+   "group": "real",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "any",
+     "meaning": "the coefficients"
+    },
+    {
+     "name": "order",
+     "unit": "1",
+     "meaning": "natural or sequency"
+    },
+    {
+     "name": "norm",
+     "unit": "1",
+     "meaning": "scaling rule: backward, ortho or forward"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "same as x",
+     "meaning": "the samples"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "x": [
+      10,
+      -2,
+      -4,
+      0
+     ]
+    },
+    "result": [
+     1.0,
+     2.0,
+     3.0,
+     4.0
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "irfft",
+   "summary": "Real samples back from the half spectrum of a real signal",
+   "other_names": [
+    "inverse real FFT",
+    "inverse FFT of real data",
+    "IFFT",
+    "back to time domain",
+    "restore the signal"
+   ],
+   "group": "fourier",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "any",
+     "meaning": "the n/2+1 complex bins"
+    },
+    {
+     "name": "norm",
+     "unit": "1",
+     "meaning": "scaling rule: backward, ortho or forward"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of real samples wanted; default 2*(len(x)-1)"
+    },
+    {
+     "name": "std_dev",
+     "unit": "same as x",
+     "meaning": "standard uncertainty of each sample, or one for all; the call then also gives the uncertainty of each result"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "same as x",
+     "meaning": "the n real samples"
+    },
+    {
+     "name": "uncertainty",
+     "unit": "same as x",
+     "meaning": "exact uncertainty of each value, only when std_dev is given"
+    }
+   ],
+   "forms": [
+    "irfft_u"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      10,
+      -2,
+      -2
+     ]
+    },
+    "result": [
+     1.0,
+     3.0,
+     3.0,
+     3.0
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "irfftn",
+   "summary": "Real image or volume back from its half spectrum",
+   "other_names": [
+    "inverse 2D FFT",
+    "IRFFT2",
+    "IRFFTN",
+    "inverse image transform",
+    "restore the image"
+   ],
+   "group": "array",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "any",
+     "meaning": "complex half spectrum"
+    },
+    {
+     "name": "shape",
+     "unit": "1",
+     "meaning": "the shape of the real result"
+    },
+    {
+     "name": "axes",
+     "unit": "1",
+     "meaning": "the axes to transform"
+    },
+    {
+     "name": "norm",
+     "unit": "1",
+     "meaning": "scaling rule: backward, ortho or forward"
+    },
+    {
+     "name": "std_dev",
+     "unit": "same as x",
+     "meaning": "standard uncertainty of each sample, or one for all; the call then also gives the uncertainty of each result"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "same as x",
+     "meaning": "real array of the given shape"
+    },
+    {
+     "name": "uncertainty",
+     "unit": "same as x",
+     "meaning": "exact uncertainty of each value, only when std_dev is given"
+    }
+   ],
+   "forms": [
+    "irfftn_u"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      10,
+      -2,
+      -4,
+      0
+     ],
+     "shape": [
+      2,
+      2
+     ],
+     "axes": [
+      0,
+      1
+     ]
+    },
+    "result": [
+     1.0,
+     2.0,
+     3.0,
+     4.0
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "iter_fast_len",
+   "summary": "Series of fast lengths from a start up to a stop, in order",
+   "other_names": [
+    "list of fast sizes",
+    "good sizes",
+    "fast length series",
+    "sizes to try",
+    "benchmark sizes"
+   ],
+   "group": "length",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "start",
+     "unit": "1",
+     "meaning": "first length to consider"
+    },
+    {
+     "name": "stop",
+     "unit": "1",
+     "meaning": "stop before the first length that reaches it; none for no end"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "lengths",
+     "unit": "1",
+     "meaning": "fast lengths, increasing"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "start": 1,
+     "stop": 10
+    },
+    "result": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     8,
+     9
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "mdct",
+   "summary": "Overlapping-block cosine coefficients of 2N samples, as used in audio coding",
+   "other_names": [
+    "MDCT",
+    "modified discrete cosine transform",
+    "audio codec transform",
+    "lapped transform",
+    "MP3 AAC transform"
+   ],
+   "group": "real",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "any",
+     "meaning": "2N samples"
+    },
+    {
+     "name": "window",
+     "unit": "1",
+     "meaning": "2N window weights"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "same as x",
+     "meaning": "N coefficients"
+    }
+   ],
+   "forms": [
+    "imdct"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "window": [
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "result": [
+     -6.8498401599440975,
+     -1.7549044940443443
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "next_fast_len",
+   "summary": "Next length at or above a number that a fast transform handles best",
+   "other_names": [
+    "padding length",
+    "next good size",
+    "fast size",
+    "zero pad to",
+    "optimal FFT size"
+   ],
+   "group": "length",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "a length of at least 1"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "length",
+     "unit": "1",
+     "meaning": "smallest product of 2, 3 and 5 not below n"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "n": 1025
+    },
+    "result": 1080
+   },
+   "source": "definition"
+  },
+  {
+   "function": "polar",
+   "summary": "Size and angle with uncertainties of one complex result and its variance",
+   "other_names": [
+    "amplitude and phase",
+    "magnitude and angle",
+    "absolute value and argument",
+    "polar form",
+    "phase error"
+   ],
+   "group": "uncertainty",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "value",
+     "unit": "same as x",
+     "meaning": "a complex value"
+    },
+    {
+     "name": "variance",
+     "unit": "square of value unit",
+     "meaning": "variance of the real part, of the imaginary part and their covariance"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "amplitude",
+     "unit": "same as value",
+     "meaning": "size"
+    },
+    {
+     "name": "amplitude_std_dev",
+     "unit": "same as value",
+     "meaning": "standard uncertainty of the size"
+    },
+    {
+     "name": "phase",
+     "unit": "rad",
+     "meaning": "angle from -pi to pi"
+    },
+    {
+     "name": "phase_std_dev",
+     "unit": "rad",
+     "meaning": "standard uncertainty of the angle"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "value": 3,
+     "variance": [
+      0.01,
+      0.01,
+      0.0
+     ]
+    },
+    "result": {
+     "amplitude": 3.0,
+     "amplitude_std_dev": 0.1,
+     "phase": 0.0,
+     "phase_std_dev": 0.03333333333333333
+    }
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "real_transform",
+   "summary": "Cosine or sine transform of real samples, types 1 to 8",
+   "other_names": [
+    "DCT",
+    "DST",
+    "discrete cosine transform",
+    "discrete sine transform",
+    "JPEG transform",
+    "IDCT"
+   ],
+   "group": "real",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "any",
+     "meaning": "real samples"
+    },
+    {
+     "name": "kind",
+     "unit": "1",
+     "meaning": "dct1 to dct8 or dst1 to dst8"
+    },
+    {
+     "name": "norm",
+     "unit": "1",
+     "meaning": "scaling rule: backward, ortho or forward"
+    },
+    {
+     "name": "std_dev",
+     "unit": "same as x",
+     "meaning": "standard uncertainty of each sample, or one for all; the call then also gives the uncertainty of each result"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "same as x",
+     "meaning": "the real coefficients"
+    },
+    {
+     "name": "uncertainty",
+     "unit": "same as x",
+     "meaning": "exact uncertainty of each value, only when std_dev is given"
+    }
+   ],
+   "forms": [
+    "real_transform_u"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      1,
+      2,
+      3
+     ],
+     "kind": "dct2"
+    },
+    "result": [
+     12.0,
+     -3.4641016151377517,
+     6.661338147750939e-16
+    ]
+   },
+   "source": "makhoul1980"
+  },
+  {
+   "function": "rfft",
+   "summary": "Frequency content of real measurements such as sensor readings, half spectrum only",
+   "other_names": [
+    "real FFT",
+    "spectrum of real data",
+    "one-sided spectrum",
+    "power spectrum input",
+    "sensor frequency analysis"
+   ],
+   "group": "fourier",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "any",
+     "meaning": "real samples"
+    },
+    {
+     "name": "norm",
+     "unit": "1",
+     "meaning": "scaling rule: backward, ortho or forward"
+    },
+    {
+     "name": "std_dev",
+     "unit": "same as x",
+     "meaning": "standard uncertainty of each sample, or one for all; the call then also gives the uncertainty of each result"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "same as x",
+     "meaning": "the n/2+1 complex bins from frequency 0 up"
+    },
+    {
+     "name": "uncertainty",
+     "unit": "same as x",
+     "meaning": "exact uncertainty of each value, only when std_dev is given"
+    }
+   ],
+   "forms": [
+    "rfft_u"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    "result": [
+     "(10+0j)",
+     "(-2+2j)",
+     "(-2+0j)"
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "rfftfreq",
+   "summary": "Frequency of each bin of a half spectrum of real data, to label a plot",
+   "other_names": [
+    "RFFT frequencies",
+    "half spectrum axis",
+    "one-sided frequency axis",
+    "bin frequencies of real data",
+    "frequency labels of rfft"
+   ],
+   "group": "frequency",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of real samples"
+    },
+    {
+     "name": "spacing",
+     "unit": "any",
+     "meaning": "distance between two samples"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "frequencies",
+     "unit": "1/spacing",
+     "meaning": "cycles for each unit of spacing, n/2+1 values"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "n": 4,
+     "spacing": 0.5
+    },
+    "result": [
+     0.0,
+     0.5,
+     1.0
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "rfftn",
+   "summary": "Frequency content of a real image or volume, half spectrum only, half the memory",
+   "other_names": [
+    "real 2D FFT",
+    "RFFT2",
+    "RFFTN",
+    "image spectrum of real pixels",
+    "half spectrum of an array"
+   ],
+   "group": "array",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "any",
+     "meaning": "real items in C order"
+    },
+    {
+     "name": "shape",
+     "unit": "1",
+     "meaning": "the length of each axis"
+    },
+    {
+     "name": "axes",
+     "unit": "1",
+     "meaning": "the axes to transform"
+    },
+    {
+     "name": "norm",
+     "unit": "1",
+     "meaning": "scaling rule: backward, ortho or forward"
+    },
+    {
+     "name": "std_dev",
+     "unit": "same as x",
+     "meaning": "standard uncertainty of each sample, or one for all; the call then also gives the uncertainty of each result"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "same as x",
+     "meaning": "complex half spectrum; the last axis has n/2+1 bins"
+    },
+    {
+     "name": "uncertainty",
+     "unit": "same as x",
+     "meaning": "exact uncertainty of each value, only when std_dev is given"
+    }
+   ],
+   "forms": [
+    "rfftn_u"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "shape": [
+      2,
+      2
+     ],
+     "axes": [
+      0,
+      1
+     ]
+    },
+    "result": [
+     "(10+0j)",
+     "(-2+0j)",
+     "(-4+0j)",
+     "0j"
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "transform_axes",
+   "summary": "Different transform on each axis of an array, for example Fourier on one and cosine on another",
+   "other_names": [
+    "mixed transform",
+    "per-axis transform",
+    "FFT on one axis and DCT on another",
+    "separable transform",
+    "anisotropic transform"
+   ],
+   "group": "array",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "any",
+     "meaning": "complex items in C order"
+    },
+    {
+     "name": "shape",
+     "unit": "1",
+     "meaning": "the length of each axis"
+    },
+    {
+     "name": "kinds",
+     "unit": "1",
+     "meaning": "one name for each axis: none, fft, ifft, dct1 to dct4, dst1 to dst4"
+    },
+    {
+     "name": "norm",
+     "unit": "1",
+     "meaning": "scaling rule: backward, ortho or forward"
+    },
+    {
+     "name": "std_dev",
+     "unit": "same as x",
+     "meaning": "standard uncertainty of each sample, or one for all; the call then also gives the uncertainty of each result"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "same as x",
+     "meaning": "array of the same shape"
+    },
+    {
+     "name": "uncertainty",
+     "unit": "same as x",
+     "meaning": "exact uncertainty of each value, only when std_dev is given"
+    }
+   ],
+   "forms": [
+    "transform_axes_u"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "shape": [
+      2,
+      2
+     ],
+     "kinds": [
+      "fft",
+      "none"
+     ]
+    },
+    "result": [
+     "(4+0j)",
+     "(6+0j)",
+     "(-2+0j)",
+     "(-2+0j)"
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "walsh_hadamard",
+   "summary": "Sums and differences of samples with only plus and minus signs",
+   "other_names": [
+    "WHT",
+    "Hadamard transform",
+    "Walsh transform",
+    "sequency spectrum",
+    "fast Hadamard"
+   ],
+   "group": "real",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "any",
+     "meaning": "samples; the length is a power of two"
+    },
+    {
+     "name": "order",
+     "unit": "1",
+     "meaning": "natural or sequency"
+    },
+    {
+     "name": "norm",
+     "unit": "1",
+     "meaning": "scaling rule: backward, ortho or forward"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "same as x",
+     "meaning": "the coefficients"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "x": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "order": "sequency"
+    },
+    "result": [
+     10.0,
+     -4.0,
+     0.0,
+     -2.0
+    ]
+   },
+   "source": "definition"
+  }
+ ]
+}

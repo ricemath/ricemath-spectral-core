@@ -1,0 +1,35 @@
+How do I get the spectrum of a list of complex samples quickly	fft
+What is the fast Fourier transform of my signal	fft
+Reference discrete Fourier transform by the plain defining sum	dft_direct
+Slow naive DFT to check a fast method	dft_direct
+Spectrum of real sensor readings with a one-sided half spectrum	rfft
+Real data frequency analysis, half spectrum	rfft
+Go back to the time domain from the half spectrum of a real signal	irfft
+Inverse real FFT to restore the signal	irfft
+Apply a discrete cosine transform like JPEG	real_transform
+Discrete sine transform of real samples	real_transform
+Undo a cosine transform to decode the samples	inverse_real_transform
+Inverse DCT of coefficients	inverse_real_transform
+Two dimensional spectrum of an image	fftn
+Multi-dimensional FFT of a data cube along chosen axes	fftn
+Half spectrum of a real image using half the memory	rfftn
+Real 2D transform of pixels, one-sided	rfftn
+Restore a real image from its half spectrum	irfftn
+Inverse 2D transform of an image	irfftn
+Fourier on one axis and cosine on another axis of an array	transform_axes
+Different transform for each axis of a matrix	transform_axes
+Label the x axis of a spectrum with frequencies	fftfreq
+Frequency of each bin for a given sample spacing	fftfreq
+Frequencies of the bins of a real data half spectrum	rfftfreq
+Centre the zero frequency of a spectrum for a plot	fftshift
+Undo the centring so zero frequency is first again	ifftshift
+Good length to zero pad before a fast transform	next_fast_len
+Which sizes are fast to benchmark, a series up to a limit	iter_fast_len
+Size and angle of a complex result with their errors	polar
+Phase error and magnitude uncertainty of one bin	polar
+Discrete Hartley transform	hartley
+Undo the Hartley transform	inverse_hartley
+Audio codec lapped transform of a block of samples	mdct
+Rebuild a block of audio samples from lapped transform coefficients	imdct
+Sequency ordered transform with only plus and minus signs	walsh_hadamard
+Undo the Hadamard transform of samples	inverse_walsh_hadamard
