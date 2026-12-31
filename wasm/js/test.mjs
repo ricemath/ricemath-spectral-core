@@ -54,7 +54,7 @@ for (const r of rows('dft_u')) {
   near(got, want, 16, r.scale, 'fft_u');
   assert.deepEqual(u.value, sc.fft(x, { direction: r.args[0] }));
   const d = sc.dftDirect(x, { direction: r.args[0], stdDev: sd });
-  near(r.args[0] === 'inverse' ? Array.from(d.variance, (v) => v * n * n) : d.variance, got, 64, r.scale, 'dft_u');
+  near(r.args[0] === 'inverse' ? Array.from(d.variance, (v) => v * n * n) : d.variance, want, 16, r.scale, 'dft_u');
   done();
 }
 for (const r of rows('rfft')) {

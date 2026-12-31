@@ -121,7 +121,7 @@ fn fixtures_and_errors() -> PyResult<()> {
                         let t: Vec<f64> = t?.extract()?;
                         flat_var.extend(t.iter().map(|v| v * back));
                     }
-                    check(&flat_var, &want, 32.0 * eps * scale, line);
+                    check(&flat_var, &want, 16.0 * eps * scale, line);
                 }
                 "next_fast_len" => {
                     let n: usize = args.parse().unwrap();
@@ -135,7 +135,8 @@ fn fixtures_and_errors() -> PyResult<()> {
                         .getattr("fftfreq")?
                         .call1((n, a[1].parse::<f64>().unwrap()))?
                         .extract()?;
-                    check(&got, &want, 64.0 * eps, line);
+                    let scale = want.iter().fold(1.0_f64, |a, b| a.max(b.abs()));
+                    check(&got, &want, 4.0 * eps * scale, line);
                 }
                 _ => continue,
             }
