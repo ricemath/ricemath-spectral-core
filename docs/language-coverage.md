@@ -31,8 +31,6 @@ Each language has each function of the C header in `capi/include/`, under its ow
 | csharp | `*_i64` | the forms of this language come with its own task |
 | fortran | `*_ratio` | the forms of this language come with its own task |
 | fortran | `*_i64` | the forms of this language come with its own task |
-| cobol | `*_ratio` | the forms of this language come with its own task |
-| cobol | `*_i64` | the forms of this language come with its own task |
 | perl | `*_ratio` | the forms of this language come with its own task |
 | perl | `*_i64` | the forms of this language come with its own task |
 | matlab | `*_ratio` | the forms of this language come with its own task |
