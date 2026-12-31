@@ -9,6 +9,7 @@ package spectralcorecgo
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"os"
 	"os/exec"
@@ -906,16 +907,20 @@ func TestCgoErrorTableForNaNZeroLengthOverflowAndShortOutput(t *testing.T) {
 
 // Given fresh inputs, a separate native C process and cgo must return the same DFT bits.
 func TestFreshDftBitsMatchNativeC(t *testing.T) {
-	binary := filepath.Join(t.TempDir(), "native-bits")
-	build := exec.Command("cc", "-std=c99", "-Wall", "-Wextra", "-Werror", "-I../../capi/include", "testdata/native_bits.c", "../../target/release/libricemath_spectral_core_capi.a", "-ldl", "-lpthread", "-lm", "-o", binary)
+	dir := nativeDftDirectory(t)
+	build := exec.Command("cc", "-std=c99", "-Wall", "-Wextra", "-Werror", "-I.", "native_bits.c", "libnative.a", "-ldl", "-lpthread", "-lm", "-o", "native-bits")
+	build.Dir = dir
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("native C build: %v: %s", err, output)
 	}
 	for _, r := range freshRows(t, "dft") {
 		for _, width := range []string{"64", "32"} {
-			args := []string{width, strconv.Itoa(int(directionOf(r.args[0]))), strconv.Itoa(int(normOf(r.args[1])))}
-			args = append(args, strings.Split(r.args[2], ",")...)
-			output, err := exec.Command(binary, args...).Output()
+			// Pass sample data through stdin. Both command paths and arguments are fixed.
+			input := fmt.Sprintf("%s %d %d %d %s", width, directionOf(r.args[0]), normOf(r.args[1]), len(strings.Split(r.args[2], ","))/2, strings.ReplaceAll(r.args[2], ",", " "))
+			run := exec.Command("./native-bits")
+			run.Dir = dir
+			run.Stdin = strings.NewReader(input)
+			output, err := run.Output()
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -947,4 +952,24 @@ func TestFreshDftBitsMatchNativeC(t *testing.T) {
 			}
 		}
 	}
+}
+
+// nativeDftDirectory gives the compiler fixed local names in an isolated directory.
+func nativeDftDirectory(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	for name, source := range map[string]string{
+		"native_bits.c":            "testdata/native_bits.c",
+		"ricemath_spectral_core.h": "../../capi/include/ricemath_spectral_core.h",
+		"libnative.a":              "../../target/release/libricemath_spectral_core_capi.a",
+	} {
+		path, err := filepath.Abs(source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(path, filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
 }
