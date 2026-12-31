@@ -3881,13 +3881,27 @@ fn five_definition_faults_are_caught() {
 }
 
 #[test]
-fn complete_spec_limit_comparison() {
+fn spec_scalar_limit_comparison() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     if !root.join("spec").is_dir() {
         return;
     }
     let out = std::process::Command::new("node")
         .args(["tools/sverif/audit.mjs", "limits"])
+        .current_dir(root)
+        .output()
+        .expect("node starts");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+}
+
+#[test]
+fn binding_limit_counterexamples_stay_repaired() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("spec").is_dir() {
+        return;
+    }
+    let out = std::process::Command::new("node")
+        .args(["tools/sverif/audit.mjs", "bindings"])
         .current_dir(root)
         .output()
         .expect("node starts");

@@ -459,14 +459,14 @@ func agreeAll[T sc.Float](t *testing.T, c impl[T]) {
 	run("dft", dftRow(t, p, false), dftRow(t, c, false), scaled[T](8))
 	run("dft_u", dftURow(t, p, true), dftURow(t, c, true), scaled[T](32))
 	run("dft_u", dftURow(t, p, false), dftURow(t, c, false), scaled[T](16))
-	run("rfft", rfftRow(t, p), rfftRow(t, c), scaled[T](32))
+	run("rfft", rfftRow(t, p), rfftRow(t, c), scaled[T](16))
 	run("real_transform", realRow(t, p), realRow(t, c), scaled[T](48))
 	run("fftn", fftnRow(t, p), fftnRow(t, c), scaled[T](16))
 	run("mixed", mixedRow(t, p), mixedRow(t, c), scaled[T](16))
 	run("fftfreq", freqRow(t, p, false), freqRow(t, c, false), freqLimit[T]())
 	run("rfftfreq", freqRow(t, p, true), freqRow(t, c, true), freqLimit[T]())
 	run("next_fast_len", nextRow(t, p), nextRow(t, c), func(testing.TB, row, float64) float64 { return 0 })
-	run("polar", polarRow(t, p), polarRow(t, c), relative[T](64))
+	run("polar", polarRow(t, p), polarRow(t, c), relative[T](32))
 	t.Logf("rows with equal bits: %d of %d", equal, total)
 }
 

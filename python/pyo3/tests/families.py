@@ -57,7 +57,8 @@ for row in fresh.splitlines()[2:]:
         v = list(map(float, args))
         a, phase, au, pu = m.polar(complex(v[0], v[1]), tuple(v[2:]))
         actual = [a, au, phase, pu]
-        check(actual, real(expected), 1e-14 * (1 + max(map(abs, real(expected)))))
+        for value, want in zip(actual, real(expected), strict=True):
+            check([value], [want], 1e-14 * (1 + abs(want)))
         counts[family] = counts.get(family, 0) + 1
         continue
     else:

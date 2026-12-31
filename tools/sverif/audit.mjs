@@ -91,7 +91,7 @@ export function documentFaults(path, source) {
   const faults = [];
   // An example regex in the historical definition of done is not a host path.
   const text = source;
-  for (const pattern of [/(?:\/home|\/Users|\/data)\/[\w.-]+/g,
+  for (const pattern of [/(?<![\w.])(?:\/home|\/Users|\/data)\/[\w.-]+/g,
     /\b[A-Z]:\\(?:Users|home)\\[^\s]+/g,
     /\b(?:dev-\d{3,}|task\/[a-z0-9][\w/-]+)\b/g]) {
     for (const match of text.matchAll(pattern)) faults.push(`${path}: forbidden machine or branch: ${match[0]}`);

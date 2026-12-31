@@ -266,7 +266,7 @@ fn local_derivations_cover_unread_methods() {
 }
 
 #[test]
-fn complete_document_corpus_audit() {
+fn document_corpus_has_no_machine_paths_or_branches() {
     let out = Command::new("node")
         .args(["tools/sverif/audit.mjs", "documents"])
         .current_dir(root())
