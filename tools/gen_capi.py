@@ -9,6 +9,7 @@ Usage: gen_capi.py            write the header
 
 import csv
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -21,125 +22,285 @@ EXAMPLE = ROOT / "capi/tests/example.c"
 
 # Name, result, arguments. T is the float, C a complex number, V a variance, P a polar result.
 TYPED = [
-    ("dft_direct", "int32_t",
-        ("const C *x, size_t x_len, int32_t direction, int32_t norm, C *out, "
-        "size_t out_len")),
-    ("dft_direct_u", "int32_t",
-        ("const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, "
-        "int32_t direction, int32_t norm, C *out, size_t out_len, V *variance, "
-        "size_t variance_len")),
-    ("fft", "int32_t",
-        ("const C *x, size_t x_len, int32_t direction, int32_t norm, C *out, "
-        "size_t out_len, C *scratch, size_t scratch_len")),
-    ("fft_u", "int32_t",
-        ("const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, "
-        "int32_t direction, int32_t norm, C *out, size_t out_len, V *variance, "
-        "size_t variance_len, C *scratch, size_t scratch_len")),
-    ("rfft", "int32_t",
-        ("const T *x, size_t x_len, int32_t norm, C *out, size_t out_len, C *scratch, "
-        "size_t scratch_len")),
-    ("rfft_u", "int32_t",
-        ("const T *x, size_t x_len, const T *std_dev, size_t std_dev_len, int32_t norm, "
-        "C *out, size_t out_len, V *variance, size_t variance_len, C *scratch, "
-        "size_t scratch_len")),
-    ("irfft", "int32_t",
-        ("const C *x, size_t x_len, int32_t norm, T *out, size_t out_len, C *scratch, "
-        "size_t scratch_len")),
-    ("irfft_u", "int32_t",
-        ("const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, int32_t norm, "
-        "T *out, size_t out_len, T *out_std_dev, size_t out_std_dev_len, C *scratch, "
-        "size_t scratch_len")),
-    ("real_transform", "int32_t",
-        ("const T *x, size_t x_len, int32_t kind, int32_t norm, T *out, size_t out_len, "
-        "C *scratch, size_t scratch_len")),
-    ("inverse_real_transform", "int32_t",
-        ("const T *x, size_t x_len, int32_t kind, int32_t norm, T *out, size_t out_len, "
-        "C *scratch, size_t scratch_len")),
-    ("real_transform_u", "int32_t",
-        ("const T *x, size_t x_len, const T *std_dev, size_t std_dev_len, int32_t kind, "
-        "int32_t norm, T *out, size_t out_len, T *out_std_dev, size_t out_std_dev_len, "
-        "C *scratch, size_t scratch_len")),
-    ("fftn", "int32_t",
-        ("const C *x, size_t x_len, const size_t *shape, size_t ndim, const size_t *axes, "
-        "size_t axes_len, int32_t direction, int32_t norm, C *out, size_t out_len, "
-        "C *scratch, size_t scratch_len")),
-    ("fftn_u", "int32_t",
-        ("const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, "
-        "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len, "
-        "int32_t direction, int32_t norm, C *out, size_t out_len, V *variance, "
-        "size_t variance_len, C *scratch, size_t scratch_len")),
-    ("rfftn", "int32_t",
-        ("const T *x, size_t x_len, const size_t *shape, size_t ndim, const size_t *axes, "
-        "size_t axes_len, int32_t norm, C *out, size_t out_len, C *scratch, "
-        "size_t scratch_len")),
-    ("rfftn_u", "int32_t",
-        ("const T *x, size_t x_len, const T *std_dev, size_t std_dev_len, "
-        "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len, "
-        "int32_t norm, C *out, size_t out_len, V *variance, size_t variance_len, "
-        "C *scratch, size_t scratch_len")),
-    ("irfftn", "int32_t",
-        ("const C *x, size_t x_len, const size_t *shape, size_t ndim, const size_t *axes, "
-        "size_t axes_len, int32_t norm, T *out, size_t out_len, C *scratch, "
-        "size_t scratch_len")),
-    ("irfftn_u", "int32_t",
-        ("const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, "
-        "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len, "
-        "int32_t norm, T *out, size_t out_len, T *out_std_dev, size_t out_std_dev_len, "
-        "C *scratch, size_t scratch_len")),
-    ("hartley", "int32_t", "const T *x, size_t x_len, int32_t norm, T *out, size_t out_len"),
-    ("inverse_hartley", "int32_t",
-        "const T *x, size_t x_len, int32_t norm, T *out, size_t out_len"),
-    ("hartley_u", "int32_t",
-        ("const T *x, size_t x_len, const T *std_dev, size_t std_dev_len, int32_t norm, "
-        "T *out, size_t out_len, T *out_std_dev, size_t out_std_dev_len")),
-    ("mdct", "int32_t",
-        "const T *x, size_t x_len, const T *window, size_t window_len, T *out, size_t out_len"),
-    ("imdct", "int32_t",
-        "const T *x, size_t x_len, const T *window, size_t window_len, T *out, size_t out_len"),
-    ("walsh_hadamard", "int32_t",
-        "const T *x, size_t x_len, int32_t order, int32_t norm, T *out, size_t out_len"),
-    ("inverse_walsh_hadamard", "int32_t",
-        "const T *x, size_t x_len, int32_t order, int32_t norm, T *out, size_t out_len"),
+    (
+        "dft_direct",
+        "int32_t",
+        (
+            "const C *x, size_t x_len, int32_t direction, int32_t norm, C *out, "
+            "size_t out_len"
+        ),
+    ),
+    (
+        "dft_direct_u",
+        "int32_t",
+        (
+            "const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, "
+            "int32_t direction, int32_t norm, C *out, size_t out_len, V *variance, "
+            "size_t variance_len"
+        ),
+    ),
+    (
+        "fft",
+        "int32_t",
+        (
+            "const C *x, size_t x_len, int32_t direction, int32_t norm, C *out, "
+            "size_t out_len, C *scratch, size_t scratch_len"
+        ),
+    ),
+    (
+        "fft_u",
+        "int32_t",
+        (
+            "const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, "
+            "int32_t direction, int32_t norm, C *out, size_t out_len, V *variance, "
+            "size_t variance_len, C *scratch, size_t scratch_len"
+        ),
+    ),
+    (
+        "rfft",
+        "int32_t",
+        (
+            "const T *x, size_t x_len, int32_t norm, C *out, size_t out_len, C *scratch, "
+            "size_t scratch_len"
+        ),
+    ),
+    (
+        "rfft_u",
+        "int32_t",
+        (
+            "const T *x, size_t x_len, const T *std_dev, size_t std_dev_len, int32_t norm, "
+            "C *out, size_t out_len, V *variance, size_t variance_len, C *scratch, "
+            "size_t scratch_len"
+        ),
+    ),
+    (
+        "irfft",
+        "int32_t",
+        (
+            "const C *x, size_t x_len, int32_t norm, T *out, size_t out_len, C *scratch, "
+            "size_t scratch_len"
+        ),
+    ),
+    (
+        "irfft_u",
+        "int32_t",
+        (
+            "const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, int32_t norm, "
+            "T *out, size_t out_len, T *out_std_dev, size_t out_std_dev_len, C *scratch, "
+            "size_t scratch_len"
+        ),
+    ),
+    (
+        "real_transform",
+        "int32_t",
+        (
+            "const T *x, size_t x_len, int32_t kind, int32_t norm, T *out, size_t out_len, "
+            "C *scratch, size_t scratch_len"
+        ),
+    ),
+    (
+        "inverse_real_transform",
+        "int32_t",
+        (
+            "const T *x, size_t x_len, int32_t kind, int32_t norm, T *out, size_t out_len, "
+            "C *scratch, size_t scratch_len"
+        ),
+    ),
+    (
+        "real_transform_u",
+        "int32_t",
+        (
+            "const T *x, size_t x_len, const T *std_dev, size_t std_dev_len, int32_t kind, "
+            "int32_t norm, T *out, size_t out_len, T *out_std_dev, size_t out_std_dev_len, "
+            "C *scratch, size_t scratch_len"
+        ),
+    ),
+    (
+        "fftn",
+        "int32_t",
+        (
+            "const C *x, size_t x_len, const size_t *shape, size_t ndim, const size_t *axes, "
+            "size_t axes_len, int32_t direction, int32_t norm, C *out, size_t out_len, "
+            "C *scratch, size_t scratch_len"
+        ),
+    ),
+    (
+        "fftn_u",
+        "int32_t",
+        (
+            "const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, "
+            "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len, "
+            "int32_t direction, int32_t norm, C *out, size_t out_len, V *variance, "
+            "size_t variance_len, C *scratch, size_t scratch_len"
+        ),
+    ),
+    (
+        "rfftn",
+        "int32_t",
+        (
+            "const T *x, size_t x_len, const size_t *shape, size_t ndim, const size_t *axes, "
+            "size_t axes_len, int32_t norm, C *out, size_t out_len, C *scratch, "
+            "size_t scratch_len"
+        ),
+    ),
+    (
+        "rfftn_u",
+        "int32_t",
+        (
+            "const T *x, size_t x_len, const T *std_dev, size_t std_dev_len, "
+            "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len, "
+            "int32_t norm, C *out, size_t out_len, V *variance, size_t variance_len, "
+            "C *scratch, size_t scratch_len"
+        ),
+    ),
+    (
+        "irfftn",
+        "int32_t",
+        (
+            "const C *x, size_t x_len, const size_t *shape, size_t ndim, const size_t *axes, "
+            "size_t axes_len, int32_t norm, T *out, size_t out_len, C *scratch, "
+            "size_t scratch_len"
+        ),
+    ),
+    (
+        "irfftn_u",
+        "int32_t",
+        (
+            "const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, "
+            "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len, "
+            "int32_t norm, T *out, size_t out_len, T *out_std_dev, size_t out_std_dev_len, "
+            "C *scratch, size_t scratch_len"
+        ),
+    ),
+    (
+        "hartley",
+        "int32_t",
+        "const T *x, size_t x_len, int32_t norm, T *out, size_t out_len",
+    ),
+    (
+        "inverse_hartley",
+        "int32_t",
+        "const T *x, size_t x_len, int32_t norm, T *out, size_t out_len",
+    ),
+    (
+        "hartley_u",
+        "int32_t",
+        (
+            "const T *x, size_t x_len, const T *std_dev, size_t std_dev_len, int32_t norm, "
+            "T *out, size_t out_len, T *out_std_dev, size_t out_std_dev_len"
+        ),
+    ),
+    (
+        "mdct",
+        "int32_t",
+        "const T *x, size_t x_len, const T *window, size_t window_len, T *out, size_t out_len",
+    ),
+    (
+        "imdct",
+        "int32_t",
+        "const T *x, size_t x_len, const T *window, size_t window_len, T *out, size_t out_len",
+    ),
+    (
+        "walsh_hadamard",
+        "int32_t",
+        "const T *x, size_t x_len, int32_t order, int32_t norm, T *out, size_t out_len",
+    ),
+    (
+        "inverse_walsh_hadamard",
+        "int32_t",
+        "const T *x, size_t x_len, int32_t order, int32_t norm, T *out, size_t out_len",
+    ),
     ("fftfreq", "int32_t", "T spacing, T *out, size_t out_len"),
     ("rfftfreq", "int32_t", "size_t n, T spacing, T *out, size_t out_len"),
-    ("fftshift", "int32_t",
-        ("C *x, size_t x_len, const size_t *shape, size_t ndim, const size_t *axes, "
-        "size_t axes_len")),
-    ("ifftshift", "int32_t",
-        ("C *x, size_t x_len, const size_t *shape, size_t ndim, const size_t *axes, "
-        "size_t axes_len")),
-    ("transform_axes", "int32_t",
-        ("const C *x, size_t x_len, const size_t *shape, size_t ndim, "
-        "const int32_t *kinds, size_t kinds_len, int32_t norm, C *out, size_t out_len, "
-        "C *scratch, size_t scratch_len")),
-    ("transform_axes_u", "int32_t",
-        ("const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, "
-        "const size_t *shape, size_t ndim, const int32_t *kinds, size_t kinds_len, "
-        "int32_t norm, C *out, size_t out_len, V *variance, size_t variance_len, "
-        "C *scratch, size_t scratch_len")),
-    ("fft_batch", "int32_t",
-        ("const C *x, size_t x_len, const size_t *offsets, size_t offsets_len, "
-        "int32_t direction, int32_t norm, C *out, size_t out_len, C *scratch, "
-        "size_t scratch_len")),
-    ("fft_batch_u", "int32_t",
-        ("const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, "
-        "const size_t *offsets, size_t offsets_len, int32_t direction, int32_t norm, "
-        "C *out, size_t out_len, V *variance, size_t variance_len, C *scratch, "
-        "size_t scratch_len")),
+    (
+        "fftshift",
+        "int32_t",
+        (
+            "C *x, size_t x_len, const size_t *shape, size_t ndim, const size_t *axes, "
+            "size_t axes_len"
+        ),
+    ),
+    (
+        "ifftshift",
+        "int32_t",
+        (
+            "C *x, size_t x_len, const size_t *shape, size_t ndim, const size_t *axes, "
+            "size_t axes_len"
+        ),
+    ),
+    (
+        "transform_axes",
+        "int32_t",
+        (
+            "const C *x, size_t x_len, const size_t *shape, size_t ndim, "
+            "const int32_t *kinds, size_t kinds_len, int32_t norm, C *out, size_t out_len, "
+            "C *scratch, size_t scratch_len"
+        ),
+    ),
+    (
+        "transform_axes_u",
+        "int32_t",
+        (
+            "const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, "
+            "const size_t *shape, size_t ndim, const int32_t *kinds, size_t kinds_len, "
+            "int32_t norm, C *out, size_t out_len, V *variance, size_t variance_len, "
+            "C *scratch, size_t scratch_len"
+        ),
+    ),
+    (
+        "fft_batch",
+        "int32_t",
+        (
+            "const C *x, size_t x_len, const size_t *offsets, size_t offsets_len, "
+            "int32_t direction, int32_t norm, C *out, size_t out_len, C *scratch, "
+            "size_t scratch_len"
+        ),
+    ),
+    (
+        "fft_batch_u",
+        "int32_t",
+        (
+            "const C *x, size_t x_len, const C *std_dev, size_t std_dev_len, "
+            "const size_t *offsets, size_t offsets_len, int32_t direction, int32_t norm, "
+            "C *out, size_t out_len, V *variance, size_t variance_len, C *scratch, "
+            "size_t scratch_len"
+        ),
+    ),
     ("polar", "int32_t", "C value, V variance, P *out"),
 ]
 PLAIN = [
     ("fft_scratch_len", "size_t", "size_t n", False),
     ("real_scratch_len", "size_t", "size_t n, int32_t kind", False),
-    ("fftn_scratch_len", "size_t",
-        "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len", False),
-    ("rfftn_scratch_len", "size_t",
-        "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len", False),
-    ("irfftn_scratch_len", "size_t",
-        "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len", False),
-    ("transform_axes_scratch_len", "size_t",
-        "const size_t *shape, size_t ndim, const int32_t *kinds, size_t kinds_len", False),
-    ("fft_batch_scratch_len", "size_t", "const size_t *offsets, size_t offsets_len", False),
+    (
+        "fftn_scratch_len",
+        "size_t",
+        "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len",
+        False,
+    ),
+    (
+        "rfftn_scratch_len",
+        "size_t",
+        "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len",
+        False,
+    ),
+    (
+        "irfftn_scratch_len",
+        "size_t",
+        "const size_t *shape, size_t ndim, const size_t *axes, size_t axes_len",
+        False,
+    ),
+    (
+        "transform_axes_scratch_len",
+        "size_t",
+        "const size_t *shape, size_t ndim, const int32_t *kinds, size_t kinds_len",
+        False,
+    ),
+    (
+        "fft_batch_scratch_len",
+        "size_t",
+        "const size_t *offsets, size_t offsets_len",
+        False,
+    ),
     ("next_fast_len", "int32_t", "size_t n, size_t *out", True),
 ]
 DETAIL = "rm_spectralcore_detail *detail"
@@ -270,13 +431,19 @@ def number_bindings() -> list[tuple[str, str, str, str]]:
     typed = {name: args for name, _, args in TYPED}
     for row in number_rows():
         name = row["function"]
-        for column, suffix, ctype in (("ratio", "ratio", "rm_ratio"), ("integer", "i64", "int64_t")):
+        for column, suffix, ctype in (
+            ("ratio", "ratio", "rm_ratio"),
+            ("integer", "i64", "int64_t"),
+        ):
             if row[column] == "-":
                 continue
             args = typed.get(name, "")
             if row["ratio"] != "rounded" or name not in ("rfft", "rfftn"):
-                raise ValueError(f"{name}: add a binding or a page reason for {column}")
-            args = expand(args, "64", "double").replace("const double *x", f"const {ctype} *x")
+                message = f"{name}: add a binding or a page reason for {column}"
+                raise ValueError(message)
+            args = expand(args, "64", "double").replace(
+                "const double *x", f"const {ctype} *x"
+            )
             args += ", double *work, size_t work_len"
             found.append((name, suffix, ctype, args))
     return found
@@ -285,8 +452,14 @@ def number_bindings() -> list[tuple[str, str, str, str]]:
 def number_source() -> str:
     """Generate the wrappers from the shared list and the C argument table."""
     parts = ["// @generated by tools/gen_capi.py. Do not edit.\nuse super::*;\n"]
-    types = {"size_t": "usize", "int32_t": "i32", "int64_t": "i64", "double": "f64",
-             "rm_ratio": "Ratio", "rm_spectralcore_c64": "Complex<f64>"}
+    types = {
+        "size_t": "usize",
+        "int32_t": "i32",
+        "int64_t": "i64",
+        "double": "f64",
+        "rm_ratio": "Ratio",
+        "rm_spectralcore_c64": "Complex<f64>",
+    }
     for name, suffix, _, args in number_bindings():
         params, call = [], []
         for arg in args.split(", "):
@@ -299,12 +472,17 @@ def number_source() -> str:
                 rust_type = ("*const " if const else "*mut ") + rust_type
                 getter = "ro" if const else "rw"
                 length = "ndim" if param == "shape" else f"{param}_len"
-                call.append(f'        let {param} = {getter}({param}, {length}, "{param}")?;')
+                call.append(
+                    f'        let {param} = {getter}({param}, {length}, "{param}")?;'
+                )
             params.append(f"    {param}: {rust_type},")
         convert = "ratio_real(*value)" if suffix == "ratio" else "value.to_f64()"
         call.append(f"        let x = fill_numbers(x, work, |value| {convert})?;")
         middle = "shape, axes, " if name == "rfftn" else ""
-        call += [f"        {name}(x, {middle}norm_of(norm)?, out, scratch)?;", "        Ok(())"]
+        call += [
+            f"        {name}(x, {middle}norm_of(norm)?, out, scratch)?;",
+            "        Ok(())",
+        ]
         full = f"rm_spectralcore_{name}_{suffix}"
         parts.append(f"""
 /// The `{suffix}` form of `{name}`. See the Number types section of `docs/c-api.md`.
@@ -325,8 +503,19 @@ pub unsafe extern "C" fn {full}(
     }})
 }}
 """)
-    result = subprocess.run(["rustfmt", "--edition", "2024", "--emit", "stdout"],
-                            input="".join(parts), text=True, capture_output=True, check=True)
+    result = subprocess.run(
+        [
+            shutil.which("rustfmt") or "/usr/bin/rustfmt",
+            "--edition",
+            "2024",
+            "--emit",
+            "stdout",
+        ],
+        input="".join(parts),
+        text=True,
+        capture_output=True,
+        check=True,
+    )
     return result.stdout
 
 
@@ -349,7 +538,12 @@ def declarations() -> dict[str, str]:
 
 def header() -> str:
     """Give the text of the header."""
-    parts = [PRELUDE, RATIO, STRUCTS.format(b="64", t="double"), STRUCTS.format(b="32", t="float")]
+    parts = [
+        PRELUDE,
+        RATIO,
+        STRUCTS.format(b="64", t="double"),
+        STRUCTS.format(b="32", t="float"),
+    ]
     parts.extend(f"{decl}\n\n" for decl in declarations().values())
     parts.append("#ifdef __cplusplus\n}\n#endif\n\n#endif\n")
     return "".join(parts)
@@ -377,7 +571,9 @@ def faults(command: list[str]) -> list[str]:
         found.append(f"exports differ: {sorted(declared ^ in_source)}")
     if command == ["--check"] and HEADER.read_text(encoding="utf-8") != header():
         found.append("the committed header differs; run tools/gen_capi.py")
-    if command == ["--check"] and (not FORMS.is_file() or FORMS.read_text(encoding="utf-8") != number_source()):
+    if command == ["--check"] and (
+        not FORMS.is_file() or FORMS.read_text(encoding="utf-8") != number_source()
+    ):
         found.append("the generated number forms differ; run tools/gen_capi.py")
     if command == ["--example"]:
         program, output = example_blocks()
