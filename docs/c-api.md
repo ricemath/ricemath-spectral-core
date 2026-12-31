@@ -75,6 +75,10 @@ For a complex output the result is a variance struct for each output. For a real
 
 ## Functions
 
+Scratch queries: `fft_scratch_len`, `real_scratch_len`,
+`fftn_scratch_len`, `rfftn_scratch_len`, `irfftn_scratch_len`,
+`transform_axes_scratch_len` and `fft_batch_scratch_len`.
+
 Each row is a family: add `_f32` for `float`. Inputs come first, then outputs, then `detail`. `x_len` is the length of `x`, and so on.
 
 | Function | Inputs | Result |

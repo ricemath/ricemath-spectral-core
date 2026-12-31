@@ -25,6 +25,28 @@ The full page with a program, its output and every function is [docs/go.md](http
 
 ## Functions
 
+The functions accept float32 and float64.
+
+`DftDirect`, `DftDirectU`, `Fft`, `FftU`, `Rfft`, `RfftU`, `Irfft`,
+`IrfftU`, `RealTransform`, `RealTransformU`, `InverseRealTransform`,
+`Fftn`, `FftnU`, `Rfftn`, `RfftnU`, `Irfftn`, `IrfftnU`,
+`TransformAxes`, `TransformAxesU`, `FftBatch`, `FftBatchU`,
+`Hartley`, `HartleyU`, `InverseHartley`, `Mdct`, `Imdct`,
+`WalshHadamard`, `InverseWalshHadamard`, `Fftfreq`, `Rfftfreq`,
+`Fftshift`, `Ifftshift`, `NextFastLen` and `NewPolar`.
+Scratch queries are `FftScratchLen`, `RealScratchLen`, `FftnScratchLen`,
+`RfftnScratchLen`, `IrfftnScratchLen`, `TransformAxesScratchLen` and
+`FftBatchScratchLen`. `NewComplex` constructs a complex value.
+
+Errors support `errors.Is`: `ErrInvalidInput`, `ErrLength` and
+`ErrOverflow` match the three core variants. `ErrWrite` is a legacy
+sentinel with no core producer. Inspect `InvalidInputError.Name`,
+`LengthError.Name` or `OverflowError.Function` for the error detail.
+The cgo boundary reports C code 4 as a null-pointer error and code 5
+as an internal error. Safe slice wrappers cannot construct a
+positive-length null pointer. See the full error map in docs/go.md.
+
+
 Each function of the C library is in the package. The page with every function in plain words is [docs/pages/functions.md](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/pages/functions.md).
 
 ## Release notes

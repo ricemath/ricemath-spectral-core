@@ -73,6 +73,11 @@ A call that Rust rejects throws `SpectralError`. It has `kind` (`'invalid-input'
 
 ## Functions
 
+`rfftn(x, o)` transforms real N-d samples to a half spectrum.
+`irfftn(x, o)` gives the real inverse. Both use `shape`, `axes`, `norm`
+and optional `stdDev`. The last axis in `axes` is the real axis.
+
+
 Complex input `x` is a flat array of pairs. Each function takes options as the second argument.
 
 | Function | Options | Result |
