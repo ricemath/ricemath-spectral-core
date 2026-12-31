@@ -14,3 +14,5 @@ Clippy exposed unused buffers in ten generated ratio tests. Per task step 3, tho
 Clippy, Ruff, lint standard v1, Ada coverage, and fixture integrity checks passed. Numerical tests now compare odd/even lengths and both multidimensional axis orders. Repository-only checks are in the existing package-excluded test file.
 
 Final focused tests passed: number forms, generated forms, language coverage, plain API bits, edge inputs, API names and doc examples. Format, Clippy, Ruff, lint checks, bibliography, specs and fixtures passed. Whole gate remains reserved for merge tests.
+
+Finished. The two supported ratio forms and all eight lists are written and focused checks pass. Ten forms are disabled as required by task step 3; the shared module-path formatting fix is limited to one generator line. Merge tests must run tools/gate.sh.
