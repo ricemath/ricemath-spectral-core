@@ -136,7 +136,7 @@ These C functions have no Swift function. Each Swift function sizes its own buff
 
 ## Release notes
 
-Not published yet. The first release has every function of the C library, for Swift 6 on Linux.
+The first release has every function of the C library, for Swift 6 on Linux.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

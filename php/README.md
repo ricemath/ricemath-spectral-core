@@ -151,7 +151,7 @@ Each method sizes its own buffers, so the caller needs no scratch size. These C 
 
 ## Release notes
 
-Not published yet. The first release has every function of the C library.
+The first release has every function of the C library.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
