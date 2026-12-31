@@ -13,6 +13,10 @@ import java.util.regex.Pattern;
 public final class CoverageTest {
     /** Functions with no Java method, with the reason. The same list is in java/README.md. */
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
+        Map.entry("rfft_ratio", "the forms of this language come with its own task"),
+        Map.entry("rfft_i64", "the forms of this language come with its own task"),
+        Map.entry("rfftn_ratio", "the forms of this language come with its own task"),
+        Map.entry("rfftn_i64", "the forms of this language come with its own task"),
         Map.entry("fft_scratch_len", "the methods size their own buffers"),
         Map.entry("real_scratch_len", "the methods size their own buffers"),
         Map.entry("fftn_scratch_len", "the methods size their own buffers"),

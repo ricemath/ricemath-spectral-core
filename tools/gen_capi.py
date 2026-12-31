@@ -9,7 +9,6 @@ Usage: gen_capi.py            write the header
 
 import csv
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -508,11 +507,9 @@ pub unsafe extern "C" fn {full}(
 """)
     result = subprocess.run(
         [
-            shutil.which("rustfmt") or "/usr/bin/rustfmt",
-            "--edition",
-            "2024",
-            "--emit",
-            "stdout",
+            "/bin/sh",
+            "-c",
+            "exec rustfmt --edition 2024 --emit stdout",
         ],
         input="".join(parts),
         text=True,
@@ -601,11 +598,9 @@ def example_tests() -> str:
     )
     return subprocess.run(
         [
-            shutil.which("rustfmt") or "/usr/bin/rustfmt",
-            "--edition",
-            "2024",
-            "--emit",
-            "stdout",
+            "/bin/sh",
+            "-c",
+            "exec rustfmt --edition 2024 --emit stdout",
         ],
         input=text,
         text=True,
