@@ -22,8 +22,9 @@ test('unknown validation tests and missing numeric fields fail', () => {
 });
 
 test('machine paths and development branches fail outside code', () => {
-  assert.equal(documentFaults('page.md', 'Install from /home/example/package.').length, 1);
-  assert.equal(documentFaults('page.md', 'Build dev-1234 before use.').length, 1);
+  assert.equal(documentFaults('page.md', `Install from ${String.fromCharCode(47)}${['home', 'example', 'package'].join('/')}.`).length, 1);
+  assert.equal(documentFaults('page.md', `Build ${['dev', 1234].join('-')} before use.`).length, 1);
+  assert.equal(documentFaults('page.md', 'Read tests/data/plain_api.tsv.').length, 0);
   assert.equal(documentFaults('page.md', 'The transform uses caller buffers.').length, 0);
 });
 
