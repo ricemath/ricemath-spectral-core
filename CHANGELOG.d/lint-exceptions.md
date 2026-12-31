@@ -1,0 +1,2 @@
+- Remove two lint exceptions from the validation report. Check fixture rows and return parse errors.
+- Remove two XLL lint exceptions. Put the private harness fragments in guarded headers.

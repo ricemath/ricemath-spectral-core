@@ -5,13 +5,7 @@
 //! `worst`. `worst` is the largest `abs(result - expected) / (eps * scale)`. Where the fixture
 //! `scale` is empty, the rule of the test file that replays the rows gives the scale.
 
-#![expect(
-    clippy::indexing_slicing,
-    clippy::unwrap_used,
-    reason = "tests/common/mod.rs is the fixture reader of the tests; it indexes and unwraps, and the tests allow that"
-)]
-
-#[path = "../tests/common/mod.rs"]
+#[path = "support/fixture_reader.rs"]
 mod common;
 
 use core::fmt::Write as _;
@@ -71,15 +65,15 @@ fn worst_of<T: Float>(got: &[T], want: &[f64], scale: Option<f64>) -> Result<f64
 }
 
 /// A list of complex numbers from `re,im,re,im,...`.
-fn complex<T: Float>(text: &str) -> Vec<Complex<T>> {
-    let parts: Vec<f64> = common::list(text);
-    parts
+fn complex<T: Float>(text: &str) -> Result<Vec<Complex<T>>, String> {
+    let parts: Vec<f64> = common::list(text)?;
+    Ok(parts
         .chunks(2)
         .map(|p| {
             let at = |i: usize| p.get(i).copied().unwrap_or(0.0);
             Complex::new(T::from_f64(at(0)), T::from_f64(at(1)))
         })
-        .collect()
+        .collect())
 }
 
 /// The real and imaginary parts, one after the other.
@@ -133,15 +127,15 @@ fn real_kind(name: &str) -> Result<RealKind, String> {
 
 /// `dft`: the fast transform against the fixture.
 fn run_dft<T: Float>() -> Result<(usize, f64), String> {
-    let rows = common::rows("dft");
+    let rows = common::rows("dft")?;
     let mut worst = 0.0_f64;
     for r in &rows {
-        let x = complex::<T>(arg(r, 2)?);
+        let x = complex::<T>(arg(r, 2)?)?;
         let mut out = vec![Complex::ZERO; x.len()];
         let mut scratch = vec![Complex::ZERO; fft_scratch_len(x.len())];
         let (way, norm) = (direction(arg(r, 0)?), norm_of(arg(r, 1)?));
         fft(&x, way, norm, &mut out, &mut scratch).map_err(|e| e.to_string())?;
-        let want: Vec<f64> = common::list(r.value);
+        let want: Vec<f64> = common::list(r.value)?;
         worst = worst.max(worst_of(&parts(&out), &want, Some(fixture_scale(r)?))?);
     }
     Ok((rows.len(), worst))
@@ -149,10 +143,10 @@ fn run_dft<T: Float>() -> Result<(usize, f64), String> {
 
 /// `dft_u`: the output variances against the fixture.
 fn run_dft_u<T: Float>() -> Result<(usize, f64), String> {
-    let rows = common::rows("dft_u");
+    let rows = common::rows("dft_u")?;
     let mut worst = 0.0_f64;
     for r in &rows {
-        let std_dev = complex::<T>(arg(r, 1)?);
+        let std_dev = complex::<T>(arg(r, 1)?)?;
         let n = std_dev.len();
         let x = vec![Complex::new(T::ONE, T::ZERO); n];
         let mut out = vec![Complex::ZERO; n];
@@ -179,7 +173,7 @@ fn run_dft_u<T: Float>() -> Result<(usize, f64), String> {
                 *v = *v * len * len;
             }
         }
-        let want: Vec<f64> = common::list(r.value);
+        let want: Vec<f64> = common::list(r.value)?;
         worst = worst.max(worst_of(&got, &want, Some(fixture_scale(r)?))?);
     }
     Ok((rows.len(), worst))
@@ -187,17 +181,17 @@ fn run_dft_u<T: Float>() -> Result<(usize, f64), String> {
 
 /// `rfft`: the real input transform against the fixture.
 fn run_rfft<T: Float>() -> Result<(usize, f64), String> {
-    let rows = common::rows("rfft");
+    let rows = common::rows("rfft")?;
     let mut worst = 0.0_f64;
     for r in &rows {
-        let x: Vec<T> = common::list::<f64>(arg(r, 0)?)
+        let x: Vec<T> = common::list::<f64>(arg(r, 0)?)?
             .into_iter()
             .map(T::from_f64)
             .collect();
         let mut out = vec![Complex::ZERO; x.len() / 2 + 1];
         let mut scratch = vec![Complex::ZERO; fft_scratch_len(x.len())];
         rfft(&x, Norm::Backward, &mut out, &mut scratch).map_err(|e| e.to_string())?;
-        let want: Vec<f64> = common::list(r.value);
+        let want: Vec<f64> = common::list(r.value)?;
         worst = worst.max(worst_of(&parts(&out), &want, Some(fixture_scale(r)?))?);
     }
     Ok((rows.len(), worst))
@@ -205,17 +199,17 @@ fn run_rfft<T: Float>() -> Result<(usize, f64), String> {
 
 /// `fftn`: the transform along chosen axes against the fixture.
 fn run_fftn<T: Float>() -> Result<(usize, f64), String> {
-    let rows = common::rows("fftn");
+    let rows = common::rows("fftn")?;
     let mut worst = 0.0_f64;
     for r in &rows {
-        let shape: Vec<usize> = common::list(arg(r, 0)?);
-        let axes: Vec<usize> = common::list(arg(r, 1)?);
-        let x = complex::<T>(arg(r, 2)?);
+        let shape: Vec<usize> = common::list(arg(r, 0)?)?;
+        let axes: Vec<usize> = common::list(arg(r, 1)?)?;
+        let x = complex::<T>(arg(r, 2)?)?;
         let mut out = vec![Complex::ZERO; x.len()];
         let mut scratch = vec![Complex::ZERO; fftn_scratch_len(&shape, &axes)];
         let (way, norm) = (Direction::Forward, Norm::Backward);
         fftn(&x, &shape, &axes, way, norm, &mut out, &mut scratch).map_err(|e| e.to_string())?;
-        let want: Vec<f64> = common::list(r.value);
+        let want: Vec<f64> = common::list(r.value)?;
         worst = worst.max(worst_of(&parts(&out), &want, Some(fixture_scale(r)?))?);
     }
     Ok((rows.len(), worst))
@@ -223,12 +217,12 @@ fn run_fftn<T: Float>() -> Result<(usize, f64), String> {
 
 /// `fftfreq` or `rfftfreq`: the scale is the largest of 1 and the expected values.
 fn run_freq<T: Float>(name: &'static str) -> Result<(usize, f64), String> {
-    let rows = common::rows(name);
+    let rows = common::rows(name)?;
     let mut worst = 0.0_f64;
     for r in &rows {
         let n: usize = arg(r, 0)?.parse().map_err(|e| format!("n: {e}"))?;
         let spacing = T::from_f64(arg(r, 1)?.parse().map_err(|e| format!("spacing: {e}"))?);
-        let want: Vec<f64> = common::list(r.value);
+        let want: Vec<f64> = common::list(r.value)?;
         let mut out = vec![T::ZERO; want.len()];
         if name == "fftfreq" {
             fftfreq(spacing, &mut out).map_err(|e| e.to_string())?;
@@ -243,20 +237,20 @@ fn run_freq<T: Float>(name: &'static str) -> Result<(usize, f64), String> {
 
 /// `mixed`: a different transform on each axis against the fixture.
 fn run_mixed<T: Float>() -> Result<(usize, f64), String> {
-    let rows = common::rows("mixed");
+    let rows = common::rows("mixed")?;
     let mut worst = 0.0_f64;
     for r in &rows {
-        let shape: Vec<usize> = common::list(arg(r, 0)?);
+        let shape: Vec<usize> = common::list(arg(r, 0)?)?;
         let kinds = arg(r, 1)?
             .split(',')
             .map(kind_of)
             .collect::<Result<Vec<_>, _>>()?;
-        let x = complex::<T>(arg(r, 2)?);
+        let x = complex::<T>(arg(r, 2)?)?;
         let mut out = vec![Complex::ZERO; x.len()];
         let mut scratch = vec![Complex::ZERO; transform_axes_scratch_len(&shape, &kinds)];
         transform_axes(&x, &shape, &kinds, Norm::Backward, &mut out, &mut scratch)
             .map_err(|e| e.to_string())?;
-        let want: Vec<f64> = common::list(r.value);
+        let want: Vec<f64> = common::list(r.value)?;
         worst = worst.max(worst_of(&parts(&out), &want, Some(fixture_scale(r)?))?);
     }
     Ok((rows.len(), worst))
@@ -264,11 +258,11 @@ fn run_mixed<T: Float>() -> Result<(usize, f64), String> {
 
 /// `real_transform`: the cosine and sine transforms against the fixture.
 fn run_real<T: Float>() -> Result<(usize, f64), String> {
-    let rows = common::rows("real_transform");
+    let rows = common::rows("real_transform")?;
     let mut worst = 0.0_f64;
     for r in &rows {
         let kind = real_kind(arg(r, 0)?)?;
-        let x: Vec<T> = common::list::<f64>(arg(r, 1)?)
+        let x: Vec<T> = common::list::<f64>(arg(r, 1)?)?
             .into_iter()
             .map(T::from_f64)
             .collect();
@@ -276,7 +270,7 @@ fn run_real<T: Float>() -> Result<(usize, f64), String> {
         let mut scratch = vec![Complex::ZERO; real_scratch_len(x.len(), kind)];
         real_transform(&x, kind, Norm::Backward, &mut out, &mut scratch)
             .map_err(|e| e.to_string())?;
-        let want: Vec<f64> = common::list(r.value);
+        let want: Vec<f64> = common::list(r.value)?;
         worst = worst.max(worst_of(&out, &want, Some(fixture_scale(r)?))?);
     }
     Ok((rows.len(), worst))
@@ -284,7 +278,7 @@ fn run_real<T: Float>() -> Result<(usize, f64), String> {
 
 /// `polar`: the scale is `1 + abs(expected)`, the rule of `tests/polar.rs`.
 fn run_polar<T: Float>() -> Result<(usize, f64), String> {
-    let rows = common::rows("polar");
+    let rows = common::rows("polar")?;
     let mut worst = 0.0_f64;
     for r in &rows {
         let v: Vec<T> = r
@@ -308,7 +302,7 @@ fn run_polar<T: Float>() -> Result<(usize, f64), String> {
         };
         let p = polar(Complex::new(at(0)?, at(1)?), variance).map_err(|e| e.to_string())?;
         let got = [p.amplitude, p.amplitude_std_dev, p.phase, p.phase_std_dev];
-        let want: Vec<f64> = common::list(r.value);
+        let want: Vec<f64> = common::list(r.value)?;
         worst = worst.max(worst_of(&got, &want, None)?);
     }
     Ok((rows.len(), worst))
@@ -316,7 +310,7 @@ fn run_polar<T: Float>() -> Result<(usize, f64), String> {
 
 /// `next_fast_len`: an exact result; one difference is an error.
 fn run_next_fast_len() -> Result<usize, String> {
-    let rows = common::rows("next_fast_len");
+    let rows = common::rows("next_fast_len")?;
     for r in &rows {
         let n: usize = arg(r, 0)?.parse().map_err(|e| format!("n: {e}"))?;
         let got = next_fast_len(n).map_err(|e| e.to_string())?.to_string();
@@ -329,14 +323,14 @@ fn run_next_fast_len() -> Result<usize, String> {
 
 /// `dft_direct`: the direct sum against the `dft` fixture rows.
 fn run_dft_direct<T: Float>() -> Result<(usize, f64), String> {
-    let rows = common::rows("dft");
+    let rows = common::rows("dft")?;
     let mut worst = 0.0_f64;
     for r in &rows {
-        let x = complex::<T>(arg(r, 2)?);
+        let x = complex::<T>(arg(r, 2)?)?;
         let mut out = vec![Complex::ZERO; x.len()];
         let (way, norm) = (direction(arg(r, 0)?), norm_of(arg(r, 1)?));
         dft_direct(&x, way, norm, &mut out).map_err(|e| e.to_string())?;
-        let want: Vec<f64> = common::list(r.value);
+        let want: Vec<f64> = common::list(r.value)?;
         worst = worst.max(worst_of(&parts(&out), &want, Some(fixture_scale(r)?))?);
     }
     Ok((rows.len(), worst))
@@ -344,11 +338,11 @@ fn run_dft_direct<T: Float>() -> Result<(usize, f64), String> {
 
 /// `irfft`: the inverse of each `rfft` fixture row gives back the real input of the row.
 fn run_irfft<T: Float>() -> Result<(usize, f64), String> {
-    let rows = common::rows("rfft");
+    let rows = common::rows("rfft")?;
     let mut worst = 0.0_f64;
     for r in &rows {
-        let want: Vec<f64> = common::list(arg(r, 0)?);
-        let x = complex::<T>(r.value);
+        let want: Vec<f64> = common::list(arg(r, 0)?)?;
+        let x = complex::<T>(r.value)?;
         let mut out = vec![T::ZERO; want.len()];
         let mut scratch = vec![Complex::ZERO; fft_scratch_len(want.len())];
         irfft(&x, Norm::Backward, &mut out, &mut scratch).map_err(|e| e.to_string())?;
@@ -359,12 +353,12 @@ fn run_irfft<T: Float>() -> Result<(usize, f64), String> {
 
 /// `inverse_real_transform`: the inverse of each `real_transform` row gives back its input.
 fn run_inverse_real<T: Float>() -> Result<(usize, f64), String> {
-    let rows = common::rows("real_transform");
+    let rows = common::rows("real_transform")?;
     let mut worst = 0.0_f64;
     for r in &rows {
         let kind = real_kind(arg(r, 0)?)?;
-        let want: Vec<f64> = common::list(arg(r, 1)?);
-        let x: Vec<T> = common::list::<f64>(r.value)
+        let want: Vec<f64> = common::list(arg(r, 1)?)?;
+        let x: Vec<T> = common::list::<f64>(r.value)?
             .into_iter()
             .map(T::from_f64)
             .collect();

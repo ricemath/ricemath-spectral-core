@@ -1,3 +1,6 @@
+#ifndef RM_XLL_TEST_DOCS_H
+#define RM_XLL_TEST_DOCS_H
+
 /*
  * Check of docs/excel-xll.md. The file is one unit with harness.c (harness.c includes it) and uses
  * its helpers: check, is_err, num_cell, multi_of, bind_symbol and the list g_expected.
@@ -135,3 +138,5 @@ static void run_docs(HMODULE dll)
     }
     check(strncmp(at, "```", 3) == 0, "docs: the text block has the example lines only");
 }
+
+#endif /* RM_XLL_TEST_DOCS_H */
