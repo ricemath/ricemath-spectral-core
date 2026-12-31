@@ -76,7 +76,7 @@ def upstream_modules(path):
         import numpy
         import scipy.fft
     except ImportError:
-        print("SKIPPED: numpy or scipy not found in --upstream-src", file=sys.stderr)
+        print("MISSING TOOL: numpy or scipy not found in --upstream-src", file=sys.stderr)
         return None
     return numpy, scipy.fft
 

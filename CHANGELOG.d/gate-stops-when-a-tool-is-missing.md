@@ -1,0 +1,1 @@
+- A tool that is not installed now stops `tools/gate.sh` with `MISSING TOOL: name` and exit code 1. The function `require_tools` (`tools/gate_tools.sh`) checks all tools in the first seconds and names each missing one.
