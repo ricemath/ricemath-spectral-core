@@ -992,7 +992,7 @@ fn fresh_rfft_matches_oracle_and_native_bits() {
         ricemath_spectral_core::rfft(&x, Norm::Backward, &mut want, &mut scratch).unwrap();
         // SAFETY: all buffers are live, aligned and disjoint, with their actual lengths.
         let status = unsafe {
-            rm_spectralcore_rfft(x.as_ptr(), x.len(), 0, got.as_mut_ptr(), got.len(),
+            ricemath_spectral_core_capi::rm_spectralcore_rfft(x.as_ptr(), x.len(), 0, got.as_mut_ptr(), got.len(),
                 scratch.as_mut_ptr(), scratch.len(), core::ptr::null_mut())
         };
         assert_eq!(status, 0);

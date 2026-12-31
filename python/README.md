@@ -106,3 +106,11 @@ Run `bash tools/gate.sh` for all checks. No check installs a package from the ne
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-spectral-core/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-spectral-core/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Error codes
+
+The ctypes boundary maps C code 1 to `InvalidInputError`, code 2 to
+`LengthError` and code 3 to `OverflowError`. Each carries `kind` and `name`.
+Code 4 reports a null pointer; code 5 reports an internal failure.
+The public functions allocate output buffers. Short and null output
+pointers are available only at the ctypes boundary.
