@@ -14,3 +14,4 @@ All language lint checks in the gate retry pass. The XLL cross-build passes with
 - 2026-12-31T08:14:03Z launcher: no commit for 60 s; 394 s elapsed. Files changed so far: CHANGELOG.d/lint-exceptions.md, docs/excel-xll.md, docs/worker-notes/demand-4d3faaf90c7545cd8b0d32c318be62c6.md, examples/support/fixture_reader.rs, examples/validation_report.rs, excel-xll/tests/docs.h, excel-xll/tests/harness.c, excel-xll/tests/replay.h, tests/lint_fixture_reader.rs, tools/lint/baseline.d/lint-exceptions.txt.
 The gate continues at: C# package: dotnet build, dotnet format, console tests. The XLL replay passed with 261 rows and zero differences.
 The gate continues at: cargo test. The XLL replay passed with 261 rows and zero differences.
+The gate continues at: package test: the crate package as a user gets it, with no python3, node or git. The XLL replay passed with 261 rows and zero differences.
