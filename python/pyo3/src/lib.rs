@@ -577,10 +577,11 @@ fn transform_axes<'py>(
     py: Python<'py>,
     x: &Bound<'py, PyAny>,
     shape: &Bound<'py, PyAny>,
-    kinds: Vec<String>,
+    kinds: &Bound<'py, PyAny>,
     norm_name: &str,
     std_dev: Option<&Bound<'py, PyAny>>,
 ) -> PyResult<Bound<'py, PyAny>> {
+    let kinds: Vec<String> = kinds.extract()?;
     let shape: Vec<usize> = shape.extract()?;
     let x = complex_list(x)?;
     let nm = norm(py, norm_name)?;
