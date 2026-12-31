@@ -10,3 +10,4 @@ The baseline comparison proves six to two with no increase, and lint self-tests 
 The package includes examples, so the new integration test also works in the shipped crate. The gate hit a read-only tool cache. I will use a writable cache and native utilities for the retry; no lint checks will change.
 Native utilities fixed all four existing lint-script tests without a code change. The gate retry uses XDG_CACHE_HOME under target/. The new tests complete in less than one second.
 All workspace tests and doctests pass with native utilities, including plain_api::the_plain_calls_and_their_bits_are_unchanged. The gate retry passed Go lint with the writable cache. I will also run the gate's XLL block directly.
+All language lint checks in the gate retry pass. The XLL cross-build passes with -Werror. The gate continues through bindings and packaging; no further code changes are needed.
