@@ -10,7 +10,7 @@
     ".": { "types": "./index.d.ts", "default": "./index.js" },
     "./spectral_core.wasm": "./spectral_core.wasm"
   },
-  "files": ["index.js", "index.d.ts", "spectral_core.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
+  "files": ["number-forms.js", "number-forms.d.ts", "number-types.js", "index.js", "index.d.ts", "spectral_core.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
   "repository": "https://github.com/ricemath/ricemath-spectral-core",
   "keywords": ["fft", "dct", "dst", "uncertainty", "wasm"],
   "sideEffects": false
