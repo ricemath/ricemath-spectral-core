@@ -21,7 +21,8 @@ use ricemath_spectral_core::{
 };
 
 mod number;
-use number::{Ratio, fill_numbers, ratio_real};
+pub use number::Ratio;
+use number::{fill_numbers, ratio_real};
 use ricemath_spectral_core::ExactNumber;
 
 #[path = "generated/number_forms.rs"]

@@ -5,3 +5,7 @@ transform_axes_scratch_len	the functions size their own buffers
 fft_batch_scratch_len	the functions size their own buffers
 rfftn_scratch_len	the functions size their own buffers
 irfftn_scratch_len	the functions size their own buffers
+rfft_ratio	the forms of this language come with its own task
+rfft_i64	the forms of this language come with its own task
+rfftn_ratio	the forms of this language come with its own task
+rfftn_i64	the forms of this language come with its own task
