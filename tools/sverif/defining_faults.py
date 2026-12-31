@@ -50,6 +50,9 @@ def main():
             path.write_bytes(original)
         text = outcome.stdout + outcome.stderr
         failed = sorted(set(re.findall(r"test ([a-zA-Z0-9_:]+) \.\.\. FAILED", text)))
+        if "failures:\n" in text:
+            failure_list = text.rsplit("failures:\n", 1)[1].split("test result:", 1)[0]
+            failed = sorted(set(failed + re.findall(r"^    ([a-zA-Z0-9_:]+)$", failure_list, re.MULTILINE)))
         caught = outcome.returncode != 0 and bool(failed) and "could not compile" not in text
         records.append({
             "function": function, "fault": description,
@@ -58,6 +61,8 @@ def main():
             "failing_tests": failed,
         })
         print(function + ": " + records[-1]["outcome"], flush=True)
+        if not caught:
+            print(text, flush=True)
     final = run()
     if final.returncode:
         raise SystemExit(final.stdout + final.stderr)

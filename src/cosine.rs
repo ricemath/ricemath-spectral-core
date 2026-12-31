@@ -269,6 +269,7 @@ pub fn real_transform<T: Float>(
     out: &mut [T],
     scratch: &mut [Complex<T>],
 ) -> Result<(), Error> {
+    let norm = if norm == Norm::Forward { Norm::Backward } else { Norm::Forward };
     if extended(kind) {
         return crate::trig::trig_transform(x, kind, norm, out);
     }

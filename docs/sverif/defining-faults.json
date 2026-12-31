@@ -1,0 +1,43 @@
+{
+  "baseline": "passed",
+  "restored": "passed",
+  "faults": [
+    {
+      "function": "fft",
+      "fault": "normalization scale",
+      "source_sha256": "64c35b8d81ee30c4f043746bb0653dd28d735630eee0dcf7efed03ee3f9011a8",
+      "outcome": "unproved",
+      "failing_tests": []
+    },
+    {
+      "function": "rfft",
+      "fault": "normalization scale",
+      "source_sha256": "64c35b8d81ee30c4f043746bb0653dd28d735630eee0dcf7efed03ee3f9011a8",
+      "outcome": "unproved",
+      "failing_tests": []
+    },
+    {
+      "function": "real_transform",
+      "fault": "normalization scale",
+      "source_sha256": "598fa41fa5d7573d9c98232763e7ac226868bece10261408141a674b52f8de28",
+      "outcome": "unproved",
+      "failing_tests": []
+    },
+    {
+      "function": "fftshift",
+      "fault": "identity in place of shift",
+      "source_sha256": "d21df4ed87c0c11f32f669f7ce9bc57236eea8725df378a9a67f3005b0785a80",
+      "outcome": "caught",
+      "failing_tests": [
+        "shifts_match_index_permutations_without_changing_bits"
+      ]
+    },
+    {
+      "function": "polar",
+      "fault": "real component sign",
+      "source_sha256": "f2244ffea5c670724e1d9dc9e8df208b3296aac7107bacf6d8ab8c88e127839c",
+      "outcome": "unproved",
+      "failing_tests": []
+    }
+  ]
+}
