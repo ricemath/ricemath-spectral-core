@@ -197,3 +197,9 @@ Those parts of the corpus audit remain open.
 D7.12 still needs the complete all-family binding expression comparison.
 The unread-paper findings retain "nobody read the paper here".
 The merge tests own the full gate result.
+
+Focused validation after these repairs: 74 verification tests, 12 page tests,
+seven Node audit tests, 12 Fourier tests, four polar tests, 22 C export tests
+and four PyO3 replay tests pass. The cgo fixture comparison passes for both
+float widths. The Python replay passes its package Ruff check, format check,
+Pyright, Vulture and Refurb. The bibliography check also passes.
