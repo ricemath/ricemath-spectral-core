@@ -21,3 +21,4 @@ The gate passed 222 shipped-crate tests, validation-report equality, no_std test
 The gate retry uses the installed TypeScript-capable Node and continues at: Lint of the other languages (tools/lint.sh).
 The gate retry uses the installed TypeScript-capable Node and continues at: C lint v1.
 The gate retry uses the installed TypeScript-capable Node and continues at: Python wheel: the licence files and NOTICE of the wheel equal the root files.
+The gate retry uses the installed TypeScript-capable Node and continues at: C# package: dotnet build, dotnet format, console tests.
