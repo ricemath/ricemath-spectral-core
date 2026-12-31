@@ -7,6 +7,7 @@ import os
 import re
 import sys
 import tempfile
+import textwrap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -129,7 +130,11 @@ async def check_examples(*, self_test: bool) -> None:
         )
         (folder / "Cargo.toml").write_text(manifest, encoding="utf-8")
         rust = rust_source(blocks["rust"])
-        python = "\n".join(blocks["python"])
+        python = "\n".join(
+            f"def example_{number}():\n{textwrap.indent(code, '    ')}\n"
+            f"example_{number}()\n"
+            for number, code in enumerate(blocks["python"])
+        )
         for result in (
             await rust_examples(folder, rust),
             await python_examples(folder, python),
@@ -150,7 +155,10 @@ async def check_examples(*, self_test: bool) -> None:
                 status, output = result
                 assert status != 0, output
                 assert "assertion" in output.lower(), output
-    print("guide examples: 4 Rust and 4 Python blocks passed")
+    print(
+        f"guide examples: {len(blocks['rust'])} Rust and "
+        f"{len(blocks['python'])} Python blocks passed"
+    )
     if self_test:
         print("guide examples: wrong Rust and Python results rejected")
 

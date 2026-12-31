@@ -55,8 +55,6 @@ It prints:
 
 ## Functions
 
-- [Task guides and question index](docs/guide/index.md)
-
 The page with every function, drawings and word explanations is [docs/pages/functions.md](docs/pages/functions.md). For numbers that have an uncertainty, read the guide [docs/guide/numbers-with-an-uncertainty.md](docs/guide/numbers-with-an-uncertainty.md). In short:
 
 - `real_transform`, `inverse_real_transform`, `real_transform_u`, `real_scratch_len`, type `RealKind`
@@ -78,6 +76,7 @@ A pure Go port of every function is in `go/` (package `spectralcore`, standard l
 
 A native Ada 2022 port of every function is in `ada/` (Alire crate `ricemath_spectral_core`, generic over the float type); see [docs/ada.md](docs/ada.md).
 
+- [Task guides and question index](docs/guide/index.md)
 - [Excel add-in](docs/excel.md)
 - [Excel XLL](docs/excel-xll.md)
 - Perl binding `Math::RiceMath::SpectralCore` in `perl/`: [docs/perl.md](docs/perl.md)
