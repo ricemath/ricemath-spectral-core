@@ -178,14 +178,26 @@ fn rfft<'py>(
 
 /// Inverse of `rfft`: `n` real samples from `n // 2 + 1` complex values.
 #[pyfunction]
-#[pyo3(signature = (x, n, norm_name="backward"))]
-fn irfft(py: Python<'_>, x: &Bound<'_, PyAny>, n: usize, norm_name: &str) -> PyResult<Vec<f64>> {
+#[pyo3(signature = (x, n, norm_name="backward", *, std_dev=None))]
+fn irfft<'py>(
+    py: Python<'py>,
+    x: &Bound<'py, PyAny>,
+    n: usize,
+    norm_name: &str,
+    std_dev: Option<&Bound<'py, PyAny>>,
+) -> PyResult<Bound<'py, PyAny>> {
     let nm = norm(py, norm_name)?;
     let x = complex_list(x)?;
     let mut out = vec![0.0; n];
     let mut scratch = vec![Complex::ZERO; core::fft_scratch_len(n)];
+    if let Some(s) = std_dev {
+        let s = spread(s, x.len(), complex_list, one_complex)?;
+        let mut u = vec![0.0; n];
+        core::irfft_u(&x, &s, nm, &mut out, &mut u, &mut scratch).map_err(|e| to_py(py, e))?;
+        return pair(py, PyList::new(py, out)?, PyList::new(py, u)?);
+    }
     core::irfft(&x, nm, &mut out, &mut scratch).map_err(|e| to_py(py, e))?;
-    Ok(out)
+    Ok(PyList::new(py, out)?.into_any())
 }
 
 /// The smallest fast length that is at least `n`.
@@ -294,11 +306,12 @@ fn dft_direct<'py>(
 fn fft_batch<'py>(
     py: Python<'py>,
     x: &Bound<'py, PyAny>,
-    offsets: Vec<usize>,
+    offsets: &Bound<'py, PyAny>,
     direction_name: &str,
     norm_name: &str,
     std_dev: Option<&Bound<'py, PyAny>>,
 ) -> PyResult<Bound<'py, PyAny>> {
+    let offsets: Vec<usize> = offsets.extract()?;
     let x = complex_list(x)?;
     let (d, nm) = (direction(py, direction_name)?, norm(py, norm_name)?);
     let mut out = vec![Complex::ZERO; x.len()];
@@ -436,7 +449,9 @@ fn inverse_walsh_hadamard<'py>(
 
 /// MDCT with a caller-supplied window.
 #[pyfunction]
-fn mdct(py: Python<'_>, x: Vec<f64>, window: Vec<f64>) -> PyResult<Vec<f64>> {
+fn mdct(py: Python<'_>, x: &Bound<'_, PyAny>, window: &Bound<'_, PyAny>) -> PyResult<Vec<f64>> {
+    let x = real_list(x)?;
+    let window = real_list(window)?;
     let mut out = vec![0.0; x.len() / 2];
     core::mdct(&x, &window, &mut out).map_err(|e| to_py(py, e))?;
     Ok(out)
@@ -444,7 +459,9 @@ fn mdct(py: Python<'_>, x: Vec<f64>, window: Vec<f64>) -> PyResult<Vec<f64>> {
 
 /// IMDCT with a caller-supplied window.
 #[pyfunction]
-fn imdct(py: Python<'_>, x: Vec<f64>, window: Vec<f64>) -> PyResult<Vec<f64>> {
+fn imdct(py: Python<'_>, x: &Bound<'_, PyAny>, window: &Bound<'_, PyAny>) -> PyResult<Vec<f64>> {
+    let x = real_list(x)?;
+    let window = real_list(window)?;
     let mut out = vec![
         0.0;
         x.len()
@@ -461,12 +478,14 @@ fn imdct(py: Python<'_>, x: Vec<f64>, window: Vec<f64>) -> PyResult<Vec<f64>> {
 fn fftn<'py>(
     py: Python<'py>,
     x: &Bound<'py, PyAny>,
-    shape: Vec<usize>,
-    axes: Vec<usize>,
+    shape: &Bound<'py, PyAny>,
+    axes: &Bound<'py, PyAny>,
     direction_name: &str,
     norm_name: &str,
     std_dev: Option<&Bound<'py, PyAny>>,
 ) -> PyResult<Bound<'py, PyAny>> {
+    let shape: Vec<usize> = shape.extract()?;
+    let axes: Vec<usize> = axes.extract()?;
     let x = complex_list(x)?;
     let nm = norm(py, norm_name)?;
     let _ = shape_len(py, &shape, &axes)?;
@@ -499,11 +518,13 @@ fn fftn<'py>(
 fn rfftn<'py>(
     py: Python<'py>,
     x: &Bound<'py, PyAny>,
-    shape: Vec<usize>,
-    axes: Vec<usize>,
+    shape: &Bound<'py, PyAny>,
+    axes: &Bound<'py, PyAny>,
     norm_name: &str,
     std_dev: Option<&Bound<'py, PyAny>>,
 ) -> PyResult<Bound<'py, PyAny>> {
+    let shape: Vec<usize> = shape.extract()?;
+    let axes: Vec<usize> = axes.extract()?;
     let x = real_list(x)?;
     let nm = norm(py, norm_name)?;
     let (_total, half) = shape_len(py, &shape, &axes)?;
@@ -526,11 +547,13 @@ fn rfftn<'py>(
 fn irfftn<'py>(
     py: Python<'py>,
     x: &Bound<'py, PyAny>,
-    shape: Vec<usize>,
-    axes: Vec<usize>,
+    shape: &Bound<'py, PyAny>,
+    axes: &Bound<'py, PyAny>,
     norm_name: &str,
     std_dev: Option<&Bound<'py, PyAny>>,
 ) -> PyResult<Bound<'py, PyAny>> {
+    let shape: Vec<usize> = shape.extract()?;
+    let axes: Vec<usize> = axes.extract()?;
     let x = complex_list(x)?;
     let nm = norm(py, norm_name)?;
     let (total, _half) = shape_len(py, &shape, &axes)?;
@@ -553,11 +576,12 @@ fn irfftn<'py>(
 fn transform_axes<'py>(
     py: Python<'py>,
     x: &Bound<'py, PyAny>,
-    shape: Vec<usize>,
+    shape: &Bound<'py, PyAny>,
     kinds: Vec<String>,
     norm_name: &str,
     std_dev: Option<&Bound<'py, PyAny>>,
 ) -> PyResult<Bound<'py, PyAny>> {
+    let shape: Vec<usize> = shape.extract()?;
     let x = complex_list(x)?;
     let nm = norm(py, norm_name)?;
     shape_len(py, &shape, &[])?;
@@ -584,9 +608,11 @@ fn transform_axes<'py>(
 fn fftshift<'py>(
     py: Python<'py>,
     x: &Bound<'py, PyAny>,
-    shape: Vec<usize>,
-    axes: Vec<usize>,
+    shape: &Bound<'py, PyAny>,
+    axes: &Bound<'py, PyAny>,
 ) -> PyResult<Bound<'py, PyList>> {
+    let shape: Vec<usize> = shape.extract()?;
+    let axes: Vec<usize> = axes.extract()?;
     let mut out = complex_list(x)?;
     core::fftshift(&mut out, &shape, &axes).map_err(|e| to_py(py, e))?;
     complex_out(py, &out)
@@ -597,9 +623,11 @@ fn fftshift<'py>(
 fn ifftshift<'py>(
     py: Python<'py>,
     x: &Bound<'py, PyAny>,
-    shape: Vec<usize>,
-    axes: Vec<usize>,
+    shape: &Bound<'py, PyAny>,
+    axes: &Bound<'py, PyAny>,
 ) -> PyResult<Bound<'py, PyList>> {
+    let shape: Vec<usize> = shape.extract()?;
+    let axes: Vec<usize> = axes.extract()?;
     let mut out = complex_list(x)?;
     core::ifftshift(&mut out, &shape, &axes).map_err(|e| to_py(py, e))?;
     complex_out(py, &out)
