@@ -39,3 +39,4 @@ The gate retry uses writable Swift cache, configuration and security paths. Curr
 The gate retry uses writable Swift cache, configuration and security paths. Current check: cargo test.
 The gate retry uses writable Swift cache, configuration and security paths. Current check: cargo test.
 The gate retry uses writable Swift cache, configuration and security paths. Current check: Go: tests with the race detector, benchmarks once.
+The gate retry uses writable Swift cache, configuration and security paths. Current check: XLL: capi static library (windows-gnu).
