@@ -3280,18 +3280,35 @@ fn spec_tolerance_audit() {
         for entry in validation.split("  - route:").skip(1) {
             let entry = entry.split("\ntypes:").next().unwrap();
             for field in ["    limit:", "    reason:", "    limit_code:"] {
-                assert!(entry.contains(field), "{}: missing {field}: {entry}", path.display());
+                assert!(
+                    entry.contains(field),
+                    "{}: missing {field}: {entry}",
+                    path.display()
+                );
             }
             let field = |key: &str| {
-                entry.lines().find_map(|line| line.strip_prefix(key))
-                    .unwrap().trim().trim_matches('"')
+                entry
+                    .lines()
+                    .find_map(|line| line.strip_prefix(key))
+                    .unwrap()
+                    .trim()
+                    .trim_matches('"')
             };
             let test = field("    test:");
             let (file, _) = test.split_once("::").unwrap();
             let source = std::fs::read_to_string(root.join(file)).unwrap();
-            assert!(source.contains(field("    limit_code:")), "{test}: limit code changed");
-            assert!(field("    limit:").contains(|c: char| c.is_ascii_digit()), "{test}: no numeric limit");
-            assert!(field("    reason:").len() > 40, "{test}: missing limit reason");
+            assert!(
+                source.contains(field("    limit_code:")),
+                "{test}: limit code changed"
+            );
+            assert!(
+                field("    limit:").contains(|c: char| c.is_ascii_digit()),
+                "{test}: no numeric limit"
+            );
+            assert!(
+                field("    reason:").len() > 40,
+                "{test}: missing limit reason"
+            );
         }
     }
     let replay = std::fs::read_to_string(root.join("tests/trig.rs")).unwrap();
@@ -3783,4 +3800,63 @@ fn open_findings_have_proof_or_a_specific_remaining_limit() {
             assert!(fields[3].contains('`'), "{id}: missing proof reference");
         }
     }
+}
+
+// D5.8: the raw wasm and native replays use the same independent tensor sums and limits.
+#[cfg(test)]
+fn tensor_points<T: Float>() {
+    for family in ["fftn", "mixed"] {
+        let fresh = points(family);
+        assert!(fresh.len() >= 10);
+        for p in fresh {
+            let shape: Vec<usize> = common::list(p.args[0]);
+            let x: Vec<Complex<T>> = common::list::<f64>(p.args[2])
+                .chunks_exact(2)
+                .map(|v| Complex::new(T::from_f64(v[0]), T::from_f64(v[1])))
+                .collect();
+            let mut out = vec![Complex::ZERO; x.len()];
+            if family == "fftn" {
+                let axes: Vec<usize> = common::list(p.args[1]);
+                let mut scratch = vec![Complex::ZERO; fftn_scratch_len(&shape, &axes)];
+                ricemath_spectral_core::fftn(
+                    &x,
+                    &shape,
+                    &axes,
+                    Direction::Forward,
+                    Norm::Backward,
+                    &mut out,
+                    &mut scratch,
+                )
+                .unwrap();
+            } else {
+                let kinds: Vec<AxisKind> = p.args[1]
+                    .split(',')
+                    .map(|name| {
+                        if name == "fft" {
+                            AxisKind::Fourier(Direction::Forward)
+                        } else {
+                            AxisKind::Real(KINDS.iter().find(|k| k.0 == name).unwrap().1)
+                        }
+                    })
+                    .collect();
+                let mut scratch = vec![Complex::ZERO; transform_axes_scratch_len(&shape, &kinds)];
+                ricemath_spectral_core::transform_axes(
+                    &x,
+                    &shape,
+                    &kinds,
+                    Norm::Backward,
+                    &mut out,
+                    &mut scratch,
+                )
+                .unwrap();
+            }
+            close::<T>(&flat(&out), &p, 16.0, family);
+        }
+    }
+}
+
+#[test]
+fn fresh_tensor_points_agree_with_the_oracle() {
+    tensor_points::<f64>();
+    tensor_points::<f32>();
 }

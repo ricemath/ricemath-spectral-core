@@ -76,7 +76,9 @@ def upstream_modules(path):
         import numpy
         import scipy.fft
     except ImportError:
-        print("MISSING TOOL: numpy or scipy not found in --upstream-src", file=sys.stderr)
+        print(
+            "MISSING TOOL: numpy or scipy not found in --upstream-src", file=sys.stderr
+        )
         return None
     return numpy, scipy.fft
 
@@ -170,13 +172,27 @@ def axes_rows(rows):
             exact = [mp.mpc(v) for v in x]
             args = [",".join(map(str, shape)), ",".join(map(str, chosen)), pair_text(x)]
             out = G.along(exact, shape, dict.fromkeys(chosen, "fft"))
-            rows.add("fftn", args, pair_text(out), "-", G.total(x))
+            theirs = (
+                pair_text(
+                    rows.up[1]
+                    .fftn(rows.up[0].array(x).reshape(shape), axes=chosen)
+                    .ravel()
+                )
+                if rows.up
+                else "-"
+            )
+            rows.add("fftn", args, pair_text(out), theirs, G.total(x))
         for kind in ("dct2", "dst1", "dct4"):
             kinds = (kind, *("fft" for _ in shape[1:]))
             x = G.sample(size, 4200 + size)
             out = G.along([mp.mpc(v) for v in x], shape, dict(enumerate(kinds)))
-            rows.add("mixed", [",".join(map(str, shape)), ",".join(kinds), pair_text(x)],
-                     pair_text(out), "-", G.total(x))
+            rows.add(
+                "mixed",
+                [",".join(map(str, shape)), ",".join(kinds), pair_text(x)],
+                pair_text(out),
+                "-",
+                G.total(x),
+            )
 
 
 def freq_rows(rows):
