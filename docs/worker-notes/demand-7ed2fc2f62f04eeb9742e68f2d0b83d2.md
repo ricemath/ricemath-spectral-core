@@ -10,3 +10,5 @@ Completed all eight manifests and exported the ratio forms. The test wrapper nee
 Existing module and fixture tests passed. Bibliography and specification checks passed. Next I will test generated wrappers and verify coverage filters and lint.
 
 Clippy exposed unused buffers in ten generated ratio tests. Per task step 3, those forms are now disabled with reasons; rfft_ratio and rfftn_ratio remain. Added output-bit, exact-input, and coverage-filter tests.
+
+Clippy, Ruff, lint standard v1, Ada coverage, and fixture integrity checks passed. Numerical tests now compare odd/even lengths and both multidimensional axis orders. Repository-only checks are in the existing package-excluded test file.
