@@ -42,4 +42,19 @@ pub fn inverse_real_transform_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn real_transform_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 2], [0.0; 2]);
+        assert_eq!(real_transform_ratio(&[1_i64, 2_i64], RealKind::Dct2, Norm::Backward, &mut out_f64, &mut [Complex::ZERO; 64], &mut [0.0; 64]), super::super::real_transform(&[1.0, 2.0], RealKind::Dct2, Norm::Backward, &mut out_f64, &mut [Complex::ZERO; 64]));
+        let big = real_transform_ratio(&[9_007_199_254_740_993_i64, 2_i64], RealKind::Dct2, Norm::Backward, &mut out_f64, &mut [Complex::ZERO; 64], &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn inverse_real_transform_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 2], [0.0; 2]);
+        assert_eq!(inverse_real_transform_ratio(&[3_i64, -1_i64], RealKind::Dct1, Norm::Backward, &mut out_f64, &mut [Complex::ZERO; 64], &mut [0.0; 64]), super::super::inverse_real_transform(&[3.0, -1.0], RealKind::Dct1, Norm::Backward, &mut out_f64, &mut [Complex::ZERO; 64]));
+        let big = inverse_real_transform_ratio(&[9_007_199_254_740_993_i64, -1_i64], RealKind::Dct1, Norm::Backward, &mut out_f64, &mut [Complex::ZERO; 64], &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
 }

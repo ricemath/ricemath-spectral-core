@@ -664,7 +664,7 @@ def files_of(module: str) -> dict[Path, str]:
     forms = render(module, functions, rows, notes)
     source = ROOT / f"src/{module}.rs"
     current = source.read_text(encoding="utf-8")
-    link = '#[rustfmt::skip]\n#[path = "generated/{source.name}"]\nmod forms;\npub use forms::*;\n'
+    link = f'#[rustfmt::skip]\n#[path = "generated/{source.name}"]\nmod forms;\npub use forms::*;\n'
     if forms and link not in current:
         before, mark, after = current.partition("#[cfg(test)]")
         current = before.rstrip() + "\n\n" + link + (f"\n{mark}{after}" if mark else "")

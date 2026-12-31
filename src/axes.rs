@@ -515,6 +515,6 @@ pub fn ifftshift<T>(x: &mut [T], shape: &[usize], axes: &[usize]) -> Result<(), 
 }
 
 #[rustfmt::skip]
-#[path = "generated/{source.name}"]
+#[path = "generated/axes.rs"]
 mod forms;
 pub use forms::*;

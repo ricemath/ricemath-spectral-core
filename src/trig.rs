@@ -619,6 +619,6 @@ pub fn inverse_walsh_hadamard<T: Float>(
 }
 
 #[rustfmt::skip]
-#[path = "generated/{source.name}"]
+#[path = "generated/trig.rs"]
 mod forms;
 pub use forms::*;

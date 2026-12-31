@@ -595,6 +595,6 @@ pub fn irfft_u<T: Float>(
 }
 
 #[rustfmt::skip]
-#[path = "generated/{source.name}"]
+#[path = "generated/fourier.rs"]
 mod forms;
 pub use forms::*;

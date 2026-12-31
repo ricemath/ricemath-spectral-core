@@ -23,4 +23,19 @@ pub fn rfftfreq_ratio(n: usize, spacing: impl ExactNumber, out: &mut [f64]) -> R
 mod tests {
     use super::*;
 
+    #[test]
+    fn fftfreq_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 5], [0.0; 5]);
+        assert_eq!(fftfreq_ratio((1, 2), &mut out_f64), super::super::fftfreq(0.5, &mut out_f64));
+        let big = fftfreq_ratio(9_007_199_254_740_993_i64, &mut out_f64);
+        assert_eq!(big.err(), Some(number::refused("spacing")));
+    }
+
+    #[test]
+    fn rfftfreq_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(rfftfreq_ratio(4, (1, 2), &mut out_f64), super::super::rfftfreq(4, 0.5, &mut out_f64));
+        let big = rfftfreq_ratio(4, 9_007_199_254_740_993_i64, &mut out_f64);
+        assert_eq!(big.err(), Some(number::refused("spacing")));
+    }
 }

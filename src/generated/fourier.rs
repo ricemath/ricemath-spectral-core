@@ -24,4 +24,10 @@ pub fn rfft_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn rfft_forms() {
+        assert_eq!(rfft_ratio(&[1_i64, 2_i64, 3_i64, 4_i64], Norm::Backward, &mut [Complex::ZERO; 3], &mut [Complex::ZERO; 64], &mut [0.0; 64]), super::super::rfft(&[1.0, 2.0, 3.0, 4.0], Norm::Backward, &mut [Complex::ZERO; 3], &mut [Complex::ZERO; 64]));
+        let big = rfft_ratio(&[9_007_199_254_740_993_i64, 2_i64, 3_i64, 4_i64], Norm::Backward, &mut [Complex::ZERO; 3], &mut [Complex::ZERO; 64], &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
 }

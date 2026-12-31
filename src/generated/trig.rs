@@ -102,4 +102,51 @@ pub fn inverse_walsh_hadamard_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn hartley_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 4], [0.0; 4]);
+        assert_eq!(hartley_ratio(&[1_i64, 2_i64, 3_i64, 4_i64], Norm::Backward, &mut out_f64, &mut [0.0; 64]), super::super::hartley(&[1.0, 2.0, 3.0, 4.0], Norm::Backward, &mut out_f64));
+        let big = hartley_ratio(&[9_007_199_254_740_993_i64, 2_i64, 3_i64, 4_i64], Norm::Backward, &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn inverse_hartley_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 4], [0.0; 4]);
+        assert_eq!(inverse_hartley_ratio(&[10_i64, -4_i64, -2_i64, 0_i64], Norm::Backward, &mut out_f64, &mut [0.0; 64]), super::super::inverse_hartley(&[10.0, -4.0, -2.0, 0.0], Norm::Backward, &mut out_f64));
+        let big = inverse_hartley_ratio(&[9_007_199_254_740_993_i64, -4_i64, -2_i64, 0_i64], Norm::Backward, &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn mdct_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 2], [0.0; 2]);
+        assert_eq!(mdct_ratio(&[1_i64, 2_i64, 3_i64, 4_i64], &[1_i64, 1_i64, 1_i64, 1_i64], &mut out_f64, &mut [0.0; 64]), super::super::mdct(&[1.0, 2.0, 3.0, 4.0], &[1.0, 1.0, 1.0, 1.0], &mut out_f64));
+        let big = mdct_ratio(&[9_007_199_254_740_993_i64, 2_i64, 3_i64, 4_i64], &[1_i64, 1_i64, 1_i64, 1_i64], &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn imdct_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 4], [0.0; 4]);
+        assert_eq!(imdct_ratio(&[1_i64, 2_i64], &[1_i64, 1_i64, 1_i64, 1_i64], &mut out_f64, &mut [0.0; 64]), super::super::imdct(&[1.0, 2.0], &[1.0, 1.0, 1.0, 1.0], &mut out_f64));
+        let big = imdct_ratio(&[9_007_199_254_740_993_i64, 2_i64], &[1_i64, 1_i64, 1_i64, 1_i64], &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn walsh_hadamard_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 4], [0.0; 4]);
+        assert_eq!(walsh_hadamard_ratio(&[1_i64, 2_i64, 3_i64, 4_i64], WalshOrder::Natural, Norm::Backward, &mut out_f64, &mut [0.0; 64]), super::super::walsh_hadamard(&[1.0, 2.0, 3.0, 4.0], WalshOrder::Natural, Norm::Backward, &mut out_f64));
+        let big = walsh_hadamard_ratio(&[9_007_199_254_740_993_i64, 2_i64, 3_i64, 4_i64], WalshOrder::Natural, Norm::Backward, &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn inverse_walsh_hadamard_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 4], [0.0; 4]);
+        assert_eq!(inverse_walsh_hadamard_ratio(&[10_i64, -2_i64, -4_i64, 0_i64], WalshOrder::Natural, Norm::Backward, &mut out_f64, &mut [0.0; 64]), super::super::inverse_walsh_hadamard(&[10.0, -2.0, -4.0, 0.0], WalshOrder::Natural, Norm::Backward, &mut out_f64));
+        let big = inverse_walsh_hadamard_ratio(&[9_007_199_254_740_993_i64, -2_i64, -4_i64, 0_i64], WalshOrder::Natural, Norm::Backward, &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
 }

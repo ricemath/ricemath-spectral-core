@@ -1,7 +1,7 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-hartley	yes	native	yes	rounded	yes		?	
-inverse_hartley	yes	native	-	rounded	yes		?	?
-mdct	yes	native	-	rounded	yes		?	?
-imdct	yes	native	-	rounded	yes		?	?
-walsh_hadamard	yes	native	-	rounded	yes		?	?
-inverse_walsh_hadamard	yes	native	-	rounded	yes		?	?
+hartley	yes	native	yes	rounded	yes		&[1.0, 2.0, 3.0, 4.0], Norm::Backward, &mut [0.0; 4]	
+inverse_hartley	yes	native	-	rounded	yes		&[10.0, -4.0, -2.0, 0.0], Norm::Backward, &mut [0.0; 4]	uncertain: to do
+mdct	yes	native	-	rounded	yes		&[1.0, 2.0, 3.0, 4.0], &[1.0; 4], &mut [0.0; 2]	uncertain: to do
+imdct	yes	native	-	rounded	yes		&[1.0, 2.0], &[1.0; 4], &mut [0.0; 4]	uncertain: to do
+walsh_hadamard	yes	native	-	rounded	yes		&[1.0, 2.0, 3.0, 4.0], WalshOrder::Natural, Norm::Backward, &mut [0.0; 4]	uncertain: to do
+inverse_walsh_hadamard	yes	native	-	rounded	yes		&[10.0, -2.0, -4.0, 0.0], WalshOrder::Natural, Norm::Backward, &mut [0.0; 4]	uncertain: to do
