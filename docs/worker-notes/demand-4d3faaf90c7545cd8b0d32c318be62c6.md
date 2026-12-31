@@ -38,3 +38,4 @@ The gate retry uses writable Swift cache, configuration and security paths. Curr
 The gate retry uses writable Swift cache, configuration and security paths. Current check: C# package: dotnet pack, then the replay against the package only.
 The gate retry uses writable Swift cache, configuration and security paths. Current check: cargo test.
 The gate retry uses writable Swift cache, configuration and security paths. Current check: cargo test.
+The gate retry uses writable Swift cache, configuration and security paths. Current check: Go: tests with the race detector, benchmarks once.
