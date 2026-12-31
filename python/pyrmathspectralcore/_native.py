@@ -76,7 +76,7 @@ class Var32(ctypes.Structure):
 
 
 class Polar32(ctypes.Structure):
-    _fields_ = [(name, ctypes.c_float) for name, _ in Polar64._fields_]
+    _fields_ = [(name, ctypes.c_float) for name, *_ in Polar64._fields_]
 
 
 class Ratio(ctypes.Structure):

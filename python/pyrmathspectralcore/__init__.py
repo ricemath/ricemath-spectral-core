@@ -533,5 +533,4 @@ _number_forms = importlib.import_module("._number_forms", __name__)
 
 for _name in _number_forms.FORMS:
     _function = getattr(_number_forms, _name)
-    _function.__module__ = __name__
     globals()[_name] = _function

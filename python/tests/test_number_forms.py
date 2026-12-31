@@ -8,15 +8,17 @@ import inspect
 import subprocess
 import sys
 import unittest
+from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
+from typing import Any, cast
 
 import pyrmathspectralcore as sc
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-class NumberForms(unittest.TestCase):
+class TestNumberForms(unittest.TestCase):
     def test_registry_coverage(self) -> None:
         from pyrmathspectralcore import _number_forms
 
@@ -31,7 +33,8 @@ class NumberForms(unittest.TestCase):
                 self.assertTrue(callable(getattr(sc, row["function"])))
 
     def test_rounded_integer_limit(self) -> None:
-        for fn, rest in ((sc.rfft, ()), (sc.rfftn, ([2], [0]))):
+        cases: tuple[tuple[Callable[..., Any], tuple[Any, ...]], ...] = ((sc.rfft, ()), (sc.rfftn, ([2], [0])))
+        for fn, rest in cases:
             for values in ([2**53 + 1, 0], [2**53 + 1, 0.0]):
                 with self.subTest(function=fn.__name__, values=values), self.assertRaises(sc.SpectralError):
                     fn(values, *rest)
@@ -42,7 +45,10 @@ class NumberForms(unittest.TestCase):
 
         from pyrmathspectralcore import _native
 
-        for fn, rest in ((sc.rfft, ()), (sc.rfftn, ([2, 2], [0, 1]))):
+        cases: tuple[tuple[Callable[..., Any], tuple[Any, ...]], ...] = (
+            (sc.rfft, ()), (sc.rfftn, ([2, 2], [0, 1])),
+        )
+        for fn, rest in cases:
             want = fn([1.0, 2.0, 3.0, 4.0], *rest)
             symbol = "rm_spectralcore_" + fn.__name__ + "_ratio"
             with patch.object(_native.lib, symbol, wraps=getattr(_native.lib, symbol)) as native:
@@ -99,7 +105,7 @@ class NumberForms(unittest.TestCase):
 
         from pyrmathspectralcore import _native, _number_forms
 
-        missing = {
+        missing: dict[str, tuple[Any, ...]] = {
             "fft": ([1.0, 2.0, 3.0, 4.0],),
             "dft_direct": ([1.0, 2.0, 3.0, 4.0],),
             "fftn": ([1.0, 2.0, 3.0, 4.0], [2, 2], [0, 1]),
@@ -122,7 +128,10 @@ class NumberForms(unittest.TestCase):
                 text = re.sub(r"\w+::(\w+)", lambda m: repr(m[1].lower()), text)
                 args = tuple(value for value in ast.literal_eval("(" + text + ",)") if value is not None)
                 if name == "fftfreq":
-                    count = int(re.search(r"&mut \[0\.0; (\d+)\]", row["example"])[1])
+                    match = re.search(r"&mut \[0\.0; (\d+)\]", row["example"])
+                    if match is None:
+                        self.fail("fftfreq example must give an output length")
+                    count = int(match[1])
                     args = (count, *args)
             else:
                 args = missing[name]
@@ -184,7 +193,11 @@ class NumberForms(unittest.TestCase):
         with self.assertRaises(sc.SpectralError):
             sc.rfft([])
         with self.assertRaises(sc.SpectralError):
-            sc.rfft(5)
+            cast(Callable[..., Any], sc.rfft)(5)
         value, uncertainty = sc.rfft([np.float32(1), np.float32(2)], std_dev=np.float32(0))
         self.assertEqual(value, sc.rfft([np.float32(1), np.float32(2)]))
         self.assertEqual(uncertainty, [(0.0, 0.0, 0.0)] * 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import inspect
 import math
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from fractions import Fraction
+from functools import wraps
 from typing import Any, SupportsFloat
 
 from . import _native as _n
@@ -70,3 +72,19 @@ def select(name: str, values: dict[str, Any], forms: tuple[str, str, str]) -> It
         yield
     finally:
         _n.number_form.reset(token)
+
+
+def wrap(original: Callable[..., Any], forms: tuple[str, str, str]) -> Callable[..., Any]:
+    """Add numeric dispatch while preserving the public call signature and documentation."""
+    signature = inspect.signature(original)
+    numeric_names = {"x", "window", "spacing", "value", "variance", "std_dev"}
+
+    @wraps(original)
+    def dispatched(*args: Any, **kwargs: Any) -> Any:
+        bound = signature.bind(*args, **kwargs)
+        bound.apply_defaults()
+        values = {key: value for key, value in bound.arguments.items() if key in numeric_names}
+        with select(original.__name__, values, forms):
+            return original(*args, **kwargs)
+
+    return dispatched
