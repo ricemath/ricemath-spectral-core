@@ -126,9 +126,7 @@ for fn, args, real_in, complex_out in cases:
                 else:
                     expected[k] += z**2 * variance
     if complex_out:
-        check(
-            list(chain.from_iterable(uncertainty)), expected, 48 * eps * max(1.0, sum(sigma) ** 2)
-        )
+        check(list(chain.from_iterable(uncertainty)), expected, 48 * eps * max(1.0, sum(sigma) ** 2))
     else:
         check(uncertainty, list(map(math.sqrt, expected)), 48 * eps * max(1.0, sum(sigma)))
     zero_value, zero = fn(data, *args, std_dev=0.0)
