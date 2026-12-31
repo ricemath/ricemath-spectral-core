@@ -14,5 +14,6 @@ test('Python number forms and existing package fixtures', () => {
   });
   const detail = result.stderr.split("\n").filter(line =>
     /^(ERROR:|FAIL:|[A-Za-z]+Error:|Ran |FAILED)/.test(line)).join(" | ");
+  if (result.status !== 0) process.on("exit", () => console.error(detail));
   assert.equal(result.status, 0, detail);
 });
