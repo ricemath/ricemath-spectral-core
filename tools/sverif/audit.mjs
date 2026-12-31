@@ -112,6 +112,7 @@ export function documentPaths(root, folder = '') {
 
 export function documentAudit(root) {
   const paths = documentPaths(root);
+  if (!paths.length) throw new Error('document corpus is empty');
   const faults = paths.flatMap((path) => documentFaults(path, readFileSync(resolve(root, path), 'utf8')));
   return { count: paths.length, faults };
 }
@@ -127,6 +128,7 @@ export function limitAudit(root) {
     }
   }
   const faults = [];
+  if (!groups.size) throw new Error('spec validation set is empty');
   for (const [test, limits] of groups) {
     const [path, name] = test.split('::');
     const source = readFileSync(resolve(root, path), 'utf8');
