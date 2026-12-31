@@ -55,6 +55,8 @@ It prints:
 
 ## Functions
 
+- [Task guides and question index](docs/guide/index.md)
+
 The page with every function, drawings and word explanations is [docs/pages/functions.md](docs/pages/functions.md). For numbers that have an uncertainty, read the guide [docs/guide/numbers-with-an-uncertainty.md](docs/guide/numbers-with-an-uncertainty.md). In short:
 
 - `real_transform`, `inverse_real_transform`, `real_transform_u`, `real_scratch_len`, type `RealKind`
