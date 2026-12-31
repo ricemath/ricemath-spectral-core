@@ -154,7 +154,7 @@ pub(crate) fn narrow(from: &[f64], to: &mut [f32]) -> Result<(), Error> {
 #[cfg(test)]
 pub(crate) fn agrees(exact: Result<Fraction, Error>, plain: f64) {
     // A failed exact form gives NaN, which fails the check below.
-    let value = exact.map(nearest).unwrap_or(f64::NAN);
+    let value = exact.map_or(f64::NAN, nearest);
     assert!(
         (value - plain).abs() <= plain.abs() * 1e-12,
         "exact {value}, plain {plain}"

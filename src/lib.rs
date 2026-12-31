@@ -2,6 +2,8 @@
 //!
 //! A Fourier transform turns a list of samples into the frequencies that the list contains. The cosine and sine transforms do the same for real data with fixed ends. Each function that takes measured samples has a `_u` form that also gives the exact uncertainty of each result.
 //!
+//! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
+//!
 //! # How it fits
 //!
 //! - Fourier transforms of any length: [`fft`], [`rfft`], [`irfft`] and [`next_fast_len`]. The plain definition is [`dft_direct`].
@@ -32,6 +34,7 @@ mod float;
 mod fourier;
 mod kernel;
 mod mixed;
+mod number;
 mod realn;
 mod trig;
 mod uncertainty;
@@ -49,6 +52,7 @@ pub use mixed::{
     AxisKind, fft_batch, fft_batch_scratch_len, fft_batch_u, transform_axes,
     transform_axes_scratch_len, transform_axes_u,
 };
+pub use number::{ExactNumber, Fraction};
 pub use realn::{irfftn, irfftn_scratch_len, irfftn_u, rfftn, rfftn_scratch_len, rfftn_u};
 pub use trig::{
     WalshOrder, hartley, hartley_u, imdct, inverse_hartley, inverse_walsh_hadamard, mdct,
