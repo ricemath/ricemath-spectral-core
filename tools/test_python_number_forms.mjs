@@ -12,5 +12,5 @@ test('Python number forms and existing package fixtures', () => {
     encoding: 'utf8',
     timeout: 55000,
   });
-  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr.replace(/^  File .*\n/gm, "")}`);
 });

@@ -10,6 +10,7 @@ variance of the real part, the variance of the imaginary part and their covarian
 from __future__ import annotations
 
 import ctypes
+import importlib
 import typing
 from collections.abc import Iterator, Sequence
 
@@ -528,7 +529,7 @@ def inverse_walsh_hadamard(
 
 
 # Install the generated functions after the plain implementations and result types.
-from . import _number_forms  # noqa: E402
+_number_forms = importlib.import_module("._number_forms", __name__)
 
 for _name in _number_forms.FORMS:
     _function = getattr(_number_forms, _name)
