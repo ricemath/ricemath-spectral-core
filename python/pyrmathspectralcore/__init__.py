@@ -522,3 +522,10 @@ def inverse_walsh_hadamard(
     [1.0, 2.0, 3.0, 4.0]
     """
     return _walsh("inverse_walsh_hadamard", x, order, norm)
+
+
+# Install the generated functions after the plain implementations and result types.
+from . import _number_forms  # noqa: E402
+
+for _name in _number_forms.FORMS:
+    globals()[_name] = getattr(_number_forms, _name)
