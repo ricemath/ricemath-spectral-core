@@ -422,8 +422,8 @@ def example_tests() -> str:
         args = ", ".join(c_call[p] for p in params)
         parts.extend((
             "    // SAFETY: the arrays are live and disjoint; each pointer has its array length.\n",
-            f"    let status = unsafe {{ ricemath_spectral_core_capi::rm_spectralcore_{name}_f32("
-            f"{args}, core::ptr::null_mut()) }};\n",
+            (f"    let status = unsafe {{ ricemath_spectral_core_capi::rm_spectralcore_{name}_f32("
+             f"{args}, core::ptr::null_mut()) }};\n"),
             "    assert_eq!(status, 0);\n",
         ))
         parts.extend(f"    assert_eq!(got_{out}, want_{out});\n" for out in outputs)
