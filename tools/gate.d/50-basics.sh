@@ -19,5 +19,5 @@ if command -v pkg-config >/dev/null 2>&1 && command -v cc >/dev/null 2>&1; then
   cc -std=c99 capi/tests/example.c -o "$SBOM_DIR/example" $(pkg-config --cflags --libs "$LIB_NAME")
   LD_LIBRARY_PATH="$SBOM_DIR/pkg/lib" "$SBOM_DIR/example" >/dev/null
 else
-  echo "SKIPPED: pkg-config or cc is not installed"
+  echo "MISSING TOOL: pkg-config or cc" >&2; exit 1
 fi
