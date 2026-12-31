@@ -17,6 +17,15 @@ if [ "$#" -eq 0 ] && [ -n "${SKYBUILD_REVIEW_BASE:-}" ]; then
   fi
   unset SKYBUILD_REVIEW_BASE
 fi
+# All tools, checked first: a run fails in its first seconds and names every missing tool.
+# shellcheck source=tools/gate_tools.sh
+. tools/gate_tools.sh
+require_tools cargo rustc rustup python3 node gcc cc cobc javac java javadoc dotnet go Rscript R \
+  perl podchecker perlcritic perltidy prove ruff mypy tsc clang-tidy cppcheck gfortran fpm gprbuild \
+  gnat gnatformat gnatcheck gnatprove wine mkoctfile octave mh_style mh_lint mh_metric pkg-config || exit 1
+for target in wasm32-unknown-unknown thumbv7em-none-eabihf; do
+  rustup target list --installed 2>/dev/null | grep -qx "$target" || { echo "MISSING TOOL: rust target $target" >&2; exit 1; }
+done
 PWD_GATE="$PWD"
 export CARGO_NET_OFFLINE=true
 J="-j 2"
@@ -42,7 +51,7 @@ cargo fmt --all --check
 step "cargo clippy -D warnings"
 cargo clippy --offline --locked $J --workspace --all-targets -- -D warnings
 
-have() { command -v "$1" >/dev/null 2>&1 || { echo "SKIPPED: $1 is not installed"; return 1; }; }
+have() { command -v "$1" >/dev/null 2>&1 || { echo "MISSING TOOL: $1" >&2; exit 1; }; }
 step "Lint of the other languages (tools/lint.sh)"
 sh tools/lint.sh --all
 step "lint standard v1"
@@ -50,7 +59,7 @@ python3 -I tools/lint/check_lints.py
 python3 -I tools/lint/check_lints.py --self-test
 step "C lint v1"
 C_INC="-I capi/include"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort || true)
-if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
+if [ -z "$C_FILES" ]; then echo "C lint: no C files in this repository"
 elif have gcc; then
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
   if [ -f capi/tests/smoke.c ]; then gcc -std=c99 -g -fsanitize=address,undefined -fno-sanitize-recover=all $C_INC capi/tests/smoke.c target/release/lib*_capi.a -ldl -lpthread -lm -o target/release/lint-asan; target/release/lint-asan > /dev/null; fi
@@ -62,7 +71,7 @@ elif have gcc; then
 fi
 step "JavaScript lint v1"
 JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true)
-if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi
+if [ -z "$JS_FILES" ]; then echo "JavaScript lint: no JavaScript files in this repository"; fi
 for f in $JS_FILES; do if have node; then node --check "$f"; fi; done
 step "wasm package: build, JavaScript types, fixtures under Node"
 if rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
@@ -76,7 +85,7 @@ if rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown;
     node --test wasm/tests/package.mjs
   fi
 else
-  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed on this host"
+  echo "MISSING TOOL: rust target wasm32-unknown-unknown" >&2; exit 1
 fi
 step "COBOL binding: GnuCOBOL 3 or later, copybooks, fixtures and C results"
 if ! command -v cobc >/dev/null 2>&1; then
@@ -114,7 +123,7 @@ with zipfile.ZipFile(wheels[0]) as z:
 print("wheel licence files equal the root files")
 PYEOF
   else
-    echo "SKIPPED: python3 setuptools or wheel is not installed; the wheel licence check"
+    echo "MISSING TOOL: python3 module setuptools or wheel" >&2; exit 1
   fi
 fi
 step "R package: build the C library, install the package, run the testthat tests"
@@ -122,7 +131,7 @@ if have Rscript && have R && Rscript -e 'quit(status = !requireNamespace("testth
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
   bash r/test.sh
 else
-  echo "SKIPPED: Rscript, R or testthat is not installed"
+  echo "MISSING TOOL: Rscript, R or R package testthat" >&2; exit 1
 fi
 step "Java package: javac -Xlint:all -Werror, tests, javadoc -Xdoclint:all"
 if have javac && have java && have javadoc; then
@@ -145,7 +154,7 @@ if have dotnet; then
   cargo build --offline --locked $J --release -p ricemath-spectral-core-capi
   bash csharp/pack-test.sh  # the wrapper runs bash csharp/pack.sh
 else
-  echo "SKIPPED: dotnet is not installed"
+  echo "MISSING TOOL: dotnet" >&2; exit 1
 fi
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
@@ -214,13 +223,13 @@ step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
 if rustup target list --installed 2>/dev/null | grep -qx thumbv7em-none-eabihf; then
   cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
 else
-  echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
+  echo "MISSING TOOL: rust target thumbv7em-none-eabihf" >&2; exit 1
 fi
 
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"; PATH="$JS_TOOLS/node_modules/.bin:$PATH"
 need() { command -v "$1" >/dev/null 2>&1 || { echo "STOP: $1 is required for the Excel add-in; install it under $JS_TOOLS" >&2; exit 1; }; }
 step "Excel: functions.json matches the JSDoc"
-if [ -f excel/tools/addin.mjs ]; then need node; node excel/tools/addin.mjs functions-json --check; else echo "SKIPPED: excel/tools/addin.mjs does not exist"; fi
+if [ -f excel/tools/addin.mjs ]; then need node; node excel/tools/addin.mjs functions-json --check; else echo "Excel: no excel/tools/addin.mjs in this repository"; fi
 step "Excel: tsc --strict --noEmit"
 need tsc
 tsc -p excel/tsconfig.json --noEmit
@@ -238,7 +247,7 @@ if grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -v
   exit 1
 fi
 step "Excel: manifest check"
-if [ -f excel/manifest.xml ]; then need node; node excel/tools/addin.mjs check-manifest; else echo "SKIPPED: excel/manifest.xml does not exist"; fi
+if [ -f excel/manifest.xml ]; then need node; node excel/tools/addin.mjs check-manifest; else echo "Excel: no excel/manifest.xml in this repository"; fi
 step "Excel: custom functions under Node over the wasm module"
 need node
 if [ -f target/wasm32-unknown-unknown/release/ricemath_spectral_core_wasm.wasm ]; then
@@ -248,11 +257,11 @@ else
   exit 1
 fi
 step "Excel: add-in build"
-if [ -f excel/tools/addin.mjs ]; then need tsc; node excel/tools/addin.mjs build target/excel/dist; else echo "SKIPPED: excel/tools/addin.mjs does not exist"; fi
+if [ -f excel/tools/addin.mjs ]; then need tsc; node excel/tools/addin.mjs build target/excel/dist; else echo "Excel: no excel/tools/addin.mjs in this repository"; fi
 
 export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
-have_go() { command -v go >/dev/null 2>&1 || { echo "SKIPPED: go is not installed; $*"; return 1; }; }
+have_go() { command -v go >/dev/null 2>&1 || { echo "MISSING TOOL: go ($*)" >&2; exit 1; }; }
 
 step "Go: build, vet, standard library only (go/)"
 if have_go "no Go build or vet"; then
@@ -265,8 +274,7 @@ if have_go "no Go tests"; then
   if command -v cc >/dev/null 2>&1; then
     (cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
   else
-    echo "SKIPPED: cc is not installed; Go race detector and cgo package"
-    (cd go && CGO_ENABLED=0 go test -count=1 ./... && CGO_ENABLED=0 go test -run '^$' -bench . -benchtime 1x ./...)
+    echo "MISSING TOOL: cc (Go race detector and cgo package)" >&2; exit 1
   fi
 fi
 step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
@@ -371,7 +379,7 @@ chmod 700 target/xll/run
 XDG_RUNTIME_DIR="$PWD/target/xll/run" TMPDIR="$PWD/target/xll/tmp" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" \
   wine target/xll/harness.exe target/xll/ricemath_spectralcore.xll target/xll/fixture_results.tsv tests/fixtures
 
-# MATLAB/Octave steps (matlab/). A missing optional tool prints SKIPPED.
+# MATLAB/Octave steps (matlab/). A missing tool stops the gate.
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
