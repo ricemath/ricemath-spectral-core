@@ -15,18 +15,18 @@ RealInput = float | int | Fraction | SupportsFloat
 ComplexInput = complex | RealInput
 
 
-def _leaves(value: Any) -> Iterator[Any]:
+def _leaves(value: Any, name: str) -> Iterator[Any]:
     if value is None:
         return
     if isinstance(value, (str, bytes)):
-        raise _n.error("invalid-input", "number", "must hold numbers")
+        raise _n.error("invalid-input", name, "must hold numbers")
     try:
         iterator = iter(value)
     except TypeError:
         yield value
     else:
         for item in iterator:
-            yield from _leaves(item)
+            yield from _leaves(item, name)
 
 
 def _checked(value: Any, name: str) -> None:
@@ -51,7 +51,7 @@ def _checked(value: Any, name: str) -> None:
 @contextmanager
 def select(name: str, values: dict[str, Any], forms: tuple[str, str, str]) -> Iterator[None]:
     """Check integers and select one precision for all real arguments of a call."""
-    leaves = [(key, item) for key, value in values.items() for item in _leaves(value)]
+    leaves = [(key, item) for key, value in values.items() for item in _leaves(value, key)]
     for key, item in leaves:
         _checked(item, key)
     numpy = sys.modules.get("numpy")

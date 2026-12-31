@@ -8,7 +8,6 @@ import sys
 from collections.abc import Sequence
 from typing import cast
 
-
 from . import ComplexResult, Polar, RealResult, StdDev, _dispatch
 from ._dispatch import ComplexInput, RealInput
 
