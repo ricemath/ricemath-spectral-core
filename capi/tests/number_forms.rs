@@ -18,6 +18,28 @@ fn shared_forms_have_exports_or_a_reason() {
         String::from_utf8_lossy(&result.stderr)
     );
     let header = include_str!("../include/ricemath_spectral_core.h");
+    let page = include_str!("../../docs/c-api.md")
+        .split("## Number types")
+        .nth(1)
+        .unwrap();
+    let list = std::fs::read_to_string(root.join("docs/number-forms.tsv")).unwrap();
+    for row in list.lines().skip(1) {
+        let fields: Vec<_> = row.split('\t').collect();
+        let name = fields[1];
+        for (column, suffix) in [(3, "f32"), (5, "ratio"), (6, "i64")] {
+            if fields[column] != "-" {
+                assert!(
+                    header.contains(&format!("rm_spectralcore_{name}_{suffix}(")),
+                    "{name}_{suffix}"
+                );
+            } else if fields[2] != "-" && suffix != "f32" {
+                assert!(
+                    page.contains(&format!("`{name}`")),
+                    "{name}: no page reason"
+                );
+            }
+        }
+    }
     for name in ["rfft", "rfftn"] {
         for suffix in ["f32", "ratio", "i64"] {
             assert!(header.contains(&format!("rm_spectralcore_{name}_{suffix}(")));
