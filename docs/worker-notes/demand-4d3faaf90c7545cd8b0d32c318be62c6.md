@@ -30,3 +30,4 @@ The gate retry uses the installed TypeScript-capable Node and continues at: Ada:
 The gate retry uses the installed TypeScript-capable Node and continues at: Perl: tests under prove.
 The gate retry uses the installed TypeScript-capable Node and continues at: XLL: clang-tidy and cppcheck.
 The gate retry uses the installed TypeScript-capable Node and continues at: PyO3 binding: build the package and run its surface and fixture replays (no publish).
+The gate retry uses the installed TypeScript-capable Node and continues at: Swift package tests.
