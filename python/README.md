@@ -129,7 +129,7 @@ A real kind is a string from `dct1` to `dct8` or `dst1` to `dst8`.
 Mixed kinds also accept `none`, `fft` and `ifft`.
 Walsh order is `natural` or `sequency` through `order_name`.
 
-Give `std_dev` to a forward measured transform or a real Fourier inverse.
+Give `std_dev` to a measured transform or a real Fourier inverse.
 The result is `(values, uncertainties)`. A complex uncertainty is
 `(real_variance, imaginary_variance, covariance)`.
 A real uncertainty is a standard deviation.

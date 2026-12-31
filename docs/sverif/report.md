@@ -754,3 +754,32 @@ The new finite-input check runs before any variance computation.
 The error still names x. Both output buffers now keep their sentinels.
 The regression covers both float widths, every sample position, NaN and
 both infinities. The raw wasm test failed before this repair.
+
+### Transform-family and definition-fault repair
+
+The current PyO3 package registers 23 functions. The public-surface regression
+fails on the declared base at the absent dft_direct attribute. It passes after
+the added wrappers. The four focused replay tests pass in less than one second
+of test execution. The new replay covers independent fresh real, tensor, mixed,
+frequency and polar values. Generated trig values cover seven routes.
+Eleven measured families check nonzero variances against basis-column sums,
+exact plain value bits and zero spread. Inverse and error cases also pass.
+No fixture value is changed or typed into these tests.
+
+The raw wasm scripts pass 76 tests in less than one second as a group.
+Twenty new tests use independent defining coefficients for nonzero variances.
+They cover ten families in both widths at the native factors of 16 or 48.
+The existing generated trig replay uses 64 for Hartley and MDCT and 8 for Walsh.
+
+The reversible fault runner catches all five requested sites. Three faults
+change the norm scale, one suppresses a shift, and one changes the polar sign.
+The generated defining-faults.json names the failing tests and binds each
+outcome to a source hash. Compile failure does not count as a catch.
+The runner restores the exact source bytes after every fault and reruns the
+focused suite after the last restoration. No source fault remains in this head.
+The check mode reads structured results and source files, never logfiles.
+
+The corpus wording audit and complete spec and binding tolerance audits remain
+unfinished. The current table names these gaps as D6.8, D7.4 and D7.12.
+The named-paper reasons remain unchanged. No grade is assigned here.
+The full gate was not run; the merge tests own that check.

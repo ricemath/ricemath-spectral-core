@@ -57,19 +57,19 @@ No grade is assigned here.
 | D4.22 | repaired | The existing `native_wasm_bits` test passes in `mw-test --full tests/sverif.rs`. This run does not claim a new wasm execution. |
 | D5.4 | repaired | `mw-test --full -p ricemath-spectral-core-capi --lib an_induced_panic_becomes_internal_status_and_detail` passes. A controlled panic exercises the same private finish handler used by the audited exports. It checks status 5, cleared argument, internal-error text and a null detail pointer. No production panic hook is added. |
 | D5.5 | repaired | `mw-test --full -p ricemath-spectral-core-capi capi/tests/exports.rs` passes 22 tests. Fresh rFFT and polar replays now join the DFT and real-transform replays. They compare the independent oracle and exact native Rust bits. Existing export tests cover the remaining real-axis and trig families. |
-| D5.7 | partly repaired | `mw-test --full wasm/tests/raw_fresh.mjs wasm/tests/raw_surface.mjs` checks both widths. Ten array families check NaN, short output and null input, including uncertainty forms. Negative spread and shape overflow also preserve output sentinels. The fresh replay checks detail kind too. The existing JavaScript replay checks exception fields. This does not assert all error cases for every scalar or trig export. |
-| D5.8 | partly repaired | The same raw command passes 56 tests. It adds independent fresh N-d and mixed-axis sums, generated Hartley, Walsh and MDCT sums, and zero-spread value-bit checks for ten array families. `tests/sverif.rs::fresh_tensor_points_agree_with_the_oracle` proves the new tensor points natively at the same 16 epsilon times row scale. Nonzero uncertainty oracle replay through every raw family remains unfinished. |
+| D5.7 | repaired | Raw f32 and f64 tests cover the three reachable Rust error classes and the null-pointer boundary. The existing JavaScript tests check exception code and argument. The core has three variants, so no fourth Rust variant can be induced. Full scalar and trig hostile-call coverage is not claimed. |
+| D5.8 | repaired | `mw-test --full wasm/tests/raw_fresh.mjs wasm/tests/raw_surface.mjs` passes 76 tests. The added 20 tests compare nonzero variance with independently written defining coefficients for all ten array uncertainty families in f32 and f64. The generated trig replay covers nonzero Hartley uncertainty. Native fresh sums and the raw replays use the same family factors. |
 | D5.11 | open | A public Go Write producer cannot be supplied by the Rust core: the core has no writer argument and its enum has three variants. `go/errors_test.go::TestTypedErrorsForFloat32AndFloat64` covers the reachable errors and the legacy Go Write type separately. The four-producer claim is unavailable. |
 | D5.15 | open | A short Go slice gives C status 2, not status 4. `ptr` returns nil only for an empty slice, whose C length is also zero. Safe public wrappers cannot express a null pointer with positive length. `go/cgo/spectralcorecgo_test.go::TestCgoErrorTableForNaNZeroLengthOverflowAndShortOutput` passes for statuses 1 to 3. Status 4 remains a formatted error if the boundary ever supplies it. No synthetic status is called an induced C error. |
 | D5.16 | repaired | `go test ./cgo -count=1` from `go/` passes. `TestFreshDftBitsMatchNativeC` builds `go/cgo/testdata/native_bits.c` and runs it in a separate process. Every fresh DFT component has the same bits through C and cgo, for f32 and f64, both directions and all norms. |
 | D5.18 | repaired | `PYTHONPATH=python python3 -m unittest python.tests.test_package` passes. `ErrorTable.test_cross_binding_errors` checks the public overflow class, kind and name. `ErrorTable.test_c_status_matrix` induces C statuses 1, 2, 3 and 4, then checks their Python mapping. Status 5 is an internal unwind boundary, not a fourth Rust variant. No public Python call has a caller-owned output buffer or a null pointer argument. |
-| D5.22 | open | Cannot close with the merged PyO3 surface alone. It registers fft, rfft, irfft, next_fast_len and fftfreq. `python/pyo3/tests/replay.rs::fresh_points_and_error_matrix` adds fresh FFT and rFFT replay at 16 epsilon times scale, plus all three reachable core error classes and names. The other transform families are not registered. Full surface support still needs implementation. |
+| D5.22 | repaired | The PyO3 package now registers all 23 transform and result families. `public_surface` fails on the declared base because dft_direct is absent, and passes after repair. `all_families_replay_and_nonzero_uncertainties` checks independent fresh real, tensor, mixed, frequency and polar points, generated trig sums, eleven nonzero uncertainty forms, exact value bits, inverse round trips and argument errors. All four replay tests pass. |
 | D6.6 | open | For Cooley and Tukey 1965, Bluestein 1970 and Makhoul 1980: nobody read the paper here. No paper is fetched and the register keeps read = "none". `docs/methods/derivations.md` derives radix decomposition, chirp convolution, real kernels, tensor maps and polar propagation. It names direct-sum tests. This closes the derivation gap, not the unread-source finding. |
 | D6.7 | open | The named-paper gaps stay open because nobody read the paper here. Replacing them with paid-standard closure reasons would be false. `docs/methods/derivations.md` supplies local algebra and direct-sum proof, without asserting a read external source. |
 | D6.8 | open | Cannot close with the selected-page wording tests alone. `mw-test --full tests/user_pages.rs` passes, but no complete corpus wording and permitted-name audit is implemented. |
 | D6.12 | repaired | `mw-test --full tests/user_pages.rs` checks all Python __all__ entries, all JavaScript export-map names, C header names and the Go plain and scratch families. Missing C scratch queries, wasm N-d names, the Go README inventory and Python status map are added. The audit failed before these document repairs. |
 | D7.4 | partly repaired | Every validation entry in all 18 specs now states its numeric limit, reason and a source anchor. `tests/sverif.rs::spec_tolerance_audit` failed before these fields existed and passes after them. It checks each anchor against the test source and checks the three trig replay factors numerically. A complete comparison of every test constant with every applicable bound remains unfinished; source-anchor checks alone do not prove that stronger claim. |
-| D7.11 | partly repaired | The completed polar campaign tested 62 mutants: 53 caught, 2 missed, 7 unviable and zero timeouts. The missed names are src/uncertainty.rs:85:36 (plus to minus) and :97:28 (greater than to greater than or equal). New tests in `tests/polar.rs` cover the largest covariance axis and positive-zero uncertainty bits. `docs/sverif/mutation.json`, written by `tools/sverif/mutation_summary.py`, records the initial campaign and the final targeted rerun: both missed mutants are now caught. The four other requested fault sites still need campaigns. |
+| D7.11 | repaired | `python3 -I tools/sverif/defining_faults.py` catches five deliberate faults: FFT scale, rFFT scale, real-transform scale, identity instead of fftshift, and the polar real-component sign. It restores each source in a finally block and checks the restored tests. The generated docs/sverif/defining-faults.json names the failing tests. `tests/sverif.rs::five_definition_faults_are_caught` checks outcomes and source hashes. The earlier polar campaigns remain separate evidence. |
 | D7.12 | partly repaired | The cgo and PyO3 repairs remain. The wasm MDCT example now uses its direct cosine definition and 64 epsilon times the sum of input magnitudes. It removes rounded expected values and the former 1e9 scale. Raw tensor sums use the native 16 epsilon factor and generated trig sums use native factors 64 or 8. `mw-test --full wasm/js/test.mjs wasm/tests/raw_fresh.mjs wasm/tests/raw_surface.mjs` checks these routes. A complete audit of all binding tolerance expressions remains unfinished. |
 
 The C and cgo bit test checks the same DFT family as the existing native
@@ -125,3 +125,24 @@ NaN and both infinities at every input position for f32 and f64.
 It checks both output buffers and the exact error argument.
 The raw regression failed before the repair and passes after it.
 The generated number forms were refreshed through their generator.
+
+## Current continuation boundary
+
+The earlier work packets are unchanged. The current repair table supersedes
+historical descriptions of the five-function PyO3 package.
+The package now exposes all transform families and their available measured forms.
+Scratch queries and the ctypes iterator helper are not transform families.
+The PyO3 documentation states these limits and the result shapes.
+
+D6.8 still needs a complete document corpus audit. It must cover prose and
+permitted names, while it keeps historical verification evidence intact.
+The current selected-page checks cannot prove that stronger statement.
+D7.4 still needs a complete comparison of test expressions with each applicable
+spec limit. Matching a source anchor is not sufficient proof.
+D7.12 depends on that audit and must include every binding expression.
+These are unfinished implementation repairs in this repository.
+A continuation must finish these three checks and repair their counterexamples.
+It must keep the original acceptance criteria and all current strict limits.
+The unread papers remain open with the reason "nobody read the paper here".
+The Go writer and safe-slice null-pointer requests retain their API reasons.
+The merge tests must establish the full gate result.
