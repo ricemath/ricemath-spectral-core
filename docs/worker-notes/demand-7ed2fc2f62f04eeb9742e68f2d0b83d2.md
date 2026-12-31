@@ -1,0 +1,4 @@
+I will complete the number forms for the eight assigned modules.
+I will read each function before selecting an exact formula or an example.
+I will preserve the plain API and fixtures and use the generator for generated code.
+I will run focused tests and lint checks. The final run rules reserve the whole gate for merge tests.
