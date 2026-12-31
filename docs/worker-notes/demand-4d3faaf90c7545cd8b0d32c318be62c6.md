@@ -15,3 +15,4 @@ All language lint checks in the gate retry pass. The XLL cross-build passes with
 The gate continues at: C# package: dotnet build, dotnet format, console tests. The XLL replay passed with 261 rows and zero differences.
 The gate continues at: cargo test. The XLL replay passed with 261 rows and zero differences.
 The gate continues at: package test: the crate package as a user gets it, with no python3, node or git. The XLL replay passed with 261 rows and zero differences.
+The gate continues at: cargo test --no-default-features (no_std mode on the host). The XLL replay passed with 261 rows and zero differences.
