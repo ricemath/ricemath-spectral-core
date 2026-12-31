@@ -35,6 +35,16 @@ jobs:
             os: ubuntu-24.04
             shared: so
             static: a
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            shared: so
+            static: a
+            level: x86-64-v3
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            shared: so
+            static: a
+            level: x86-64-v4
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-24.04-arm
             shared: so
