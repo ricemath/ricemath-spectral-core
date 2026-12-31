@@ -981,3 +981,43 @@ fn nan_zero_length_short_output_and_overflow_give_their_status_and_argument() {
     let status = unsafe { rm_spectralcore_next_fast_len(usize::MAX, &raw mut m, &raw mut d) };
     assert_eq!((status, d.kind), (3, 3));
 }
+
+#[test]
+fn fresh_rfft_matches_oracle_and_native_bits() {
+    for (args, oracle, scale) in fresh("rfft") {
+        let x: Vec<f64> = common::list(args[0]);
+        let mut want = vec![Complex::ZERO; x.len() / 2 + 1];
+        let mut got = want.clone();
+        let mut scratch = vec![Complex::ZERO; rm_spectralcore_fft_scratch_len(x.len())];
+        ricemath_spectral_core::rfft(&x, Norm::Backward, &mut want, &mut scratch).unwrap();
+        // SAFETY: all buffers are live, aligned and disjoint, with their actual lengths.
+        let status = unsafe {
+            rm_spectralcore_rfft(x.as_ptr(), x.len(), 0, got.as_mut_ptr(), got.len(),
+                scratch.as_mut_ptr(), scratch.len(), core::ptr::null_mut())
+        };
+        assert_eq!(status, 0);
+        assert_eq!(bits(&got), bits(&want));
+        for (g, w) in got.iter().flat_map(|c| [c.re, c.im]).zip(oracle) {
+            assert!((g - w).abs() <= 16.0 * f64::EPSILON * scale);
+        }
+    }
+}
+
+#[test]
+fn fresh_polar_matches_oracle_and_native_bits() {
+    for (args, oracle, _) in fresh("polar") {
+        let a: Vec<f64> = args.iter().map(|s| s.parse().unwrap()).collect();
+        let value = Complex::new(a[0], a[1]);
+        let variance = ComplexVariance { re: a[2], im: a[3], covariance: a[4] };
+        let want = ricemath_spectral_core::polar(value, variance).unwrap();
+        let mut got = want;
+        // SAFETY: got is one live, aligned and exclusively writable output object.
+        assert_eq!(unsafe { rm_spectralcore_polar(value, variance, &raw mut got, core::ptr::null_mut()) }, 0);
+        let actual = [got.amplitude, got.amplitude_std_dev, got.phase, got.phase_std_dev];
+        let native = [want.amplitude, want.amplitude_std_dev, want.phase, want.phase_std_dev];
+        for ((g, n), w) in actual.into_iter().zip(native).zip(oracle) {
+            assert_eq!(g.to_bits(), n.to_bits());
+            assert!((g - w).abs() <= 1e-14 * (1.0 + w.abs()));
+        }
+    }
+}

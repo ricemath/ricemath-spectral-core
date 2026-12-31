@@ -145,3 +145,34 @@ fn document_wording() {
         assert!(!text.contains("TODO"), "{path} has a TODO");
     }
 }
+
+#[test]
+fn binding_pages_cover_functions_and_error_maps() {
+    let c = read("docs/c-api.md");
+    let header = read("capi/include/ricemath_spectral_core.h");
+    for name in header.split("rm_spectralcore_").skip(1) {
+        let name = name.split_once("(").unwrap().0;
+        if name.contains(char::is_whitespace) || name.ends_with("_f32") {
+            continue;
+        }
+        assert!(c.contains(name), "C page lacks {name}");
+    }
+    for (path, names) in [
+        ("wasm/js/README.md", vec!["rfftn", "irfftn", "dftDirect", "realTransform", "fftBatch", "polar"]),
+        ("python/README.md", vec!["dft_direct", "rfftn", "irfftn", "fft_batch", "hartley", "polar"]),
+        ("go/README.md", vec!["DftDirect", "Rfftn", "Irfftn", "FftBatch", "NewPolar"]),
+        ("docs/go.md", vec!["DftDirect", "Rfftn", "Irfftn", "FftBatch", "NewPolar"]),
+    ] {
+        let page = read(path);
+        for name in names { assert!(page.contains(name), "{path} lacks {name}"); }
+        assert!(page.contains("InvalidInput") || page.contains("code"), "{path} lacks its error map");
+    }
+}
+
+#[test]
+fn local_derivations_cover_unread_methods() {
+    let text = read("docs/methods/derivations.md");
+    for name in ["Radix", "Chirp", "Cosine", "Tensor", "Polar", "nobody read the paper here"] {
+        assert!(text.contains(name), "derivation lacks {name}");
+    }
+}
