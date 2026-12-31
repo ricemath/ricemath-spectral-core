@@ -3294,20 +3294,20 @@ fn spec_tolerance_audit() {
                     .trim()
                     .trim_matches('"')
             };
-            let test = field("    test:");
-            let (file, _) = test.split_once("::").unwrap();
+            let proof = field("    test:");
+            let (file, _) = proof.split_once("::").unwrap();
             let source = std::fs::read_to_string(root.join(file)).unwrap();
             assert!(
                 source.contains(field("    limit_code:")),
-                "{test}: limit code changed"
+                "{proof}: limit code changed"
             );
             assert!(
                 field("    limit:").contains(|c: char| c.is_ascii_digit()),
-                "{test}: no numeric limit"
+                "{proof}: no numeric limit"
             );
             assert!(
                 field("    reason:").len() > 40,
-                "{test}: missing limit reason"
+                "{proof}: missing limit reason"
             );
         }
     }

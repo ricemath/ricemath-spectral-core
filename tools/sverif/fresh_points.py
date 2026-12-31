@@ -162,7 +162,7 @@ def real_rows(rows):
 
 
 def axes_rows(rows):
-    """New tensor points from independent high-precision line sums."""
+    """Write tensor points from independent high-precision line sums."""
     for shape in ((2, 7), (3, 5), (4, 3), (2, 3, 5)):
         size = 1
         for length in shape:
