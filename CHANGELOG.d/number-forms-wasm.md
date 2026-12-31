@@ -1,0 +1,1 @@
+- JavaScript: generate F32 and Ratio forms from the shared number-form list. Add type declarations, example coverage and input limit tests.

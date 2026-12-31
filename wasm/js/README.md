@@ -61,6 +61,57 @@ The four samples are the complex numbers 1, 2, 3 and 4. `value` has the pairs (r
 - Text is `string`: `direction` is `'forward'` or `'inverse'`; `norm` is `'backward'`, `'ortho'` or `'forward'`; a real `kind` is `'dct1'` to `'dct8'` or `'dst1'` to `'dst8'`; `order` is `'natural'` or `'sequency'`.
 - Memory of the module is given back after each call, also after an error.
 
+## Number types
+
+The plain functions take `number` samples and return `Float64Array` values.
+Add `F32` to a name for single precision. This form applies `Math.fround`
+to each real input and to each real output. Array results are `Float32Array`.
+Sizes, axes and text choices stay the same. Uncertainty arrays and windows
+are real inputs too. A non-finite input or an f32 overflow throws `SpectralError`.
+The calculation uses the plain function after input rounding.
+
+`rfftRatio` and `rfftnRatio` take arrays of `bigint`, `{ num, den }`, or both.
+The parts of a ratio must be `bigint`. Each integer or part must fit a signed
+64-bit integer. A denominator of zero is an error. A bare integer must fit
+exactly in a JavaScript `number`; for example, `2n ** 53n + 1n` is refused.
+A ratio is rounded once to a `number`, with ties to even. These transforms
+have rounded results, so they return `Float64Array`, with real and imaginary
+parts in pairs. No current form has an exact ratio result. `Ratio` is the
+exported type `{ num: bigint; den: bigint }`.
+
+Node example:
+
+```js
+import { readFileSync } from 'node:fs';
+import { init, rfft, rfftF32, rfftRatio } from '@ricemath/spectral-core';
+await init(readFileSync(new URL(import.meta.resolve('@ricemath/spectral-core/spectral_core.wasm'))));
+console.log(Array.from(rfft([1, 2])));
+console.log(Array.from(rfftF32([1, 2])));
+console.log(Array.from(rfftRatio([1n, 2n])));
+console.log(Array.from(rfftRatio([1n, { num: 4n, den: 2n }])));
+```
+
+Output:
+
+```text
+[ 3, 0, -1, 0 ]
+[ 3, 0, -1, 0 ]
+[ 3, 0, -1, 0 ]
+[ 3, 0, -1, 0 ]
+```
+
+Only `rfft` and `rfftn` have integer and ratio forms in the
+[shared list](../../docs/number-forms.tsv). The other real-valued functions
+have no such form in that list. Some need conversion of complex structures;
+others have no enabled ratio binding. `fftshift`, `ifftshift` and `nextFastLen`
+have no real-number form in the list. Scratch-size helpers are internal to
+this package. No listed form is omitted for an array or structure: JavaScript
+prepares the buffers that the present binding takes. The core library does
+not allocate them.
+
+The generator reads that list. Run `python3 -I tools/gen_wasm_number_forms.py`
+after a list change. Its `--check` mode and the number-form tests run in the gate.
+
 ## Uncertainty
 
 Give `stdDev` as an option. It holds one standard uncertainty for each sample, in the unit of the sample, or one number for all samples. For complex samples it holds a pair (real, imaginary) for each sample. Each value must be finite and not negative. The errors of two samples are independent.
