@@ -6,8 +6,8 @@ See [the C API page](../docs/c-api.md) for the complete API.
 
 The plain form takes `double`. Add `_f32` for `float` inputs and outputs.
 These forms use the same native arithmetic as before.
-A value above the range of `float` reaches the C call as an infinity.
-The input check rejects it with status 1.
+A value above the range of `float` cannot be a finite `float` input.
+The input check rejects an infinity with status 1.
 
 Add `_ratio` for exact input fractions. Each input is an `rm_ratio` with
 `int64_t num` and `int64_t den`. A zero denominator gives status 1.
