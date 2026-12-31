@@ -83,6 +83,12 @@ for (const width of [8, 4]) {
     });
   }
 
+  test(`raw shape overflow f${width * 8}`, () => {
+    const got = invoke(width, 'fftn', { x: [1, 0], shape: [0xffffffff, 2], ndim: 2, axes: [0, 1] }, { out: 2, scratch: 0 });
+    assert.deepEqual([got.status, got.argument], [3, 'shape']);
+    assert.ok(got.output.every((v) => v === 37));
+  });
+
   // Each uncertainty export must preserve the plain value bits and give exact zero spread.
   for (const family of ['dft_direct', 'fft', 'rfft', 'irfft', 'real_transform', 'fftn', 'rfftn', 'irfftn', 'transform_axes', 'fft_batch']) {
     test(`raw ${family} uncertainty and errors f${width * 8}`, () => {
@@ -99,7 +105,15 @@ for (const width of [8, 4]) {
       assert.equal(uncertain.status, 0, `${family}_u`);
       assert.deepEqual(uncertain.output, plain.output);
       assert.ok(uncertain.uncertainty.every((v) => v === 0));
+      const badSpread = invoke(width, `${family}_u`, { ...values, std_dev: realInput ? [-1] : [-1, 0] }, counts);
+      assert.deepEqual([badSpread.status, badSpread.argument], [1, 'std_dev'], family);
+      assert.ok(badSpread.output.every((v) => v === 37));
+      assert.ok(badSpread.uncertainty.every((v) => v === 37));
       for (const name of [family, `${family}_u`]) {
+        const nonfinite = invoke(width, name, { ...values, x: [NaN, ...values.x.slice(1)], std_dev: realInput ? [0] : [0, 0] }, counts);
+        assert.deepEqual([nonfinite.status, nonfinite.argument], [1, 'x'], name);
+        assert.ok(nonfinite.output.every((v) => v === 37));
+        assert.ok(nonfinite.uncertainty.every((v) => v === 37));
         for (const [options, status, argument] of [[{ nullX: true }, 4, 'x'], [{ shortOut: true }, 2, 'out']]) {
           const got = invoke(width, name, { ...values, std_dev: realInput ? [0] : [0, 0] }, counts, options);
           assert.deepEqual([got.status, got.argument], [status, argument], name);
