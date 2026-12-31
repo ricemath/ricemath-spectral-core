@@ -1,0 +1,1 @@
+- Check the documented JavaScript ratio and integer form exclusions when the wasm module exports the new C forms. Keep checks for the plain JavaScript function and its type.
