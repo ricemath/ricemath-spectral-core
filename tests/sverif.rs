@@ -3270,6 +3270,20 @@ fn spec_tolerance_audit() {
     if !root.join("spec").is_dir() {
         return;
     }
+    for entry in std::fs::read_dir(root.join("spec")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|ext| ext != "yaml") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).unwrap();
+        let validation = text.split_once("validation:\n").unwrap().1;
+        for entry in validation.split("  - route:").skip(1) {
+            let entry = entry.split("\ntypes:").next().unwrap();
+            for field in ["    limit:", "    reason:"] {
+                assert!(entry.contains(field), "{}: missing {field}: {entry}", path.display());
+            }
+        }
+    }
     let replay = std::fs::read_to_string(root.join("tests/trig.rs")).unwrap();
     for (spec, constant) in [
         ("hartley", "HARTLEY_FACTOR"),
