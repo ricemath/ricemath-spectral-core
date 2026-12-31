@@ -19,6 +19,11 @@ function call(width, family, args, input, options = {}) {
     allocated.push([p, n]);
     return p;
   };
+  const put = (values) => {
+    const p = alloc(values.byteLength);
+    new Uint8Array(raw.memory.buffer, p, values.byteLength).set(new Uint8Array(values.buffer));
+    return p;
+  };
   const Float = width === 8 ? Float64Array : Float32Array;
   const suffix = width === 8 ? "" : "_f32";
   const detail = alloc(104);
@@ -45,6 +50,18 @@ function call(width, family, args, input, options = {}) {
       scratchLen = raw.rm_spectralcore_real_scratch_len(n, kinds.indexOf(args[0]));
       mid = [n, kinds.indexOf(args[0]), 0];
       break;
+    case "fftn":
+    case "transform_axes": {
+      n = input.length / 2;
+      count = input.length;
+      const shape = numbers(args[0]);
+      const axes = family === "fftn" ? numbers(args[1]) : args[1].split(",").map((k) => k === "none" ? 0 : k === "fft" ? 1 : 3 + kinds.indexOf(k));
+      const sp = put(Uint32Array.from(shape));
+      const ap = put(Uint32Array.from(axes));
+      scratchLen = raw[`rm_spectralcore_${family}_scratch_len`](sp, shape.length, ap, axes.length);
+      mid = [n, sp, shape.length, ap, axes.length, ...(family === "fftn" ? [0] : []), 0];
+      break;
+    }
     default: throw new Error(family);
   }
   const out = alloc(Math.max(1, count) * width);
@@ -81,8 +98,9 @@ for (const width of [8, 4]) {
       }
     });
     test(`raw ${family} error map at f${width * 8}`, () => {
-      const args = family === "fft" ? ["forward", "backward"] : ["dct2"];
-      const input = family === "fft" ? [1, 0, 2, 0] : [1, 2];
+      const nd = ["fftn", "transform_axes"].includes(family);
+      const args = nd ? ["2", family === "fftn" ? "0" : "dct2"] : family === "fft" ? ["forward", "backward"] : ["dct2"];
+      const input = family === "fft" || nd ? [1, 0, 2, 0] : [1, 2];
       for (const [values, options, status, name] of [
         [[NaN, ...input.slice(1)], {}, 1, "x"],
         [input, { shortOut: true }, 2, "out"],
