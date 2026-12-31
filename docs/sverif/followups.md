@@ -79,3 +79,8 @@ The native C program prints its own results. It does not create a fixture file.
 The Python overflow input is the maximum value of C size_t. The signed integer
 maximum can still have a valid next fast length in the C result type. It is not
 a reliable C overflow input.
+
+Post-check FURB109: repaired. The C-status matrix in
+`python/tests/test_package.py` uses a tuple for its fixed cases.
+`refurb python/tests/test_package.py` reported FURB109 before this change
+and exits 0 after it. The cases and their error assertions are unchanged.
