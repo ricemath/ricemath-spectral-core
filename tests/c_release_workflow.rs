@@ -88,3 +88,13 @@ fn c_api_page_has_download_steps_and_platforms() {
         assert!(page.contains(target), "missing {target}");
     }
 }
+
+#[test]
+fn x86_64_levels_v3_and_v4_beside_the_baseline() {
+    let wf = read(".github/workflows/c-release.yml");
+    assert!(wf.contains("level: x86-64-v3") && wf.contains("level: x86-64-v4"));
+    assert!(wf.contains("target-cpu=$LEVEL"));
+    assert!(wf.contains("x86_64-unknown-linux-gnu-x86-64-v3"));
+    assert!(wf.contains("x86_64-unknown-linux-gnu-x86-64-v4"));
+    assert!(wf.contains("-eq 8"));
+}

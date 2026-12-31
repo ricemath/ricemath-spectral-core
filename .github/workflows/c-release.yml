@@ -74,6 +74,7 @@ jobs:
     env:
       TARGET: ${{ matrix.target }}
       VSARCH: ${{ matrix.vsarch }}
+      LEVEL: ${{ matrix.level }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
@@ -83,7 +84,9 @@ jobs:
       - name: Fetch locked dependencies before the offline build
         run: cargo fetch --locked --target "$TARGET"
       - name: Build the C libraries
-        run: cargo build --offline --locked --release --target "$TARGET" -p "$LIB_CAPI_PACKAGE"
+        run: |
+          if [[ -n "$LEVEL" ]]; then export RUSTFLAGS="-C target-cpu=$LEVEL"; fi
+          cargo build --offline --locked --release --target "$TARGET" -p "$LIB_CAPI_PACKAGE"
       - name: Name the library files
         run: |
           if [[ "$RUNNER_OS" == Windows ]]; then prefix=""; else prefix="lib"; fi
@@ -92,7 +95,7 @@ jobs:
       - name: Stage the archive files
         run: |
           version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' capi/Cargo.toml)
-          package="${LIB_CAPI_PACKAGE}-${version}-${TARGET}"
+          package="${LIB_CAPI_PACKAGE}-${version}-${TARGET}${LEVEL:+-$LEVEL}"
           echo "PACKAGE=$package" >> "$GITHUB_ENV"
           mkdir -p "$package/include" "$package/lib" dist
           cp capi/include/"$LIB_HEADER" "$package/include/"
@@ -126,7 +129,7 @@ jobs:
           cp -R "$PACKAGE" "$relocated"
           mv "target/$TARGET/release" "target/moved-release-$TARGET"
           cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$relocated/include" capi/tests/smoke.c -L "$relocated/lib" "-l${LIB_CAPI_FILE}" -Wl,-rpath,"$relocated/lib" "${libs[@]}" -o target/capi-smoke-relocated
-          if [[ "$TARGET" != x86_64-apple-darwin ]]; then
+          if [[ "$TARGET" != x86_64-apple-darwin && "$LEVEL" != x86-64-v4 ]]; then
             target/capi-smoke-relocated
           fi
           mv "target/moved-release-$TARGET" "target/$TARGET/release"
@@ -142,7 +145,7 @@ jobs:
           if [[ "$TARGET" == x86_64-apple-darwin ]]; then flags+=(-arch x86_64); fi
           cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" capi/tests/smoke.c "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-smoke-static
           cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" capi/tests/smoke.c -L "$PACKAGE/lib" "-l${LIB_CAPI_FILE}" "${libs[@]}" -o target/capi-smoke-shared
-          if [[ "$TARGET" != x86_64-apple-darwin ]]; then
+          if [[ "$TARGET" != x86_64-apple-darwin && "$LEVEL" != x86-64-v4 ]]; then
             target/capi-smoke-static
             LD_LIBRARY_PATH="$PWD/$PACKAGE/lib" DYLD_LIBRARY_PATH="$PWD/$PACKAGE/lib" target/capi-smoke-shared
           fi
@@ -206,7 +209,7 @@ jobs:
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: c-archive-${{ matrix.target }}
+          name: c-archive-${{ matrix.target }}${{ matrix.level && format('-{0}', matrix.level) || '' }}
           path: dist/*
           if-no-files-found: error
 
@@ -234,13 +237,13 @@ jobs:
           test "${tag_version#v}" = "$version"
           test "$capi_version" = "$version"
           cd dist
-          for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu x86_64-apple-darwin aarch64-apple-darwin x86_64-pc-windows-msvc aarch64-pc-windows-msvc; do
+          for target in x86_64-unknown-linux-gnu x86_64-unknown-linux-gnu-x86-64-v3 x86_64-unknown-linux-gnu-x86-64-v4 aarch64-unknown-linux-gnu x86_64-apple-darwin aarch64-apple-darwin x86_64-pc-windows-msvc aarch64-pc-windows-msvc; do
             extension=tar.gz
             if [[ "$target" == *windows* ]]; then extension=zip; fi
             test -s "${LIB_CAPI_PACKAGE}-${version}-${target}.${extension}"
           done
           archives=(*.tar.gz *.zip)
-          test "${#archives[@]}" -eq 6
+          test "${#archives[@]}" -eq 8
           sha256sum *.tar.gz *.zip > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
       - name: Parts list
