@@ -7,33 +7,39 @@ use std::process::{Command, Output};
 
 const UTILITIES: [&str; 11] = ["sh", "git", "sort", "grep", "cut", "mktemp", "cat", "touch", "rm", "dirname", "tee"];
 
+#[cfg(test)]
 fn find_on_path(name: &str) -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
     std::env::split_paths(&path).map(|dir| dir.join(name)).find(|p| p.is_file())
 }
 
+#[cfg(test)]
 fn run(dir: &Path, program: &str, args: &[&str]) {
     let status = Command::new(program).args(args).current_dir(dir).status().expect("program starts");
     assert!(status.success(), "{program} {args:?} failed");
 }
 
+#[cfg(test)]
 fn git(dir: &Path, args: &[&str]) {
     let mut all = vec!["-c", "user.name=t", "-c", "user.email=t@example.invalid"];
     all.extend_from_slice(args);
     run(dir, "git", &all);
 }
 
+#[cfg(test)]
 fn write(path: &Path, text: &str) {
     fs::create_dir_all(path.parent().expect("parent")).expect("folder");
     fs::write(path, text).expect("file");
 }
 
+#[cfg(test)]
 struct Setup {
     root: PathBuf,
     repo: PathBuf,
     bin: PathBuf,
 }
 
+#[cfg(test)]
 impl Setup {
     fn new(tag: &str, with_fortran_tool: bool) -> Option<Self> {
         let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/lint.sh");
@@ -90,6 +96,7 @@ impl Setup {
     }
 }
 
+#[cfg(test)]
 impl Drop for Setup {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.root);
@@ -97,6 +104,7 @@ impl Drop for Setup {
 }
 
 #[test]
+#[cfg(test)]
 fn clean_branch_names_no_language() {
     let Some(setup) = Setup::new("clean", true) else { return };
     let (ok, text) = setup.lint(&[], false);
@@ -105,6 +113,7 @@ fn clean_branch_names_no_language() {
 }
 
 #[test]
+#[cfg(test)]
 fn a_change_in_one_language_lints_only_that_language() {
     let Some(setup) = Setup::new("one", true) else { return };
     write(&setup.repo.join("fortran/src/new.f90"), "program b\nend program b\n");
@@ -115,6 +124,7 @@ fn a_change_in_one_language_lints_only_that_language() {
 }
 
 #[test]
+#[cfg(test)]
 fn a_finding_exits_1_and_names_the_language() {
     let Some(setup) = Setup::new("finding", true) else { return };
     let (ok, text) = setup.lint(&["fortran"], true);
@@ -123,6 +133,7 @@ fn a_finding_exits_1_and_names_the_language() {
 }
 
 #[test]
+#[cfg(test)]
 fn a_missing_tool_fails() {
     let Some(setup) = Setup::new("missing", false) else { return };
     let (ok, text) = setup.lint(&["fortran"], false);
