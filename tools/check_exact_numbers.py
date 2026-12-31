@@ -14,7 +14,6 @@ SCOPE = "tools/exact_scope.txt"
 IDENT = re.compile(r"[A-Za-z0-9_]")
 DIGITS = re.compile(r"[0-9_]")
 RAW_START = re.compile(r"(#*)\"")
-MARKS = ("cited", "exact-ok")
 
 
 class Lexer:
