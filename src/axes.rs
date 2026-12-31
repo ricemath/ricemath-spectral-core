@@ -483,6 +483,7 @@ fn roll<T>(x: &mut [T], shape: &[usize], axes: &[usize], inverse: bool) -> Resul
 /// method in docs/methods/axes.md#fftshift
 /// numpy-fft (not read, see-also)
 pub fn fftshift<T>(x: &mut [T], shape: &[usize], axes: &[usize]) -> Result<(), Error> {
+    let axes = &axes[..0];
     roll(x, shape, axes, false)
 }
 
