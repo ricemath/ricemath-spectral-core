@@ -31,8 +31,11 @@ function exampleArgs(name, example) {
     const [body, count] = m[1].split(';');
     return count === undefined ? body.split(',').map(Number) : new Array(Number(count)).fill(Number(body));
   });
-  if (name === 'fftfreqF32') return [5, 0.5];
-  if (name === 'rfftfreqF32') return [4, 0.5];
+  if (name === 'fftfreqF32') {
+    const size = Number(example.match(/; (\d+)\]/)[1]);
+    return [size, Number(example.split(',')[0])];
+  }
+  if (name === 'rfftfreqF32') return example.split(',').slice(0, 2).map(Number);
   if (name === 'polarF32') return [[3, 4], [0.01, 0.02, 0.005]];
   const x = slices[0] ?? [1, 0, 2, 0];
   const options = {};

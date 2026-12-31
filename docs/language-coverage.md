@@ -7,6 +7,11 @@ Each language has each function of the C header in `capi/include/`, under its ow
 | r | `*_f32` | R has no 32-bit number type: every number is a double |
 | excel | `*_f32` | a cell holds a double: Excel has no 32-bit number type |
 | excel-xll | `*_f32` | a cell holds a double: Excel has no 32-bit number type |
+| wasm | `*_u` | the plain function takes the option `stdDev` |
+| wasm | `*_u_f32` | the F32 function takes the option `stdDev` |
+| wasm | `*_i64` | the Ratio function takes bigint inputs |
+| wasm | `fftshift_f32` | the shared number-form list has no real-number form for a shift |
+| wasm | `ifftshift_f32` | the shared number-form list has no real-number form for a shift |
 | python | `*_u` | the name is the plain function with the option `std_dev` |
 | python | `*_f32` | the name is the plain function: a 32-bit array selects the 32-bit form |
 | ada | `*_f32` | the name is the plain function: the type of the array selects the 32-bit form |
