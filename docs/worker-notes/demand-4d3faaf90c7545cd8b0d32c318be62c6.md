@@ -34,3 +34,4 @@ The gate retry uses the installed TypeScript-capable Node and continues at: Swif
 The gate passed all Excel tests, Go cross-builds, Ada, Fortran, Perl, XLL, MATLAB, PyO3, Kotlin, and PHP. All 14 Swift tests passed, but its gate rejects user-cache access warnings. I will check writable Swift configuration options.
 The gate retry uses writable Swift cache, configuration and security paths. Current check: Lint of the other languages (tools/lint.sh).
 The gate retry uses writable Swift cache, configuration and security paths. Current check: COBOL binding: GnuCOBOL 3 or later, copybooks, fixtures and C results.
+The gate retry uses writable Swift cache, configuration and security paths. Current check: Java package: javac -Xlint:all -Werror, tests, javadoc -Xdoclint:all.
