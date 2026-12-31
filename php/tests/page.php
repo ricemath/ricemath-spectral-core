@@ -5,11 +5,15 @@ declare(strict_types=1);
 require __DIR__ . '/bootstrap.php';
 
 // Runs each php example of php/README.md and compares its output with the text block after it.
-// Checks that the page names each function of the C headers and has no claim about a package index.
+// Checks that the page names each C function and gives the install command before the source fallback.
 $root = dirname(__DIR__, 2);
 $page = (string) file_get_contents($root . '/php/README.md');
 check(!str_contains($page, '<!-- package: in preparation -->'), 'the page still says: in preparation');
-check(!str_contains($page, 'composer require ricemath/'), 'the page has a composer require command');
+$install = strpos($page, 'composer require ricemath/spectral-core');
+$fallback = strpos($page, 'If the registry does not have this version, build it from the source:');
+check($install !== false, 'the page needs the Composer install command');
+check($fallback !== false, 'the page needs the conditional source fallback');
+check($install < $fallback, 'the Composer install command must precede the source fallback');
 foreach (['Packagist', 'Maven Central', 'NuGet'] as $word) {
     check(!str_contains($page, $word), "the page names $word");
 }

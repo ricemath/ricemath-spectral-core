@@ -80,6 +80,7 @@ fn install_commands_precede_build_instructions() {
     let perl = read("docs/perl.md");
     let java = read("java/README.md");
     let csharp = read("csharp/README.md");
+    let php = read("php/README.md");
     for (page, install, build) in [
         (
             &excel,
@@ -100,6 +101,11 @@ fn install_commands_precede_build_instructions() {
             &csharp,
             "dotnet add package RiceMath.SpectralCore",
             "dotnet build csharp/src/RiceMath.SpectralCore.csproj",
+        ),
+        (
+            &php,
+            "composer require ricemath/spectral-core",
+            "cargo build --release -p ricemath-spectral-core-capi",
         ),
     ] {
         let install_at = page.find(install).expect("registry install command");
