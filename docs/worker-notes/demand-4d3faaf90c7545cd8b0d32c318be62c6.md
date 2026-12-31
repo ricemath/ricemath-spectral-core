@@ -42,3 +42,4 @@ The gate retry uses writable Swift cache, configuration and security paths. Curr
 The gate retry uses writable Swift cache, configuration and security paths. Current check: XLL: capi static library (windows-gnu).
 The gate retry uses writable Swift cache, configuration and security paths. Current check: MATLAB: MEX gateway C lint.
 The gate retry uses writable Swift cache, configuration and security paths. Current check: Swift package tests.
+Finished: the full tools/gate.sh exits 0 and ends with GATE GREEN. It used native utilities, the installed TypeScript-capable Node, and writable tool caches. Four exceptions are removed; the two required float roundings remain. Public result-bit tests and all 261 XLL replay rows pass unchanged.
