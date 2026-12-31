@@ -127,9 +127,13 @@ class NumberForms(unittest.TestCase):
                 for key, value in bound.arguments.items():
                     if key in ("x", "window", "spacing", "value", "variance"):
                         if isinstance(value, list):
-                            bound.arguments[key] = [np.complex64(v) if isinstance(v, complex) else np.float32(v) for v in value]
+                            bound.arguments[key] = [
+                                np.complex64(v) if isinstance(v, complex) else np.float32(v) for v in value
+                            ]
                         else:
-                            bound.arguments[key] = np.complex64(value) if isinstance(value, complex) else np.float32(value)
+                            bound.arguments[key] = (
+                                np.complex64(value) if isinstance(value, complex) else np.float32(value)
+                            )
                 symbol = "rm_spectralcore_" + name + "_f32"
                 with patch.object(_native.lib, symbol, wraps=getattr(_native.lib, symbol)) as native:
                     small = fn(*bound.args, **bound.kwargs)
@@ -143,3 +147,36 @@ class NumberForms(unittest.TestCase):
                         native.assert_called_once()
                     self.assertEqual(value, small)
                     self.assertTrue(all(np.all(np.asarray(item) == 0) for item in uncertainty))
+
+    def test_native_zero_denominator(self) -> None:
+        """Python rejects zero denominators before dispatch; the C boundary rejects them too."""
+        from pyrmathspectralcore import _native as native
+
+        ratios = (native.Ratio * 1)(native.Ratio(1, 0))
+        out = (ctypes.c_double * 2)()
+        work = (ctypes.c_double * 2)()
+        scratch = (ctypes.c_double * 128)()
+        detail = native.Detail()
+        status = native.lib.rm_spectralcore_rfft_ratio(
+            ratios, native.size(1), native.i32(0), out, native.size(1),
+            scratch, native.size(64), work, native.size(1), ctypes.byref(detail),
+        )
+        with self.assertRaises(sc.SpectralError):
+            native.check(status, detail)
+
+    def test_mixed_inputs_and_context_reset(self) -> None:
+        import numpy as np
+
+        from pyrmathspectralcore import _native as native
+
+        self.assertEqual(sc.rfft([Fraction(1, 2), 1.5]), sc.rfft([0.5, 1.5]))
+        self.assertEqual(sc.rfft([np.float32(1), 2.0]), sc.rfft([1.0, 2.0]))
+        with self.assertRaises(sc.SpectralError):
+            sc.rfft([np.float32(1)], norm="bad")
+        self.assertFalse(native.number_form.get().small)
+        self.assertEqual(sc.rfft([]), [])
+        with self.assertRaises(sc.SpectralError):
+            sc.rfft(5)
+        value, uncertainty = sc.rfft([np.float32(1), np.float32(2)], std_dev=np.float32(0))
+        self.assertEqual(value, sc.rfft([np.float32(1), np.float32(2)]))
+        self.assertEqual(uncertainty, [(0.0, 0.0, 0.0)] * 2)

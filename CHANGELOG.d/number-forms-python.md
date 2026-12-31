@@ -1,0 +1,1 @@
+- Generate Python number-type dispatch and type hints from the shared number-form list. Use native f32 buffers for numpy f32 inputs and checked ratio buffers for real Fourier integer and Fraction arrays. Check integer precision and refuse bool inputs.

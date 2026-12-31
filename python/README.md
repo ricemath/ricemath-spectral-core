@@ -86,7 +86,62 @@ Names and keyword names are the Rust names. Choices are strings: `direction` is 
 - `next_fast_len(n)` and its iterator `iter_fast_len(start, stop)`: lengths that are products of 2, 3 and 5.
 - `polar(value, variance)`: amplitude and phase with standard uncertainties (first derivative). It raises an error for a value that is zero within its uncertainty.
 
-Float route: only `float64` is wrapped. The ctypes types are C64, Var64 and Polar64, and no function has an `f32` selector, so a Python float is a C double. Float32 is checked by the Rust and Go tests. Caller output buffers are not exposed: every wrapper allocates its own output, so a short-buffer error cannot occur from Python. The functions are safe to call from several threads.
+## Number types
+
+Each name selects its number form from its real inputs. Python `float` uses
+C `double`. Its output bits stay the same. The package never imports numpy.
+If all real inputs are `numpy.float32`, it calls the native C f32 function.
+Complex arrays can use `numpy.complex64`. Results are still Python lists of
+`float` or `complex`. The C library uses caller buffers and makes no allocation.
+
+```python
+sc.rfft([1.0, 2.0])                 # [(3+0j), (-1+0j)]
+sc.rfft([1, 2])                     # [(3+0j), (-1+0j)]
+from fractions import Fraction
+sc.rfft([Fraction(1, 2), Fraction(3, 2)])  # [(2+0j), (-1+0j)]
+import numpy as np
+sc.rfft([np.float32(1), np.float32(2)])    # [(3+0j), (-1+0j)]
+```
+
+`rfft` and `rfftn` accept integer and `Fraction` arrays through the C ratio
+form. These forms round the input once to f64. Their Fourier kernels use sine
+and cosine, so their results are rounded complex values. There is no exact
+result form in the shared list for this package. An exact result form would
+return `Fraction`, never an integer pair. Numerators and denominators for the
+C ratio buffer must fit in signed 64 bits. A denominator must be positive.
+`Fraction(1, 0)` raises `ZeroDivisionError` before a function is called.
+
+A mixture with `float` uses the plain form. A mixture of f32 and other real
+types also uses the plain form. Every integer must fit in f64 without loss,
+even in a mixture: `2**53 + 1` raises `SpectralError`. `bool` is refused.
+An f32 input outside its range, including an infinity from a conversion,
+raises `SpectralOverflowError`. These rules also apply to `std_dev`.
+Give f32 uncertainties with f32 samples to keep the f32 form. Calls with
+uncertainties and exact inputs use checked f64 conversion because the C API
+has no ratio form with uncertainties.
+
+The shared list has no ratio or integer form for the following groups:
+
+- Complex structures: `dft_direct`, `fft`, `irfft`, `fftn`, `irfftn`,
+  `transform_axes`, `fft_batch`, and `polar`. The generator does not convert
+  complex structures to ratios.
+- Real transforms: `real_transform`, `inverse_real_transform`, `hartley`,
+  `inverse_hartley`, `mdct`, `imdct`, `walsh_hadamard`, and
+  `inverse_walsh_hadamard`. The shared list disables these forms because their
+  generated Rust tests do not pass the required lint checks.
+- Frequencies: `fftfreq` and `rfftfreq`. The shared list disables their ratio
+  and integer forms for the same test lint reason.
+
+These functions retain their existing float conversion for integer inputs.
+They also check each integer before conversion. They add no ratio export.
+`fftshift`, `ifftshift`, `next_fast_len`, scratch length helpers, and
+`iter_fast_len` have no real arithmetic form in the shared list. The Python
+package does not expose scratch buffers. Each wrapper supplies its C buffers.
+
+`tools/gen_python_number_forms.py` writes the wrappers and type hints from
+`docs/number-forms.tsv`. A dash creates no form. Run it with `--check` to test
+that the generated files match. The coverage test checks every available f32
+export, uncertainty form, and the examples in the shared list.
 
 ## Release notes
 

@@ -7,6 +7,8 @@ import os
 from collections.abc import Iterable, Sequence
 from contextvars import ContextVar
 from fractions import Fraction
+from numbers import Complex as NumericComplex
+from numbers import Real as NumericReal
 from pathlib import Path
 from typing import Any, NamedTuple, cast
 
@@ -185,8 +187,8 @@ def floats(v: object, name: str, cplx: bool) -> tuple[list[float], int]:
 
 
 def std(v: object, cplx: bool) -> tuple[list[float], int]:
-    if isinstance(v, (int, float, complex)) and not isinstance(v, bool):
-        if isinstance(v, complex):
+    if isinstance(v, (NumericComplex, Fraction)) and not isinstance(v, bool):
+        if isinstance(v, NumericComplex) and not isinstance(v, NumericReal):
             return ([v.real, v.imag] if cplx else [v.real]), 1
         return ([float(v), float(v)] if cplx else [float(v)]), 1
     flat: list[float] = []
