@@ -97,7 +97,7 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 
 A function `name` takes `f64`. The `name_f32` form takes `f32` and rounds once. The `name_u` form takes measured numbers. The `name_ratio` form takes integers or exact ratios.
 
-For example, `rfft` with `[1, 2, 3, 4]` gives `[10+0i, -2+2i, -2+0i]`. The `f32` form, the `_u` form with zero uncertainty, and the `_ratio` form with exact integer inputs give the same bins. A ratio result is exact when the function has a supported exact formula made from arithmetic. Fourier results use sine and cosine, so they are rounded to `f64`. A 64-bit integer that `f64` cannot hold gives an error. The complete list is `docs/number-forms.tsv`.
+For example, with backward normalization, `rfft` on `[1, 2, 3, 4]`, the `f32` form on `[1_f32, 2, 3, 4]`, `rfft_u` with zero standard deviations, and `rfft_ratio` on `[1_i64, 2, 3, 4]` each give `[10+0i, -2+2i, -2+0i]`. A ratio result is exact when the function has a supported formula made from exact arithmetic; its formula is listed in the number-form table. Otherwise, the input ratios round once to `f64` before the function runs. Fourier results use sine and cosine. A 64-bit integer that `f64` cannot hold gives an error. The complete list is `docs/number-forms.tsv`.
 
 ## Plain definition and uncertainty
 
