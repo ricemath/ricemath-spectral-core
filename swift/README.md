@@ -8,7 +8,9 @@ This release is for Swift 6 on Linux. The parts for iPhone and Mac are not in th
 
 ## Install
 
-The package is not on a package index. Build the C library with cargo, then use the `swift/` folder as a path dependency.
+Install command: add the `swift/` folder as a path dependency in `Package.swift`.
+
+If the registry does not have this version, build it from the source: Build the C library with cargo, then use the `swift/` folder as a path dependency.
 
 1. Build the C library: `cargo build --release -p ricemath-spectral-core-capi`. It makes `target/release/libricemath_spectral_core_capi.so`.
 2. In the `Package.swift` of your program, add the dependency and the product:
@@ -134,7 +136,7 @@ These C functions have no Swift function. Each Swift function sizes its own buff
 
 ## Release notes
 
-Not published yet. The first release has every function of the C library, for Swift 6 on Linux.
+The first release has every function of the C library, for Swift 6 on Linux.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

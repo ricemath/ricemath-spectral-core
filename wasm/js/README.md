@@ -4,8 +4,6 @@
 
 Fourier, cosine and sine transforms for JavaScript and TypeScript, with exact output uncertainties. It runs in web pages and in Node. The code is the Rust crate `ricemath-spectral-core`, built for WebAssembly without `wasm-bindgen`. The results have the same bits as the Rust results.
 
-The package is not published yet.
-
 ## What it does
 
 - Complex Fourier transforms of any length (`fft`, `dftDirect`), real transforms (`rfft`, `irfft`).
@@ -20,6 +18,8 @@ The package is not published yet.
 ```sh
 npm install @ricemath/spectral-core
 ```
+
+If the registry does not have this version, build it from the source:
 
 The package has an ES module, a `.d.ts` file and the file `spectral_core.wasm`. Call `init` once before any other function.
 

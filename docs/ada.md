@@ -7,7 +7,7 @@ This library finds the frequencies that are hidden in a list of numbers, for lis
 
 ## Install
 
-The crate is not in the Alire index yet, so `alr with ricemath_spectral_core` does not work alone. Make a copy of this repository. Then run this in your project folder. Change the path to the `ada/` folder of your copy.
+If the registry does not have this version, build it from the source. Make a copy of this repository. Then run this in your project folder. Change the path to the `ada/` folder of your copy.
 
 ```text
 alr with ricemath_spectral_core --use=../ricemath-spectral-core/ada
@@ -1997,7 +1997,7 @@ The results follow the Rust crate and its fixtures. The `_U` forms give an exact
 
 ## Release notes
 
-Version 0.1.0: all public functions of the Rust crate are ported. The crate is not yet in the Alire index.
+Version 0.1.0: all public functions of the Rust crate are ported.
 
 ## Help
 

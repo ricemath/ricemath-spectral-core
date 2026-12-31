@@ -9,7 +9,11 @@ The namespace is `SPECTRALCORE`.
 
 ## Install
 
-Nothing is published. The add-in is not in AppSource and not on npm. The XLL version is not available yet.
+```sh
+npm install @ricemath/spectral-core
+```
+
+If the registry does not have this version, build it from the source:
 
 Do these steps by hand on your computer.
 
