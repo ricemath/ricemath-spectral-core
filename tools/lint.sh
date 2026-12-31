@@ -8,7 +8,7 @@ for place in "$HOME/.local/bin" "$HOME/.local/opt/gnatcheck/gate-bin" "$HOME/.lo
     PATH="$PATH:$place"
 done
 JS_TOOLS=${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}
-PATH="$PATH:$JS_TOOLS/node_modules/.bin"
+PATH="$JS_TOOLS/node_modules/.bin:$PATH"
 export PATH LC_ALL=C.UTF-8
 JS=$JS_TOOLS/node_modules
 OUT=$(mktemp -d) || exit 1
