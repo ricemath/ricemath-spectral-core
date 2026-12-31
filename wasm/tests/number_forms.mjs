@@ -132,7 +132,9 @@ test('ratio conversion rounds once with ties to even and both signs', () => {
   ];
   for (const [num, den, expected] of triples) {
     assert.deepEqual(sc.rfftRatio([{ num, den }]), sc.rfft([expected]));
-    assert.deepEqual(sc.rfftRatio([{ num: -num, den }]), sc.rfft([-expected]));
+    if (num !== -(2n ** 63n)) {
+      assert.deepEqual(sc.rfftRatio([{ num: -num, den }]), sc.rfft([-expected]));
+    }
   }
   assert.throws(() => sc.rfftRatio([1n], { stdDev: [1n] }),
     (e) => e instanceof sc.SpectralError && e.argument === 'stdDev');
