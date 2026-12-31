@@ -31,3 +31,4 @@ The gate retry uses the installed TypeScript-capable Node and continues at: Perl
 The gate retry uses the installed TypeScript-capable Node and continues at: XLL: clang-tidy and cppcheck.
 The gate retry uses the installed TypeScript-capable Node and continues at: PyO3 binding: build the package and run its surface and fixture replays (no publish).
 The gate retry uses the installed TypeScript-capable Node and continues at: Swift package tests.
+The gate passed all Excel tests, Go cross-builds, Ada, Fortran, Perl, XLL, MATLAB, PyO3, Kotlin, and PHP. All 14 Swift tests passed, but its gate rejects user-cache access warnings. I will check writable Swift configuration options.
