@@ -913,6 +913,14 @@ func TestFreshDftBitsMatchNativeC(t *testing.T) {
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("native C build: %v: %s", err, output)
 	}
+	for _, input := range []string{"", "16 0 0 1 0 0", "64 0 0 0", "64 0 0 129", "64 0 0 1 0", "32 0 0 1 invalid 0"} {
+		run := exec.Command("./native-bits")
+		run.Dir = dir
+		run.Stdin = strings.NewReader(input)
+		if output, err := run.Output(); err == nil || len(output) != 0 {
+			t.Fatalf("native C accepted invalid input %q: %v: %s", input, err, output)
+		}
+	}
 	for _, r := range freshRows(t, "dft") {
 		for _, width := range []string{"64", "32"} {
 			// Pass sample data through stdin. Both command paths and arguments are fixed.
