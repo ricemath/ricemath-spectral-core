@@ -193,7 +193,7 @@ with tarfile.open(crates[0]) as t:
 PY
 pkgdirs=("$pkgtmp"/unpacked/ricemath-spectral-core-*)
 # Use a fresh target: archive timestamps can make a prior test binary look current.
-if ! pkgout="$(cd "${pkgdirs[0]}" && PATH="$pkgbin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$pkgtmp/target" cargo test --offline --config "patch.crates-io.ricemath-core.path='$pkgroot/vendor/generated/num-core'" 2>&1)"; then
+if ! pkgout="$(cd "${pkgdirs[0]}" && PATH="$pkgbin" RICEMATH_REPO_TESTS=0 CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$pkgtmp/target" cargo test --offline --config "patch.crates-io.ricemath-core.path='$pkgroot/vendor/generated/num-core'" 2>&1)"; then
   printf '%s\n' "$pkgout"
   rm -rf "$pkgtmp"
   echo "package test failed" >&2
