@@ -8,3 +8,4 @@ The reader tests pass and the report hash is unchanged. Clippy requested an equa
 The XLL lint failed on both .c includes without suppression, as expected. Both fragments are now guarded headers. The baseline is down from six to two required rounding exceptions. The declared gate and workspace tests are running.
 The baseline comparison proves six to two with no increase, and lint self-tests pass. Workspace tests found that existing lint-script test stubs cannot find python3 under their isolated PATH. I will check that test harness before the gate reaches it.
 The package includes examples, so the new integration test also works in the shipped crate. The gate hit a read-only tool cache. I will use a writable cache and native utilities for the retry; no lint checks will change.
+Native utilities fixed all four existing lint-script tests without a code change. The gate retry uses XDG_CACHE_HOME under target/. The new tests complete in less than one second.
