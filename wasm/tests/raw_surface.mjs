@@ -124,3 +124,64 @@ for (const width of [8, 4]) {
     });
   }
 }
+
+// Independent coefficients of the defining linear maps. Input dimensions are
+// deliberately small, with both endpoints and an interior inverse-real bin.
+function coefficient(family, k, j, n) {
+  if (family === 'real_transform') return [2 * Math.cos(Math.PI * (j + 0.5) * k / n), 0];
+  if (family === 'fft_batch') {
+    if ((k === 0) !== (j === 0)) return [0, 0];
+    if (k === 0) return [1, 0];
+    return coefficient('fft', k - 1, j - 1, 3);
+  }
+  if (['fftn', 'rfftn', 'irfftn', 'transform_axes'].includes(family)) {
+    const [k0, k1, j0, j1] = [Math.floor(k / 2), k % 2, Math.floor(j / 2), j % 2];
+    const first = (k0 * j0) % 2 === 0 ? 1 : -1;
+    if (family === 'transform_axes') return [first * 2 * Math.cos(Math.PI * (j1 + 0.5) * k1 / 2), 0];
+    return [first * ((k1 * j1) % 2 === 0 ? 1 : -1) / (family === 'irfftn' ? 4 : 1), 0];
+  }
+  const inverse = family === 'irfft';
+  const theta = (inverse ? 1 : -1) * 2 * Math.PI * k * j / n;
+  const weight = inverse ? (j === 0 || j === n / 2 ? 1 : 2) / n : 1;
+  // The imaginary component of a real inverse multiplies -sin(theta).
+  return [weight * Math.cos(theta), weight * Math.sin(theta)];
+}
+
+for (const width of [8, 4]) {
+  const eps = width === 8 ? Number.EPSILON : 2 ** -23;
+  for (const family of ['dft_direct', 'fft', 'rfft', 'irfft', 'real_transform', 'fftn', 'rfftn', 'irfftn', 'transform_axes', 'fft_batch']) {
+    test(`raw ${family} nonzero defining variance f${width * 8}`, () => {
+      const realInput = ['rfft', 'real_transform', 'rfftn'].includes(family);
+      const realOutput = ['irfft', 'real_transform', 'irfftn'].includes(family);
+      const inputCount = family === 'irfft' ? 3 : 4;
+      const outputCount = family === 'rfft' ? 3 : 4;
+      // Binary fractions are exactly representable in both widths.
+      const spreads = Array.from({ length: inputCount }, (_, j) => [(j + 1) / 8, (j + 1) / 16]);
+      const values = {
+        x: Array.from({ length: inputCount }, (_, j) => realInput ? [j + 1] : [j + 1, -j / 2]).flat(),
+        std_dev: spreads.flatMap((s) => realInput ? [s[0]] : s),
+        shape: [2, 2], ndim: 2, axes: [0, 1], kinds: [1, 4], offsets: [0, 1, 4], kind: 1,
+      };
+      const counts = { out: outputCount * (realOutput ? 1 : 2), scratch: 8192, variance: outputCount * 3, out_std_dev: outputCount };
+      const got = invoke(width, `${family}_u`, values, counts);
+      assert.equal(got.status, 0, family);
+      const expected = [];
+      for (let k = 0; k < outputCount; k += 1) {
+        let vr = 0; let vi = 0; let cov = 0;
+        for (let j = 0; j < inputCount; j += 1) {
+          const [a, b] = coefficient(family, k, j, 4);
+          const [sr, si] = spreads[j];
+          vr += a * a * sr * sr + (realInput ? 0 : b * b * si * si);
+          vi += b * b * sr * sr + (realInput ? 0 : a * a * si * si);
+          cov += a * b * (sr * sr - (realInput ? 0 : si * si));
+        }
+        if (realOutput) expected.push(Math.sqrt(vr));
+        else expected.push(vr, vi, cov);
+      }
+      assert.equal(got.uncertainty.length, expected.length);
+      const factor = family === 'real_transform' ? 48 : 16;
+      const scale = Math.max(1, spreads.reduce((sum, s) => sum + s[0] + s[1], 0) ** 2);
+      got.uncertainty.forEach((v, i) => assert.ok(Math.abs(v - expected[i]) <= factor * eps * scale, `${family}: ${v}, ${expected[i]}`));
+    });
+  }
+}
