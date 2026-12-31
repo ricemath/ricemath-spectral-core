@@ -3717,3 +3717,16 @@ fn native_wasm_bits() {
     bytes.extend(polar_bytes());
     assert_eq!(format!("{:016x}", fnv(&bytes)), "83d4e793496eeef0");
 }
+
+#[test]
+fn cgo_agreement_does_not_double_the_oracle_limit() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("go").is_dir() {
+        return;
+    }
+    let source = std::fs::read_to_string(root.join("go/cgo/spectralcorecgo_test.go")).unwrap();
+    assert!(
+        !source.contains("<= 2*limit"),
+        "the cgo agreement limit must not exceed the oracle limit"
+    );
+}
