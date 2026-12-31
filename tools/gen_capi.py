@@ -415,19 +415,17 @@ def example_tests() -> str:
                     "WalshOrder::Natural": "0",
                 }
                 c_call[param] = codes.get(item, item)
-        parts.append(f"\n#[test]\nfn {name}_single_example() {{\n" + "\n".join(setup))
-        parts.append(
-            f"\n    ricemath_spectral_core::{name}::<f32>({', '.join(rust_call)}).unwrap();\n"
-        )
+        parts.extend((
+            f"\n#[test]\nfn {name}_single_example() {{\n" + "\n".join(setup),
+            f"\n    ricemath_spectral_core::{name}::<f32>({', '.join(rust_call)}).unwrap();\n",
+        ))
         args = ", ".join(c_call[p] for p in params)
-        parts.append(
-            "    // SAFETY: the arrays are live and disjoint; each pointer has its array length.\n"
-        )
-        parts.append(
+        parts.extend((
+            "    // SAFETY: the arrays are live and disjoint; each pointer has its array length.\n",
             f"    let status = unsafe {{ ricemath_spectral_core_capi::rm_spectralcore_{name}_f32("
-            f"{args}, core::ptr::null_mut()) }};\n"
-        )
-        parts.append("    assert_eq!(status, 0);\n")
+            f"{args}, core::ptr::null_mut()) }};\n",
+            "    assert_eq!(status, 0);\n",
+        ))
         parts.extend(f"    assert_eq!(got_{out}, want_{out});\n" for out in outputs)
         parts.append("}\n")
     text = "".join(parts)
