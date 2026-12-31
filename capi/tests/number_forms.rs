@@ -26,7 +26,12 @@ fn shared_forms_have_exports_or_a_reason() {
 }
 
 use ricemath_spectral_core::Complex;
-use ricemath_spectral_core_capi::*;
+use ricemath_spectral_core_capi::{
+    Detail, Ratio, STATUS_INVALID_INPUT, STATUS_LENGTH, STATUS_NULL_POINTER, STATUS_OK,
+    rm_spectralcore_rfft, rm_spectralcore_rfft_f32, rm_spectralcore_rfft_i64,
+    rm_spectralcore_rfft_ratio, rm_spectralcore_rfftn, rm_spectralcore_rfftn_f32,
+    rm_spectralcore_rfftn_i64, rm_spectralcore_rfftn_ratio,
+};
 
 // Each family needs the same input, output, and error checks at the C boundary.
 macro_rules! check_family {
@@ -108,14 +113,15 @@ macro_rules! check_family {
                 assert!((f64::from(a.re) - b.re).abs() < 1.0e-5);
                 assert!((f64::from(a.im) - b.im).abs() < 1.0e-5);
             }
-            // A finite single input can have a sum above the single range.
-            let large = [f32::MAX; 4];
+            // A value above the single range is nonfinite at the float boundary.
+            let large = [f32::INFINITY; 4];
+            let before = out32;
             // SAFETY: the arrays are live and disjoint; each pointer has its array length.
             unsafe {
                 assert_eq!($single(large.as_ptr(), 4, $($extra,)* 0, out32.as_mut_ptr(), $len,
-                    sc32.as_mut_ptr(), 64, core::ptr::null_mut()), STATUS_OK);
+                    sc32.as_mut_ptr(), 64, core::ptr::null_mut()), STATUS_INVALID_INPUT);
             }
-            assert!(out32[0].re.is_infinite());
+            assert_eq!(out32, before);
         }
     };
 }
