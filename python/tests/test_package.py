@@ -250,11 +250,11 @@ class ErrorTable(unittest.TestCase):
         x = (native.C64 * 2)(native.C64(1.0, 0.0), native.C64(2.0, 0.0))
         bad = (native.C64 * 2)(native.C64(float("nan"), 0.0), native.C64(2.0, 0.0))
         out = (native.C64 * 2)()
-        for samples, target, length, status, kind, name in [
+        for samples, target, length, status, kind, name in (
             (bad, out, 2, 1, "invalid-input", "x"),
             (x, out, 1, 2, "length", "out"),
             (x, None, 2, 4, "null-pointer", "out"),
-        ]:
+        ):
             with self.subTest(status=status):
                 detail = native.Detail()
                 result = native.lib.rm_spectralcore_dft_direct(
