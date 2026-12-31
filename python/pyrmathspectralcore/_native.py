@@ -67,7 +67,6 @@ class Polar64(ctypes.Structure):
     ]
 
 
-
 class C32(ctypes.Structure):
     _fields_ = [("re", ctypes.c_float), ("im", ctypes.c_float)]
 
@@ -110,6 +109,7 @@ def ratio_buffer(values: Sequence[int | Fraction]) -> Any:
             raise error("overflow", "x", "ratio numerator and denominator must fit in i64")
         pairs.append(Ratio(ratio.numerator, ratio.denominator))
     return (Ratio * len(pairs))(*pairs)
+
 
 def _load() -> ctypes.CDLL:
     env = os.environ.get("PYRMATHSPECTRALCORE_LIB")
@@ -189,7 +189,7 @@ def floats(v: object, name: str, cplx: bool) -> tuple[list[float], int]:
 def std(v: object, cplx: bool) -> tuple[list[float], int]:
     if isinstance(v, (NumericComplex, Fraction)) and not isinstance(v, bool):
         if isinstance(v, NumericComplex) and not isinstance(v, NumericReal):
-            return ([v.real, v.imag] if cplx else [v.real]), 1
+            return ([float(v.real), float(v.imag)] if cplx else [float(v.real)]), 1
         return ([float(v), float(v)] if cplx else [float(v)]), 1
     flat: list[float] = []
     its = items(v, "std_dev")
