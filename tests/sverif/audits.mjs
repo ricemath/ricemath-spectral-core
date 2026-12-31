@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { documentFaults, reachable, scalarFaults, specEntries } from '../../tools/sverif/audit.mjs';
+import { bindingFaults, documentFaults, reachable, scalarFaults, specEntries } from '../../tools/sverif/audit.mjs';
 
 test('a widened second component fails even when the first anchor remains', () => {
   const body = 'assert!((u.re-v.re).abs() < 1e-12); assert!((u.im-v.im).abs() < 1e-11);';
@@ -25,4 +25,14 @@ test('machine paths and development branches fail outside code', () => {
   assert.equal(documentFaults('page.md', 'Install from /home/example/package.').length, 1);
   assert.equal(documentFaults('page.md', 'Build dev-1234 before use.').length, 1);
   assert.equal(documentFaults('page.md', 'The transform uses caller buffers.').length, 0);
+});
+
+
+test('binding rFFT factor cannot exceed the Rust fixture factor', () => {
+  assert.ok(bindingFaults('run("rfft", rfftRow(t, p), rfftRow(t, c), scaled[T](32))').length);
+  assert.equal(bindingFaults('run("rfft", rfftRow(t, p), rfftRow(t, c), scaled[T](16))').length, 0);
+});
+
+test('polar bounds must be per component', () => {
+  assert.ok(bindingFaults('1e-14 * (1 + max(map(abs, real(expected))))').length);
 });

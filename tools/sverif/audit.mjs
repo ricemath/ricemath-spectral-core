@@ -1,6 +1,5 @@
 // Focused verification audits. Read repository sources, never execution logs.
-import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,9 +18,6 @@ export function balanced(text, start, open = '{', close = '}') {
   for (let i = start; i < text.length; i += 1) {
     if (text[i] === open) depth += 1;
     if (text[i] === close && --depth === 0) return i;
-    // Only a closing delimiter changes depth in the second condition.
-    if (text[i] !== close) depth += 1;
-    if (text[i] !== close) depth -= 1;
   }
   throw new Error(`unclosed ${open} at ${start}`);
 }
@@ -103,16 +99,25 @@ export function documentFaults(path, source) {
   return faults;
 }
 
+export function documentPaths(root, folder = '') {
+  const paths = [];
+  for (const entry of readdirSync(resolve(root, folder), { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || ['target', 'node_modules', 'vendor', 'generated', '__pycache__'].includes(entry.name)) continue;
+    const path = folder ? `${folder}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) paths.push(...documentPaths(root, path));
+    else if (entry.isFile() && entry.name.endsWith('.md')) paths.push(path);
+  }
+  return paths;
+}
+
 export function documentAudit(root) {
-  const paths = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
-    .split('\0').filter((path) => path.endsWith('.md') && !path.startsWith('vendor/'));
+  const paths = documentPaths(root);
   const faults = paths.flatMap((path) => documentFaults(path, readFileSync(resolve(root, path), 'utf8')));
   return { count: paths.length, faults };
 }
 
 export function limitAudit(root) {
-  const paths = execFileSync('git', ['ls-files', '-z', 'spec'], { cwd: root, encoding: 'utf8' })
-    .split('\0').filter((path) => path.endsWith('.yaml'));
+  const paths = readdirSync(resolve(root, 'spec')).filter((path) => path.endsWith('.yaml')).map((path) => `spec/${path}`);
   const groups = new Map();
   for (const path of paths) {
     for (const entry of specEntries(readFileSync(resolve(root, path), 'utf8'))) {
