@@ -10,7 +10,7 @@ use std::path::Path;
 fn go_module_and_package_have_their_final_names() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     if !root.join("go").is_dir() {
-        println!("SKIPPED: go/ is not in this package");
+        println!("go/ is not in this package: no check");
         return;
     }
     let read = |p: &str| fs::read_to_string(root.join(p)).expect("go file is readable");
@@ -52,7 +52,7 @@ fn go_module_and_package_have_their_final_names() {
 fn ada_crate_has_its_final_name_and_fixed_fields() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     if !root.join("ada").is_dir() {
-        println!("SKIPPED: ada/ is not in this package");
+        println!("ada/ is not in this package: no check");
         return;
     }
     let toml = fs::read_to_string(root.join("ada/alire.toml")).expect("ada/alire.toml is readable");

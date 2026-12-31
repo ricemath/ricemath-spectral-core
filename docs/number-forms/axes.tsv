@@ -1,0 +1,7 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+fftn_scratch_len	-	-	-	-	-			no real number
+fftn	yes	native	yes	-	-			ratio and integer: the generator does not convert complex structures
+fftfreq	yes	native	-	-	-		0.5, &mut [0.0; 5]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: to do
+rfftfreq	yes	native	-	-	-		4, 0.5, &mut [0.0; 3]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: to do
+fftshift	-	-	-	-	-			no real number
+ifftshift	-	-	-	-	-			no real number

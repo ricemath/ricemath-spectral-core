@@ -570,3 +570,8 @@ pub fn irfftn_u<T: Float>(
         out_std_dev.iter().copied().chain(out.iter().copied()),
     )
 }
+
+#[rustfmt::skip]
+#[path = "generated/realn.rs"]
+mod forms;
+pub use forms::*;

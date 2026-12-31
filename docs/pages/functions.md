@@ -93,6 +93,12 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 - `Float`: the sealed trait for `f32` and `f64`.
 - `Error`: `InvalidInput { name, reason }`, `Length { name, expected, found }`, `Overflow { function }` and `Write`.
 
+## Number types
+
+A function `name` takes `f64`. The `name_f32` form takes `f32` and rounds once. The `name_u` form takes measured numbers. The `name_ratio` form takes integers or exact ratios.
+
+For example, with backward normalization, `rfft` on `[1, 2, 3, 4]`, the `f32` form on `[1_f32, 2, 3, 4]`, `rfft_u` with zero standard deviations, and `rfft_ratio` on `[1_i64, 2, 3, 4]` each give `[10+0i, -2+2i, -2+0i]`. A ratio result is exact when the function has a supported formula made from exact arithmetic; its formula is listed in the number-form table. Otherwise, the input ratios round once to `f64` before the function runs. Fourier results use sine and cosine. A 64-bit integer that `f64` cannot hold gives an error. The complete list is `docs/number-forms.tsv`.
+
 ## Plain definition and uncertainty
 
 ### dft_direct
