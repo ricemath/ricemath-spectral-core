@@ -12,7 +12,7 @@ from pathlib import Path
 EXCEPTIONS: dict[str, str] = {}
 
 
-def rust_names(text: str) -> set[str]:
+def rust_names(text: str, generated: set[str] | None = None) -> set[str]:
     """Return the public lower-case names re-exported by lib.rs."""
     names = set()
     pattern = r"^pub use [^{;]*\{([^}]*)\};|^pub use [\w:]+::(\w+);"
@@ -20,7 +20,7 @@ def rust_names(text: str) -> set[str]:
         for n in re.split(r"[,\s]+", m.group(1) or m.group(2)):
             if n and n[0].islower():
                 names.add(n)
-    return names
+    return names - (generated or set())
 
 
 def ada_heads(text: str) -> set[str]:
@@ -33,7 +33,12 @@ def ada_heads(text: str) -> set[str]:
 
 def main() -> int:
     """Compare the Rust list with the Ada page; return the exit code."""
-    names = rust_names(Path("src/lib.rs").read_text(encoding="utf-8"))
+    generated = {
+        name
+        for path in Path("src/generated").glob("*.rs")
+        for name in re.findall(r"^pub fn (\w+(?:_f32|_ratio))\b", path.read_text(), re.MULTILINE)
+    }
+    names = rust_names(Path("src/lib.rs").read_text(encoding="utf-8"), generated)
     heads = ada_heads(Path("docs/ada.md").read_text(encoding="utf-8"))
     missing = [
         n

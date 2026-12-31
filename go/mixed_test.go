@@ -412,7 +412,8 @@ var goFunctions = map[string]any{
 // pendingPorts are Rust functions that have no Go port yet. The list is empty.
 var pendingPorts = map[string]bool{}
 
-// rustFunctionNames reads the function names of the pub use lines of src/lib.rs.
+// rustFunctionNames reads the hand-written function exports of src/lib.rs.
+// Generated _f32 and _ratio forms reuse the plain function's Go port.
 func rustFunctionNames(t *testing.T) []string {
 	t.Helper()
 	text, err := os.ReadFile("../src/lib.rs")
@@ -422,7 +423,8 @@ func rustFunctionNames(t *testing.T) []string {
 	var names []string
 	for _, m := range regexp.MustCompile(`(?s)pub use \w+::(\{[^}]*\}|\w+);`).FindAllStringSubmatch(string(text), -1) {
 		for _, name := range strings.Split(strings.Trim(m[1], "{}"), ",") {
-			if name = strings.TrimSpace(name); name != "" && !rustTypes[name] {
+			if name = strings.TrimSpace(name); name != "" && !rustTypes[name] &&
+				!strings.HasSuffix(name, "_f32") && !strings.HasSuffix(name, "_ratio") {
 				names = append(names, name)
 			}
 		}
