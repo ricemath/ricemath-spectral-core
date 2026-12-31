@@ -15,7 +15,9 @@ fn find_named(dir: &Path, found: &mut Vec<PathBuf>) {
     };
     for entry in entries.flatten() {
         let path = entry.path();
-        if path.is_dir() {
+        // The file type of an entry does not follow a symbolic link: a link to a parent folder
+        // (a wine drive, for example) would otherwise make the walk endless.
+        if entry.file_type().is_ok_and(|t| t.is_dir()) {
             find_named(&path, found);
         } else if path.file_name().is_some_and(|n| n == SHORT_NAME) {
             found.push(path);
