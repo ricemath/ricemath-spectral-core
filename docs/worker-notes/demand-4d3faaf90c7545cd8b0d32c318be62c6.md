@@ -5,3 +5,4 @@ I will run focused tests, formatting, Clippy, and the lint checker.
 The baseline has six exceptions. Two are required float roundings. I will replace the example's test-only reader with checked parsing and keep fixtures unchanged.
 The new reader tests first failed because the reader was missing. I added checked parsing and removed both example exceptions. Focused tests and Clippy are running.
 The reader tests pass and the report hash is unchanged. Clippy requested an equality assertion in one new test; I corrected it. I will convert the XLL include fragments to private headers to remove its two exceptions.
+The XLL lint failed on both .c includes without suppression, as expected. Both fragments are now guarded headers. The baseline is down from six to two required rounding exceptions. The declared gate and workspace tests are running.
