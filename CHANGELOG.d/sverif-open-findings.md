@@ -1,0 +1,3 @@
+- Tighten the cgo agreement limit from twice the oracle limit to the oracle limit. The existing fixture replay still passes for both float widths.
+- Compare cgo DFT bits with a separate native C process on generated fresh points. Check ctypes overflow and reachable C error statuses, with their classes and argument names.
+- Add fresh FFT and real FFT replay and core error checks for the existing PyO3 surface. Record the remaining verification limits without a new grade.

@@ -37,3 +37,45 @@ TEXT: F4 (grade B), D7.4 and D7.11. No ignored test to turn on. Give every spec 
 CRITERIA:
 1. Given each spec, when the tolerance audit runs, then every validation entry has an explicit limit and no test constant exceeds it (tests/sverif.rs, spec_tolerance_audit).
 2. Given a cargo-mutants outcome file for one module, when it is read, then the report states the caught and missed counts and names each missed mutant.
+
+## Open-finding repair record
+
+This record supplements the work packets above. It does not change their plans.
+The commands below are focused checks. The merge tests own the full gate.
+No grade is assigned here.
+
+| Finding | State | Proof or reason |
+|---|---|---|
+| F1 | repaired | `mw-test --full tests/sverif.rs`: `cgo_exports_the_whole_c_header` passes without ignore. |
+| F2 | repaired | The earlier C example and smoke repair remains in `capi/tests/`. This run adds no C API function. |
+| F3 | repaired | `mw-test --full tests/sverif.rs`: `a_result_beyond_the_float_range_is_an_error` passes without ignore. |
+| F4 | open | The rows below state each remaining proof limit. Passing the focused tests does not close the parent finding. |
+| F5 | repaired | `mw-test --full tests/sverif.rs`: `error_write_can_be_reached_from_a_public_call` checks the three-variant Rust enum and a public Length error. No writer call is claimed. |
+| F6 | repaired | The prior workspace-boundary repair remains in the package replay. Its recorded proof is `tests/package_tested_as_shipped.rs::local_temporary_directory_is_isolated`. The full gate is reserved for merge tests. |
+| D4.20 | repaired | The existing `polar_sampling_remainder` test passes in `mw-test --full tests/sverif.rs`. |
+| D4.21 | repaired | The existing `scratch_contents_do_not_change_fourier_or_real_transform_bits` test passes in `mw-test --full tests/sverif.rs`. |
+| D4.22 | repaired | The existing `native_wasm_bits` test passes in `mw-test --full tests/sverif.rs`. This run does not claim a new wasm execution. |
+| D5.4 | open | Cannot close with the existing public calls alone. The source audit and hostile-call tests check the unwind boundary, but do not induce an internal panic. A panic injection test is still needed. |
+| D5.5 | open | Cannot close with the existing C fresh-family replay alone. It covers DFT and real transforms. Fresh rfft and polar C replays are still needed. |
+| D5.7 | open | Cannot close with the current raw wasm error replay alone. It covers DFT for both float widths. Other families remain to be checked. |
+| D5.8 | open | Cannot close with the current raw wasm fixture replay alone. It covers DFT. Other families remain to be checked. |
+| D5.11 | open | A public Go Write producer cannot be supplied by the Rust core: the core has no writer argument and its enum has three variants. `go/errors_test.go::TestTypedErrorsForFloat32AndFloat64` covers the reachable errors and the legacy Go Write type separately. The four-producer claim is unavailable. |
+| D5.15 | open | A short Go slice gives C status 2, not status 4. `ptr` returns nil only for an empty slice, whose C length is also zero. Safe public wrappers cannot express a null pointer with positive length. `go/cgo/spectralcorecgo_test.go::TestCgoErrorTableForNaNZeroLengthOverflowAndShortOutput` passes for statuses 1 to 3. Status 4 remains a formatted error if the boundary ever supplies it. No synthetic status is called an induced C error. |
+| D5.16 | repaired | `go test ./cgo -count=1` from `go/` passes. `TestFreshDftBitsMatchNativeC` builds `go/cgo/testdata/native_bits.c` and runs it in a separate process. Every fresh DFT component has the same bits through C and cgo, for f32 and f64, both directions and all norms. |
+| D5.18 | repaired | `PYTHONPATH=python python3 -m unittest python.tests.test_package` passes. `ErrorTable.test_cross_binding_errors` checks the public overflow class, kind and name. `ErrorTable.test_c_status_matrix` induces C statuses 1, 2, 3 and 4, then checks their Python mapping. Status 5 is an internal unwind boundary, not a fourth Rust variant. No public Python call has a caller-owned output buffer or a null pointer argument. |
+| D5.22 | open | Cannot close with the merged PyO3 surface alone. It registers fft, rfft, irfft, next_fast_len and fftfreq. `python/pyo3/tests/replay.rs::fresh_points_and_error_matrix` adds fresh FFT and rFFT replay at 16 epsilon times scale, plus all three reachable core error classes and names. The other transform families are not registered. Full surface support still needs implementation. |
+| D6.6 | open | Cannot close offline with the source files in this repository. The register still marks the named Fourier and cosine papers as unread. Permitted public sources must be supplied through the input flow before they can be read and cited with locators. No unread citation is marked read. |
+| D6.7 | open | Cannot replace the remaining gaps with paid-standard reasons: these gaps concern unread papers or an unnamed source. Such a replacement would be false. The gap lists remain unchanged pending read sources. |
+| D6.8 | open | Cannot close with the selected-page wording tests alone. `mw-test --full tests/user_pages.rs` passes, but no complete corpus wording and permitted-name audit is implemented. |
+| D6.12 | open | Cannot close with the selected-page tests alone. A function-by-function and error-map audit of all binding pages remains to be written. |
+| D7.4 | open | Cannot close with the three-family `spec_tolerance_audit` alone. It passes for Hartley, MDCT and Walsh. Other spec validation entries still lack explicit numeric limits with reasons and a matching test audit. |
+| D7.11 | open | Cannot close without mutation evidence. No cargo-mutants outcome file is present or produced by this run. A tool request must run the campaign before caught and missed counts can be stated. No mutation score is invented. |
+| D7.12 | partly repaired | `cgo_agreement_does_not_double_the_oracle_limit` failed before the repair and passes after it. `go test ./cgo -count=1` also passes with the agreement multiplier reduced from two to one. This closes the doubled-limit counterexample. A complete audit of all binding families against all Rust spec limits remains open with D7.4. |
+
+The C and cgo bit test checks the same DFT family as the existing native
+C-to-Rust bit test. It uses generated fresh inputs, not copied expected bits.
+The native C program prints its own results. It does not create a fixture file.
+
+The Python overflow input is the maximum value of C size_t. The signed integer
+maximum can still have a valid next fast length in the C result type. It is not
+a reliable C overflow input.

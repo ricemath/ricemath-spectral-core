@@ -3730,3 +3730,33 @@ fn cgo_agreement_does_not_double_the_oracle_limit() {
         "the cgo agreement limit must not exceed the oracle limit"
     );
 }
+
+#[test]
+fn open_findings_have_proof_or_a_specific_remaining_limit() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("docs/sverif").is_dir() {
+        return;
+    }
+    let text = std::fs::read_to_string(root.join("docs/sverif/followups.md")).unwrap();
+    let record = text.split_once("## Open-finding repair record").unwrap().1;
+    for id in [
+        "F1", "F2", "F3", "F4", "F5", "F6", "D4.20", "D4.21", "D4.22", "D5.4", "D5.5", "D5.7",
+        "D5.8", "D5.11", "D5.15", "D5.16", "D5.18", "D5.22", "D6.6", "D6.7", "D6.8", "D6.12",
+        "D7.4", "D7.11", "D7.12",
+    ] {
+        let prefix = format!("| {id} | ");
+        let row = record
+            .lines()
+            .find(|line| line.starts_with(&prefix))
+            .unwrap();
+        let fields: Vec<&str> = row.split('|').map(str::trim).collect();
+        assert!(
+            ["repaired", "open", "partly repaired"].contains(&fields[2]),
+            "{id}: missing status"
+        );
+        assert!(fields[3].len() > 60, "{id}: missing proof or reason");
+        if fields[2] == "repaired" && id != "F2" {
+            assert!(fields[3].contains('`'), "{id}: missing proof reference");
+        }
+    }
+}
