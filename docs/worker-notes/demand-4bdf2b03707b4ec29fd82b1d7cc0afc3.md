@@ -1,1 +1,2 @@
 start: read AGENTS.md, inspect python pkg, write functions.json, questions.tsv, check tool, gate step
+built capi; listing public fns; next: write functions.json + questions + tool + gate step
