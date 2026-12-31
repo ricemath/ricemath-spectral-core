@@ -1,0 +1,1 @@
+- Assistant descriptions: docs/assistant/functions.json (23 functions) and questions.tsv (35), checked by tools/check_assistant.py in a gate step; the file is packaged as assistant.json; test python/tests/test_package.py AssistantFile.

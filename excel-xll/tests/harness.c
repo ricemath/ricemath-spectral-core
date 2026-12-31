@@ -2,7 +2,7 @@
  * Console harness for the XLL. It plays the part of Excel: it exports MdCallBack12, loads the
  * XLL, runs xlAutoOpen and calls each function through GetProcAddress.
  * Usage: harness.exe <xll> [<fixture results file> [<fixture folder>]]
- * The results file is replayed through the UDFs (replay.c).
+ * The results file is replayed through the UDFs (replay.h).
  */
 #include <math.h>
 #include <stdint.h>
@@ -322,8 +322,8 @@ static void test_scratch_len(HMODULE dll)
     check(is_err(f(&n), xlerrNum), "fft_scratch_len: above 2^53 is #NUM!");
 }
 
-#include "replay.c" // NOLINT(bugprone-suspicious-include): the replay is one unit with this harness
-#include "docs.c"   // NOLINT(bugprone-suspicious-include): the document check is one unit with this harness
+#include "replay.h"
+#include "docs.h"
 
 /* ---- the UDFs of part 2: the C bits for one valid input each ---- */
 
