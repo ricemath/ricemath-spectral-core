@@ -12,3 +12,5 @@ Existing module and fixture tests passed. Bibliography and specification checks 
 Clippy exposed unused buffers in ten generated ratio tests. Per task step 3, those forms are now disabled with reasons; rfft_ratio and rfftn_ratio remain. Added output-bit, exact-input, and coverage-filter tests.
 
 Clippy, Ruff, lint standard v1, Ada coverage, and fixture integrity checks passed. Numerical tests now compare odd/even lengths and both multidimensional axis orders. Repository-only checks are in the existing package-excluded test file.
+
+Final focused tests passed: number forms, generated forms, language coverage, plain API bits, edge inputs, API names and doc examples. Format, Clippy, Ruff, lint checks, bibliography, specs and fixtures passed. Whole gate remains reserved for merge tests.
