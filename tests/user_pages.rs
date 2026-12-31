@@ -151,7 +151,7 @@ fn binding_pages_cover_functions_and_error_maps() {
     let c = read("docs/c-api.md");
     let header = read("capi/include/ricemath_spectral_core.h");
     for name in header.split("rm_spectralcore_").skip(1) {
-        let Some((name, _)) = name.split_once("(") else {
+        let Some((name, _)) = name.split_once('(') else {
             continue;
         };
         if name.contains(char::is_whitespace) || name.ends_with("_f32") {
@@ -193,6 +193,10 @@ fn binding_pages_cover_functions_and_error_maps() {
             .trim_matches('\'');
         assert!(page.contains(name), "wasm page lacks {name}");
     }
+}
+
+#[test]
+fn go_binding_pages_cover_functions_and_error_maps() {
     let source = read("go/README.md");
     let detail = read("docs/go.md");
     for name in [
