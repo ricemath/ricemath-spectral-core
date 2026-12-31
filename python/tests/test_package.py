@@ -124,7 +124,7 @@ class Replay(unittest.TestCase):
 
 
 class Coverage(unittest.TestCase):
-    """Given each function of the C library, then a Python function has hints and a docstring."""
+    """Each C function has a typed Python call or a documented number-form reason."""
 
     def test_coverage(self) -> None:
         header = (ROOT / "capi/include/ricemath_spectral_core.h").read_text()
