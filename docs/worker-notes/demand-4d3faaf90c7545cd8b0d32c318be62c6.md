@@ -20,3 +20,4 @@ The gate continues at: Excel: eslint (typescript-eslint strict) and prettier --c
 The gate passed 222 shipped-crate tests, validation-report equality, no_std tests, and docs. It stopped at Excel because the native Node binary lacks TypeScript support. I will check the existing Node choices without changing code or checks.
 The gate retry uses the installed TypeScript-capable Node and continues at: Lint of the other languages (tools/lint.sh).
 The gate retry uses the installed TypeScript-capable Node and continues at: C lint v1.
+The gate retry uses the installed TypeScript-capable Node and continues at: Python wheel: the licence files and NOTICE of the wheel equal the root files.
