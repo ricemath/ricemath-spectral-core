@@ -1,1 +1,0 @@
-Plan: write tools/check_exact_numbers.py, scope, gate step, AGENTS lines, changelog.
