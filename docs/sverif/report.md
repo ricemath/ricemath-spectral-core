@@ -666,7 +666,7 @@ times row scale. The full spec and binding tolerance audit remains open.
 
 Focused results for these changes:
 
-- Root checks: 71 verification tests, 10 page tests and 3 polar tests pass.
+- Root checks: 71 verification tests, 10 page tests and 4 polar tests pass.
 - C checks: 22 export tests and the induced-panic unit test pass.
 - Raw wasm checks: 12 tests pass. The existing wasm replay passes 313 groups.
 - PyO3 checks: all 3 replay tests pass with the interpreter library directory
@@ -690,3 +690,22 @@ These are unfinished repairs. The unreachable Go writer and safe-slice
 null-pointer cases retain their specific API reasons. The unread-paper
 findings remain open as required. No full gate was run in this session;
 merge tests must establish its exit status and final GATE GREEN line.
+
+
+### Polar mutation evidence
+
+The completed initial campaign tested 62 mutants in `src/uncertainty.rs`.
+It caught 53, missed 2 and found 7 unviable. No mutant timed out.
+The missed names were:
+
+- `src/uncertainty.rs:85:36: replace + with - in polar`.
+- `src/uncertainty.rs:97:28: replace > with >= in polar`.
+
+The first replaces the largest covariance eigenvalue by the smaller one.
+The anisotropic and correlated boundary test catches it. The second can
+return negative zero from the square root for negative-zero variance
+components. The new positive-zero bit test checks the existing canonical
+zero result. A separate campaign reruns these two sites with the added
+tests. The generated `mutation.json` records both campaigns.
+This is evidence for polar. The requested faults in FFT, rFFT, real
+transforms and shifts remain outside this campaign.
