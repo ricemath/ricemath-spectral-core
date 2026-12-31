@@ -28,6 +28,7 @@ for target in wasm32-unknown-unknown thumbv7em-none-eabihf; do
 done
 PWD_GATE="$PWD"
 export CARGO_NET_OFFLINE=true
+export RICEMATH_REPO_TESTS=1
 J="-j 2"
 
 step() { printf '\n== %s\n' "$*"; }
