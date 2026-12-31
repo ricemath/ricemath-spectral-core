@@ -1,0 +1,2 @@
+- Add four task guides with a question index and checked Rust and Python examples.
+- Check that wrong example results fail and skip guide checks in the unpacked crate.
