@@ -15,10 +15,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def run():
+def run() -> subprocess.CompletedProcess[str]:
     """Run the focused verification tests and return their direct process output."""
     return subprocess.run(
-        ["mw-test", "--full", "tests/sverif.rs"],
+        ["/usr/bin/env", "mw-test", "--full", "tests/sverif.rs"],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -27,7 +27,7 @@ def run():
     )
 
 
-def main():
+def main() -> None:
     """Record the actual catches and restore every changed source."""
     baseline = run()
     if baseline.returncode:
@@ -105,10 +105,10 @@ def main():
     destination = ROOT / "docs/sverif/defining-faults.json"
     destination.write_text(json.dumps(report, indent=2) + "\n")
     if any(record["outcome"] != "caught" for record in records):
-        raise SystemExit("One or more definition faults are unproved")
+        raise SystemExit(1)
 
 
-def check():
+def check() -> None:
     """Check generated catches against the exact current source files."""
     report = json.loads((ROOT / "docs/sverif/defining-faults.json").read_text())
     assert report["baseline"] == report["restored"] == "passed"
@@ -127,7 +127,8 @@ def check():
         assert (
             record["source_sha256"] == hashlib.sha256(source.read_bytes()).hexdigest()
         )
-        assert record["outcome"] == "caught" and record["failing_tests"]
+        assert record["outcome"] == "caught"
+        assert record["failing_tests"]
     print("definition faults: 5 caught, current source verified")
 
 
