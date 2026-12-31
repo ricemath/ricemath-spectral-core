@@ -5,6 +5,7 @@ The caller supplies the module, tables and machine epsilon as globals.
 
 import math
 import struct
+from itertools import chain, starmap
 
 m = globals()["m"]
 fresh = globals()["fresh"]
@@ -18,7 +19,7 @@ def real(s):
 
 def complex_list(s):
     v = real(s)
-    return [complex(a, b) for a, b in zip(v[::2], v[1::2], strict=True)]
+    return list(starmap(complex, zip(v[::2], v[1::2], strict=True)))
 
 
 def flat(v):
@@ -32,7 +33,7 @@ def check(actual, expected, limit):
 
 counts = {}
 for row in fresh.splitlines()[2:]:
-    family, text, expected, upstream, scale = row.split("\t")
+    family, text, expected, _upstream, scale = row.split("\t")
     args = text.split(";")
     factor = 16
     if family == "dft":
@@ -71,7 +72,7 @@ for row in trig.splitlines()[2:]:
     family, text, error, expected, scale = row.split("\t")
     if error:
         continue
-    norm, order, samples, extra, length = text.split(";")
+    norm, order, samples, extra, _length = text.split(";")
     x = real(samples)
     if family == "hartley_u":
         value, spread = m.hartley(x, norm, std_dev=real(extra))
@@ -110,23 +111,23 @@ for fn, args, real_in, complex_out in cases:
     plain = fn(data, *args)
     value, uncertainty = fn(data, *args, std_dev=sd)
     assert [struct.pack("dd", z.real, z.imag) for z in plain] == [struct.pack("dd", z.real, z.imag) for z in value]
-    expected = [[0.0, 0.0, 0.0] if complex_out else 0.0 for _ in plain]
+    expected = [0.0] * (len(plain) * (3 if complex_out else 1))
     for j in range(4):
         for component in (0,) if real_in else (0, 1):
-            basis = [0.0] * 4
+            basis: list[float | complex] = [0.0] * 4
             basis[j] = 1.0 if component == 0 else 1j
             response = fn(basis, *args)
             variance = (sigma[j] * (1 if component == 0 else 0.5)) ** 2
             for k, z in enumerate(response):
                 if complex_out:
-                    expected[k][0] += z.real**2 * variance
-                    expected[k][1] += z.imag**2 * variance
-                    expected[k][2] += z.real * z.imag * variance
+                    expected[3 * k] += z.real**2 * variance
+                    expected[3 * k + 1] += z.imag**2 * variance
+                    expected[3 * k + 2] += z.real * z.imag * variance
                 else:
                     expected[k] += z**2 * variance
     if complex_out:
         check(
-            [p for v in uncertainty for p in v], [p for v in expected for p in v], 48 * eps * max(1.0, sum(sigma) ** 2)
+            list(chain.from_iterable(uncertainty)), expected, 48 * eps * max(1.0, sum(sigma) ** 2)
         )
     else:
         check(uncertainty, list(map(math.sqrt, expected)), 48 * eps * max(1.0, sum(sigma)))
@@ -141,7 +142,7 @@ for norm in ("backward", "forward", "ortho"):
     check(m.irfftn(m.rfftn(x, [2, 2], [0, 1], norm), [2, 2], [0, 1], norm), x, 16 * eps * sum(map(abs, x)))
 assert m.ifftshift(m.fftshift(x, [2, 2], [0, 1]), [2, 2], [0, 1]) == x
 
-for call, name in [
+for call, name in (
     (lambda: m.real_transform(x, "bad"), "kind"),
     (lambda: m.walsh_hadamard(x, "bad"), "order"),
     (lambda: m.fftn(x, [2, 2], [0, 0]), "axes"),
@@ -149,7 +150,7 @@ for call, name in [
     (lambda: m.mdct(x, []), "window"),
     (lambda: m.rfftfreq(4, 0.0), "spacing"),
     (lambda: m.hartley([float("nan")]), "x"),
-]:
+):
     try:
         call()
     except m.SpectralError as error:
