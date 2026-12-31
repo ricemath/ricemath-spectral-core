@@ -6,10 +6,9 @@ import ctypes
 import os
 from collections.abc import Iterable, Sequence
 from contextvars import ContextVar
-from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, NamedTuple, cast
 
 KINDS = ("invalid-input", "length", "overflow", "null-pointer", "internal")
 DIRECTIONS = ("forward", "inverse")
@@ -83,8 +82,7 @@ class Ratio(ctypes.Structure):
     _fields_ = [("num", ctypes.c_int64), ("den", ctypes.c_int64)]
 
 
-@dataclass(frozen=True)
-class NumberForm:
+class NumberForm(NamedTuple):
     small: bool = False
     ratios: Sequence[int | Fraction] | None = None
 

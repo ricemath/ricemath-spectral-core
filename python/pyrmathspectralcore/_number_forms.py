@@ -5,175 +5,418 @@
 from __future__ import annotations
 
 import sys
-
 from collections.abc import Sequence
+from typing import cast
 
-from . import ComplexResult, Polar, RealResult, StdDev
-
-from . import _dispatch
-
+from . import ComplexResult, Polar, RealResult, StdDev, _dispatch
 from ._dispatch import ComplexInput, RealInput
 
-FORMS = {'fftn': ('native', '-', '-'), 'fftfreq': ('native', '-', '-'), 'rfftfreq': ('native', '-', '-'), 'real_transform': ('native', '-', '-'), 'inverse_real_transform': ('native', '-', '-'), 'dft_direct': ('native', '-', '-'), 'fft': ('native', '-', '-'), 'rfft': ('native', 'rounded', 'yes'), 'irfft': ('native', '-', '-'), 'transform_axes': ('native', '-', '-'), 'fft_batch': ('native', '-', '-'), 'rfftn': ('native', 'rounded', 'yes'), 'irfftn': ('native', '-', '-'), 'hartley': ('native', '-', '-'), 'inverse_hartley': ('native', '-', '-'), 'mdct': ('native', '-', '-'), 'imdct': ('native', '-', '-'), 'walsh_hadamard': ('native', '-', '-'), 'inverse_walsh_hadamard': ('native', '-', '-'), 'polar': ('native', '-', '-')}
+FORMS: dict[str, tuple[str, str, str]] = {
+    'fftn': ('native', '-', '-'),
+    'fftfreq': ('native', '-', '-'),
+    'rfftfreq': ('native', '-', '-'),
+    'real_transform': ('native', '-', '-'),
+    'inverse_real_transform': ('native', '-', '-'),
+    'dft_direct': ('native', '-', '-'),
+    'fft': ('native', '-', '-'),
+    'rfft': ('native', 'rounded', 'yes'),
+    'irfft': ('native', '-', '-'),
+    'transform_axes': ('native', '-', '-'),
+    'fft_batch': ('native', '-', '-'),
+    'rfftn': ('native', 'rounded', 'yes'),
+    'irfftn': ('native', '-', '-'),
+    'hartley': ('native', '-', '-'),
+    'inverse_hartley': ('native', '-', '-'),
+    'mdct': ('native', '-', '-'),
+    'imdct': ('native', '-', '-'),
+    'walsh_hadamard': ('native', '-', '-'),
+    'inverse_walsh_hadamard': ('native', '-', '-'),
+    'polar': ('native', '-', '-'),
+}
 
 _originals = {name: getattr(sys.modules[__package__], name) for name in FORMS}
 
-def fftn(x: Sequence[ComplexInput], shape: Sequence[int], axes: Sequence[int], direction: str='forward', norm: str='backward', *, std_dev: StdDev | None=None) -> ComplexResult:
+def fftn(
+    x: Sequence[ComplexInput],
+    shape: Sequence[int],
+    axes: Sequence[int],
+    direction: str='forward',
+    norm: str='backward',
+    *,
+    std_dev: StdDev | None=None,
+) -> ComplexResult:
 
-    'Fourier transform along some axes of an N-d array in C order.\n\n``x`` has ``prod(shape)`` samples in any unit; the output has the same unit.\n\n>>> fftn([1, 2, 3, 4], [2, 2], [0, 1])\n[(10+0j), (-2+0j), (-4+0j), 0j]'
+    """Fourier transform along some axes of an N-d array in C order.
+    
+    ``x`` has ``prod(shape)`` samples in any unit; the output has the same unit.
+    
+    >>> fftn([1, 2, 3, 4], [2, 2], [0, 1])
+    [(10+0j), (-2+0j), (-4+0j), 0j]
+    """
 
     with _dispatch.select('fftn', {'x': x, 'std_dev': std_dev}, FORMS['fftn']):
 
-        return _originals['fftn'](x, shape, axes, direction, norm, std_dev=std_dev)
+        return cast(ComplexResult, _originals['fftn'](x, shape, axes, direction, norm, std_dev=std_dev))
 
-def fftfreq(n: int, spacing: RealInput=1.0) -> list[float]:
+def fftfreq(
+    n: int,
+    spacing: RealInput=1.0,
+) -> list[float]:
 
-    'The ``n`` sample frequencies of a transform, in 1 / (unit of ``spacing``).\n\n>>> fftfreq(4)\n[0.0, 0.25, -0.5, -0.25]'
+    """The ``n`` sample frequencies of a transform, in 1 / (unit of ``spacing``).
+    
+    >>> fftfreq(4)
+    [0.0, 0.25, -0.5, -0.25]
+    """
 
     with _dispatch.select('fftfreq', {'spacing': spacing}, FORMS['fftfreq']):
 
-        return _originals['fftfreq'](n, spacing)
+        return cast(list[float], _originals['fftfreq'](n, spacing))
 
-def rfftfreq(n: int, spacing: RealInput=1.0) -> list[float]:
+def rfftfreq(
+    n: int,
+    spacing: RealInput=1.0,
+) -> list[float]:
 
-    'The ``n // 2 + 1`` frequencies of :func:`rfft` of ``n`` samples, in 1 / (unit of ``spacing``).\n\n>>> rfftfreq(4)\n[0.0, 0.25, 0.5]'
+    """The ``n // 2 + 1`` frequencies of :func:`rfft` of ``n`` samples, in 1 / (unit of ``spacing``).
+    
+    >>> rfftfreq(4)
+    [0.0, 0.25, 0.5]
+    """
 
     with _dispatch.select('rfftfreq', {'spacing': spacing}, FORMS['rfftfreq']):
 
-        return _originals['rfftfreq'](n, spacing)
+        return cast(list[float], _originals['rfftfreq'](n, spacing))
 
-def real_transform(x: Sequence[RealInput], kind: str, norm: str='backward', *, std_dev: StdDev | None=None) -> RealResult:
+def real_transform(
+    x: Sequence[RealInput],
+    kind: str,
+    norm: str='backward',
+    *,
+    std_dev: StdDev | None=None,
+) -> RealResult:
 
-    'Cosine or sine transform. ``kind`` is ``"dct1"`` to ``"dct8"`` or ``"dst1"`` to ``"dst8"``.\n\nTypes 5 to 8 use the defining sum, so their cost grows with the square of the length.\n\n``x`` is in any unit; the output has the same unit. With ``std_dev`` (in the unit of ``x``)\nthe call returns ``(value, std_dev_out)``.\n\n>>> [round(v, 6) for v in real_transform([1, 2, 3], "dct2")]\n[12.0, -3.464102, 0.0]'
+    """Cosine or sine transform. ``kind`` is ``"dct1"`` to ``"dct8"`` or ``"dst1"`` to ``"dst8"``.
+    
+    Types 5 to 8 use the defining sum, so their cost grows with the square of the length.
+    
+    ``x`` is in any unit; the output has the same unit. With ``std_dev`` (in the unit of ``x``)
+    the call returns ``(value, std_dev_out)``.
+    
+    >>> [round(v, 6) for v in real_transform([1, 2, 3], "dct2")]
+    [12.0, -3.464102, 0.0]
+    """
 
     with _dispatch.select('real_transform', {'x': x, 'std_dev': std_dev}, FORMS['real_transform']):
 
-        return _originals['real_transform'](x, kind, norm, std_dev=std_dev)
+        return cast(RealResult, _originals['real_transform'](x, kind, norm, std_dev=std_dev))
 
-def inverse_real_transform(x: Sequence[RealInput], kind: str, norm: str='backward') -> list[float]:
+def inverse_real_transform(
+    x: Sequence[RealInput],
+    kind: str,
+    norm: str='backward',
+) -> list[float]:
 
-    'Inverse of :func:`real_transform` for the same ``kind`` and ``norm``.\n\n``x`` is in any unit; the output has the same unit.\n\n>>> [round(v, 9) for v in inverse_real_transform(real_transform([1, 2, 3], "dct2"), "dct2")]\n[1.0, 2.0, 3.0]'
+    """Inverse of :func:`real_transform` for the same ``kind`` and ``norm``.
+    
+    ``x`` is in any unit; the output has the same unit.
+    
+    >>> [round(v, 9) for v in inverse_real_transform(real_transform([1, 2, 3], "dct2"), "dct2")]
+    [1.0, 2.0, 3.0]
+    """
 
     with _dispatch.select('inverse_real_transform', {'x': x}, FORMS['inverse_real_transform']):
 
-        return _originals['inverse_real_transform'](x, kind, norm)
+        return cast(list[float], _originals['inverse_real_transform'](x, kind, norm))
 
-def dft_direct(x: Sequence[ComplexInput], direction: str='forward', norm: str='backward', *, std_dev: StdDev | None=None) -> ComplexResult:
+def dft_direct(
+    x: Sequence[ComplexInput],
+    direction: str='forward',
+    norm: str='backward',
+    *,
+    std_dev: StdDev | None=None,
+) -> ComplexResult:
 
-    'Discrete Fourier transform by the direct sum, for any length.\n\n``x`` holds samples in any unit; the output has the same unit. ``direction`` is ``"forward"``\nor ``"inverse"``. ``norm`` is ``"backward"``, ``"ortho"`` or ``"forward"`` (numpy rules).\n``std_dev`` is one standard uncertainty for each sample, or one for all, in the unit of ``x``;\nthen the call returns ``(value, variance)``.\n\n>>> [round(abs(v), 6) for v in dft_direct([1, 2, 3, 4])]\n[10.0, 2.828427, 2.0, 2.828427]'
+    """Discrete Fourier transform by the direct sum, for any length.
+    
+    ``x`` holds samples in any unit; the output has the same unit. ``direction`` is ``"forward"``
+    or ``"inverse"``. ``norm`` is ``"backward"``, ``"ortho"`` or ``"forward"`` (numpy rules).
+    ``std_dev`` is one standard uncertainty for each sample, or one for all, in the unit of ``x``;
+    then the call returns ``(value, variance)``.
+    
+    >>> [round(abs(v), 6) for v in dft_direct([1, 2, 3, 4])]
+    [10.0, 2.828427, 2.0, 2.828427]
+    """
 
     with _dispatch.select('dft_direct', {'x': x, 'std_dev': std_dev}, FORMS['dft_direct']):
 
-        return _originals['dft_direct'](x, direction, norm, std_dev=std_dev)
+        return cast(ComplexResult, _originals['dft_direct'](x, direction, norm, std_dev=std_dev))
 
-def fft(x: Sequence[ComplexInput], direction: str='forward', norm: str='backward', *, std_dev: StdDev | None=None) -> ComplexResult:
+def fft(
+    x: Sequence[ComplexInput],
+    direction: str='forward',
+    norm: str='backward',
+    *,
+    std_dev: StdDev | None=None,
+) -> ComplexResult:
 
-    'Fast Fourier transform of any length (numpy conventions).\n\n``x`` holds samples in any unit; the output has the same unit. With ``std_dev`` (one\nstandard uncertainty for each sample, or one for all, in the unit of ``x``) the call returns\n``(value, variance)``. Each variance is ``(var Re y, var Im y, covariance)``; it is exact.\n\n>>> [round(abs(v), 6) for v in fft([1, 2, 3, 4])]\n[10.0, 2.828427, 2.0, 2.828427]'
+    """Fast Fourier transform of any length (numpy conventions).
+    
+    ``x`` holds samples in any unit; the output has the same unit. With ``std_dev`` (one
+    standard uncertainty for each sample, or one for all, in the unit of ``x``) the call returns
+    ``(value, variance)``. Each variance is ``(var Re y, var Im y, covariance)``; it is exact.
+    
+    >>> [round(abs(v), 6) for v in fft([1, 2, 3, 4])]
+    [10.0, 2.828427, 2.0, 2.828427]
+    """
 
     with _dispatch.select('fft', {'x': x, 'std_dev': std_dev}, FORMS['fft']):
 
-        return _originals['fft'](x, direction, norm, std_dev=std_dev)
+        return cast(ComplexResult, _originals['fft'](x, direction, norm, std_dev=std_dev))
 
-def rfft(x: Sequence[RealInput], norm: str='backward', *, std_dev: StdDev | None=None) -> ComplexResult:
+def rfft(
+    x: Sequence[RealInput],
+    norm: str='backward',
+    *,
+    std_dev: StdDev | None=None,
+) -> ComplexResult:
 
-    'Fourier transform of real samples. The output has ``len(x) // 2 + 1`` values.\n\n``x`` is in any unit; the output has the same unit. ``std_dev`` is in the unit of ``x``.\n\n>>> [round(abs(v), 6) for v in rfft([1, 2, 3, 4])]\n[10.0, 2.828427, 2.0]'
+    """Fourier transform of real samples. The output has ``len(x) // 2 + 1`` values.
+    
+    ``x`` is in any unit; the output has the same unit. ``std_dev`` is in the unit of ``x``.
+    
+    >>> [round(abs(v), 6) for v in rfft([1, 2, 3, 4])]
+    [10.0, 2.828427, 2.0]
+    """
 
     with _dispatch.select('rfft', {'x': x, 'std_dev': std_dev}, FORMS['rfft']):
 
-        return _originals['rfft'](x, norm, std_dev=std_dev)
+        return cast(ComplexResult, _originals['rfft'](x, norm, std_dev=std_dev))
 
-def irfft(x: Sequence[ComplexInput], norm: str='backward', n: int | None=None, *, std_dev: StdDev | None=None) -> RealResult:
+def irfft(
+    x: Sequence[ComplexInput],
+    norm: str='backward',
+    n: int | None=None,
+    *,
+    std_dev: StdDev | None=None,
+) -> RealResult:
 
-    'Inverse of :func:`rfft`. The output has ``n`` real values (default ``2 * (len(x) - 1)``).\n\n``x`` is in any unit; the output has the same unit. With ``std_dev`` the call returns\n``(value, std_dev_out)``, one standard uncertainty for each output.\n\n>>> [round(v, 9) for v in irfft([10, -2 + 2j, -2])]\n[1.0, 2.0, 3.0, 4.0]'
+    """Inverse of :func:`rfft`. The output has ``n`` real values (default ``2 * (len(x) - 1)``).
+    
+    ``x`` is in any unit; the output has the same unit. With ``std_dev`` the call returns
+    ``(value, std_dev_out)``, one standard uncertainty for each output.
+    
+    >>> [round(v, 9) for v in irfft([10, -2 + 2j, -2])]
+    [1.0, 2.0, 3.0, 4.0]
+    """
 
     with _dispatch.select('irfft', {'x': x, 'std_dev': std_dev}, FORMS['irfft']):
 
-        return _originals['irfft'](x, norm, n, std_dev=std_dev)
+        return cast(RealResult, _originals['irfft'](x, norm, n, std_dev=std_dev))
 
-def transform_axes(x: Sequence[ComplexInput], shape: Sequence[int], kinds: Sequence[str], norm: str='backward', *, std_dev: StdDev | None=None) -> ComplexResult:
+def transform_axes(
+    x: Sequence[ComplexInput],
+    shape: Sequence[int],
+    kinds: Sequence[str],
+    norm: str='backward',
+    *,
+    std_dev: StdDev | None=None,
+) -> ComplexResult:
 
-    'A different transform on each axis. ``kinds`` has one name for each axis.\n\nA name is ``"none"``, ``"fft"``, ``"ifft"``, ``"dct1"`` to ``"dct4"`` or ``"dst1"`` to\n``"dst4"``. ``x`` is in any unit; the output has the same unit.\n\n>>> transform_axes([1, 2, 3, 4], [2, 2], ["fft", "none"])\n[(4+0j), (6+0j), (-2+0j), (-2+0j)]'
+    """A different transform on each axis. ``kinds`` has one name for each axis.
+    
+    A name is ``"none"``, ``"fft"``, ``"ifft"``, ``"dct1"`` to ``"dct4"`` or ``"dst1"`` to
+    ``"dst4"``. ``x`` is in any unit; the output has the same unit.
+    
+    >>> transform_axes([1, 2, 3, 4], [2, 2], ["fft", "none"])
+    [(4+0j), (6+0j), (-2+0j), (-2+0j)]
+    """
 
     with _dispatch.select('transform_axes', {'x': x, 'std_dev': std_dev}, FORMS['transform_axes']):
 
-        return _originals['transform_axes'](x, shape, kinds, norm, std_dev=std_dev)
+        return cast(ComplexResult, _originals['transform_axes'](x, shape, kinds, norm, std_dev=std_dev))
 
-def fft_batch(x: Sequence[ComplexInput], offsets: Sequence[int], direction: str='forward', norm: str='backward', *, std_dev: StdDev | None=None) -> ComplexResult:
+def fft_batch(
+    x: Sequence[ComplexInput],
+    offsets: Sequence[int],
+    direction: str='forward',
+    norm: str='backward',
+    *,
+    std_dev: StdDev | None=None,
+) -> ComplexResult:
 
-    'Fourier transform of rows of unequal length: row ``i`` is ``x[offsets[i]:offsets[i + 1]]``.\n\n``x`` is in any unit; the output has the same unit.\n\n>>> fft_batch([1, 2, 3], [0, 1, 3])\n[(1+0j), (5+0j), (-1+0j)]'
+    """Fourier transform of rows of unequal length: row ``i`` is ``x[offsets[i]:offsets[i + 1]]``.
+    
+    ``x`` is in any unit; the output has the same unit.
+    
+    >>> fft_batch([1, 2, 3], [0, 1, 3])
+    [(1+0j), (5+0j), (-1+0j)]
+    """
 
     with _dispatch.select('fft_batch', {'x': x, 'std_dev': std_dev}, FORMS['fft_batch']):
 
-        return _originals['fft_batch'](x, offsets, direction, norm, std_dev=std_dev)
+        return cast(ComplexResult, _originals['fft_batch'](x, offsets, direction, norm, std_dev=std_dev))
 
-def rfftn(x: Sequence[RealInput], shape: Sequence[int], axes: Sequence[int], norm: str='backward', *, std_dev: StdDev | None=None) -> ComplexResult:
+def rfftn(
+    x: Sequence[RealInput],
+    shape: Sequence[int],
+    axes: Sequence[int],
+    norm: str='backward',
+    *,
+    std_dev: StdDev | None=None,
+) -> ComplexResult:
 
-    'Fourier transform of real samples of an N-d array in C order, along some axes.\n\n``x`` has ``prod(shape)`` samples in any unit; the output has the same unit. The last of\n``axes`` keeps ``n // 2 + 1`` bins. ``std_dev`` is in the unit of ``x``.\n\n>>> rfftn([1, 2, 3, 4], [2, 2], [0, 1])\n[(10+0j), (-2+0j), (-4+0j), 0j]'
+    """Fourier transform of real samples of an N-d array in C order, along some axes.
+    
+    ``x`` has ``prod(shape)`` samples in any unit; the output has the same unit. The last of
+    ``axes`` keeps ``n // 2 + 1`` bins. ``std_dev`` is in the unit of ``x``.
+    
+    >>> rfftn([1, 2, 3, 4], [2, 2], [0, 1])
+    [(10+0j), (-2+0j), (-4+0j), 0j]
+    """
 
     with _dispatch.select('rfftn', {'x': x, 'std_dev': std_dev}, FORMS['rfftn']):
 
-        return _originals['rfftn'](x, shape, axes, norm, std_dev=std_dev)
+        return cast(ComplexResult, _originals['rfftn'](x, shape, axes, norm, std_dev=std_dev))
 
-def irfftn(x: Sequence[ComplexInput], shape: Sequence[int], axes: Sequence[int], norm: str='backward', *, std_dev: StdDev | None=None) -> RealResult:
+def irfftn(
+    x: Sequence[ComplexInput],
+    shape: Sequence[int],
+    axes: Sequence[int],
+    norm: str='backward',
+    *,
+    std_dev: StdDev | None=None,
+) -> RealResult:
 
-    'Inverse of :func:`rfftn`. ``shape`` is the shape of the real result.\n\n``x`` is in any unit; the output has the same unit. With ``std_dev`` the call returns\n``(value, std_dev_out)``.\n\n>>> irfftn([10, -2, -4, 0], [2, 2], [0, 1])\n[1.0, 2.0, 3.0, 4.0]'
+    """Inverse of :func:`rfftn`. ``shape`` is the shape of the real result.
+    
+    ``x`` is in any unit; the output has the same unit. With ``std_dev`` the call returns
+    ``(value, std_dev_out)``.
+    
+    >>> irfftn([10, -2, -4, 0], [2, 2], [0, 1])
+    [1.0, 2.0, 3.0, 4.0]
+    """
 
     with _dispatch.select('irfftn', {'x': x, 'std_dev': std_dev}, FORMS['irfftn']):
 
-        return _originals['irfftn'](x, shape, axes, norm, std_dev=std_dev)
+        return cast(RealResult, _originals['irfftn'](x, shape, axes, norm, std_dev=std_dev))
 
-def hartley(x: Sequence[RealInput], norm: str='backward', *, std_dev: StdDev | None=None) -> RealResult:
+def hartley(
+    x: Sequence[RealInput],
+    norm: str='backward',
+    *,
+    std_dev: StdDev | None=None,
+) -> RealResult:
 
-    'Discrete Hartley transform: the sum of ``x[j] * (cos(2 pi j k / n) + sin(2 pi j k / n))``.\n\n``x`` is in any unit; the output has the same unit. With ``std_dev`` the call returns\n``(value, std_dev_out)``. The cost grows with the square of the length.\n\n>>> [round(v, 6) for v in hartley([1, 2, 3, 4])]\n[10.0, -4.0, -2.0, 0.0]'
+    """Discrete Hartley transform: the sum of ``x[j] * (cos(2 pi j k / n) + sin(2 pi j k / n))``.
+    
+    ``x`` is in any unit; the output has the same unit. With ``std_dev`` the call returns
+    ``(value, std_dev_out)``. The cost grows with the square of the length.
+    
+    >>> [round(v, 6) for v in hartley([1, 2, 3, 4])]
+    [10.0, -4.0, -2.0, 0.0]
+    """
 
     with _dispatch.select('hartley', {'x': x, 'std_dev': std_dev}, FORMS['hartley']):
 
-        return _originals['hartley'](x, norm, std_dev=std_dev)
+        return cast(RealResult, _originals['hartley'](x, norm, std_dev=std_dev))
 
-def inverse_hartley(x: Sequence[RealInput], norm: str='backward') -> list[float]:
+def inverse_hartley(
+    x: Sequence[RealInput],
+    norm: str='backward',
+) -> list[float]:
 
-    'Inverse of :func:`hartley` for the same ``norm``.\n\n>>> [round(v, 9) for v in inverse_hartley(hartley([1, 2, 3, 4]))]\n[1.0, 2.0, 3.0, 4.0]'
+    """Inverse of :func:`hartley` for the same ``norm``.
+    
+    >>> [round(v, 9) for v in inverse_hartley(hartley([1, 2, 3, 4]))]
+    [1.0, 2.0, 3.0, 4.0]
+    """
 
     with _dispatch.select('inverse_hartley', {'x': x}, FORMS['inverse_hartley']):
 
-        return _originals['inverse_hartley'](x, norm)
+        return cast(list[float], _originals['inverse_hartley'](x, norm))
 
-def mdct(x: Sequence[RealInput], window: Sequence[RealInput]) -> list[float]:
+def mdct(
+    x: Sequence[RealInput],
+    window: Sequence[RealInput],
+) -> list[float]:
 
-    'MDCT of a block of ``2N`` samples. It gives ``N`` coefficients.\n\n``window`` has the same length as ``x``. ``x`` is in any unit; the output has the same unit.\n\n>>> [round(v, 6) for v in mdct([1, 2, 3, 4], [1, 1, 1, 1])]\n[-6.84984, -1.754904]'
+    """MDCT of a block of ``2N`` samples. It gives ``N`` coefficients.
+    
+    ``window`` has the same length as ``x``. ``x`` is in any unit; the output has the same unit.
+    
+    >>> [round(v, 6) for v in mdct([1, 2, 3, 4], [1, 1, 1, 1])]
+    [-6.84984, -1.754904]
+    """
 
     with _dispatch.select('mdct', {'x': x, 'window': window}, FORMS['mdct']):
 
-        return _originals['mdct'](x, window)
+        return cast(list[float], _originals['mdct'](x, window))
 
-def imdct(x: Sequence[RealInput], window: Sequence[RealInput]) -> list[float]:
+def imdct(
+    x: Sequence[RealInput],
+    window: Sequence[RealInput],
+) -> list[float]:
 
-    'Inverse MDCT of ``N`` coefficients. It gives a block of ``2N`` samples.\n\n``window`` has ``2N`` values. Add blocks that overlap by ``N`` to get the signal back.\n\n>>> len(imdct([1, 2], [1, 1, 1, 1]))\n4'
+    """Inverse MDCT of ``N`` coefficients. It gives a block of ``2N`` samples.
+    
+    ``window`` has ``2N`` values. Add blocks that overlap by ``N`` to get the signal back.
+    
+    >>> len(imdct([1, 2], [1, 1, 1, 1]))
+    4
+    """
 
     with _dispatch.select('imdct', {'x': x, 'window': window}, FORMS['imdct']):
 
-        return _originals['imdct'](x, window)
+        return cast(list[float], _originals['imdct'](x, window))
 
-def walsh_hadamard(x: Sequence[RealInput], order: str='natural', norm: str='backward') -> list[float]:
+def walsh_hadamard(
+    x: Sequence[RealInput],
+    order: str='natural',
+    norm: str='backward',
+) -> list[float]:
 
-    'Walsh-Hadamard transform. The length is a power of two. ``order`` is ``"natural"`` or ``"sequency"``.\n\n>>> walsh_hadamard([1, 2, 3, 4])\n[10.0, -2.0, -4.0, 0.0]'
+    """Walsh-Hadamard transform. The length is a power of two. ``order`` is ``"natural"`` or ``"sequency"``.
+    
+    >>> walsh_hadamard([1, 2, 3, 4])
+    [10.0, -2.0, -4.0, 0.0]
+    """
 
     with _dispatch.select('walsh_hadamard', {'x': x}, FORMS['walsh_hadamard']):
 
-        return _originals['walsh_hadamard'](x, order, norm)
+        return cast(list[float], _originals['walsh_hadamard'](x, order, norm))
 
-def inverse_walsh_hadamard(x: Sequence[RealInput], order: str='natural', norm: str='backward') -> list[float]:
+def inverse_walsh_hadamard(
+    x: Sequence[RealInput],
+    order: str='natural',
+    norm: str='backward',
+) -> list[float]:
 
-    'Inverse of :func:`walsh_hadamard` for the same ``order`` and ``norm``.\n\n>>> inverse_walsh_hadamard(walsh_hadamard([1, 2, 3, 4]))\n[1.0, 2.0, 3.0, 4.0]'
+    """Inverse of :func:`walsh_hadamard` for the same ``order`` and ``norm``.
+    
+    >>> inverse_walsh_hadamard(walsh_hadamard([1, 2, 3, 4]))
+    [1.0, 2.0, 3.0, 4.0]
+    """
 
     with _dispatch.select('inverse_walsh_hadamard', {'x': x}, FORMS['inverse_walsh_hadamard']):
 
-        return _originals['inverse_walsh_hadamard'](x, order, norm)
+        return cast(list[float], _originals['inverse_walsh_hadamard'](x, order, norm))
 
-def polar(value: ComplexInput, variance: Sequence[RealInput]) -> Polar:
+def polar(
+    value: ComplexInput,
+    variance: Sequence[RealInput],
+) -> Polar:
 
-    'Amplitude and phase with standard uncertainties from a complex value and its variance.\n\n``variance`` is ``(var Re, var Im, covariance)``, in the square of the unit of ``value``.\nThe first derivative gives the result. A value that is zero within its uncertainty raises\n:class:`SpectralError`.\n\n>>> polar(3 + 4j, (0.0, 0.0, 0.0)).amplitude\n5.0'
+    """Amplitude and phase with standard uncertainties from a complex value and its variance.
+    
+    ``variance`` is ``(var Re, var Im, covariance)``, in the square of the unit of ``value``.
+    The first derivative gives the result. A value that is zero within its uncertainty raises
+    :class:`SpectralError`.
+    
+    >>> polar(3 + 4j, (0.0, 0.0, 0.0)).amplitude
+    5.0
+    """
 
     with _dispatch.select('polar', {'value': value, 'variance': variance}, FORMS['polar']):
 
-        return _originals['polar'](value, variance)
+        return cast(Polar, _originals['polar'](value, variance))
