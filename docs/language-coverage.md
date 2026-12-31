@@ -8,15 +8,11 @@ Each language has each function of the C header in `capi/include/`, under its ow
 | excel | `*_f32` | a cell holds a double: Excel has no 32-bit number type |
 | excel-xll | `*_f32` | a cell holds a double: Excel has no 32-bit number type |
 | python | `*_u` | the name is the plain function with the option `std_dev` |
-| wasm | `*_u` | the name is the plain function with the option `std_dev` |
 | python | `*_f32` | the name is the plain function: a 32-bit array selects the 32-bit form |
-| wasm | `*_f32` | the name is the plain function: a 32-bit array selects the 32-bit form |
 | ada | `*_f32` | the name is the plain function: the type of the array selects the 32-bit form |
 | matlab | `*_f32` | the name is the plain function: a single array selects the 32-bit form |
 | excel | `*_scratch_len` | the work buffer is inside the add-in: a cell has no buffer to size |
 | excel-xll | `*_scratch_len` | the work buffer is inside the add-in: a cell has no buffer to size |
-| wasm | `*_ratio` | the forms of this language come with its own task |
-| wasm | `*_i64` | the forms of this language come with its own task |
 | python | `*_ratio` | the forms of this language come with its own task |
 | python | `*_i64` | the forms of this language come with its own task |
 | go | `*_ratio` | the forms of this language come with its own task |
