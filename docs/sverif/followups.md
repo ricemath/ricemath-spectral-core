@@ -87,86 +87,27 @@ and exits 0 after it. The cases and their error assertions are unchanged.
 
 ## Continued focused repair
 
-The work packets at the start of this file are unchanged.
-The fresh-point generator now adds 12 N-d and 12 mixed-axis points.
-Their inputs come from the existing deterministic sample generator.
-Their expected values come from high-precision line sums in the oracle.
-The N-d rows also contain local numpy comparisons.
-No expected value was typed or copied from a library result.
+The original work packets above remain unchanged.
+The generator adds 12 N-d and 12 mixed-axis oracle points, with numpy checks
+for N-d. The raw wasm scripts check both widths, independent trig sums,
+plain value bits, zero spread and error sentinels. All 56 raw tests pass.
+The spec audit checks each validation entry, reason and source anchor.
+Its limits apply to the tested inputs. The three trig factors are compared.
 
-`raw_surface.mjs` reads array signatures from the local C header.
-It checks both float widths at the memory boundary.
-It replays the generated trig sums at the Rust factors.
-It also checks plain value bits, zero spread and output sentinels.
-The 56 raw tests complete in less than one second as a group.
-The merge gate step runs both raw scripts.
-
-The spec audit now visits every validation entry.
-Each entry gives the current test limit and a short reason.
-Each source anchor must still occur in the named test file.
-These are regression limits for the tested input domains.
-They are not error bounds for arbitrary lengths or data.
-The three trig fixture factors retain their numeric comparison.
-The stronger whole-test tolerance audit remains open.
-
-The merged PyO3 tests pass: three tests in `python/pyo3/tests/replay.rs`.
-That result does not close the missing public families.
-The complete corpus wording and permitted-name audit remains open.
-These are implementation gaps, not unavailable papers.
-No complete result or new grade is claimed for this task.
-The unread-paper findings retain the reason "nobody read the paper here".
-The full gate was not run. Merge tests must prove its final result.
-
-The added NaN sentinel check exposed a core defect in `rfft_u`.
-Both raw float widths changed variance before they returned the x error.
-The function now validates finite samples before it computes variance.
+The raw NaN check failed before the `rfft_u` finite-input repair.
 `tests/fourier.rs::rfft_u_rejects_nonfinite_before_writing_variance` checks
-NaN and both infinities at every input position for f32 and f64.
-It checks both output buffers and the exact error argument.
-The raw regression failed before the repair and passes after it.
-The generated number forms were refreshed through their generator.
+NaN and both infinities at every position in both widths. It checks the error
+argument and unchanged value and variance buffers. Number forms were regenerated.
 
-## Current continuation boundary
-
-The earlier work packets are unchanged. The current repair table supersedes
-historical descriptions of the five-function PyO3 package.
-The package now exposes all transform families and their available measured forms.
-Scratch queries and the ctypes iterator helper are not transform families.
-The PyO3 documentation states these limits and the result shapes.
-
-D6.8 still needs a complete document corpus audit. It must cover prose and
-permitted names, while it keeps historical verification evidence intact.
-The current selected-page checks cannot prove that stronger statement.
-D7.4 still needs a complete comparison of test expressions with each applicable
-spec limit. Matching a source anchor is not sufficient proof.
-D7.12 depends on that audit and must include every binding expression.
-These are unfinished implementation repairs in this repository.
-A continuation must finish these three checks and repair their counterexamples.
-It must keep the original acceptance criteria and all current strict limits.
-The unread papers remain open with the reason "nobody read the paper here".
-The Go writer and safe-slice null-pointer requests retain their API reasons.
-The merge tests must establish the full gate result.
-
-## Python replay post-check repair
-
-The 17 reported static-check findings in `python/pyo3/tests/families.py`
-are repaired. The variance accumulator now stores real variance, imaginary
-variance and covariance in a flat list. Real outputs use one entry per sample.
-The basis list explicitly permits both real and complex samples.
-The replay keeps the same cases, formulas, limits and error assertions.
-The iterator changes remove the reported redundant comprehensions.
-Unused table columns have underscore names. Fixed error cases use a tuple.
-
-Before this repair, Pyright reports 11 errors, Vulture reports two unused
-variables, and Refurb reports four findings. After this repair, each command
-exits 0 with the file path above as its argument. The Python-folder Ruff check
-and format check also pass.
+PyO3 now exposes all 23 transform and result families and their measured forms.
+Scratch queries and the ctypes iterator helper are outside these families.
+The Python replay repair keeps its cases, formulas, limits and error checks.
+It uses flat variance storage, typed real/complex bases and fixed error tuples.
+Pyright (11 errors), Vulture (two findings) and Refurb (four findings) failed
+before that repair and pass after it. Ruff and its format check also pass.
 `mw-test --full --manifest-path python/pyo3/Cargo.toml python/pyo3/tests/replay.rs`
 passes all four tests, including `all_families_replay_and_nonzero_uncertainties`.
-The tests complete in 0.20 seconds. The local run needs the installed Python
-shared-library directory in `LD_LIBRARY_PATH`.
-This repair does not close the audit gaps in the continuation boundary above.
-
+The local replay needs the Python shared-library directory in `LD_LIBRARY_PATH`.
 
 ## Scalar and binding audit continuation
 
@@ -219,3 +160,13 @@ SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2 does them.
 The table row "partly repaired" for D7.4 and D7.12 above is superseded by
 this section. The unread-paper findings D6.6 and D6.7 stay open with the
 reason "nobody read the paper here"; the bibliography keeps `read = "none"`.
+
+## Retained Go review repair
+
+The native C replay uses fixed commands in an isolated temporary directory.
+Fresh samples pass through stdin. No command contains variable arguments.
+`TestFreshDftBitsMatchNativeC` checks both float widths and rejects malformed
+input. `go test -race -count=1 -timeout 60s ./cgo` passes in 2.373 seconds.
+`golangci-lint run ./cgo/...` reported two G204 errors and one prealloc error
+before this repair. It now reports `0 issues.` with the same configuration.
+The Go format check also passes. The whole gate remains for merge tests.

@@ -1,0 +1,1 @@
+- Repair the native C bit replay with fixed commands and stdin data. Keep Go security and allocation checks enabled. Check malformed input and the three deferred finding records.

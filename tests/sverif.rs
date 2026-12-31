@@ -3769,6 +3769,21 @@ fn open_findings_have_proof_or_a_specific_remaining_limit() {
             assert!(fields[3].contains('`'), "{id}: missing proof reference");
         }
     }
+    let decision = text
+        .split_once("## Owner decision: findings left to the next task")
+        .unwrap()
+        .1;
+    for id in ["D6.8", "D7.4", "D7.12"] {
+        let prefix = format!("| {id} | open | ");
+        let row = decision
+            .lines()
+            .find(|line| line.starts_with(&prefix))
+            .unwrap();
+        assert!(
+            row.contains("SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2"),
+            "{id}: missing continuation reason"
+        );
+    }
 }
 
 // D5.8: the raw wasm and native replays use the same independent tensor sums and limits.
