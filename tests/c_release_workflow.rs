@@ -90,11 +90,53 @@ fn c_api_page_has_download_steps_and_platforms() {
 }
 
 #[test]
-fn x86_64_levels_v3_and_v4_beside_the_baseline() {
+fn matrix_has_windows_arm_and_the_x86_64_levels() {
     let wf = read(".github/workflows/c-release.yml");
-    assert!(wf.contains("level: x86-64-v3") && wf.contains("level: x86-64-v4"));
-    assert!(wf.contains("target-cpu=$LEVEL"));
-    assert!(wf.contains("x86_64-unknown-linux-gnu-x86-64-v3"));
-    assert!(wf.contains("x86_64-unknown-linux-gnu-x86-64-v4"));
-    assert!(wf.contains("-eq 8"));
+    let (build, _) = wf.split_once("\n  release:").expect("release job");
+    let entries: Vec<&str> = build.split("          - target: ").skip(1).collect();
+    assert_eq!(entries.len(), 10, "ten archives");
+    let arm = entries
+        .iter()
+        .find(|e| e.starts_with("aarch64-pc-windows-msvc"))
+        .expect("Windows on ARM");
+    assert!(
+        arm.contains("os: windows-11-arm")
+            && arm.contains("shared: dll")
+            && arm.contains("static: lib")
+    );
+    assert!(arm.contains("level: baseline"));
+    for target in ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"] {
+        for level in ["x86-64-v3", "x86-64-v4"] {
+            let entry = entries
+                .iter()
+                .find(|e| e.starts_with(target) && e.contains(&format!("level: {level}\n")))
+                .unwrap_or_else(|| panic!("missing {target} {level}"));
+            assert!(entry.contains(&format!(
+                "rustflags: -C target-cpu={level} -C target-feature=-fma"
+            )));
+        }
+    }
+    assert_eq!(
+        entries
+            .iter()
+            .filter(|e| e.contains("level: baseline"))
+            .count(),
+        6
+    );
+    assert!(!wf.contains("target-cpu=native"));
+    assert!(wf.contains("-arch=$vsarch") && wf.contains("'arm64'"));
+    // Baseline names keep the plain target; only levels add a suffix.
+    assert!(
+        wf.contains("if [[ \"$LEVEL\" != baseline ]]; then package=\"${package}-${LEVEL}\"; fi")
+    );
+    assert!(wf.contains("test \"${#archives[@]}\" -eq 10"));
+    assert!(wf.contains("cmp \"$RUNNER_TEMP/replay/baseline.txt\""));
+}
+
+#[test]
+fn c_api_page_has_the_level_table() {
+    let page = read("docs/c-api.md");
+    assert!(page.contains("Recommended"));
+    assert!(page.contains("-x86-64-v3") && page.contains("-x86-64-v4"));
+    assert!(page.contains("/proc/cpuinfo"));
 }
