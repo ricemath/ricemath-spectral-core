@@ -1,0 +1,143 @@
+// Focused verification audits. Read repository sources, never execution logs.
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const numberPattern = String.raw`(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?`;
+const numbers = (text) => [...text.matchAll(new RegExp(`(?<![\\w.])${numberPattern}(?![\\w.])`, 'gi'))]
+  .map((match) => Number(match[0]));
+
+// Keep offsets stable while hiding quoted text and comments from the Rust walk.
+export function mask(text) {
+  return text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"/g,
+    (part) => part.replace(/[^\n]/g, ' '));
+}
+
+export function balanced(text, start, open = '{', close = '}') {
+  let depth = 0;
+  for (let i = start; i < text.length; i += 1) {
+    if (text[i] === open) depth += 1;
+    if (text[i] === close && --depth === 0) return i;
+    // Only a closing delimiter changes depth in the second condition.
+    if (text[i] !== close) depth += 1;
+    if (text[i] !== close) depth -= 1;
+  }
+  throw new Error(`unclosed ${open} at ${start}`);
+}
+
+export function functions(source) {
+  const hidden = mask(source);
+  const out = new Map();
+  for (const match of hidden.matchAll(/\bfn\s+(\w+)[^{]*\{/g)) {
+    const start = match.index + match[0].length - 1;
+    const end = balanced(hidden, start);
+    out.set(match[1], source.slice(start + 1, end));
+  }
+  return out;
+}
+
+export function reachable(source, name) {
+  const all = functions(source);
+  const visited = new Set();
+  const queue = [name];
+  let result = '';
+  while (queue.length) {
+    const current = queue.pop();
+    if (visited.has(current)) continue;
+    if (!all.has(current)) throw new Error(`missing test or helper: ${current}`);
+    visited.add(current);
+    const body = all.get(current);
+    result += `\n${body}`;
+    for (const candidate of all.keys()) {
+      if (new RegExp(`\\b${candidate}(?:::<[^;]*?>)?\\s*\\(`).test(mask(body))) {
+        queue.push(candidate);
+      }
+    }
+  }
+  return result;
+}
+
+export function specEntries(text) {
+  return text.split('validation:\n')[1].split('  - route:').slice(1).map((entry) => {
+    const field = (key) => entry.match(new RegExp(`^    ${key}: "([^"\\n]+)"`, 'm'))?.[1];
+    for (const key of ['test', 'limit', 'reason', 'limit_code']) {
+      if (!field(key)) throw new Error(`missing validation ${key}`);
+    }
+    return { test: field('test'), limit: field('limit'), reason: field('reason') };
+  });
+}
+
+// Check every scientific-literal comparison and every literal close argument in
+// the test and its local helpers. A matching source anchor alone is insufficient.
+export function scalarFaults(body, limits) {
+  const allowed = limits.flatMap((limit) => numbers(limit).filter((n) => n > 0 && n < 1));
+  const max = allowed.length ? Math.max(...allowed) : 0;
+  const faults = [];
+  const hidden = mask(body);
+  const scientific = /\b\d+(?:\.\d*)?e-\d+\b/gi;
+  for (const match of hidden.matchAll(scientific)) {
+    const before = hidden.slice(Math.max(0, match.index - 100), match.index);
+    const inBound = /(?:\.abs\(\)\s*(?:[<>]=?)|\b(?:tol|tolerance|limit)\s*[:=]|\bclose\([^;]*,)\s*$/.test(before);
+    if (inBound && Number(match[0]) > max) faults.push(`${match[0]} exceeds ${max}`);
+  }
+  // A multiplier around an otherwise valid scalar is also a wider limit.
+  for (const match of hidden.matchAll(new RegExp(`(${numberPattern})\\s*\\*\\s*(${numberPattern})`, 'gi'))) {
+    const value = Number(match[1]) * Number(match[2]);
+    if (Math.min(Number(match[1]), Number(match[2])) < 1e-5 && value > max) {
+      faults.push(`${match[0]} exceeds ${max}`);
+    }
+  }
+  return faults;
+}
+
+export function documentFaults(path, source) {
+  const faults = [];
+  // An example regex in the historical definition of done is not a host path.
+  const text = source.replace(/`[^`]*`/g, '').replace(/```[\s\S]*?```/g, '');
+  for (const pattern of [/(?:\/home|\/Users|\/data)\/[\w.-]+/g,
+    /\b[A-Z]:\\(?:Users|home)\\[^\s]+/g,
+    /\b(?:dev-\d{3,}|task\/[a-z0-9][\w/-]+)\b/g]) {
+    for (const match of text.matchAll(pattern)) faults.push(`${path}: forbidden machine or branch: ${match[0]}`);
+  }
+  return faults;
+}
+
+export function documentAudit(root) {
+  const paths = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
+    .split('\0').filter((path) => path.endsWith('.md') && !path.startsWith('vendor/'));
+  const faults = paths.flatMap((path) => documentFaults(path, readFileSync(resolve(root, path), 'utf8')));
+  return { count: paths.length, faults };
+}
+
+export function limitAudit(root) {
+  const paths = execFileSync('git', ['ls-files', '-z', 'spec'], { cwd: root, encoding: 'utf8' })
+    .split('\0').filter((path) => path.endsWith('.yaml'));
+  const groups = new Map();
+  for (const path of paths) {
+    for (const entry of specEntries(readFileSync(resolve(root, path), 'utf8'))) {
+      const group = groups.get(entry.test) ?? [];
+      group.push(entry.limit);
+      groups.set(entry.test, group);
+    }
+  }
+  const faults = [];
+  for (const [test, limits] of groups) {
+    const [path, name] = test.split('::');
+    const source = readFileSync(resolve(root, path), 'utf8');
+    const body = reachable(source, name);
+    faults.push(...scalarFaults(body, limits).map((fault) => `${test}: ${fault}`));
+  }
+  return { count: groups.size, faults };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const mode = process.argv[2];
+  const result = mode === 'documents' ? documentAudit(process.cwd()) : limitAudit(process.cwd());
+  if (result.faults.length) {
+    console.error(result.faults.join('\n'));
+    process.exitCode = 1;
+  } else {
+    console.log(`${mode}: ${result.count} checked`);
+  }
+}
