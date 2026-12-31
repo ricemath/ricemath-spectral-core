@@ -5,6 +5,10 @@ use std::fs;
 fn read_workflows() -> Vec<(String, String)> {
     let dir = format!("{}/.github/workflows", env!("CARGO_MANIFEST_DIR"));
     let mut out = Vec::new();
+    if !std::path::Path::new(&dir).is_dir() {
+        eprintln!("no .github/workflows folder here (unpacked crate); skipped");
+        return out;
+    }
     for entry in fs::read_dir(&dir).expect("workflow folder is readable") {
         let path = entry.expect("entry").path();
         if path.extension().is_some_and(|e| e == "yml") {
@@ -144,6 +148,9 @@ fn the_check_rejects_a_job_that_calls_cpanm_or_java_without_setup() {
 #[test]
 fn cpan_and_maven_have_the_setup_steps() {
     let all = read_workflows();
+    if all.is_empty() {
+        return;
+    }
     let cpan = &all
         .iter()
         .find(|(f, _)| f.ends_with("cpan.yml"))

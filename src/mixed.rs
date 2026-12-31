@@ -3,7 +3,7 @@
 //! The array is a slice in C order: the last index is the fastest. A `shape` lists the length of
 //! each axis, and `kinds` lists the transform of each axis.
 
-use crate::dft::{check_std_dev, factor, real, unit};
+use crate::dft::{check_std_dev, factor, no_nan, parts_of, real, unit, variances_of};
 use crate::{
     Complex, ComplexVariance, Direction, Error, Float, Norm, RealKind, fft, fft_scratch_len, fft_u,
     real_scratch_len,
@@ -487,7 +487,11 @@ pub fn transform_axes_u<T: Float>(
             covariance: v.covariance * half,
         };
     }
-    transform_axes(x, shape, kinds, norm, out, scratch)
+    transform_axes(x, shape, kinds, norm, out, scratch)?;
+    no_nan(
+        "transform_axes_u",
+        variances_of(variance).chain(parts_of(out)),
+    )
 }
 
 /// Adds the square of the Fourier kernel column `j` times `s` and `d` to the outputs.

@@ -3,7 +3,7 @@
 //! The array is a slice in C order: the last index is the fastest. A `shape` lists the length of
 //! each axis. The work goes one line at a time through the `scratch` slice of the caller.
 
-use crate::dft::{check_std_dev, factor, real};
+use crate::dft::{check_std_dev, factor, no_nan, parts_of, real, variances_of};
 use crate::{Complex, ComplexVariance, Direction, Error, Float, Norm, fft, fft_scratch_len};
 
 /// Checks `shape` and `axes`, and gives the number of items of the array.
@@ -279,10 +279,7 @@ pub fn fftn_u<T: Float>(
     for &axis in axes {
         let n = shape.get(axis).copied().unwrap_or(1);
         let step = stride(shape, axis);
-        for start in 0..total {
-            if (start / step) % n != 0 {
-                continue;
-            }
+        for start in (0..total).filter(|s| (s / step) % n == 0) {
             let at = |i: usize| start + i * step;
             let line = (0..n).fold(T::ZERO, |sum, i| {
                 sum + variance.get(at(i)).map_or(T::ZERO, |v| v.re)
@@ -328,7 +325,8 @@ pub fn fftn_u<T: Float>(
             covariance: p.im * half * square,
         };
     }
-    fftn(x, shape, axes, direction, norm, out, scratch)
+    fftn(x, shape, axes, direction, norm, out, scratch)?;
+    no_nan("fftn_u", variances_of(variance).chain(parts_of(out)))
 }
 
 /// Lists the frequency that belongs to each bin of [`fft`](crate::fft), so that you can label a spectrum.

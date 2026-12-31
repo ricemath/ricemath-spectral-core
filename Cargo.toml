@@ -9,7 +9,7 @@ readme = "README.md"
 keywords = ["fft", "dct", "dst", "uncertainty", "no-std"]
 categories = ["mathematics", "science", "no-std"]
 repository = "https://github.com/ricemath/ricemath-spectral-core"
-include = ["/src/**", "/tests/**", "!/tests/bibliography/**", "!/tests/c_release_workflow.rs", "!/tests/first_release_files.rs", "!/tests/language_coverage.rs", "!/tests/maven_workflow.rs", "!/tests/release_workflows_run_to_their_end.rs", "!/tests/nuget_workflow.rs", "!/tests/validation_report_coverage.rs", "!/tests/workflow_uses.rs", "!/tests/package_tested_as_shipped.rs", "!/tests/platform_alpine_and_emulator.rs","!/tests/user_pages.rs","/examples/**", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md", "/CITATION.cff", "/Cargo.toml"]
+include = ["/src/**", "/tests/**", "!/tests/bibliography/**", "!/tests/c_release_workflow.rs", "!/tests/first_release_files.rs", "!/tests/language_coverage.rs", "!/tests/maven_workflow.rs", "!/tests/nuget_workflow.rs", "!/tests/validation_report_coverage.rs", "!/tests/workflow_uses.rs", "!/tests/package_tested_as_shipped.rs", "!/tests/platform_alpine_and_emulator.rs","!/tests/user_pages.rs","!/tests/examples_page.rs","/examples/**", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md", "/CITATION.cff", "/Cargo.toml"]
 
 [lib]
 name = "ricemath_spectral_core"
@@ -21,7 +21,7 @@ std = []
 # The only dependency (owner decision 2026-11-28: all float math goes through libm, so results
 # are bit-identical on every platform). No dev-dependency.
 [dependencies]
-libm = "0.2"
+libm = "=0.2.16"
 
 [lints]
 workspace = true

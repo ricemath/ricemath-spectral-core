@@ -1,0 +1,1 @@
+- The Go module `ricemath.com/spectral-core` and the Ada crate `ricemath_spectral_core` have their final names. `go/doc.go` holds the package comment, and `tests/module_names.rs` checks the names and fixed fields.
