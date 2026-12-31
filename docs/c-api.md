@@ -101,6 +101,18 @@ Each row is a family: add `_f32` for `float`. Inputs come first, then outputs, t
 
 The arguments of each function are in the header, in the order of the Rust signature, with a length after each slice. The real transforms use the unnormalised form of `scipy.fft`.
 
+### Archives for a processor level
+
+Each normal archive is built for the baseline processor. Use it unless you know your processor: it is recommended. Linux x86_64 and Windows x86_64 also have archives for a fixed level. Their names end with `-x86-64-v3` or `-x86-64-v4`. They are built with `-C target-cpu=<level> -C target-feature=-fma`, so no fused multiply-add changes a result bit. Before packing, the fixtures are replayed on each one; the bits equal the baseline. A build machine with no v4 support builds the v4 archive, does not run it, and says so in the release text.
+
+| Archive name ends with | Level | Use |
+|---|---|---|
+| the target (for example `-x86_64-unknown-linux-gnu`) | baseline | Normal. Recommended. |
+| `-x86-64-v3` | x86-64-v3 | Processors with AVX2, BMI2 and FMA. |
+| `-x86-64-v4` | x86-64-v4 | Processors with AVX-512 (F, BW, CD, DQ, VL). |
+
+To see the level of a processor on Linux: `grep -o -w -E 'avx2|bmi2|avx512f|avx512bw|avx512cd|avx512dq|avx512vl' /proc/cpuinfo | sort -u`, or `ld.so --help | grep supported`. v3 needs `avx2` and `bmi2`. v4 also needs all five `avx512` names. On Windows, use a CPU tool that lists the instruction sets, such as `coreinfo`.
+
 ## Fixture results file
 
 The program `wasm/examples/fixture_results.rs` runs each row of `tests/fixtures/values.tsv` with the Rust core. It prints one line for each row. Run it from the repository root:
