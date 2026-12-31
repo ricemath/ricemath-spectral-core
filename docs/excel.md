@@ -9,8 +9,6 @@ The namespace is `SPECTRALCORE`.
 
 ## Install
 
-The XLL version is not available yet.
-
 ```sh
 npm install @ricemath/spectral-core
 ```

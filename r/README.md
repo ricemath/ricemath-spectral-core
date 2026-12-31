@@ -2,13 +2,19 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-spectral-core/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-spectral-core/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-spectral-core/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-spectral-core/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-spectral-core/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-spectral-core/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-spectral-core/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-spectral-core/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-spectral-core/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-spectral-core/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-spectral-core/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-spectral-core/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-spectral-core/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-spectral-core/blob/main/vb/README.md)
 
-Fourier, cosine and sine transforms for R, with exact output uncertainties. It follows the numpy conventions. It calls the C library of `ricemath-spectral-core`. Licence: MIT OR Apache-2.0. This package is not published yet.
+Fourier, cosine and sine transforms for R, with exact output uncertainties. It follows the numpy conventions. It calls the C library of `ricemath-spectral-core`. Licence: MIT OR Apache-2.0.
 
 ## What the library does
 
 It finds the frequencies that are hidden in a list of numbers. The list can have any length. It can also tell you how sure you can be of each result: give the uncertainty of each sample and you get the uncertainty of each result.
 
 ## Install
+
+```r
+install.packages("ricemathspectralcore")
+```
+
+If the registry does not have this version, build it from the source:
 
 1. Build the C library: `cargo build --release --manifest-path capi/Cargo.toml`.
 2. Install the package: `R CMD INSTALL r`.
