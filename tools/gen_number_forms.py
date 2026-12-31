@@ -317,7 +317,10 @@ def signature(f: Function, form: str, params: list[str], result: str) -> str:
         else None
     )
     if len(params) > (int(found[1]) if found else 7):
-        head += '#[expect(clippy::too_many_arguments, reason = "the plain form has the same inputs")]\n'
+        head += (
+            "#[expect(clippy::too_many_arguments, reason = "
+            '"the plain form has the same inputs")]\n'
+        )
     line = f"pub fn {f.name}_{form}({', '.join(params)}) -> {result} {{"
     if len(line) <= WIDTH:
         return head + line
