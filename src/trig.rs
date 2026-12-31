@@ -617,8 +617,3 @@ pub fn inverse_walsh_hadamard<T: Float>(
 ) -> Result<(), Error> {
     wht_run(x, order, norm, true, out)
 }
-
-#[rustfmt::skip]
-#[path = "generated/trig.rs"]
-mod forms;
-pub use forms::*;

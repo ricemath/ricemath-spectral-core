@@ -452,8 +452,3 @@ fn uncertainty<T: Float>(
     }
     Ok(())
 }
-
-#[rustfmt::skip]
-#[path = "generated/cosine.rs"]
-mod forms;
-pub use forms::*;

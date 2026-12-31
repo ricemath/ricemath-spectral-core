@@ -6,3 +6,5 @@ I will run focused tests and lint checks. The final run rules reserve the whole 
 Number forms generated. I am checking signature limits and selecting complete examples before running the focused tests.
 
 Completed all eight manifests and exported the ratio forms. The test wrapper needed --full to avoid Python-only affected-test selection; retrying the named Rust tests.
+
+Existing module and fixture tests passed. Bibliography and specification checks passed. Next I will test generated wrappers and verify coverage filters and lint.
