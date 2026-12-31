@@ -626,3 +626,67 @@ No ignored verification test was enabled: these verification tests already
 had no ignored cases. The transform benchmark remains a manual benchmark.
 The citation, corpus audit, full PyO3 surface, complete spec tolerance and
 mutation gaps remain as stated in the follow-up record.
+
+
+## Further open-finding repairs
+
+The current states are in `followups.md`. This section adds focused
+proof to the historical evidence above. It assigns no grade.
+
+The C boundary has an induced-panic unit test. It calls the same private
+`finish` handler used by the audited exports. A panic produces status 5,
+clears the argument field and sets the internal-error text. A null detail
+pointer is accepted. The export audit still checks the shared handler.
+Fresh rFFT and polar points now check both the independent oracle and
+native Rust result bits through the C exports.
+
+The raw wasm replay now covers FFT, rFFT and all eight real-transform
+kinds for f32 and f64. It checks NaN, short output, null input and empty
+input. Each error checks the status, detail kind, argument and unchanged
+output. These are three families; the N-d and mixed raw ABI checks remain.
+`tools/gate.d/98-sverif-raw-fresh.sh` adds this replay to the merge gate.
+
+The binding-page audit reads Python and JavaScript export tables and the
+C header. It also checks the Go plain and scratch function inventory.
+The missing C scratch queries, wasm real N-d names, Go README inventory
+and Python C-status map are added. The new page audit failed before the
+repairs. The derivation test failed before its new document existed.
+The full corpus wording and permitted-name audit remains open.
+
+`docs/methods/derivations.md` gives local algebra for radix decomposition,
+chirp convolution, real-kernel embedding, tensor maps and polar variance.
+It names the direct-sum tests for each method. For the three named papers,
+nobody read the paper here. Their bibliography entries stay unread.
+
+The PyO3 fixture replay now uses 16 epsilon times row scale for Fourier
+variance, and 4 epsilon times max(1, largest expected magnitude) for
+frequencies. These are the corresponding Rust replay limits. The wasm
+direct-variance replay now compares against the oracle at 16 epsilon
+times row scale. The full spec and binding tolerance audit remains open.
+
+Focused results for these changes:
+
+- Root checks: 71 verification tests, 10 page tests and 3 polar tests pass.
+- C checks: 22 export tests and the induced-panic unit test pass.
+- Raw wasm checks: 12 tests pass. The existing wasm replay passes 313 groups.
+- PyO3 checks: all 3 replay tests pass with the interpreter library directory
+  supplied in the process environment. The first run could not locate the
+  shared Python library. The package still registers only five functions.
+- Bibliography, spec and lint-standard checks pass. Focused Clippy checks
+  pass for the changed Rust tests and the C crate. No exception is added.
+
+The local mutation campaign and its targeted rerun use structured
+`outcomes.json` files. No build or test logfile is read. The initial
+campaign exposed a missed largest-covariance-eigenvalue mutation.
+`tests/polar.rs::polar_rejects_the_largest_covariance_axis` adds anisotropic
+and correlated boundaries. A targeted rerun catches that mutant.
+The compact generated evidence is written by
+`tools/sverif/mutation_summary.py` after campaigns finish.
+
+Remaining implementation work is recorded in the existing follow-up
+packets: complete the raw ABI families, extend and verify the PyO3
+surface, audit corpus wording, and finish per-spec and per-binding limits.
+These are unfinished repairs. The unreachable Go writer and safe-slice
+null-pointer cases retain their specific API reasons. The unread-paper
+findings remain open as required. No full gate was run in this session;
+merge tests must establish its exit status and final GATE GREEN line.
