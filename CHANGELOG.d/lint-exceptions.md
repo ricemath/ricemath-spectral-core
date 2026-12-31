@@ -1,0 +1,1 @@
+- Remove two lint exceptions from the validation report. Check fixture rows and return parse errors.
