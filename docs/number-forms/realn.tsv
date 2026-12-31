@@ -1,5 +1,5 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 rfftn_scratch_len	-	-	-	-	-			no real number
 irfftn_scratch_len	-	-	-	-	-			no real number
-rfftn	yes	native	yes	rounded	yes		&[1.0, 2.0, 3.0, 4.0], &[2, 2], &[0, 1], Norm::Backward, &mut [Complex::ZERO; 4], &mut [Complex::ZERO; 64]	
+rfftn	yes	native	yes	rounded	yes		&[1.0, 2.0, 3.0, 4.0], &[2, 2], &[0, 1], Norm::Backward, &mut [Complex::ZERO; 4], &mut [Complex::ZERO; 64]	rounded: the Fourier kernel uses sine and cosine
 irfftn	yes	native	yes	-	-			ratio and integer: the generator does not convert complex structures
