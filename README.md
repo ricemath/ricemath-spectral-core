@@ -57,7 +57,7 @@ It prints:
 
 The page with every function, drawings and word explanations is [docs/pages/functions.md](docs/pages/functions.md). For numbers that have an uncertainty, read the guide [docs/guide/numbers-with-an-uncertainty.md](docs/guide/numbers-with-an-uncertainty.md).
 
-**Number types.** A function `name` takes `f64`; `name_f32` takes `f32` and rounds once; `name_u` takes measured numbers; `name_ratio` takes integers or exact ratios. For example, with backward normalization, `rfft` on `[1, 2, 3, 4]`, the `f32` form on `[1_f32, 2, 3, 4]`, `rfft_u` with zero standard deviations, and `rfft_ratio` on `[1_i64, 2, 3, 4]` each give `[10+0i, -2+2i, -2+0i]. A ratio result is exact when the function has a supported formula made from exact arithmetic; its formula is listed in the number-form table. Otherwise, the input ratios round once to `f64` before the function runs. Fourier results use sine and cosine. A 64-bit integer that `f64` cannot hold is an error. The list is `docs/number-forms.tsv`.
+**Number types.** A function `name` takes `f64`; `name_f32` takes `f32` and rounds once; `name_u` takes measured numbers; `name_ratio` takes integers or exact ratios. For example, with backward normalization, `rfft` on `[1, 2, 3, 4]`, the `f32` form on `[1_f32, 2, 3, 4]`, `rfft_u` with zero standard deviations, and `rfft_ratio` on `[1_i64, 2, 3, 4]` each give `[10+0i, -2+2i, -2+0i]`. A ratio result is exact when the function has a supported formula made from exact arithmetic; its formula is listed in the number-form table. Otherwise, the input ratios round once to `f64` before the function runs. Fourier results use sine and cosine. A 64-bit integer that `f64` cannot hold is an error. The list is `docs/number-forms.tsv`.
 
  In short:
 
