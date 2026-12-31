@@ -20,6 +20,15 @@ use ricemath_spectral_core::{
     transform_axes_scratch_len, transform_axes_u, walsh_hadamard,
 };
 
+mod number;
+pub use number::Ratio;
+use number::{fill_numbers, ratio_real};
+use ricemath_spectral_core::ExactNumber;
+
+#[path = "generated/number_forms.rs"]
+mod number_forms;
+pub use number_forms::*;
+
 /// Success.
 pub const STATUS_OK: i32 = 0;
 /// An argument breaks an input rule.

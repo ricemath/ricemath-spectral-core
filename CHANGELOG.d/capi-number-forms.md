@@ -1,0 +1,1 @@
+- Add generated C ratio and integer inputs for the forms in the shared number list. Use caller-owned conversion buffers. Reject invalid ratios and lossy integers.

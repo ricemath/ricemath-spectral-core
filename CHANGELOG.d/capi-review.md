@@ -1,0 +1,1 @@
+- Check the documented Python number-form exclusions before checking its plain functions, hints and examples.
