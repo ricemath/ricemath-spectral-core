@@ -33,8 +33,8 @@ class TestNumberForms(unittest.TestCase):
                 self.assertTrue(callable(getattr(sc, row["function"])))
 
     def test_rounded_integer_limit(self) -> None:
-        cases: tuple[tuple[Callable[..., Any], tuple[Any, ...]], ...] = ((sc.rfft, ()), (sc.rfftn, ([2], [0])))
-        for fn, rest in cases:
+        for name, rest in (("rfft", ()), ("rfftn", ([2], [0]))):
+            fn = getattr(sc, name)
             for values in ([2**53 + 1, 0], [2**53 + 1, 0.0]):
                 with self.subTest(function=fn.__name__, values=values), self.assertRaises(sc.SpectralError):
                     fn(values, *rest)
@@ -45,10 +45,8 @@ class TestNumberForms(unittest.TestCase):
 
         from pyrmathspectralcore import _native
 
-        cases: tuple[tuple[Callable[..., Any], tuple[Any, ...]], ...] = (
-            (sc.rfft, ()), (sc.rfftn, ([2, 2], [0, 1])),
-        )
-        for fn, rest in cases:
+        for name, rest in (("rfft", ()), ("rfftn", ([2, 2], [0, 1]))):
+            fn = getattr(sc, name)
             want = fn([1.0, 2.0, 3.0, 4.0], *rest)
             symbol = "rm_spectralcore_" + fn.__name__ + "_ratio"
             with patch.object(_native.lib, symbol, wraps=getattr(_native.lib, symbol)) as native:
@@ -74,7 +72,15 @@ class TestNumberForms(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_signatures(self) -> None:
-        self.assertEqual(list(inspect.signature(sc.rfft).parameters), ["x", "norm", "std_dev"])
+        from pyrmathspectralcore import _number_forms
+
+        for name, original in _number_forms._originals.items():
+            with self.subTest(function=name):
+                wrapped = getattr(sc, name)
+                self.assertEqual(inspect.signature(wrapped), inspect.signature(original))
+                self.assertEqual(wrapped.__name__, original.__name__)
+                self.assertEqual(wrapped.__module__, original.__module__)
+                self.assertEqual(wrapped.__doc__, original.__doc__)
 
     def test_native_f32(self) -> None:
         import numpy as np
@@ -156,7 +162,10 @@ class TestNumberForms(unittest.TestCase):
                     native.assert_called_once()
                 np.testing.assert_allclose(small, plain, atol=2e-5, rtol=2e-5)
                 if row["uncertain"] != "-":
-                    count = len(args[0])
+                    samples = args[0]
+                    if not isinstance(samples, list):
+                        self.fail("uncertainty examples must use a sample list")
+                    count = len(samples)
                     with patch.object(_native.lib, symbol.replace("_f32", "_u_f32"),
                                       wraps=getattr(_native.lib, symbol.replace("_f32", "_u_f32"))) as native:
                         value, uncertainty = fn(*bound.args, **bound.kwargs, std_dev=[np.float32(0)] * count)

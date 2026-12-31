@@ -31,7 +31,7 @@ def _leaves(value: Any, name: str) -> Iterator[Any]:
             yield from _leaves(item, name)
 
 
-def _checked(value: Any, name: str) -> None:
+def _checked(value: ComplexInput, name: str) -> None:
     if isinstance(value, bool):
         raise _n.error("invalid-input", name, "bool is not a real number")
     if isinstance(value, int):

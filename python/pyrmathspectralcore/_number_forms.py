@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import sys
+
 from . import _dispatch
 
 FORMS: dict[str, tuple[str, str, str]] = {
