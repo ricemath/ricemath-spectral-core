@@ -6,7 +6,9 @@ Fourier, cosine and sine transforms for PHP, with exact output uncertainties. It
 
 ## Install
 
-The package is not on a package index. Build it from the source:
+Install command: `composer require ricemath/spectral-core`.
+
+If the registry does not have this version, build it from the source:
 
 1. Build the C library: `cargo build --release -p ricemath-spectral-core-capi`. It makes `target/release/libricemath_spectral_core_capi.so` (`.dylib` on macOS, `ricemath_spectral_core_capi.dll` on Windows).
 2. Copy the `php/` folder of this repository into your project, for example to `packages/spectral-core`.
@@ -149,7 +151,7 @@ Each method sizes its own buffers, so the caller needs no scratch size. These C 
 
 ## Release notes
 
-Not published yet. The first release has every function of the C library.
+The first release has every function of the C library.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

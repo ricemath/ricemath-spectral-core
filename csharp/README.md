@@ -6,7 +6,11 @@ Fourier, cosine and sine transforms for .NET, with exact output uncertainties. I
 
 ## Install
 
-Build from the source. These steps work today:
+```sh
+dotnet add package RiceMath.SpectralCore
+```
+
+If the registry does not have this version, build it from the source:
 
 1. Build the C library: `cargo build --release -p ricemath-spectral-core-capi`. It makes `target/release/libricemath_spectral_core_capi.so` (`.dylib` on macOS, `ricemath_spectral_core_capi.dll` on Windows).
 2. Build the assembly: `dotnet build csharp/src/RiceMath.SpectralCore.csproj`.
@@ -128,7 +132,7 @@ The C library has no callback, so no method takes a delegate. These C functions 
 
 ## Release notes
 
-Not published yet. The first release has every function of the C library.
+The package has every function of the C library.
 
 ## Source
 
@@ -141,12 +145,6 @@ Fourier, cosine and sine transforms with exact output uncertainties.
 The package holds the C library. You install no other library.
 
 ## Install
-
-When the package is on NuGet, this command installs it:
-
-```
-dotnet add package RiceMath.SpectralCore
-```
 
 ## Platforms
 

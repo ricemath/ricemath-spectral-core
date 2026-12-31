@@ -11,7 +11,11 @@ A complex number is `[re, im]`. A variance is `[re, im, covariance]`.
 
 ## Install
 
-The module is not on CPAN. Use it from the repository.
+```sh
+cpanm Math::RiceMath::SpectralCore
+```
+
+If the registry does not have this version, build it from the source:
 
 1. Build the C library: `cargo build --release -p ricemath-spectral-core-capi`.
 2. Install FFI::Platypus 2.00 or later and Test2::V0.
@@ -1062,7 +1066,7 @@ The results have the same bits as the Rust core. The replay test checks this for
 
 ## Release notes
 
-This is version 0.1.0. It is not on CPAN.
+This is version 0.1.0.
 
 ## Help
 

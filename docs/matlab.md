@@ -7,7 +7,7 @@ This library finds the frequencies that are hidden in a list of numbers, for exa
 
 ## Install
 
-The package is not published. Build it from the repository.
+Build it from the repository:
 
 **Build with Octave.** Use these commands:
 
@@ -1493,7 +1493,7 @@ Each result is the result of the Rust core through the C library. The tests comp
 
 ## Release notes
 
-This version is not published. There is no File Exchange upload.
+There is no File Exchange upload.
 
 ## Help
 
