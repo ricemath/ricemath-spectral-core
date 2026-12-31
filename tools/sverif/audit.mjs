@@ -90,7 +90,7 @@ export function scalarFaults(body, limits) {
 export function documentFaults(path, source) {
   const faults = [];
   // An example regex in the historical definition of done is not a host path.
-  const text = source.replace(/`[^`]*`/g, '').replace(/```[\s\S]*?```/g, '');
+  const text = source;
   for (const pattern of [/(?:\/home|\/Users|\/data)\/[\w.-]+/g,
     /\b[A-Z]:\\(?:Users|home)\\[^\s]+/g,
     /\b(?:dev-\d{3,}|task\/[a-z0-9][\w/-]+)\b/g]) {
@@ -136,9 +136,37 @@ export function limitAudit(root) {
   return { count: groups.size, faults };
 }
 
+// The fixture contract uses epsilon times the generated row scale. Derive
+// these ceilings from the specs, rather than from a binding's duplicate table.
+export function bindingFaults(source, rfftFactor = 16) {
+  const faults = [];
+  for (const match of source.matchAll(/run\("rfft",[^\n]*scaled\[T\]\((\d+)\)/g)) {
+    if (Number(match[1]) > rfftFactor) faults.push(`cgo rfft factor ${match[1]} exceeds ${rfftFactor}`);
+  }
+  if (/1e-14\s*\*\s*\(1\s*\+\s*max\(map\(abs/.test(source)) {
+    faults.push('polar uses a pooled component bound');
+  }
+  for (const match of source.matchAll(/relative\[T\]\((\d+)\)/g)) {
+    if (Number(match[1]) * Number.EPSILON > 1e-14) faults.push('cgo polar exceeds the Rust relative limit');
+  }
+  return faults;
+}
+
+export function bindingAudit(root) {
+  const spec = readFileSync(resolve(root, 'spec/rfft.yaml'), 'utf8');
+  const rfftFactor = Number(specEntries(spec)[0].limit.match(/^\d+/)[0]);
+  const faults = [];
+  for (const path of ['go/cgo/spectralcorecgo_test.go', 'python/pyo3/tests/families.py']) {
+    const source = readFileSync(resolve(root, path), 'utf8');
+    faults.push(...bindingFaults(source, rfftFactor).map((fault) => `${path}: ${fault}`));
+  }
+  return { count: 2, faults };
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const mode = process.argv[2];
-  const result = mode === 'documents' ? documentAudit(process.cwd()) : limitAudit(process.cwd());
+  const result = mode === 'documents' ? documentAudit(process.cwd())
+    : mode === 'bindings' ? bindingAudit(process.cwd()) : limitAudit(process.cwd());
   if (result.faults.length) {
     console.error(result.faults.join('\n'));
     process.exitCode = 1;
