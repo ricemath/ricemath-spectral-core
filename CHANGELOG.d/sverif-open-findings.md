@@ -1,4 +1,4 @@
-- Tighten the cgo agreement limit from twice the oracle limit to the oracle limit. The existing fixture replay still passes for both float widths.
-- Compare cgo DFT bits with a separate native C process on generated fresh points. Check ctypes overflow and reachable C error statuses, with their classes and argument names.
-- Add fresh FFT and real FFT replay and core error checks for the existing PyO3 surface. Record the remaining verification limits without a new grade.
-- Use a tuple for the fixed Python C-status cases to satisfy FURB109. Keep all error assertions.
+- Add an induced-panic C boundary test and fresh rFFT and polar export comparisons.
+- Check binding-page inventories against exports and document missing functions and error maps.
+- Derive unread Fourier, real-kernel, tensor and polar methods locally, with direct-sum proof references.
+- Add both-width raw wasm fresh-point and error replays, and a polar covariance-axis regression.

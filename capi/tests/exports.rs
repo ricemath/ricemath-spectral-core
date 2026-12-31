@@ -1023,8 +1023,8 @@ fn fresh_polar_matches_oracle_and_native_bits() {
         };
         let want = ricemath_spectral_core::polar(value, variance).unwrap();
         let mut got = want;
-        // SAFETY: got is one live, aligned and exclusively writable output object.
         assert_eq!(
+            // SAFETY: got is one live, aligned and exclusively writable output object.
             unsafe { rm_spectralcore_polar(value, variance, &raw mut got, core::ptr::null_mut()) },
             0
         );
