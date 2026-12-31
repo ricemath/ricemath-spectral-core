@@ -1,0 +1,31 @@
+[
+  {
+    "cargo_mutants_version": "27.1.0",
+    "start_time": "2026-12-31T18:03:29.999654051Z",
+    "end_time": "2026-12-31T18:14:18.939409056Z",
+    "counts": {
+      "total_mutants": 62,
+      "caught": 53,
+      "missed": 2,
+      "unviable": 7,
+      "timeout": 0
+    },
+    "missed_mutants": [
+      "src/uncertainty.rs:85:36: replace + with - in polar",
+      "src/uncertainty.rs:97:28: replace > with >= in polar"
+    ]
+  },
+  {
+    "cargo_mutants_version": "27.1.0",
+    "start_time": "2026-12-31T18:14:59.175490715Z",
+    "end_time": "2026-12-31T18:15:31.247903685Z",
+    "counts": {
+      "total_mutants": 2,
+      "caught": 2,
+      "missed": 0,
+      "unviable": 0,
+      "timeout": 0
+    },
+    "missed_mutants": []
+  }
+]

@@ -3,3 +3,4 @@
 - Derive unread Fourier, real-kernel, tensor and polar methods locally, with direct-sum proof references.
 - Add both-width raw wasm fresh-point and error replays, and a polar covariance-axis regression.
 - Tighten PyO3 variance and frequency replays and the wasm direct-variance replay to the Rust oracle limits.
+- Record the polar mutation campaign and catch both missed covariance-boundary and signed-zero mutations.

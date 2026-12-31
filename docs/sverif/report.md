@@ -709,3 +709,7 @@ zero result. A separate campaign reruns these two sites with the added
 tests. The generated `mutation.json` records both campaigns.
 This is evidence for polar. The requested faults in FFT, rFFT, real
 transforms and shifts remain outside this campaign.
+
+The final targeted campaign caught both previously missed mutants: 2 caught,
+zero missed, zero unviable and zero timeouts. Its structured evidence is
+the second record in `docs/sverif/mutation.json`.
