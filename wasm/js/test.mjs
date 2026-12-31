@@ -215,8 +215,12 @@ close(sc.hartley([1, 2, 3, 4]), [10, -4, -2, 0], 'hartley');
 close(sc.inverseHartley(sc.hartley([1, 2, 3, 4])), [1, 2, 3, 4], 'inverse hartley');
 close(sc.walshHadamard([1, 2, 3, 4]), [10, -2, -4, 0], 'walsh');
 close(sc.inverseWalshHadamard(sc.walshHadamard([1, 2, 3, 4], { order: 'sequency' }), { order: 'sequency' }), [1, 2, 3, 4], 'walsh back');
-// The two expected values have 6 digits, so the bound is 1e-5.
-near(Array.from(sc.mdct([1, 2, 3, 4], { window: [1, 1, 1, 1] })), [-6.84984, -1.754904], 64, 1e9, 'mdct');
+// The defining cosine sum avoids rounded expected values and uses the Rust MDCT limit.
+const mdctInput = [1, 2, 3, 4];
+const mdctDefinition = Array.from({ length: 2 }, (_, k) => mdctInput.reduce((sum, x, j) =>
+  sum + x * Math.cos(Math.PI / 2 * (j + 0.5 + 1) * (k + 0.5)), 0));
+near(Array.from(sc.mdct(mdctInput, { window: [1, 1, 1, 1] })), mdctDefinition,
+  64, mdctInput.reduce((sum, x) => sum + Math.abs(x), 0), 'mdct definition');
 assert.equal(sc.imdct([1, 2], { window: [1, 1, 1, 1] }).length, 4);
 for (const kind of ['dct5', 'dct6', 'dct7', 'dct8', 'dst5', 'dst6', 'dst7', 'dst8']) {
   assert.equal(sc.realTransform([1, 2, 3, 4, 5], { kind }).length, 5, kind);
