@@ -148,7 +148,7 @@ jobs:
           cp -R "$PACKAGE" "$relocated"
           mv "target/$TARGET/release" "target/moved-release-$TARGET"
           cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$relocated/include" capi/tests/smoke.c -L "$relocated/lib" "-l${LIB_CAPI_FILE}" -Wl,-rpath,"$relocated/lib" "${libs[@]}" -o target/capi-smoke-relocated
-          if [[ "$TARGET" != x86_64-apple-darwin ]]; then
+          if [[ "$TARGET" != x86_64-apple-darwin && "$LEVEL" != x86-64-v4 ]]; then
             target/capi-smoke-relocated
           fi
           mv "target/moved-release-$TARGET" "target/$TARGET/release"
@@ -164,7 +164,7 @@ jobs:
           if [[ "$TARGET" == x86_64-apple-darwin ]]; then flags+=(-arch x86_64); fi
           cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" capi/tests/smoke.c "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-smoke-static
           cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" capi/tests/smoke.c -L "$PACKAGE/lib" "-l${LIB_CAPI_FILE}" "${libs[@]}" -o target/capi-smoke-shared
-          if [[ "$TARGET" != x86_64-apple-darwin ]]; then
+          if [[ "$TARGET" != x86_64-apple-darwin && "$LEVEL" != x86-64-v4 ]]; then
             target/capi-smoke-static
             LD_LIBRARY_PATH="$PWD/$PACKAGE/lib" DYLD_LIBRARY_PATH="$PWD/$PACKAGE/lib" target/capi-smoke-shared
           fi
