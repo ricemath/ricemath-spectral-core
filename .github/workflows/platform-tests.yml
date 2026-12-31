@@ -67,13 +67,13 @@ jobs:
           mkdir -p "$pkg_dir"
           tar -xzf "${crates[0]}" -C "$pkg_dir"
           (cd "$pkg_dir"/"$CRATE_NAME"-* && CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target/package-test" cargo test --release)
+      - name: Build C library
+        run: cargo build --release --locked -j 2 -p "$C_LIBRARY_PACKAGE"
       - name: Test the other workspace members
         run: |
           read -r -a extra <<< "$EXTRA_ARGS"
           cargo test --release --locked -j 2 --workspace --exclude "$CRATE_NAME" --exclude "$WASM_PACKAGE" --lib "${extra[@]}"
           cargo test --release --locked -j 2 -p "$C_LIBRARY_PACKAGE" --test exports "${extra[@]}"
-      - name: Build C library
-        run: cargo build --release --locked -j 2 -p "$C_LIBRARY_PACKAGE"
       - name: C smoke on Linux and macOS
         if: runner.os != 'Windows'
         run: |
@@ -136,6 +136,7 @@ jobs:
               (cd /tmp/unpacked/"$CRATE_NAME"-* && CARGO_TARGET_DIR=/work/target/package-test cargo test --release)
               set -f
               set -- $EXTRA_ARGS
+              cargo build --release --locked -j 2 -p "$C_LIBRARY_PACKAGE"
               cargo test --release --locked -j 2 --workspace --exclude "$CRATE_NAME" --exclude "$WASM_PACKAGE" --lib "$@"
               cargo test --release --locked -j 2 -p "$C_LIBRARY_PACKAGE" --test exports "$@"
               cargo build --release --locked -j 2 -p "$C_LIBRARY_PACKAGE"

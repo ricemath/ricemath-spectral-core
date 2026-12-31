@@ -30,9 +30,23 @@ fn sample(case: &str, files: &[(&str, &str)]) -> PathBuf {
     root
 }
 
+/// Returns true, after one line, when the folder `tools/` is absent (an unpacked crate has none).
+#[cfg(test)]
+fn tools_absent() -> bool {
+    let absent = !Path::new(env!("CARGO_MANIFEST_DIR")).join("tools").is_dir();
+    if absent {
+        println!("tools/ is absent in this unpacked crate; the bibliography tests are skipped");
+    }
+    absent
+}
+
 #[cfg(test)]
 fn tool(root: &Path, mode: &str) -> (bool, String) {
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/bibliography.py");
+    assert!(
+        script.is_file(),
+        "tools/ is present but tools/bibliography.py is missing"
+    );
     let out = Command::new("python3")
         .arg("-I")
         .arg(script)
@@ -67,11 +81,17 @@ const DEFINITION: &str =
 
 #[test]
 fn a_function_with_no_entry_fails_and_is_named() {
+    if tools_absent() {
+        return;
+    }
     fails_with("noentry", &[], "alpha: public function has no entry");
 }
 
 #[test]
 fn a_complete_function_passes() {
+    if tools_absent() {
+        return;
+    }
     let root = sample("ok", &[("docs/bibliography/functions.toml", DEFINITION)]);
     let (ok, text) = check_after_write(&root);
     assert!(ok, "{text}");
@@ -79,6 +99,9 @@ fn a_complete_function_passes() {
 
 #[test]
 fn a_gap_name_that_is_not_in_first_gaps_fails() {
+    if tools_absent() {
+        return;
+    }
     fails_with(
         "newgap",
         &[("docs/missing-citations.txt", "alpha\tno source\n")],
@@ -88,6 +111,9 @@ fn a_gap_name_that_is_not_in_first_gaps_fails() {
 
 #[test]
 fn a_listed_gap_passes() {
+    if tools_absent() {
+        return;
+    }
     let root = sample(
         "gapok",
         &[
@@ -101,6 +127,9 @@ fn a_listed_gap_passes() {
 
 #[test]
 fn a_function_with_a_read_none_ref_must_be_in_the_gap_list() {
+    if tools_absent() {
+        return;
+    }
     let entry = "[\"alpha\"]\nkind = \"published\"\nmethod = \"docs/methods/a.md#alpha\"\nrefs = [{ work = \"paper1990\", locator = \"missing\", read = \"none\", role = \"formula\" }]\n";
     fails_with(
         "readnone",
@@ -111,6 +140,9 @@ fn a_function_with_a_read_none_ref_must_be_in_the_gap_list() {
 
 #[test]
 fn a_complete_function_in_the_gap_list_fails() {
+    if tools_absent() {
+        return;
+    }
     fails_with(
         "completegap",
         &[
@@ -124,6 +156,9 @@ fn a_complete_function_in_the_gap_list_fails() {
 
 #[test]
 fn a_name_that_is_not_in_src_fails() {
+    if tools_absent() {
+        return;
+    }
     let both = format!(
         "{DEFINITION}\n[\"beta\"]\nkind = \"definition\"\nmethod = \"docs/methods/a.md#alpha\"\n"
     );
@@ -136,6 +171,9 @@ fn a_name_that_is_not_in_src_fails() {
 
 #[test]
 fn a_ref_that_names_no_work_fails() {
+    if tools_absent() {
+        return;
+    }
     let entry = "[\"alpha\"]\nkind = \"published\"\nmethod = \"docs/methods/a.md#alpha\"\nrefs = [{ work = \"ghost1\", locator = \"p. 1\", read = \"direct\", role = \"formula\" }]\n";
     fails_with(
         "nowork",
@@ -146,6 +184,9 @@ fn a_ref_that_names_no_work_fails() {
 
 #[test]
 fn a_via_ref_without_via_fails() {
+    if tools_absent() {
+        return;
+    }
     let entry = "[\"alpha\"]\nkind = \"published\"\nmethod = \"docs/methods/a.md#alpha\"\nrefs = [{ work = \"paper1990\", locator = \"p. 1\", read = \"via\", role = \"formula\" }]\n";
     fails_with(
         "novia",
@@ -156,6 +197,9 @@ fn a_via_ref_without_via_fails() {
 
 #[test]
 fn a_missing_heading_fails() {
+    if tools_absent() {
+        return;
+    }
     fails_with(
         "noheading",
         &[
@@ -168,6 +212,9 @@ fn a_missing_heading_fails() {
 
 #[test]
 fn a_direct_ref_without_a_locator_fails() {
+    if tools_absent() {
+        return;
+    }
     let entry = "[\"alpha\"]\nkind = \"published\"\nmethod = \"docs/methods/a.md#alpha\"\nrefs = [{ work = \"paper1990\", locator = \"missing\", read = \"direct\", role = \"formula\" }]\n";
     fails_with(
         "nolocator",
@@ -178,6 +225,9 @@ fn a_direct_ref_without_a_locator_fails() {
 
 #[test]
 fn a_generated_file_that_was_edited_fails() {
+    if tools_absent() {
+        return;
+    }
     let root = sample(
         "edited",
         &[("docs/bibliography/functions.toml", DEFINITION)],
@@ -198,6 +248,9 @@ fn a_generated_file_that_was_edited_fails() {
 
 #[test]
 fn the_made_files_are_written_and_not_compared() {
+    if tools_absent() {
+        return;
+    }
     let root = sample("made", &[("docs/bibliography/functions.toml", DEFINITION)]);
     assert!(check_after_write(&root).0);
     fs::write(root.join("docs/bibliography/works.bib"), "edited\n").unwrap();
@@ -208,6 +261,9 @@ fn the_made_files_are_written_and_not_compared() {
 
 #[test]
 fn a_spec_citation_may_not_say_more_than_the_register() {
+    if tools_absent() {
+        return;
+    }
     let spec = "citations:\n  - source: \"x\"\n    work: \"paper1990\"\n    locator: \"p. 1\"\n    read: \"direct\"\n";
     fails_with(
         "spec",

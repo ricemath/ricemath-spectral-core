@@ -1,4 +1,7 @@
 //! Behaviour of `tools/lint.sh` in a temporary git repository with a false linter on its own small PATH.
+//! The whole file runs shell scripts and uses Unix file modes, so it is built on Unix only.
+
+#![cfg(unix)]
 
 use std::fs;
 use std::os::unix::fs::{PermissionsExt, symlink};
