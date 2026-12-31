@@ -3860,3 +3860,22 @@ fn fresh_tensor_points_agree_with_the_oracle() {
     tensor_points::<f64>();
     tensor_points::<f32>();
 }
+
+#[test]
+fn five_definition_faults_are_caught() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools/sverif/defining_faults.py").is_file() {
+        return;
+    }
+    let result = std::process::Command::new("python3")
+        .args(["-I", "tools/sverif/defining_faults.py", "--check"])
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(String::from_utf8_lossy(&result.stdout).contains("5 caught"));
+}
