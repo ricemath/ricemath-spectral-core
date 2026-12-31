@@ -608,8 +608,9 @@ registered functions. D5.22 remains partial.
 
 Focused checks in this run:
 
-- `mw-test --full tests/sverif.rs tests/user_pages.rs` checks the finding
-  record, the tolerance repair and the existing verification regressions.
+- `mw-test --full tests/sverif.rs tests/user_pages.rs`: 78 passed, zero
+  failed and zero ignored. This checks the finding record, the tolerance
+  repair and the existing verification regressions.
 - `go test ./cgo -count=1` from go/: passed, including native C bit replay.
 - `PYTHONPATH=python python3 -m unittest python.tests.test_package`:
   22 passed.
