@@ -6,22 +6,58 @@
       "function": "fft",
       "fault": "normalization scale",
       "source_sha256": "64c35b8d81ee30c4f043746bb0653dd28d735630eee0dcf7efed03ee3f9011a8",
-      "outcome": "unproved",
-      "failing_tests": []
+      "outcome": "caught",
+      "failing_tests": [
+        "cosine_and_sine_kernel_identities",
+        "dct1_needs_two_samples_and_other_kinds_accept_one",
+        "fft_batch_offset_rules",
+        "fourier_convolution_impulse_and_constant",
+        "fourier_regimes_agree_with_direct_sums",
+        "fourier_symmetry_and_shift_theorem",
+        "fourier_variance_agrees_with_twenty_thousand_draws",
+        "fresh_dft_and_fft_points_agree_with_the_oracle",
+        "fresh_real_transform_points_agree_with_the_oracle",
+        "fresh_tensor_points_agree_with_the_oracle",
+        "hartley_equals_fourier_real_minus_imaginary",
+        "inverse_real_transform_undoes_real_transform_for_8_kinds_and_3_norms",
+        "large_values_give_an_error_or_a_finite_result_never_a_silent_infinity",
+        "multidimensional_fourier_matches_definition",
+        "native_wasm_bits",
+        "parseval_holds_for_ortho_transforms",
+        "real_ortho_and_uncertainties_match_definition_sums",
+        "subnormal_fft_rfft_and_real_transforms_are_finite",
+        "uncertainty_pairs_match_basis_sums_and_plain_value_bits"
+      ]
     },
     {
       "function": "rfft",
       "fault": "normalization scale",
       "source_sha256": "64c35b8d81ee30c4f043746bb0653dd28d735630eee0dcf7efed03ee3f9011a8",
-      "outcome": "unproved",
-      "failing_tests": []
+      "outcome": "caught",
+      "failing_tests": [
+        "complex_and_real_fourier_round_trips",
+        "fourier_symmetry_and_shift_theorem",
+        "fresh_rfft_points_agree_with_the_oracle",
+        "subnormal_fft_rfft_and_real_transforms_are_finite",
+        "uncertainty_pairs_match_basis_sums_and_plain_value_bits"
+      ]
     },
     {
       "function": "real_transform",
       "fault": "normalization scale",
       "source_sha256": "598fa41fa5d7573d9c98232763e7ac226868bece10261408141a674b52f8de28",
-      "outcome": "unproved",
-      "failing_tests": []
+      "outcome": "caught",
+      "failing_tests": [
+        "cosine_and_sine_kernel_identities",
+        "dct1_needs_two_samples_and_other_kinds_accept_one",
+        "fresh_real_transform_points_agree_with_the_oracle",
+        "inverse_real_transform_undoes_real_transform_for_8_kinds_and_3_norms",
+        "mixed_axes_equal_separate_line_transforms",
+        "native_wasm_bits",
+        "parseval_holds_for_ortho_transforms",
+        "real_ortho_and_uncertainties_match_definition_sums",
+        "uncertainty_pairs_match_basis_sums_and_plain_value_bits"
+      ]
     },
     {
       "function": "fftshift",
@@ -29,6 +65,7 @@
       "source_sha256": "d21df4ed87c0c11f32f669f7ce9bc57236eea8725df378a9a67f3005b0785a80",
       "outcome": "caught",
       "failing_tests": [
+        "frequencies_and_shift_inverses_obey_the_index_rules",
         "shifts_match_index_permutations_without_changing_bits"
       ]
     },
@@ -36,8 +73,12 @@
       "function": "polar",
       "fault": "real component sign",
       "source_sha256": "f2244ffea5c670724e1d9dc9e8df208b3296aac7107bacf6d8ab8c88e127839c",
-      "outcome": "unproved",
-      "failing_tests": []
+      "outcome": "caught",
+      "failing_tests": [
+        "fresh_polar_points_agree_with_the_oracle",
+        "native_wasm_bits",
+        "polar_sampling_remainder"
+      ]
     }
   ]
 }
