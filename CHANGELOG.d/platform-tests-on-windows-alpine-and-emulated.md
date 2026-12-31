@@ -1,0 +1,4 @@
+- Tests build and run on Windows: the lint script test is built on Unix only.
+- The SONAME test finds the shared library in the target folders, and ends with one line on musl or cross builds that have none.
+- The bibliography tests end with one line when the folder tools/ is absent (an unpacked crate).
+- The C library is built before the tests in the Linux, macOS, Windows and Alpine jobs.
