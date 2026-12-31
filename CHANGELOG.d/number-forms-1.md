@@ -1,3 +1,4 @@
 - Complete the number-form lists for axes, cosine, dft, fourier, mixed, realn, trig and uncertainty. Keep native f32 calls. Add rfft_ratio and rfftn_ratio for integers and exact ratios.
 - Record unsupported complex inputs and forms whose generated tests fail lint. Test the output bits of the ratio forms. Exclude only generated forms from the Ada page coverage check.
 - Correct the generated module path so Rust can load the number forms.
+- Exclude generated f32 and ratio exports from the Go port coverage check. Keep the checks for hand-written functions. Detect public functions with callback bounds in the number-form tool.

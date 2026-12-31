@@ -44,7 +44,7 @@ COLUMNS = [
 ]
 HEAD = "\t".join(COLUMNS) + "\n"
 FORM = re.compile(r"_(u|propagate|budget|f32|ratio)$")
-FUNCTION = re.compile(r"^pub (?:const )?fn (\w+)(<[^(]*>)?\(", re.MULTILINE)
+FUNCTION = re.compile(r"^pub (?:const )?fn (\w+)(<(?:[^(]|\([^()]*\))*?>)?\(", re.MULTILINE)
 WHOLE = {
     "u8",
     "u16",
