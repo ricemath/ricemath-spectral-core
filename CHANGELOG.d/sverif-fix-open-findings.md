@@ -1,0 +1,2 @@
+- Complete the PyO3 transform families, including real Fourier inverse uncertainties. Check fresh oracle values, exact value bits, nonzero basis variances and argument errors.
+- Check nonzero raw wasm variances from independent defining coefficients in both float widths.
