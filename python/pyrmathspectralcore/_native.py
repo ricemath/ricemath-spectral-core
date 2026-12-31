@@ -5,6 +5,9 @@ from __future__ import annotations
 import ctypes
 import os
 from collections.abc import Iterable, Sequence
+from contextvars import ContextVar
+from dataclasses import dataclass
+from fractions import Fraction
 from pathlib import Path
 from typing import Any, cast
 
@@ -63,6 +66,50 @@ class Polar64(ctypes.Structure):
     ]
 
 
+
+class C32(ctypes.Structure):
+    _fields_ = [("re", ctypes.c_float), ("im", ctypes.c_float)]
+
+
+class Var32(ctypes.Structure):
+    _fields_ = [("re", ctypes.c_float), ("im", ctypes.c_float), ("covariance", ctypes.c_float)]
+
+
+class Polar32(ctypes.Structure):
+    _fields_ = [(name, ctypes.c_float) for name, _ in Polar64._fields_]
+
+
+class Ratio(ctypes.Structure):
+    _fields_ = [("num", ctypes.c_int64), ("den", ctypes.c_int64)]
+
+
+@dataclass(frozen=True)
+class NumberForm:
+    small: bool = False
+    ratios: Sequence[int | Fraction] | None = None
+
+
+number_form: ContextVar[NumberForm] = ContextVar("number_form", default=NumberForm())
+
+
+def scalar(value: float) -> Any:
+    return (ctypes.c_float if number_form.get().small else ctypes.c_double)(value)
+
+
+def function(name: str) -> Any:
+    suffix = "_f32" if number_form.get().small else ""
+    return getattr(lib, f"rm_spectralcore_{name}{suffix}")
+
+
+def ratio_buffer(values: Sequence[int | Fraction]) -> Any:
+    pairs = []
+    for value in values:
+        ratio = Fraction(value)
+        if not -(2**63) <= ratio.numerator < 2**63 or not 0 < ratio.denominator < 2**63:
+            raise error("overflow", "x", "ratio numerator and denominator must fit in i64")
+        pairs.append(Ratio(ratio.numerator, ratio.denominator))
+    return (Ratio * len(pairs))(*pairs)
+
 def _load() -> ctypes.CDLL:
     env = os.environ.get("PYRMATHSPECTRALCORE_LIB")
     if env:
@@ -86,12 +133,15 @@ def _load() -> ctypes.CDLL:
 lib = _load()
 lib.rm_spectralcore_polar.argtypes = [C64, Var64, ctypes.POINTER(Polar64), ctypes.POINTER(Detail)]
 lib.rm_spectralcore_polar.restype = ctypes.c_int32
+lib.rm_spectralcore_polar_f32.argtypes = [C32, Var32, ctypes.POINTER(Polar32), ctypes.POINTER(Detail)]
+lib.rm_spectralcore_polar_f32.restype = ctypes.c_int32
 for _n in ("fft", "real", "fftn", "rfftn", "irfftn", "transform_axes", "fft_batch"):
     getattr(lib, f"rm_spectralcore_{_n}_scratch_len").restype = ctypes.c_size_t
 
 
 def dbl(values: list[float]) -> Any:
-    return (ctypes.c_double * len(values))(*values)
+    ctype = ctypes.c_float if number_form.get().small else ctypes.c_double
+    return (ctype * len(values))(*values)
 
 
 def size(n: int) -> ctypes.c_size_t:
@@ -208,7 +258,13 @@ def run(
     if scratch is not None:
         args += [dbl([0.0] * (2 * scratch)), size(scratch)]
     detail = Detail()
-    fn = getattr(lib, f"rm_spectralcore_{name}{'' if std_dev is None else '_u'}")
+    form = number_form.get()
+    if form.ratios is not None:
+        args[0] = ratio_buffer(form.ratios)
+        args += [dbl([0.0] * x[1]), size(x[1])]
+        fn = getattr(lib, f"rm_spectralcore_{name}_ratio")
+    else:
+        fn = function(name + ("" if std_dev is None else "_u"))
     check(fn(*args, ctypes.byref(detail)), detail)
     return list(out), (None if unc is None else list(unc))
 

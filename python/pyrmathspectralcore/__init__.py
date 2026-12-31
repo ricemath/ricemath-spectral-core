@@ -263,7 +263,7 @@ def fftfreq(n: int, spacing: float = 1.0) -> list[float]:
     c = _n.count(n, "n")
     out = _n.dbl([0.0] * c)
     detail = _n.Detail()
-    _n.check(_n.lib.rm_spectralcore_fftfreq(ctypes.c_double(spacing), out, _n.size(c), ctypes.byref(detail)), detail)
+    _n.check(_n.function("fftfreq")(_n.scalar(spacing), out, _n.size(c), ctypes.byref(detail)), detail)
     return list(out)
 
 
@@ -277,8 +277,8 @@ def rfftfreq(n: int, spacing: float = 1.0) -> list[float]:
     m = c // 2 + 1
     out = _n.dbl([0.0] * m)
     detail = _n.Detail()
-    fn = _n.lib.rm_spectralcore_rfftfreq
-    status = fn(_n.size(c), ctypes.c_double(spacing), out, _n.size(m), ctypes.byref(detail))
+    fn = _n.function("rfftfreq")
+    status = fn(_n.size(c), _n.scalar(spacing), out, _n.size(m), ctypes.byref(detail))
     _n.check(status, detail)
     return list(out)
 
@@ -369,10 +369,12 @@ def polar(value: complex, variance: Sequence[float]) -> Polar:
         a, b, c = (float(t) for t in var)
     except (TypeError, ValueError):
         raise _n.error("invalid-input", "variance", "must hold numbers") from None
-    out = _n.Polar64()
+    small = _n.number_form.get().small
+    out = _n.Polar32() if small else _n.Polar64()
     detail = _n.Detail()
-    status = _n.lib.rm_spectralcore_polar(
-        _n.C64(v.real, v.imag), _n.Var64(a, b, c), ctypes.byref(out), ctypes.byref(detail)
+    status = _n.function("polar")(
+        (_n.C32 if small else _n.C64)(v.real, v.imag),
+        (_n.Var32 if small else _n.Var64)(a, b, c), ctypes.byref(out), ctypes.byref(detail)
     )
     _n.check(status, detail)
     return Polar(out.amplitude, out.amplitude_std_dev, out.phase, out.phase_std_dev)
