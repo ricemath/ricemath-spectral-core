@@ -531,4 +531,6 @@ def inverse_walsh_hadamard(
 from . import _number_forms  # noqa: E402
 
 for _name in _number_forms.FORMS:
-    globals()[_name] = getattr(_number_forms, _name)
+    _function = getattr(_number_forms, _name)
+    _function.__module__ = __name__
+    globals()[_name] = _function

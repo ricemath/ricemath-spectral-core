@@ -81,3 +81,65 @@ class NumberForms(unittest.TestCase):
         self.assertEqual(sc.rfft(x), sc.rfft([1.0, 2.0, 3.0, 4.0]))
         with self.assertRaises(sc.SpectralError):
             sc.rfft([np.float32(float("inf"))])
+
+    def test_each_example_and_f32_export(self) -> None:
+        """Given each registry row, its example must reach the named C precision."""
+        import ast
+        import re
+        from unittest.mock import patch
+
+        import numpy as np
+
+        from pyrmathspectralcore import _native, _number_forms
+
+        missing = {
+            "fft": ([1.0, 2.0, 3.0, 4.0],),
+            "dft_direct": ([1.0, 2.0, 3.0, 4.0],),
+            "fftn": ([1.0, 2.0, 3.0, 4.0], [2, 2], [0, 1]),
+            "irfft": ([10.0, -2 + 2j, -2.0],),
+            "irfftn": ([10.0, -2.0, -4.0, 0.0], [2, 2], [0, 1]),
+            "transform_axes": ([1.0, 2.0, 3.0, 4.0], [2, 2], ["fft", "none"]),
+            "fft_batch": ([1.0, 2.0, 3.0, 4.0], [0, 2, 4]),
+            "polar": (3 + 4j, [0.0, 0.0, 0.0]),
+        }
+        with (ROOT / "docs/number-forms.tsv").open() as stream:
+            rows = list(csv.DictReader(stream, delimiter="\t"))
+        for row in rows:
+            if row["f64"] == "-":
+                continue
+            name = row["function"]
+            if row["example"]:
+                text = re.sub(r"&mut \[.*?\]", "None", row["example"])
+                text = text.replace("&[", "[")
+                text = re.sub(r"\[([^][;]+); (\d+)\]", lambda m: "[" + ", ".join([m[1]] * int(m[2])) + "]", text)
+                text = re.sub(r"\w+::(\w+)", lambda m: repr(m[1].lower()), text)
+                args = tuple(value for value in ast.literal_eval("(" + text + ",)") if value is not None)
+                if name == "fftfreq":
+                    count = int(re.search(r"&mut \[0\.0; (\d+)\]", row["example"])[1])
+                    args = (count, *args)
+            else:
+                args = missing[name]
+            with self.subTest(function=name):
+                fn = getattr(sc, name)
+                plain = _number_forms._originals[name](*args)
+                self.assertEqual(fn(*args), plain)
+                bound = inspect.signature(fn).bind(*args)
+                for key, value in bound.arguments.items():
+                    if key in ("x", "window", "spacing", "value", "variance"):
+                        if isinstance(value, list):
+                            bound.arguments[key] = [np.complex64(v) if isinstance(v, complex) else np.float32(v) for v in value]
+                        else:
+                            bound.arguments[key] = np.complex64(value) if isinstance(value, complex) else np.float32(value)
+                symbol = "rm_spectralcore_" + name + "_f32"
+                with patch.object(_native.lib, symbol, wraps=getattr(_native.lib, symbol)) as native:
+                    small = fn(*bound.args, **bound.kwargs)
+                    native.assert_called_once()
+                np.testing.assert_allclose(small, plain, atol=2e-5, rtol=2e-5)
+                if row["uncertain"] != "-":
+                    count = len(args[0])
+                    with patch.object(_native.lib, symbol.replace("_f32", "_u_f32"),
+                                      wraps=getattr(_native.lib, symbol.replace("_f32", "_u_f32"))) as native:
+                        value, uncertainty = fn(*bound.args, **bound.kwargs, std_dev=[np.float32(0)] * count)
+                        native.assert_called_once()
+                    self.assertEqual(value, small)
+                    self.assertTrue(all(np.all(np.asarray(item) == 0) for item in uncertainty))
