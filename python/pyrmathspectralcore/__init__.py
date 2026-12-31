@@ -10,8 +10,8 @@ variance of the real part, the variance of the imaginary part and their covarian
 from __future__ import annotations
 
 import ctypes
+import typing
 from collections.abc import Iterator, Sequence
-from typing import NamedTuple
 
 from . import _native as _n
 from ._native import SpectralError, SpectralOverflowError
@@ -342,7 +342,7 @@ def iter_fast_len(start: int = 1, stop: int | None = None) -> Iterator[int]:
         n += 1
 
 
-class Polar(NamedTuple):
+class Polar(typing.NamedTuple):
     """Amplitude and phase (radian) with their standard uncertainties."""
 
     amplitude: float

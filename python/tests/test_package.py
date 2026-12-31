@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import doctest
+import importlib.resources
 import inspect
 import math
 import re
@@ -363,11 +364,18 @@ class Frequencies(unittest.TestCase):
             sc.fftfreq(0)
 
 
+class AssistantFile(unittest.TestCase):
+    def test_package_has_the_assistant_file(self) -> None:
+        packaged = importlib.resources.files("pyrmathspectralcore").joinpath("assistant.json")
+        source = ROOT / "docs" / "assistant" / "functions.json"
+        self.assertEqual(packaged.read_bytes(), source.read_bytes())
+
+
 def load_tests(loader: unittest.TestLoader, _tests: unittest.TestSuite, _pattern: str | None) -> unittest.TestSuite:
     """Register the acceptance test classes for unittest discovery."""
     return unittest.TestSuite(
         loader.loadTestsFromTestCase(case)
-        for case in (Replay, FreshValues, ErrorTable, Coverage, Errors, Uncertainty, Frequencies)
+        for case in (Replay, FreshValues, ErrorTable, Coverage, Errors, Uncertainty, Frequencies, AssistantFile)
     )
 
 
