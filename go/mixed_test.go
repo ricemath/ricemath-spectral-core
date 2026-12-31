@@ -361,6 +361,7 @@ func checkVariance(t *testing.T, shape []int, ks []AxisKind, norm Norm, total in
 var rustTypes = map[string]bool{
 	"Error": true, "Float": true, "AxisKind": true, "Complex": true, "ComplexVariance": true,
 	"Direction": true, "Norm": true, "Polar": true, "RealKind": true, "WalshOrder": true,
+	"ExactNumber": true, "Fraction": true,
 }
 
 // goFunctions maps each public Rust function to its Go function.

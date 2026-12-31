@@ -56,3 +56,6 @@ undocumented_unsafe_blocks = "deny"
 unimplemented = "deny"
 unreachable = "deny"
 unwrap_used = "deny"
+
+[patch.crates-io]
+ricemath-core = { path = "../../vendor/generated/num-core" }
