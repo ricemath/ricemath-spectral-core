@@ -8,7 +8,11 @@ VBA in Office is not covered by this page. For Excel, read the page [Excel](http
 
 ## Install
 
-Build from the source. The package is not on a package index. These steps work today:
+```sh
+dotnet add package RiceMath.SpectralCore
+```
+
+If the registry does not have this version, build it from the source:
 
 1. Build the C library: `cargo build --release -p ricemath-spectral-core-capi`. It makes `target/release/libricemath_spectral_core_capi.so` (`.dylib` on macOS, `ricemath_spectral_core_capi.dll` on Windows).
 2. Add a project reference to the assembly in your `.vbproj`: `<ProjectReference Include="csharp/src/RiceMath.SpectralCore.csproj" />`.
@@ -82,7 +86,7 @@ All functions are `Shared` methods of the class `SpectralCore`. Complex arrays h
 
 ## Release notes
 
-Not published yet. The first release has every function of the C library.
+The package has every function of the C library.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
