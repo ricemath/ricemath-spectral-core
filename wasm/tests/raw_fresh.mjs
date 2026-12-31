@@ -66,13 +66,13 @@ function call(width, family, args, input, options = {}) {
 
 for (const width of [8, 4]) {
   const epsilon = width === 8 ? Number.EPSILON : 2 ** -23;
-  for (const [family, tag, factor] of [["fft", "dft", 16], ["rfft", "rfft", 16], ["real_transform", "real_transform", 48]]) {
+  for (const [family, tag, factor] of [["fft", "dft", 16], ["rfft", "rfft", 16], ["real_transform", "real_transform", 48], ["fftn", "fftn", 16], ["transform_axes", "mixed", 16]]) {
     test(`raw ${family} fresh oracle at f${width * 8}`, () => {
       const fresh = rows.filter((r) => r[0] === tag);
       assert.ok(fresh.length >= 10);
       for (const row of fresh) {
         const args = row[1].split(";");
-        const input = numbers(args[family === "fft" ? 2 : family === "rfft" ? 0 : 1]);
+        const input = numbers(args[["fft", "fftn", "transform_axes"].includes(family) ? 2 : family === "rfft" ? 0 : 1]);
         const got = call(width, family, args, input);
         const want = numbers(row[2]);
         assert.equal(got.status, 0);
