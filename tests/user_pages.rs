@@ -77,6 +77,7 @@ fn quick_start_prints_what_the_readme_shows() {
     assert!(text.contains("```text\n3.000 0.000\n-1.000 -0.000\n```"));
 }
 
+#[cfg(test)]
 fn read(path: &str) -> String {
     fs::read_to_string(format!("{}/{path}", root())).expect("file is readable")
 }
