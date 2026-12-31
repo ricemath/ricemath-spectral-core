@@ -88,7 +88,7 @@ Names and keyword names are the Rust names. Choices are strings: `direction` is 
 
 ## Number types
 
-Each name selects its number form from its real inputs. Python `float` uses
+Float route: each name selects its number form from its real inputs. Python `float` uses
 C `double`. Its output bits stay the same. The package never imports numpy.
 If all real inputs are `numpy.float32`, it calls the native C f32 function.
 Complex arrays can use `numpy.complex64`. Results are still Python lists of

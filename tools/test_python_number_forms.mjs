@@ -12,7 +12,7 @@ test('Python number forms and existing package fixtures', () => {
     timeout: 55000,
   });
   const detail = result.stderr.split("\n").filter(line =>
-    /^(ERROR:|FAIL:|[A-Za-z]+Error:|Ran |FAILED)/.test(line)).join(" | ");
+    /(ERROR:|FAIL:|Error:|Ran |FAILED)/.test(line)).join(" | ");
   if (result.status !== 0) {
     console.error(detail.split(" | ").map(line => line.slice(0, 180)).join("\n"));
     process.exit(1);
