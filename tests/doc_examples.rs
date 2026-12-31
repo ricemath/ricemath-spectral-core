@@ -1,7 +1,7 @@
 //! Run the code blocks of the task guides in the repository checkout.
 
 #[test]
-fn guide_examples_and_wrong_results() -> Result<(), Box<dyn std::error::Error>> {
+fn guide_examples_and_wrong_results() -> Result<(), Box<dyn core::error::Error>> {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     if !root.join("docs/guide").is_dir() {
         eprintln!("guide examples: skipped; the crate package has no guide folder");
