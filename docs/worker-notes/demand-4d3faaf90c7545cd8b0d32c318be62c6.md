@@ -26,3 +26,4 @@ The gate retry uses the installed TypeScript-capable Node and continues at: carg
 The gate retry uses the installed TypeScript-capable Node and continues at: package test: the crate package as a user gets it, with no python3, node or git.
 The gate retry uses the installed TypeScript-capable Node and continues at: Excel: tsc --strict --noEmit.
 The gate retry uses the installed TypeScript-capable Node and continues at: Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x.
+The gate retry uses the installed TypeScript-capable Node and continues at: Ada: AUnit tests for Float and Long_Float.
