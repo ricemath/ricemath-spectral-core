@@ -18,6 +18,24 @@ import pyrmathspectralcore as sc
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def _f32_arguments(fn: Callable[..., Any], args: tuple[Any, ...]) -> inspect.BoundArguments:
+    """Convert the real arguments while keeping shape and axis arguments intact."""
+    import numpy as np
+
+    bound = inspect.signature(fn).bind(*args)
+    for key, value in bound.arguments.items():
+        if key in ("x", "window", "spacing", "value", "variance"):
+            if isinstance(value, list):
+                bound.arguments[key] = [
+                    np.complex64(v) if isinstance(v, complex) else np.float32(v) for v in value
+                ]
+            else:
+                bound.arguments[key] = (
+                    np.complex64(value) if isinstance(value, complex) else np.float32(value)
+                )
+    return bound
+
+
 class TestNumberForms(unittest.TestCase):
     def test_registry_coverage(self) -> None:
         from pyrmathspectralcore import _number_forms
@@ -145,17 +163,7 @@ class TestNumberForms(unittest.TestCase):
                 fn = getattr(sc, name)
                 plain = _number_forms._originals[name](*args)
                 self.assertEqual(fn(*args), plain)
-                bound = inspect.signature(fn).bind(*args)
-                for key, value in bound.arguments.items():
-                    if key in ("x", "window", "spacing", "value", "variance"):
-                        if isinstance(value, list):
-                            bound.arguments[key] = [
-                                np.complex64(v) if isinstance(v, complex) else np.float32(v) for v in value
-                            ]
-                        else:
-                            bound.arguments[key] = (
-                                np.complex64(value) if isinstance(value, complex) else np.float32(value)
-                            )
+                bound = _f32_arguments(fn, args)
                 symbol = "rm_spectralcore_" + name + "_f32"
                 with patch.object(_native.lib, symbol, wraps=getattr(_native.lib, symbol)) as native:
                     small = fn(*bound.args, **bound.kwargs)
