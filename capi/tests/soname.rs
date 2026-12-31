@@ -25,17 +25,48 @@ fn find_named(dir: &Path, found: &mut Vec<PathBuf>) {
     }
 }
 
-/// Finds the most recent built shared library in the target folder.
+/// Finds the shared library. The folders are tried in order: the target folder, with and without
+/// the folder of the target triple, then `release/`. If none has it, the newest file below the target folder wins.
 #[cfg(test)]
-fn shared_library() -> PathBuf {
+fn shared_library() -> Option<PathBuf> {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let target = root.join("../target");
+    let base = std::env::var_os("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| root.join("../target"));
+    let mut folders = vec![base.clone()];
+    if let Some(triple) = std::env::var_os("CARGO_BUILD_TARGET") {
+        folders.push(base.join(&triple));
+    }
+    folders.push(base.join("release"));
+    if let Some(triple) = std::env::var_os("CARGO_BUILD_TARGET") {
+        folders.push(base.join(triple).join("release"));
+    }
+    if let Some(found) = folders
+        .into_iter()
+        .map(|dir| dir.join(SHORT_NAME))
+        .find(|p| p.is_file())
+    {
+        return Some(found);
+    }
     let mut found = Vec::new();
-    find_named(&target, &mut found);
+    find_named(&base, &mut found);
     found
         .into_iter()
         .max_by_key(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok())
-        .unwrap()
+}
+
+/// Returns the shared library, or `None` when this test ends: a musl build or a build for another
+/// system (cross or emulated) may have no shared library at all. Any other build must have one.
+#[cfg(test)]
+fn library_or_skip(test: &str) -> Option<PathBuf> {
+    if let Some(lib) = shared_library() {
+        return Some(lib);
+    }
+    if cfg!(target_env = "musl") || std::env::var_os("CARGO_BUILD_TARGET").is_some() {
+        println!("{test}: no shared library in this musl or cross build; the test ends");
+        return None;
+    }
+    panic!("no {SHORT_NAME} below the target folder; build the C library first");
 }
 
 /// Runs `readelf -d` on a file and returns its output.
@@ -71,7 +102,9 @@ fn needed_entries(dynamic: &str) -> Vec<String> {
 #[test]
 fn shared_library_has_short_soname() {
     // Given a Linux build, when the library is read, then its SONAME is lib<name>.so.
-    let lib = shared_library();
+    let Some(lib) = library_or_skip("shared_library_has_short_soname") else {
+        return;
+    };
     let dynamic = readelf_dynamic(&lib);
     let soname = dynamic
         .lines()
@@ -86,7 +119,9 @@ fn shared_library_has_short_soname() {
 fn program_linked_by_full_path_needs_short_name_only() {
     // Given a program linked with the full path of the library, when its NEEDED list is read,
     // then it names only the short name, not the build folder.
-    let lib = shared_library();
+    let Some(lib) = library_or_skip("program_linked_by_full_path_needs_short_name_only") else {
+        return;
+    };
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let source = root.join("tests/smoke.c");
     let include = root.join("include");

@@ -43,7 +43,10 @@ fn tools_absent() -> bool {
 #[cfg(test)]
 fn tool(root: &Path, mode: &str) -> (bool, String) {
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/bibliography.py");
-    assert!(script.is_file(), "tools/ is present but tools/bibliography.py is missing");
+    assert!(
+        script.is_file(),
+        "tools/ is present but tools/bibliography.py is missing"
+    );
     let out = Command::new("python3")
         .arg("-I")
         .arg(script)
