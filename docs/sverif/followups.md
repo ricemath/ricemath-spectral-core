@@ -146,3 +146,23 @@ It must keep the original acceptance criteria and all current strict limits.
 The unread papers remain open with the reason "nobody read the paper here".
 The Go writer and safe-slice null-pointer requests retain their API reasons.
 The merge tests must establish the full gate result.
+
+## Python replay post-check repair
+
+The 17 reported static-check findings in `python/pyo3/tests/families.py`
+are repaired. The variance accumulator now stores real variance, imaginary
+variance and covariance in a flat list. Real outputs use one entry per sample.
+The basis list explicitly permits both real and complex samples.
+The replay keeps the same cases, formulas, limits and error assertions.
+The iterator changes remove the reported redundant comprehensions.
+Unused table columns have underscore names. Fixed error cases use a tuple.
+
+Before this repair, Pyright reports 11 errors, Vulture reports two unused
+variables, and Refurb reports four findings. After this repair, each command
+exits 0 with the file path above as its argument. The Python-folder Ruff check
+and format check also pass.
+`mw-test --full --manifest-path python/pyo3/Cargo.toml python/pyo3/tests/replay.rs`
+passes all four tests, including `all_families_replay_and_nonzero_uncertainties`.
+The tests complete in 0.20 seconds. The local run needs the installed Python
+shared-library directory in `LD_LIBRARY_PATH`.
+This repair does not close the audit gaps in the continuation boundary above.
