@@ -1,6 +1,6 @@
 # SVERIF 2 report
 
-Current result: recheck 2 below. Older validation sections are historical.
+Current repair evidence is in the open-finding repair section below. Older validation sections are historical.
 
 Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 
@@ -112,13 +112,13 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D5.13 | yes | go/cgo/spectralcorecgo_test.go TestFreshPointsFromTheOracleMatchThroughCgo replays the dft, rfft, real_transform and polar rows of tests/sverif/generated/fresh_points.tsv through cgo in float64 and float32, within the Rust oracle factors (8, 16, 16, 48). This is a tolerance check: it does not claim equal bits. |
 | D5.14 | yes | F1 closed: tests/sverif.rs::cgo_exports_the_whole_c_header passes (was: F1: go/cgo/spectralcorecgo.go exports 50 names; it has no Rfftn, Irfftn, RfftnU, IrfftnU, Hartley, HartleyU, InverseHartley, Mdct, Imdct, WalshHadamard, InverseWalshHadamard or their scratch-length forms. Open task rows were not queried (no service access in this run) ) |
 | D5.15 | SKIPPED | go/cgo/spectralcorecgo.go maps codes 1,2,3 to typed errors; code 4 and the default yield formatted errors. TestCgoErrorTableForNaNZeroLengthOverflowAndShortOutput induces invalid input, length and overflow through cgo; capi/tests/exports.rs induces statuses 1, 2, 3 and 4. A cgo call that induces code 4 is still absent. |
-| D5.16 | SKIPPED | capi/tests/exports.rs fresh_points_through_the_exports_have_the_bits_of_the_rust_results asserts that the C export has the bits of the Rust function on the fresh dft points. The cgo test still compares cgo with pure Go by tolerance; no test asserts cgo against the native C result bit for bit. |
+| D5.16 | yes | `go/cgo/spectralcorecgo_test.go::TestFreshDftBitsMatchNativeC` compares every fresh DFT component with a separate native C process for f32 and f64, both directions and all norms. `go test ./cgo -count=1` passes. The existing C-to-Rust bit comparison remains in capi/tests/exports.rs. |
 | D5.17 | yes | python/pyrmathspectralcore/__init__.py defines all 24 names; std_dev is a keyword in rfft, hartley and others |
-| D5.18 | SKIPPED | python/tests/test_package.py ErrorTable.test_cross_binding_errors records kind and argument for NaN, zero length and a bad length (invalid-input x, length x, length out); overflow is checked only as a class. No complete matrix of the remaining Rust variants and C statuses exists. |
+| D5.18 | yes | `python/tests/test_package.py::ErrorTable` induces C statuses 1 through 4 and checks their exception classes, kinds and argument names. The public matrix also induces Overflow with the C size_t maximum. All 22 package tests pass. Internal status 5 has no public core error producer; it is an unwind boundary. |
 | D5.19 | yes | python/README.md states the float route: only float64 is wrapped (C64, Var64, Polar64 ctypes types), with no f32 selector. python/tests/test_package.py FreshValues.test_fresh_cross_binding_values replays the fresh dft, rfft, real_transform and polar rows within the Rust oracle factors, and test_float_route_is_float64 checks the README text. |
 | D5.20 | yes | The same generated fresh_points.tsv feeds C (capi/tests/exports.rs), wasm (wasm/js/test.mjs section 5), Go cgo and Python. Each family has at least ten rows; the tests assert this count. Values are within the Rust oracle factors. Equal bits are asserted only between the C export and Rust (D5.16). |
 | D5.21 | yes | NaN, zero length, short output and overflow are recorded per binding: C (nan_zero_length_short_output_and_overflow_give_their_status_and_argument), cgo (TestCgoErrorTableForNaNZeroLengthOverflowAndShortOutput), Go (TestTypedErrorsForFloat32AndFloat64), Python (ErrorTable) and wasm (test.mjs section 6). Python and wasm wrappers allocate their own output, so a short caller buffer is a documented unavailable case there. |
-| D5.22 | no | The base has the C library, wasm, Go and Python ctypes packages. The only Python package under python/ uses ctypes. There is no pyo3 package or pyo3 dependency in Cargo.toml/Cargo.lock; the pyo3 part of the stated done bar is missing. |
+| D5.22 | partial | The merged PyO3 package exists and registers fft, rfft, irfft, next_fast_len and fftfreq. `python/pyo3/tests/replay.rs::fresh_points_and_error_matrix` passes on fresh FFT and rFFT points and three reachable core error classes. The other public transform families remain absent. |
 | D6.1 | yes | Cargo.toml sets missing_docs = deny. The gate runs workspace cargo doc with RUSTDOCFLAGS=-D warnings. |
 | D6.2 | yes | src/trig.rs doc comments of hartley, inverse_hartley, hartley_u, mdct, imdct, walsh_hadamard and inverse_walsh_hadamard now have a Units section. Test: tests/user_pages.rs::public_function_docs. |
 | D6.3 | yes | The same doc comments have a Float rule section (f32 or f64, rounding in T). Test: tests/user_pages.rs::public_function_docs. |
@@ -142,7 +142,7 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D7.9 | yes | cargo test --offline --test sverif: 65 passed, zero failed, zero ignored, 0.37 seconds after fresh-point regeneration and the strengthened F5 check. No new test exceeds five seconds. The offline project gate is checked below. |
 | D7.10 | yes | The gate runs the validation_report example and cmp docs/validation-report.json target/validation-report.json; the comparison passes. tests/validation_report_coverage.rs checks the public surface coverage. |
 | D7.11 | SKIPPED | No mutation campaign was requested or run. D7.11 expressly permits SKIPPED without an authorised tool run. No source fault was introduced, and no mutation score is claimed. |
-| D7.12 | SKIPPED | Binding tolerances were audited against Rust: TestBindingToleranceAuditAgainstRust (go), PY_LIMIT in python/tests/test_package.py and wasmLimit in wasm/js/test.mjs are each no wider than the Rust factors 8, 16, 16, 48. The cgo agreement test still permits twice its limit between implementations, and no complete comparison of every binding factor against every Rust factor was made, so the row stays SKIPPED. |
+| D7.12 | partial | The cgo doubled-limit counterexample is repaired. Its agreement replay now uses the oracle limit between implementations too. `cgo_agreement_does_not_double_the_oracle_limit` fails on the previous multiplier and passes after the repair; all cgo tests pass. A complete all-family tolerance audit remains open with D7.4. |
 
 ## Findings
 
@@ -572,3 +572,56 @@ Documents only; no source, gate or Petri change. The fix rows R3-1 to R3-5 are m
 Grade: the lowest grade of the open findings (F4, B) is B.
 
 SVERIF: B 2026-12-27 9c3b9fd26c9e5d8d03742002ab4d22573a722c15
+
+
+## Open-finding repair evidence
+
+This section records repairs without assigning a grade.
+`docs/sverif/followups.md` has a row for each finding and each current
+unchecked statement. It gives proof or the specific remaining limit.
+Historical sections above do not override that record.
+
+The cgo fixture agreement limit is now one oracle limit, rather than two.
+The new Rust regression fails with the earlier multiplier. It passes with
+the repair. All cgo tests also pass under the stricter limit.
+No transform implementation or oracle value changed.
+
+The new native C program runs independently from the Go process. It reads
+the same generated fresh DFT inputs as cgo and prints its result bits.
+The test checks both float widths, both directions and all three norms.
+All components match. The comparison covers DFT; it does not claim a new
+native C bit replay for the other transform families.
+
+The ctypes tests now induce overflow and check its class, kind and name.
+They also call the C boundary with NaN, a short output and a null output
+with positive length. The matrix checks actual statuses 1 through 4.
+The overflow input is the C size_t maximum. The signed integer maximum
+can have a valid next fast length and is not a C overflow boundary.
+The public wrappers allocate output, so short and null output cases use
+the ctypes boundary directly. No synthetic status is called a core error.
+
+The PyO3 fresh replay checks FFT and rFFT at 16 epsilon times row scale.
+This equals the Rust fresh-point factor. Its error matrix checks NaN,
+empty input, an inverse spectrum length error and size overflow, including
+exception class and argument name. The package still has only five
+registered functions. D5.22 remains partial.
+
+Focused checks in this run:
+
+- `mw-test --full tests/sverif.rs tests/user_pages.rs` checks the finding
+  record, the tolerance repair and the existing verification regressions.
+- `go test ./cgo -count=1` from go/: passed, including native C bit replay.
+- `PYTHONPATH=python python3 -m unittest python.tests.test_package`:
+  22 passed.
+- `mw-test --full --manifest-path python/pyo3/Cargo.toml python/pyo3/tests/replay.rs`:
+  3 passed.
+- `python3 -I tools/bibliography.py --check`: bibliography: ok. This is a
+  register check. It does not establish that unread sources were read.
+- `python3 -I tools/lint/check_lints.py`: passed with the existing baseline.
+
+The full gate is reserved for merge tests by the run instructions.
+It was not run here. No GATE GREEN result is claimed for this head.
+No ignored verification test was enabled: these verification tests already
+had no ignored cases. The transform benchmark remains a manual benchmark.
+The citation, corpus audit, full PyO3 surface, complete spec tolerance and
+mutation gaps remain as stated in the follow-up record.
