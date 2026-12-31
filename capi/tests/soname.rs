@@ -30,9 +30,10 @@ fn find_named(dir: &Path, found: &mut Vec<PathBuf>) {
 #[cfg(test)]
 fn shared_library() -> Option<PathBuf> {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let base = std::env::var_os("CARGO_TARGET_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| root.join("../target"));
+    let base = match std::env::var_os("CARGO_TARGET_DIR") {
+        Some(dir) => PathBuf::from(dir),
+        None => root.join("../target"),
+    };
     let mut folders = vec![base.clone()];
     if let Some(triple) = std::env::var_os("CARGO_BUILD_TARGET") {
         folders.push(base.join(&triple));
