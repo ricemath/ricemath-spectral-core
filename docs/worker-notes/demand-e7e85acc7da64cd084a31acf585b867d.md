@@ -5,3 +5,4 @@ Run focused checks through mw-test; leave the full gate to merge tests.
 The graph index is empty, so local source reads are used. A mixed-package mw-test call selected the wrong package; focused root tests now run separately. Next: exercise the C panic handler and remaining fresh families.
 - 2026-12-31T18:02:22Z launcher: no commit for 60 s; 182 s elapsed. Files changed so far: capi/src/lib.rs, capi/tests/exports.rs, docs/worker-notes/demand-e7e85acc7da64cd084a31acf585b867d.md, tests/user_pages.rs.
 The new derivation test failed on the absent document. Added local radix, chirp, real-kernel, tensor and polar derivations without claiming any paper was read. Added C rFFT/polar oracle and native-bit tests, plus missing binding-page entries.
+The C tests needed an explicit rFFT import; fixed it. The binding-page test found that the Python page did not give its C status map. Added that map. A local cargo-mutants campaign now targets polar with only polar and sverif tests.
