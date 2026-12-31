@@ -11,6 +11,8 @@ import (
 	"errors"
 	"math"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -434,7 +436,7 @@ func agree(t *testing.T, function string, goRow, cRow rowFunc, tol tolerance) (r
 			if !(math.Abs(gv[k]-e) <= limit) || !(math.Abs(cvals[k]-e) <= limit) {
 				t.Fatalf("%s row %d value %d: pure %v, cgo %v, expected %v, limit %v", function, i+1, k, gv[k], cvals[k], e, limit)
 			}
-			if !(math.Abs(gv[k]-cvals[k]) <= 2*limit) {
+			if !(math.Abs(gv[k]-cvals[k]) <= limit) {
 				t.Fatalf("%s row %d value %d: pure %v and cgo %v differ by more than %v", function, i+1, k, gv[k], cvals[k], limit)
 			}
 			equal = equal && math.Float64bits(gv[k]) == math.Float64bits(cvals[k])
@@ -899,5 +901,50 @@ func TestCgoErrorTableForNaNZeroLengthOverflowAndShortOutput(t *testing.T) {
 	}
 	if _, err = NextFastLen(math.MaxInt); !errors.Is(err, sc.ErrOverflow) {
 		t.Fatalf("overflow: %v", err)
+	}
+}
+
+// Given fresh inputs, a separate native C process and cgo must return the same DFT bits.
+func TestFreshDftBitsMatchNativeC(t *testing.T) {
+	binary := filepath.Join(t.TempDir(), "native-bits")
+	build := exec.Command("cc", "-std=c99", "-Wall", "-Wextra", "-Werror", "-I../../capi/include", "testdata/native_bits.c", "../../target/release/libricemath_spectral_core_capi.a", "-ldl", "-lpthread", "-lm", "-o", binary)
+	if output, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("native C build: %v: %s", err, output)
+	}
+	for _, r := range freshRows(t, "dft") {
+		for _, width := range []string{"64", "32"} {
+			args := []string{width, strconv.Itoa(int(directionOf(r.args[0]))), strconv.Itoa(int(normOf(r.args[1])))}
+			args = append(args, strings.Split(r.args[2], ",")...)
+			output, err := exec.Command(binary, args...).Output()
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []float64
+			if width == "64" {
+				got, err = dftRow(t, cgo64(), false)(r)
+			} else {
+				got, err = dftRow(t, cgo32(), false)(r)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			bits := strings.Fields(string(output))
+			if len(bits) != len(got) {
+				t.Fatalf("native C returned %d components, want %d", len(bits), len(got))
+			}
+			for i, value := range got {
+				want, err := strconv.ParseUint(bits[i], 16, 64)
+				if err != nil {
+					t.Fatal(err)
+				}
+				actual := math.Float64bits(value)
+				if width == "32" {
+					actual = uint64(math.Float32bits(float32(value)))
+				}
+				if actual != want {
+					t.Fatalf("f%s component %d: cgo %x, native C %x", width, i, actual, want)
+				}
+			}
+		}
 	}
 }
