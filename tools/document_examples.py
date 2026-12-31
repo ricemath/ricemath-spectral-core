@@ -94,7 +94,7 @@ async def python_examples(folder: Path, source: str) -> tuple[int, str]:
     """Run page code against the repository Python binding and built C library."""
     path = folder / "example.py"
     path.write_text(source, encoding="utf-8")
-    env = dict(os.environ)
+    env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT / "python")
     libraries = list(
         (ROOT / "target/guide-examples/debug").glob("*spectral_core_capi.*")
