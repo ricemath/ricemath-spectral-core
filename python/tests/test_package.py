@@ -234,7 +234,7 @@ class ErrorTable(unittest.TestCase):
             (lambda: sc.fft([]), "length", "x"),
             (lambda: sc.fftn([1, 2, 3], [2], [0]), "length", "x"),
             (lambda: sc.fftfreq(0), "length", "out"),
-            (lambda: sc.next_fast_len(sys.maxsize), "overflow", "next_fast_len"),
+            (lambda: sc.next_fast_len(ctypes.c_size_t(-1).value), "overflow", "next_fast_len"),
         ]
         for f, kind, name in cases:
             with self.assertRaises(sc.SpectralError) as cm:
@@ -269,7 +269,7 @@ class ErrorTable(unittest.TestCase):
         detail = native.Detail()
         size = ctypes.c_size_t()
         status = native.lib.rm_spectralcore_next_fast_len(
-            native.size(sys.maxsize), ctypes.byref(size), ctypes.byref(detail)
+            native.size(ctypes.c_size_t(-1).value), ctypes.byref(size), ctypes.byref(detail)
         )
         self.assertEqual((status, detail.kind), (3, 3))
         with self.assertRaises(sc.SpectralOverflowError) as overflow:
