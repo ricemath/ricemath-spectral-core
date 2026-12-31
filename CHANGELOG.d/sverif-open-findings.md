@@ -8,3 +8,4 @@
 - Check raw wasm uncertainty value bits, zero spread and error buffers across ten array families, plus generated trig sums.
 - State limits and reasons for every spec validation entry and audit their source anchors.
 - Replace the rounded wasm MDCT expected values and wide limit with a direct definition sum at the Rust limit.
+- Fix rfft_u so a non-finite sample gives the x error before changing the variance buffer, for f32 and f64.

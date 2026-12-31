@@ -747,3 +747,10 @@ The PyO3 replay passes all three tests with the interpreter library directory
 in the process environment. Its public-family gap remains open.
 The corpus-wide wording audit and complete binding-limit audit also remain.
 The full gate is reserved for merge tests.
+
+The expanded NaN sentinel test found an implementation defect in `rfft_u`.
+The old function wrote variance before `rfft` rejected the sample.
+The new finite-input check runs before any variance computation.
+The error still names x. Both output buffers now keep their sentinels.
+The regression covers both float widths, every sample position, NaN and
+both infinities. The raw wasm test failed before this repair.

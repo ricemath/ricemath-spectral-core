@@ -116,3 +116,12 @@ These are implementation gaps, not unavailable papers.
 No complete result or new grade is claimed for this task.
 The unread-paper findings retain the reason "nobody read the paper here".
 The full gate was not run. Merge tests must prove its final result.
+
+The added NaN sentinel check exposed a core defect in `rfft_u`.
+Both raw float widths changed variance before they returned the x error.
+The function now validates finite samples before it computes variance.
+`tests/fourier.rs::rfft_u_rejects_nonfinite_before_writing_variance` checks
+NaN and both infinities at every input position for f32 and f64.
+It checks both output buffers and the exact error argument.
+The raw regression failed before the repair and passes after it.
+The generated number forms were refreshed through their generator.

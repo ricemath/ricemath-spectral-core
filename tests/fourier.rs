@@ -440,14 +440,26 @@ fn nonfinite_rfft_keeps_buffers<T: Float>() {
             x[position] = T::from_f64(invalid);
             let sentinel = Complex::new(T::from_f64(37.0), T::from_f64(-19.0));
             let uncertainty = ComplexVariance {
-                re: T::from_f64(11.0), im: T::from_f64(13.0), covariance: T::from_f64(5.0),
+                re: T::from_f64(11.0),
+                im: T::from_f64(13.0),
+                covariance: T::from_f64(5.0),
             };
             let mut out = [sentinel; 3];
             let mut variance = [uncertainty; 3];
             let mut scratch = vec![Complex::ZERO; fft_scratch_len(4)];
-            let error = rfft_u(&x, &[T::ONE], Norm::Backward, &mut out,
-                &mut variance, &mut scratch).unwrap_err();
-            assert!(matches!(error, Error::InvalidInput { name: "x", .. }));
+            let error = rfft_u(
+                &x,
+                &[T::ONE],
+                Norm::Backward,
+                &mut out,
+                &mut variance,
+                &mut scratch,
+            )
+            .unwrap_err();
+            assert!(matches!(
+                error,
+                ricemath_spectral_core::Error::InvalidInput { name: "x", .. }
+            ));
             assert_eq!(out, [sentinel; 3]);
             assert_eq!(variance, [uncertainty; 3]);
         }

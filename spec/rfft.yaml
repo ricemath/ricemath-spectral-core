@@ -74,6 +74,12 @@ validation:
     limit: "1e-12 absolute for variance; 0 for plain value equality"
     reason: "The weighted inverse kernel sum rounds separately. The plain and uncertain value paths must agree exactly."
     limit_code: "(got - want).abs() < 1e-12"
+  - route: "P"
+    what: "non-finite samples leave value and variance buffers unchanged"
+    test: "tests/fourier.rs::rfft_u_rejects_nonfinite_before_writing_variance"
+    limit: "0: exact error and sentinel equality"
+    reason: "Input validation must finish before either output buffer changes. This test checks all sample positions and all three non-finite classes."
+    limit_code: "assert_eq!(variance, [uncertainty; 3]);"
 types:
   - "Complex"
   - "ComplexVariance"
