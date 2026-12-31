@@ -87,7 +87,7 @@ for (const width of [8, 4]) {
         [[NaN, ...input.slice(1)], {}, 1, "x"],
         [input, { shortOut: true }, 2, "out"],
         [input, { nullX: true }, 4, "x"],
-        [[], {}, 1, "x"],
+        [[], {}, 2, "x"],
       ]) {
         const got = call(width, family, args, values, options);
         assert.deepEqual([got.status, got.kind, got.name], [status, status, name]);

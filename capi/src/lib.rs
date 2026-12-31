@@ -748,6 +748,9 @@ mod tests {
         assert_eq!(detail.kind, STATUS_INTERNAL);
         assert_eq!(detail.argument, [0; 32]);
         assert!(detail.reason.starts_with(b"internal error\0"));
-        assert_eq!(finish(core::ptr::null_mut(), || panic!("no detail")), STATUS_INTERNAL);
+        assert_eq!(
+            finish(core::ptr::null_mut(), || panic!("no detail")),
+            STATUS_INTERNAL
+        );
     }
 }

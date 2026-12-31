@@ -151,41 +151,97 @@ fn binding_pages_cover_functions_and_error_maps() {
     let c = read("docs/c-api.md");
     let header = read("capi/include/ricemath_spectral_core.h");
     for name in header.split("rm_spectralcore_").skip(1) {
-        let Some((name, _)) = name.split_once("(") else { continue };
+        let Some((name, _)) = name.split_once("(") else {
+            continue;
+        };
         if name.contains(char::is_whitespace) || name.ends_with("_f32") {
             continue;
         }
         assert!(c.contains(name), "C page lacks {name}");
     }
     let python = read("python/pyrmathspectralcore/__init__.py");
-    let exports = python.split_once("__all__ = [").unwrap().1.split_once(']').unwrap().0;
+    let exports = python
+        .split_once("__all__ = [")
+        .unwrap()
+        .1
+        .split_once(']')
+        .unwrap()
+        .0;
     let page = read("python/README.md");
     for line in exports.lines() {
         let name = line.trim().trim_end_matches(',').trim_matches('"');
-        if !name.is_empty() { assert!(page.contains(name), "Python page lacks {name}"); }
+        if !name.is_empty() {
+            assert!(page.contains(name), "Python page lacks {name}");
+        }
     }
     let js = read("wasm/js/index.js");
-    let exports = js.split_once("Object.freeze({").unwrap().1.split_once("});").unwrap().0;
+    let exports = js
+        .split_once("Object.freeze({")
+        .unwrap()
+        .1
+        .split_once("});")
+        .unwrap()
+        .0;
     let page = read("wasm/js/README.md");
     for line in exports.lines().filter(|l| l.contains(':')) {
-        let name = line.split_once(':').unwrap().1.trim().trim_end_matches(',').trim_matches('\'');
+        let name = line
+            .split_once(':')
+            .unwrap()
+            .1
+            .trim()
+            .trim_end_matches(',')
+            .trim_matches('\'');
         assert!(page.contains(name), "wasm page lacks {name}");
     }
     let source = read("go/README.md");
     let detail = read("docs/go.md");
-    for name in ["DftDirect", "Fft", "Rfft", "Irfft", "Fftn", "Rfftn", "Irfftn",
-        "Hartley", "InverseHartley", "Mdct", "Imdct", "WalshHadamard",
-        "InverseWalshHadamard", "RealTransform", "InverseRealTransform", "FftBatch",
-        "TransformAxes", "Fftfreq", "Rfftfreq", "Fftshift", "Ifftshift", "NewPolar",
-        "NextFastLen", "FftScratchLen", "RealScratchLen", "FftnScratchLen",
-        "RfftnScratchLen", "IrfftnScratchLen", "TransformAxesScratchLen", "FftBatchScratchLen"] {
+    for name in [
+        "DftDirect",
+        "Fft",
+        "Rfft",
+        "Irfft",
+        "Fftn",
+        "Rfftn",
+        "Irfftn",
+        "Hartley",
+        "InverseHartley",
+        "Mdct",
+        "Imdct",
+        "WalshHadamard",
+        "InverseWalshHadamard",
+        "RealTransform",
+        "InverseRealTransform",
+        "FftBatch",
+        "TransformAxes",
+        "Fftfreq",
+        "Rfftfreq",
+        "Fftshift",
+        "Ifftshift",
+        "NewPolar",
+        "NextFastLen",
+        "FftScratchLen",
+        "RealScratchLen",
+        "FftnScratchLen",
+        "RfftnScratchLen",
+        "IrfftnScratchLen",
+        "TransformAxesScratchLen",
+        "FftBatchScratchLen",
+    ] {
         assert!(source.contains(name), "Go README lacks {name}");
         assert!(detail.contains(name), "Go detail lacks {name}");
     }
-    for path in ["python/README.md", "wasm/js/README.md", "go/README.md", "docs/go.md"] {
+    for path in [
+        "python/README.md",
+        "wasm/js/README.md",
+        "go/README.md",
+        "docs/go.md",
+    ] {
         let page = read(path);
         for kind in ["length", "overflow"] {
-            assert!(page.to_lowercase().contains(kind), "{path} lacks {kind} error");
+            assert!(
+                page.to_lowercase().contains(kind),
+                "{path} lacks {kind} error"
+            );
         }
     }
 }
@@ -193,7 +249,14 @@ fn binding_pages_cover_functions_and_error_maps() {
 #[test]
 fn local_derivations_cover_unread_methods() {
     let text = read("docs/methods/derivations.md");
-    for name in ["Radix", "Chirp", "Cosine", "Tensor", "Polar", "nobody read the paper here"] {
+    for name in [
+        "Radix",
+        "Chirp",
+        "Cosine",
+        "Tensor",
+        "Polar",
+        "nobody read the paper here",
+    ] {
         assert!(text.contains(name), "derivation lacks {name}");
     }
 }
