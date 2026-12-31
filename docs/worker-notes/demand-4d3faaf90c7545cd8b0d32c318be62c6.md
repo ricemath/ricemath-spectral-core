@@ -23,3 +23,4 @@ The gate retry uses the installed TypeScript-capable Node and continues at: C li
 The gate retry uses the installed TypeScript-capable Node and continues at: Python wheel: the licence files and NOTICE of the wheel equal the root files.
 The gate retry uses the installed TypeScript-capable Node and continues at: C# package: dotnet build, dotnet format, console tests.
 The gate retry uses the installed TypeScript-capable Node and continues at: cargo test.
+The gate retry uses the installed TypeScript-capable Node and continues at: package test: the crate package as a user gets it, with no python3, node or git.
