@@ -783,3 +783,16 @@ The corpus wording audit and complete spec and binding tolerance audits remain
 unfinished. The current table names these gaps as D6.8, D7.4 and D7.12.
 The named-paper reasons remain unchanged. No grade is assigned here.
 The full gate was not run; the merge tests own that check.
+
+
+## Scalar and binding audit continuation
+
+The cgo rFFT replay now uses 16 epsilon instead of 32 epsilon.
+Its polar replay uses 32 epsilon instead of 64 epsilon.
+The PyO3 polar replay now applies the relative limit to each component.
+The focused audit rejects all three prior expressions.
+The audit also checks scalar thresholds in each spec validation test group.
+It follows local helpers. Source-anchor presence alone is no longer the check.
+The document path audit visits the repository Markdown corpus.
+The full D6.8, D7.4 and D7.12 claims remain open for the limits stated
+in `followups.md`. No gate result or new grade is claimed.

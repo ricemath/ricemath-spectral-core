@@ -272,7 +272,11 @@ fn document_corpus_has_no_machine_paths_or_branches() {
         .current_dir(root())
         .output()
         .expect("node starts");
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }
 
 #[test]
@@ -282,5 +286,9 @@ fn verification_audits_reject_counterexamples() {
         .current_dir(root())
         .output()
         .expect("node starts");
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stdout));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
 }

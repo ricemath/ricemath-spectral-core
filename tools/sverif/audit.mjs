@@ -60,7 +60,8 @@ export function specEntries(text) {
     for (const key of ['test', 'limit', 'reason', 'limit_code']) {
       if (!field(key)) throw new Error(`missing validation ${key}`);
     }
-    return { test: field('test'), limit: field('limit'), reason: field('reason') };
+    if (field('reason').length <= 40 || !numbers(field('limit')).length) throw new Error('invalid numeric limit or reason');
+    return { test: field('test'), limit: field('limit'), anchor: field('limit_code') };
   });
 }
 
@@ -122,6 +123,8 @@ export function limitAudit(root) {
   const groups = new Map();
   for (const path of paths) {
     for (const entry of specEntries(readFileSync(resolve(root, path), 'utf8'))) {
+      const source = readFileSync(resolve(root, entry.test.split('::')[0]), 'utf8');
+      if (!source.includes(entry.anchor)) throw new Error(`${entry.test}: limit code changed`);
       const group = groups.get(entry.test) ?? [];
       group.push(entry.limit);
       groups.set(entry.test, group);

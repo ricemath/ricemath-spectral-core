@@ -166,3 +166,34 @@ passes all four tests, including `all_families_replay_and_nonzero_uncertainties`
 The tests complete in 0.20 seconds. The local run needs the installed Python
 shared-library directory in `LD_LIBRARY_PATH`.
 This repair does not close the audit gaps in the continuation boundary above.
+
+
+## Scalar and binding audit continuation
+
+The work packets above remain unchanged. No grade is assigned.
+The D5.7 repair record now names both raw wasm test scripts.
+The record test failed before that proof reference was added.
+
+D7.12: three counterexamples are repaired. The cgo rFFT fixture replay
+used 32 epsilon while the Rust value replay allows 16 epsilon.
+The cgo polar replay used 64 epsilon. For f64 that exceeds 1e-14.
+It now uses 32 epsilon. PyO3 polar used the largest expected component
+to set every component limit. It now checks each component separately.
+`tests/sverif.rs::binding_limit_counterexamples_stay_repaired` rejects
+all three previous expressions through `tools/sverif/audit.mjs bindings`.
+`tests/sverif/audits.mjs` checks widened limits and local helper traversal.
+
+D7.4: the audit now visits 42 validation test groups and their local helpers.
+It checks scalar scientific literals and simple numeric multipliers.
+It retains the required reason fields and existing source anchors.
+It does not prove arbitrary scale expressions or resolve every variable.
+The full symbolic comparison remains open.
+
+D6.8: `tests/user_pages.rs::document_corpus_has_no_machine_paths_or_branches`
+visits the repository Markdown corpus, including new files.
+It checks machine paths and development branch patterns.
+It does not prove sentence simplicity or the permitted-person rule.
+Those parts of the corpus audit remain open.
+D7.12 still needs the complete all-family binding expression comparison.
+The unread-paper findings retain "nobody read the paper here".
+The merge tests own the full gate result.

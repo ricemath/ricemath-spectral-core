@@ -3270,47 +3270,16 @@ fn spec_tolerance_audit() {
     if !root.join("spec").is_dir() {
         return;
     }
-    for entry in std::fs::read_dir(root.join("spec")).unwrap() {
-        let path = entry.unwrap().path();
-        if path.extension().is_none_or(|ext| ext != "yaml") {
-            continue;
-        }
-        let text = std::fs::read_to_string(&path).unwrap();
-        let validation = text.split_once("validation:\n").unwrap().1;
-        for entry in validation.split("  - route:").skip(1) {
-            let entry = entry.split("\ntypes:").next().unwrap();
-            for field in ["    limit:", "    reason:", "    limit_code:"] {
-                assert!(
-                    entry.contains(field),
-                    "{}: missing {field}: {entry}",
-                    path.display()
-                );
-            }
-            let field = |key: &str| {
-                entry
-                    .lines()
-                    .find_map(|line| line.strip_prefix(key))
-                    .unwrap()
-                    .trim()
-                    .trim_matches('"')
-            };
-            let proof = field("    test:");
-            let (file, _) = proof.split_once("::").unwrap();
-            let source = std::fs::read_to_string(root.join(file)).unwrap();
-            assert!(
-                source.contains(field("    limit_code:")),
-                "{proof}: limit code changed"
-            );
-            assert!(
-                field("    limit:").contains(|c: char| c.is_ascii_digit()),
-                "{proof}: no numeric limit"
-            );
-            assert!(
-                field("    reason:").len() > 40,
-                "{proof}: missing limit reason"
-            );
-        }
-    }
+    let out = std::process::Command::new("node")
+        .args(["tools/sverif/audit.mjs", "limits"])
+        .current_dir(root)
+        .output()
+        .expect("node starts");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let replay = std::fs::read_to_string(root.join("tests/trig.rs")).unwrap();
     for (spec, constant) in [
         ("hartley", "HARTLEY_FACTOR"),
@@ -3881,20 +3850,6 @@ fn five_definition_faults_are_caught() {
 }
 
 #[test]
-fn spec_scalar_limit_comparison() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    if !root.join("spec").is_dir() {
-        return;
-    }
-    let out = std::process::Command::new("node")
-        .args(["tools/sverif/audit.mjs", "limits"])
-        .current_dir(root)
-        .output()
-        .expect("node starts");
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-}
-
-#[test]
 fn binding_limit_counterexamples_stay_repaired() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     if !root.join("spec").is_dir() {
@@ -3905,5 +3860,9 @@ fn binding_limit_counterexamples_stay_repaired() {
         .current_dir(root)
         .output()
         .expect("node starts");
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }
