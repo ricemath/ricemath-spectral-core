@@ -144,3 +144,7 @@ check_family!(
     4,
     [[2_usize, 2].as_ptr(), 2, [0_usize, 1].as_ptr(), 2]
 );
+
+#[cfg(test)]
+#[path = "generated/native_forms.rs"]
+mod native_forms;
