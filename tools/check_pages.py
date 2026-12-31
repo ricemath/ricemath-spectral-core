@@ -47,7 +47,10 @@ def faults(label: str, text: str) -> list[str]:
     """Return the faults of one page."""
     out = [f"{label}: missing: {part}" for part in (MARK, *PARTS) if part not in text]
     out += [f"{label}: not for a user page: {m}" for m in sorted(set(BANNED.findall(text)))]
-    out += [f"{label}: registry availability must not be stated: {m}" for m in REGISTRY_ABSENCE.findall(text)]
+    out += [
+        f"{label}: registry availability must not be stated: {m}"
+        for m in REGISTRY_ABSENCE.findall(text)
+    ]
     if not label.startswith("docs/pages/") and "\n## Release notes" not in text:
         out.append(f"{label}: missing: ## Release notes")
     if label in PREP_PAGES and PREP not in text:
@@ -63,7 +66,9 @@ def self_test() -> None:
     assert faults(page, base), "page with no mark and no functions must fail"
     assert not faults(page, base + "\n## Functions\n## Example\n"), "full page must pass"
     registry_page = base + "\nThe package is not on NuGet yet.\n"
-    assert any("not on NuGet" in fault for fault in faults("test.md", registry_page)), "registry absence must fail"
+    assert any(
+        "not on NuGet" in fault for fault in faults("test.md", registry_page)
+    ), "registry absence must fail"
     for wording in (
         "The package is not on NuGet yet.",
         "The package is not on npm.",

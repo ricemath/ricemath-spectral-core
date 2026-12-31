@@ -25,8 +25,16 @@ fn registry_page_check_rejects_nuget_absence_and_names_the_page() {
         "**Languages:** test\n<!-- user-page -->\njustanyone.com\nLICENSE-MIT\nLICENSE-APACHE\n\n## Release notes\n\nThe package is not on NuGet yet.\n",
     )
     .expect("write page");
-    for name in ["docs/pages/functions.md", "docs/pages/examples.md", "docs/pages/under-construction.md"] {
-        fs::write(dir.join(name), "<!-- user-page -->\n**Languages:** test\njustanyone.com\nLICENSE-MIT\nLICENSE-APACHE\n").expect("write page");
+    for name in [
+        "docs/pages/functions.md",
+        "docs/pages/examples.md",
+        "docs/pages/under-construction.md",
+    ] {
+        fs::write(
+            dir.join(name),
+            "<!-- user-page -->\n**Languages:** test\njustanyone.com\nLICENSE-MIT\nLICENSE-APACHE\n",
+        )
+        .expect("write page");
     }
     let out = Command::new("python3")
         .args(["-I", "tools/check_pages.py"])
@@ -36,7 +44,10 @@ fn registry_page_check_rejects_nuget_absence_and_names_the_page() {
     let _ = fs::remove_dir_all(&dir);
     assert!(!out.status.success(), "bad registry statement must fail");
     let err = String::from_utf8_lossy(&out.stderr);
-    assert!(err.contains("README.md: registry availability must not be stated"), "{err}");
+    assert!(
+        err.contains("README.md: registry availability must not be stated"),
+        "{err}"
+    );
 }
 
 #[test]
@@ -46,13 +57,21 @@ fn registry_page_check_passes_on_the_repository() {
         .current_dir(root())
         .output()
         .expect("python3 starts");
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let out = Command::new("python3")
         .args(["-I", "tools/check_pages.py"])
         .current_dir(root())
         .output()
         .expect("python3 starts");
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }
 
 #[test]
@@ -62,13 +81,32 @@ fn install_commands_precede_build_instructions() {
     let java = read("java/README.md");
     let csharp = read("csharp/README.md");
     for (page, install, build) in [
-        (&excel, "npm install @ricemath/spectral-core", "node excel/tools/addin.mjs build"),
-        (&perl, "cpanm Math::RiceMath::SpectralCore", "cargo build --release -p ricemath-spectral-core-capi"),
-        (&java, "com.ricemath:ricemath-spectral-core:0.1.0", "javac --release 22"),
-        (&csharp, "dotnet add package RiceMath.SpectralCore", "dotnet build csharp/src/RiceMath.SpectralCore.csproj"),
+        (
+            &excel,
+            "npm install @ricemath/spectral-core",
+            "node excel/tools/addin.mjs build",
+        ),
+        (
+            &perl,
+            "cpanm Math::RiceMath::SpectralCore",
+            "cargo build --release -p ricemath-spectral-core-capi",
+        ),
+        (
+            &java,
+            "com.ricemath:ricemath-spectral-core:0.1.0",
+            "javac --release 22",
+        ),
+        (
+            &csharp,
+            "dotnet add package RiceMath.SpectralCore",
+            "dotnet build csharp/src/RiceMath.SpectralCore.csproj",
+        ),
     ] {
         let install_at = page.find(install).expect("registry install command");
         let build_at = page.find(build).expect("source build command");
-        assert!(install_at < build_at, "install command must come first: {install}");
+        assert!(
+            install_at < build_at,
+            "install command must come first: {install}"
+        );
     }
 }
