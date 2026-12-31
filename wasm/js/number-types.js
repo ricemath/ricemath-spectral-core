@@ -99,6 +99,9 @@ export function numberForm(plain, mode, layout) {
       args[0] = list(args[0], 'x', convert);
       if (args[1] !== undefined) {
         const options = { ...args[1] };
+        if (mode === 'ratio' && options.stdDev !== undefined) {
+          return invalid('stdDev', 'this form takes no stdDev');
+        }
         for (const name of ['window', 'stdDev']) {
           if (options[name] !== undefined) {
             options[name] = typeof options[name] === 'number'

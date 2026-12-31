@@ -118,3 +118,22 @@ test('f32 rounds inputs, output, optional uncertainty and window without roundin
   assert.throws(() => sc.rfftF32([1n]), sc.SpectralError);
   assert.throws(() => sc.rfftF32([NaN]), sc.SpectralError);
 });
+
+
+test('ratio conversion rounds once with ties to even and both signs', () => {
+  const half = 2n ** 53n;
+  const triples = [
+    [half + 1n, 3n, Number((half + 1n) / 3n)],
+    [half + 1n, 1n, Number(half)],
+    [half + 3n, 1n, Number(half + 4n)],
+    [half + 1n, 2n, Number(half / 2n)],
+    [1n, -(2n ** 63n), -(2 ** -63)],
+    [-(2n ** 63n), -(2n ** 63n), 1],
+  ];
+  for (const [num, den, expected] of triples) {
+    assert.deepEqual(sc.rfftRatio([{ num, den }]), sc.rfft([expected]));
+    assert.deepEqual(sc.rfftRatio([{ num: -num, den }]), sc.rfft([-expected]));
+  }
+  assert.throws(() => sc.rfftRatio([1n], { stdDev: [1n] }),
+    (e) => e instanceof sc.SpectralError && e.argument === 'stdDev');
+});
