@@ -41,7 +41,7 @@ fn report_reader_rejects_bad_rows() {
 fn report_lists_return_parse_errors() -> Result<(), String> {
     assert!(fixture_reader::list::<f64>("not a number").is_err());
     assert!(fixture_reader::list::<usize>("negative size").is_err());
-    assert!(fixture_reader::list::<f64>("")?.is_empty());
+    assert_eq!(fixture_reader::list::<f64>("")?, Vec::<f64>::new());
     for row in common::rows("dft") {
         let checked = fixture_reader::list::<f64>(row.value)?;
         let original = common::list::<f64>(row.value);
