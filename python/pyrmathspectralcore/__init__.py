@@ -14,6 +14,7 @@ import typing
 from collections.abc import Iterator, Sequence
 
 from . import _native as _n
+from ._dispatch import RealInput
 from ._native import SpectralError, SpectralOverflowError
 
 __all__ = [
@@ -47,7 +48,7 @@ __all__ = [
 ]
 
 Variance = tuple[float, float, float]
-StdDev = float | complex | Sequence[float] | Sequence[complex]
+StdDev = RealInput | complex | Sequence[RealInput] | Sequence[complex]
 ComplexResult = list[complex] | tuple[list[complex], list[Variance]]
 RealResult = list[float] | tuple[list[float], list[float]]
 

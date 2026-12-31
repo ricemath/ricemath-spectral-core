@@ -62,7 +62,7 @@ def select(name: str, values: dict[str, Any], forms: tuple[str, str, str]) -> It
     if small and any(not math.isfinite(abs(complex(item))) for _, item in leaves):
         raise _n.error("overflow", name, "input must fit in f32")
     samples = values.get("x", ())
-    exact = forms[1] != "-" and values.get("std_dev") is None and bool(len(samples))
+    exact = forms[1] != "-" and values.get("std_dev") is None and isinstance(samples, (list, tuple)) and bool(samples)
     exact = exact and all(isinstance(item, (int, Fraction)) for item in samples)
     state = _n.NumberForm(small, samples if exact else None)
     token = _n.number_form.set(state)
