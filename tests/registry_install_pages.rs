@@ -15,10 +15,28 @@ fn read(path: &str) -> String {
 
 #[test]
 fn registry_page_check_rejects_nuget_absence_and_names_the_page() {
+    let dir = std::env::temp_dir().join(format!("registry_install_{}", std::process::id()));
+    fs::create_dir_all(dir.join("tools")).expect("dir");
+    fs::create_dir_all(dir.join("docs/pages")).expect("dir");
     let script = fs::read_to_string(format!("{}/tools/check_pages.py", root())).expect("check");
-    assert!(script.contains("registry availability must not be stated"));
-    assert!(script.contains("test.md"));
-    assert!(script.contains("The package is not on NuGet yet."));
+    fs::write(dir.join("tools/check_pages.py"), script).expect("write check");
+    fs::write(
+        dir.join("README.md"),
+        "**Languages:** test\n<!-- user-page -->\njustanyone.com\nLICENSE-MIT\nLICENSE-APACHE\n\n## Release notes\n\nThe package is not on NuGet yet.\n",
+    )
+    .expect("write page");
+    for name in ["docs/pages/functions.md", "docs/pages/examples.md", "docs/pages/under-construction.md"] {
+        fs::write(dir.join(name), "<!-- user-page -->\n**Languages:** test\njustanyone.com\nLICENSE-MIT\nLICENSE-APACHE\n").expect("write page");
+    }
+    let out = Command::new("python3")
+        .args(["-I", "tools/check_pages.py"])
+        .current_dir(&dir)
+        .output()
+        .expect("python3 starts");
+    let _ = fs::remove_dir_all(&dir);
+    assert!(!out.status.success(), "bad registry statement must fail");
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("README.md: registry availability must not be stated"), "{err}");
 }
 
 #[test]

@@ -38,8 +38,8 @@ FULL = ("\n## Functions", "\n## Example")
 PARTS = ("**Languages:**", "justanyone.com", "LICENSE-MIT", "LICENSE-APACHE")
 BANNED = re.compile(r"factory-progress|\bdev-0\d\d\b|PLAN\.md|/home/")
 REGISTRY_ABSENCE = re.compile(
-    r"\b(?:not\s+(?:yet\s+)?(?:on|in)|not\s+published(?:\s+yet)?|until\s+then|when\s+the\s+package\s+is\s+on)\b.{0,80}\b(?:NuGet|Maven\s+Central|npm|CPAN|PyPI|crates\.io)\b",
-    re.IGNORECASE,
+    r"(?:\b(?:not\s+(?:yet\s+)?(?:on|in)|not\s+published(?:\s+yet)?|until\s+then|when\s+the\s+package\s+is\s+on)\b.{0,160}\b(?:NuGet|Maven\s+Central|npm|CPAN|PyPI|crates\.io)\b|\b(?:NuGet|Maven\s+Central|npm|CPAN|PyPI|crates\.io)\b.{0,160}\bnot\s+(?:yet\s+)?(?:on|in|published)\b)",
+    re.IGNORECASE | re.DOTALL,
 )
 
 
