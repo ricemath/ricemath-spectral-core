@@ -593,3 +593,8 @@ pub fn irfft_u<T: Float>(
         out_std_dev.iter().copied().chain(out.iter().copied()),
     )
 }
+
+#[rustfmt::skip]
+#[path = "generated/{source.name}"]
+mod forms;
+pub use forms::*;

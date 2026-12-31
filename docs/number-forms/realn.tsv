@@ -1,0 +1,5 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+rfftn_scratch_len	-	-	-	-	-			no real number
+irfftn_scratch_len	-	-	-	-	-			no real number
+rfftn	yes	native	yes	rounded	yes		?	
+irfftn	yes	native	yes	-	-			?

@@ -452,3 +452,8 @@ fn uncertainty<T: Float>(
     }
     Ok(())
 }
+
+#[rustfmt::skip]
+#[path = "generated/{source.name}"]
+mod forms;
+pub use forms::*;

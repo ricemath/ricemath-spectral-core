@@ -513,3 +513,8 @@ pub fn fftshift<T>(x: &mut [T], shape: &[usize], axes: &[usize]) -> Result<(), E
 pub fn ifftshift<T>(x: &mut [T], shape: &[usize], axes: &[usize]) -> Result<(), Error> {
     roll(x, shape, axes, true)
 }
+
+#[rustfmt::skip]
+#[path = "generated/{source.name}"]
+mod forms;
+pub use forms::*;

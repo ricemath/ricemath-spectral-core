@@ -1,0 +1,5 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+transform_axes_scratch_len	-	-	-	-	-			no real number
+transform_axes	yes	native	yes	-	-			?
+fft_batch_scratch_len	-	-	-	-	-			no real number
+fft_batch	yes	native	yes	-	-			?

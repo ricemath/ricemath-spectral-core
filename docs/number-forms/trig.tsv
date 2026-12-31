@@ -1,0 +1,7 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+hartley	yes	native	yes	rounded	yes		?	
+inverse_hartley	yes	native	-	rounded	yes		?	?
+mdct	yes	native	-	rounded	yes		?	?
+imdct	yes	native	-	rounded	yes		?	?
+walsh_hadamard	yes	native	-	rounded	yes		?	?
+inverse_walsh_hadamard	yes	native	-	rounded	yes		?	?
