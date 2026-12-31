@@ -55,7 +55,11 @@ It prints:
 
 ## Functions
 
-The page with every function, drawings and word explanations is [docs/pages/functions.md](docs/pages/functions.md). For numbers that have an uncertainty, read the guide [docs/guide/numbers-with-an-uncertainty.md](docs/guide/numbers-with-an-uncertainty.md). In short:
+The page with every function, drawings and word explanations is [docs/pages/functions.md](docs/pages/functions.md). For numbers that have an uncertainty, read the guide [docs/guide/numbers-with-an-uncertainty.md](docs/guide/numbers-with-an-uncertainty.md).
+
+**Number types.** A function `name` takes `f64`; `name_f32` takes `f32` and rounds once; `name_u` takes measured numbers; `name_ratio` takes integers or exact ratios. For example, `rfft` on `[1, 2, 3, 4]` gives `[10+0i, -2+2i, -2+0i]`; `f32`, zero-uncertainty measured inputs, and exact integer inputs give the same bins. A ratio result is exact when its function has a supported exact formula made from arithmetic. Fourier results use sine and cosine and are rounded to `f64`. A 64-bit integer that `f64` cannot hold is an error. The list is `docs/number-forms.tsv`.
+
+ In short:
 
 - `real_transform`, `inverse_real_transform`, `real_transform_u`, `real_scratch_len`, type `RealKind`
 - `fft`, `fft_u`, `rfft`, `rfft_u`, `irfft`, `irfft_u`, `fft_scratch_len`, `next_fast_len`

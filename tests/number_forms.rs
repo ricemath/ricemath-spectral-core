@@ -1,5 +1,9 @@
 //! The assigned number forms keep the plain result and reject invalid exact inputs.
 
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
 use ricemath_spectral_core::{
     Complex, Error, ExactNumber, Fraction, Norm, rfft, rfft_ratio, rfftn, rfftn_ratio,
 };
@@ -197,7 +201,7 @@ fn the_number_forms_check_detects_new_functions_and_open_cells() {
     assert!(run_number_forms_tool(&root, &["--write", "a"]).0);
     assert_eq!(
         run_number_forms_tool(&root, &["--check"]),
-        (true, "number forms: ok, 1 modules; without a list: none\\n".into())
+        (true, "number forms: ok, 1 modules; without a list: none\n".into())
     );
     let text = fs::read_to_string(&source).unwrap();
     fs::write(&source, format!("{text}\npub fn twice(x: f64) -> f64 {{}}\n")).unwrap();
