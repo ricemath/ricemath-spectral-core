@@ -10,7 +10,9 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyComplex, PyList, PyTuple};
 use ricemath_spectral_core as core;
-use ricemath_spectral_core::{AxisKind, Complex, ComplexVariance, Direction, Norm, RealKind, WalshOrder};
+use ricemath_spectral_core::{
+    AxisKind, Complex, ComplexVariance, Direction, Norm, RealKind, WalshOrder,
+};
 
 pyo3::create_exception!(
     ricemath_spectral_core_pyo3,
@@ -201,7 +203,6 @@ fn fftfreq(py: Python<'_>, n: usize, spacing: f64) -> PyResult<Vec<f64>> {
     Ok(out)
 }
 
-
 fn real_kind(py: Python<'_>, name: &str) -> PyResult<RealKind> {
     match name {
         "dct1" => Ok(RealKind::Dct1),
@@ -248,7 +249,9 @@ fn shape_len(py: Python<'_>, shape: &[usize], axes: &[usize]) -> PyResult<(usize
     }
     let mut total = 1_usize;
     for n in shape {
-        total = total.checked_mul(*n).ok_or_else(|| to_py(py, core::Error::Overflow { function: "shape" }))?;
+        total = total
+            .checked_mul(*n)
+            .ok_or_else(|| to_py(py, core::Error::Overflow { function: "shape" }))?;
     }
     for (i, axis) in axes.iter().enumerate() {
         if *axis >= shape.len() || axes.get(..i).is_some_and(|prior| prior.contains(axis)) {
@@ -263,11 +266,17 @@ fn shape_len(py: Python<'_>, shape: &[usize], axes: &[usize]) -> PyResult<(usize
 /// Fourier transform of complex samples.
 #[pyfunction]
 #[pyo3(signature = (x, direction_name="forward", norm_name="backward", *, std_dev=None))]
-fn dft_direct<'py>(py: Python<'py>, x: &Bound<'py, PyAny>,  direction_name: &str, norm_name: &str, std_dev: Option<&Bound<'py, PyAny>>) -> PyResult<Bound<'py, PyAny>> {
+fn dft_direct<'py>(
+    py: Python<'py>,
+    x: &Bound<'py, PyAny>,
+    direction_name: &str,
+    norm_name: &str,
+    std_dev: Option<&Bound<'py, PyAny>>,
+) -> PyResult<Bound<'py, PyAny>> {
     let x = complex_list(x)?;
     let (d, nm) = (direction(py, direction_name)?, norm(py, norm_name)?);
     let mut out = vec![Complex::ZERO; x.len()];
-    
+
     if let Some(s) = std_dev {
         let s = spread(s, x.len(), complex_list, one_complex)?;
         let mut var = vec![ComplexVariance::ZERO; x.len()];
@@ -282,7 +291,14 @@ fn dft_direct<'py>(py: Python<'py>, x: &Bound<'py, PyAny>,  direction_name: &str
 /// Fourier transform of complex samples.
 #[pyfunction]
 #[pyo3(signature = (x, offsets, direction_name="forward", norm_name="backward", *, std_dev=None))]
-fn fft_batch<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, offsets: Vec<usize>, direction_name: &str, norm_name: &str, std_dev: Option<&Bound<'py, PyAny>>) -> PyResult<Bound<'py, PyAny>> {
+fn fft_batch<'py>(
+    py: Python<'py>,
+    x: &Bound<'py, PyAny>,
+    offsets: Vec<usize>,
+    direction_name: &str,
+    norm_name: &str,
+    std_dev: Option<&Bound<'py, PyAny>>,
+) -> PyResult<Bound<'py, PyAny>> {
     let x = complex_list(x)?;
     let (d, nm) = (direction(py, direction_name)?, norm(py, norm_name)?);
     let mut out = vec![Complex::ZERO; x.len()];
@@ -290,7 +306,8 @@ fn fft_batch<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, offsets: Vec<usize>, d
     if let Some(s) = std_dev {
         let s = spread(s, x.len(), complex_list, one_complex)?;
         let mut var = vec![ComplexVariance::ZERO; x.len()];
-        core::fft_batch_u(&x, &s, &offsets, d, nm, &mut out, &mut var, &mut scratch).map_err(|e| to_py(py, e))?;
+        core::fft_batch_u(&x, &s, &offsets, d, nm, &mut out, &mut var, &mut scratch)
+            .map_err(|e| to_py(py, e))?;
         pair(py, complex_out(py, &out)?, variance_out(py, &var)?)
     } else {
         core::fft_batch(&x, &offsets, d, nm, &mut out, &mut scratch).map_err(|e| to_py(py, e))?;
@@ -301,7 +318,13 @@ fn fft_batch<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, offsets: Vec<usize>, d
 /// Real transform of real samples.
 #[pyfunction]
 #[pyo3(signature = (x, kind, norm_name="backward", *, std_dev=None))]
-fn real_transform<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, kind: &str, norm_name: &str, std_dev: Option<&Bound<'py, PyAny>>) -> PyResult<Bound<'py, PyAny>> {
+fn real_transform<'py>(
+    py: Python<'py>,
+    x: &Bound<'py, PyAny>,
+    kind: &str,
+    norm_name: &str,
+    std_dev: Option<&Bound<'py, PyAny>>,
+) -> PyResult<Bound<'py, PyAny>> {
     let x = real_list(x)?;
     let nm = norm(py, norm_name)?;
     let kind = real_kind(py, kind)?;
@@ -310,7 +333,8 @@ fn real_transform<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, kind: &str, norm_
     if let Some(s) = std_dev {
         let s = spread(s, x.len(), real_list, |o| o.extract::<f64>())?;
         let mut u = vec![0.0; x.len()];
-        core::real_transform_u(&x, &s, kind, nm, &mut out, &mut u, &mut scratch).map_err(|e| to_py(py, e))?;
+        core::real_transform_u(&x, &s, kind, nm, &mut out, &mut u, &mut scratch)
+            .map_err(|e| to_py(py, e))?;
         return pair(py, PyList::new(py, out)?, PyList::new(py, u)?);
     }
     core::real_transform(&x, kind, nm, &mut out, &mut scratch).map_err(|e| to_py(py, e))?;
@@ -320,7 +344,12 @@ fn real_transform<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, kind: &str, norm_
 /// Inverse real transform of real samples.
 #[pyfunction]
 #[pyo3(signature = (x, kind, norm_name="backward"))]
-fn inverse_real_transform<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, kind: &str, norm_name: &str) -> PyResult<Bound<'py, PyAny>> {
+fn inverse_real_transform<'py>(
+    py: Python<'py>,
+    x: &Bound<'py, PyAny>,
+    kind: &str,
+    norm_name: &str,
+) -> PyResult<Bound<'py, PyAny>> {
     let x = real_list(x)?;
     let nm = norm(py, norm_name)?;
     let kind = real_kind(py, kind)?;
@@ -333,11 +362,15 @@ fn inverse_real_transform<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, kind: &st
 /// Hartley of real samples.
 #[pyfunction]
 #[pyo3(signature = (x, norm_name="backward", *, std_dev=None))]
-fn hartley<'py>(py: Python<'py>, x: &Bound<'py, PyAny>,  norm_name: &str, std_dev: Option<&Bound<'py, PyAny>>) -> PyResult<Bound<'py, PyAny>> {
+fn hartley<'py>(
+    py: Python<'py>,
+    x: &Bound<'py, PyAny>,
+    norm_name: &str,
+    std_dev: Option<&Bound<'py, PyAny>>,
+) -> PyResult<Bound<'py, PyAny>> {
     let x = real_list(x)?;
     let nm = norm(py, norm_name)?;
-    
-    
+
     let mut out = vec![0.0; x.len()];
     if let Some(s) = std_dev {
         let s = spread(s, x.len(), real_list, |o| o.extract::<f64>())?;
@@ -352,11 +385,14 @@ fn hartley<'py>(py: Python<'py>, x: &Bound<'py, PyAny>,  norm_name: &str, std_de
 /// Inverse hartley of real samples.
 #[pyfunction]
 #[pyo3(signature = (x, norm_name="backward"))]
-fn inverse_hartley<'py>(py: Python<'py>, x: &Bound<'py, PyAny>,  norm_name: &str) -> PyResult<Bound<'py, PyAny>> {
+fn inverse_hartley<'py>(
+    py: Python<'py>,
+    x: &Bound<'py, PyAny>,
+    norm_name: &str,
+) -> PyResult<Bound<'py, PyAny>> {
     let x = real_list(x)?;
     let nm = norm(py, norm_name)?;
-    
-    
+
     let mut out = vec![0.0; x.len()];
     core::inverse_hartley(&x, nm, &mut out).map_err(|e| to_py(py, e))?;
     Ok(PyList::new(py, out)?.into_any())
@@ -365,11 +401,16 @@ fn inverse_hartley<'py>(py: Python<'py>, x: &Bound<'py, PyAny>,  norm_name: &str
 /// Walsh hadamard of real samples.
 #[pyfunction]
 #[pyo3(signature = (x, order_name="natural", norm_name="backward"))]
-fn walsh_hadamard<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, order_name: &str, norm_name: &str) -> PyResult<Bound<'py, PyAny>> {
+fn walsh_hadamard<'py>(
+    py: Python<'py>,
+    x: &Bound<'py, PyAny>,
+    order_name: &str,
+    norm_name: &str,
+) -> PyResult<Bound<'py, PyAny>> {
     let x = real_list(x)?;
     let nm = norm(py, norm_name)?;
     let kind = order(py, order_name)?;
-    
+
     let mut out = vec![0.0; x.len()];
     core::walsh_hadamard(&x, kind, nm, &mut out).map_err(|e| to_py(py, e))?;
     Ok(PyList::new(py, out)?.into_any())
@@ -378,11 +419,16 @@ fn walsh_hadamard<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, order_name: &str,
 /// Inverse walsh hadamard of real samples.
 #[pyfunction]
 #[pyo3(signature = (x, order_name="natural", norm_name="backward"))]
-fn inverse_walsh_hadamard<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, order_name: &str, norm_name: &str) -> PyResult<Bound<'py, PyAny>> {
+fn inverse_walsh_hadamard<'py>(
+    py: Python<'py>,
+    x: &Bound<'py, PyAny>,
+    order_name: &str,
+    norm_name: &str,
+) -> PyResult<Bound<'py, PyAny>> {
     let x = real_list(x)?;
     let nm = norm(py, norm_name)?;
     let kind = order(py, order_name)?;
-    
+
     let mut out = vec![0.0; x.len()];
     core::inverse_walsh_hadamard(&x, kind, nm, &mut out).map_err(|e| to_py(py, e))?;
     Ok(PyList::new(py, out)?.into_any())
@@ -399,7 +445,12 @@ fn mdct(py: Python<'_>, x: Vec<f64>, window: Vec<f64>) -> PyResult<Vec<f64>> {
 /// IMDCT with a caller-supplied window.
 #[pyfunction]
 fn imdct(py: Python<'_>, x: Vec<f64>, window: Vec<f64>) -> PyResult<Vec<f64>> {
-    let mut out = vec![0.0; x.len().checked_mul(2).ok_or_else(|| bad(py, "x", "length must fit"))?];
+    let mut out = vec![
+        0.0;
+        x.len()
+            .checked_mul(2)
+            .ok_or_else(|| bad(py, "x", "length must fit"))?
+    ];
     core::imdct(&x, &window, &mut out).map_err(|e| to_py(py, e))?;
     Ok(out)
 }
@@ -407,7 +458,15 @@ fn imdct(py: Python<'_>, x: Vec<f64>, window: Vec<f64>) -> PyResult<Vec<f64>> {
 /// Fftn in C storage order.
 #[pyfunction]
 #[pyo3(signature = (x, shape, axes, direction_name="forward", norm_name="backward", *, std_dev=None))]
-fn fftn<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, shape: Vec<usize>, axes: Vec<usize>, direction_name: &str, norm_name: &str, std_dev: Option<&Bound<'py, PyAny>>) -> PyResult<Bound<'py, PyAny>> {
+fn fftn<'py>(
+    py: Python<'py>,
+    x: &Bound<'py, PyAny>,
+    shape: Vec<usize>,
+    axes: Vec<usize>,
+    direction_name: &str,
+    norm_name: &str,
+    std_dev: Option<&Bound<'py, PyAny>>,
+) -> PyResult<Bound<'py, PyAny>> {
     let x = complex_list(x)?;
     let nm = norm(py, norm_name)?;
     let _ = shape_len(py, &shape, &axes)?;
@@ -417,7 +476,17 @@ fn fftn<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, shape: Vec<usize>, axes: Ve
     if let Some(s) = std_dev {
         let s = spread(s, x.len(), complex_list, one_complex)?;
         let mut u = vec![ComplexVariance::ZERO; out.len()];
-        core::fftn_u(&x, &s, &shape, &axes, (d, nm), &mut out, &mut u, &mut scratch).map_err(|e| to_py(py, e))?;
+        core::fftn_u(
+            &x,
+            &s,
+            &shape,
+            &axes,
+            (d, nm),
+            &mut out,
+            &mut u,
+            &mut scratch,
+        )
+        .map_err(|e| to_py(py, e))?;
         return pair(py, complex_out(py, &out)?, variance_out(py, &u)?);
     }
     core::fftn(&x, &shape, &axes, d, nm, &mut out, &mut scratch).map_err(|e| to_py(py, e))?;
@@ -427,7 +496,14 @@ fn fftn<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, shape: Vec<usize>, axes: Ve
 /// Rfftn in C storage order.
 #[pyfunction]
 #[pyo3(signature = (x, shape, axes, norm_name="backward", *, std_dev=None))]
-fn rfftn<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, shape: Vec<usize>, axes: Vec<usize>,  norm_name: &str, std_dev: Option<&Bound<'py, PyAny>>) -> PyResult<Bound<'py, PyAny>> {
+fn rfftn<'py>(
+    py: Python<'py>,
+    x: &Bound<'py, PyAny>,
+    shape: Vec<usize>,
+    axes: Vec<usize>,
+    norm_name: &str,
+    std_dev: Option<&Bound<'py, PyAny>>,
+) -> PyResult<Bound<'py, PyAny>> {
     let x = real_list(x)?;
     let nm = norm(py, norm_name)?;
     let (_total, half) = shape_len(py, &shape, &axes)?;
@@ -436,7 +512,8 @@ fn rfftn<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, shape: Vec<usize>, axes: V
     if let Some(s) = std_dev {
         let s = spread(s, x.len(), real_list, |o| o.extract::<f64>())?;
         let mut u = vec![ComplexVariance::ZERO; out.len()];
-        core::rfftn_u(&x, &s, &shape, &axes, nm, &mut out, &mut u, &mut scratch).map_err(|e| to_py(py, e))?;
+        core::rfftn_u(&x, &s, &shape, &axes, nm, &mut out, &mut u, &mut scratch)
+            .map_err(|e| to_py(py, e))?;
         return pair(py, complex_out(py, &out)?, variance_out(py, &u)?);
     }
     core::rfftn(&x, &shape, &axes, nm, &mut out, &mut scratch).map_err(|e| to_py(py, e))?;
@@ -446,7 +523,14 @@ fn rfftn<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, shape: Vec<usize>, axes: V
 /// Irfftn in C storage order.
 #[pyfunction]
 #[pyo3(signature = (x, shape, axes, norm_name="backward", *, std_dev=None))]
-fn irfftn<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, shape: Vec<usize>, axes: Vec<usize>,  norm_name: &str, std_dev: Option<&Bound<'py, PyAny>>) -> PyResult<Bound<'py, PyAny>> {
+fn irfftn<'py>(
+    py: Python<'py>,
+    x: &Bound<'py, PyAny>,
+    shape: Vec<usize>,
+    axes: Vec<usize>,
+    norm_name: &str,
+    std_dev: Option<&Bound<'py, PyAny>>,
+) -> PyResult<Bound<'py, PyAny>> {
     let x = complex_list(x)?;
     let nm = norm(py, norm_name)?;
     let (total, _half) = shape_len(py, &shape, &axes)?;
@@ -455,7 +539,8 @@ fn irfftn<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, shape: Vec<usize>, axes: 
     if let Some(s) = std_dev {
         let s = spread(s, x.len(), complex_list, one_complex)?;
         let mut u = vec![0.0; out.len()];
-        core::irfftn_u(&x, &s, &shape, &axes, nm, &mut out, &mut u, &mut scratch).map_err(|e| to_py(py, e))?;
+        core::irfftn_u(&x, &s, &shape, &axes, nm, &mut out, &mut u, &mut scratch)
+            .map_err(|e| to_py(py, e))?;
         return pair(py, PyList::new(py, out)?, PyList::new(py, u)?);
     }
     core::irfftn(&x, &shape, &axes, nm, &mut out, &mut scratch).map_err(|e| to_py(py, e))?;
@@ -465,26 +550,43 @@ fn irfftn<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, shape: Vec<usize>, axes: 
 /// Transform axes in C storage order.
 #[pyfunction]
 #[pyo3(signature = (x, shape, kinds, norm_name="backward", *, std_dev=None))]
-fn transform_axes<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, shape: Vec<usize>, kinds: Vec<String>,  norm_name: &str, std_dev: Option<&Bound<'py, PyAny>>) -> PyResult<Bound<'py, PyAny>> {
+fn transform_axes<'py>(
+    py: Python<'py>,
+    x: &Bound<'py, PyAny>,
+    shape: Vec<usize>,
+    kinds: Vec<String>,
+    norm_name: &str,
+    std_dev: Option<&Bound<'py, PyAny>>,
+) -> PyResult<Bound<'py, PyAny>> {
     let x = complex_list(x)?;
     let nm = norm(py, norm_name)?;
     shape_len(py, &shape, &[])?;
-    let kinds: Vec<AxisKind> = kinds.iter().map(|k| axis_kind(py, k)).collect::<PyResult<_>>()?;
+    let kinds: Vec<AxisKind> = kinds
+        .iter()
+        .map(|k| axis_kind(py, k))
+        .collect::<PyResult<_>>()?;
     let mut scratch = vec![Complex::ZERO; core::transform_axes_scratch_len(&shape, &kinds)];
     let mut out = vec![Complex::ZERO; x.len()];
     if let Some(s) = std_dev {
         let s = spread(s, x.len(), complex_list, one_complex)?;
         let mut u = vec![ComplexVariance::ZERO; out.len()];
-        core::transform_axes_u(&x, &s, &shape, &kinds, nm, &mut out, &mut u, &mut scratch).map_err(|e| to_py(py, e))?;
+        core::transform_axes_u(&x, &s, &shape, &kinds, nm, &mut out, &mut u, &mut scratch)
+            .map_err(|e| to_py(py, e))?;
         return pair(py, complex_out(py, &out)?, variance_out(py, &u)?);
     }
-    core::transform_axes(&x, &shape, &kinds, nm, &mut out, &mut scratch).map_err(|e| to_py(py, e))?;
+    core::transform_axes(&x, &shape, &kinds, nm, &mut out, &mut scratch)
+        .map_err(|e| to_py(py, e))?;
     Ok(complex_out(py, &out)?.into_any())
 }
 
 /// Shift selected axes of complex samples.
 #[pyfunction]
-fn fftshift<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, shape: Vec<usize>, axes: Vec<usize>) -> PyResult<Bound<'py, PyList>> {
+fn fftshift<'py>(
+    py: Python<'py>,
+    x: &Bound<'py, PyAny>,
+    shape: Vec<usize>,
+    axes: Vec<usize>,
+) -> PyResult<Bound<'py, PyList>> {
     let mut out = complex_list(x)?;
     core::fftshift(&mut out, &shape, &axes).map_err(|e| to_py(py, e))?;
     complex_out(py, &out)
@@ -492,7 +594,12 @@ fn fftshift<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, shape: Vec<usize>, axes
 
 /// Shift selected axes of complex samples.
 #[pyfunction]
-fn ifftshift<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, shape: Vec<usize>, axes: Vec<usize>) -> PyResult<Bound<'py, PyList>> {
+fn ifftshift<'py>(
+    py: Python<'py>,
+    x: &Bound<'py, PyAny>,
+    shape: Vec<usize>,
+    axes: Vec<usize>,
+) -> PyResult<Bound<'py, PyList>> {
     let mut out = complex_list(x)?;
     core::ifftshift(&mut out, &shape, &axes).map_err(|e| to_py(py, e))?;
     complex_out(py, &out)
@@ -509,10 +616,20 @@ fn rfftfreq(py: Python<'_>, n: usize, spacing: f64) -> PyResult<Vec<f64>> {
 
 /// Amplitude, phase and their standard uncertainties, in that order.
 #[pyfunction]
-fn polar(py: Python<'_>, value: &Bound<'_, PyAny>, variance: (f64, f64, f64)) -> PyResult<(f64, f64, f64, f64)> {
+fn polar(
+    py: Python<'_>,
+    value: &Bound<'_, PyAny>,
+    variance: (f64, f64, f64),
+) -> PyResult<(f64, f64, f64, f64)> {
     let (re, im, covariance) = variance;
-    let out = core::polar(one_complex(value)?, ComplexVariance { re, im, covariance }).map_err(|e| to_py(py, e))?;
-    Ok((out.amplitude, out.phase, out.amplitude_std_dev, out.phase_std_dev))
+    let out = core::polar(one_complex(value)?, ComplexVariance { re, im, covariance })
+        .map_err(|e| to_py(py, e))?;
+    Ok((
+        out.amplitude,
+        out.phase,
+        out.amplitude_std_dev,
+        out.phase_std_dev,
+    ))
 }
 
 /// The Python module.

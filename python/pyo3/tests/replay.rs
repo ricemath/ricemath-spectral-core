@@ -57,11 +57,29 @@ fn public_surface() -> PyResult<()> {
     Python::attach(|py| {
         let m = import(py)?;
         for name in [
-            "dft_direct", "fft", "rfft", "irfft", "next_fast_len", "fftfreq",
-            "rfftfreq", "real_transform", "inverse_real_transform", "fftn",
-            "rfftn", "irfftn", "transform_axes", "fft_batch", "fftshift",
-            "ifftshift", "hartley", "inverse_hartley", "mdct", "imdct",
-            "walsh_hadamard", "inverse_walsh_hadamard", "polar",
+            "dft_direct",
+            "fft",
+            "rfft",
+            "irfft",
+            "next_fast_len",
+            "fftfreq",
+            "rfftfreq",
+            "real_transform",
+            "inverse_real_transform",
+            "fftn",
+            "rfftn",
+            "irfftn",
+            "transform_axes",
+            "fft_batch",
+            "fftshift",
+            "ifftshift",
+            "hartley",
+            "inverse_hartley",
+            "mdct",
+            "imdct",
+            "walsh_hadamard",
+            "inverse_walsh_hadamard",
+            "polar",
         ] {
             assert!(m.getattr(name)?.is_callable(), "{name} is callable");
         }
