@@ -39,23 +39,32 @@ mod realn;
 mod trig;
 mod uncertainty;
 
-pub use axes::{fftfreq, fftn, fftn_scratch_len, fftn_u, fftshift, ifftshift, rfftfreq};
+pub use axes::{
+    fftfreq, fftfreq_ratio, fftn, fftn_scratch_len, fftn_u, fftshift, ifftshift, rfftfreq,
+    rfftfreq_ratio,
+};
 pub use complex::Complex;
 pub use cosine::{
-    RealKind, inverse_real_transform, real_scratch_len, real_transform, real_transform_u,
+    RealKind, inverse_real_transform, inverse_real_transform_ratio, real_scratch_len,
+    real_transform, real_transform_ratio, real_transform_u,
 };
 pub use dft::{Direction, Norm, dft_direct, dft_direct_u};
 pub use error::Error;
 pub use float::Float;
-pub use fourier::{fft, fft_scratch_len, fft_u, irfft, irfft_u, next_fast_len, rfft, rfft_u};
+pub use fourier::{
+    fft, fft_scratch_len, fft_u, irfft, irfft_u, next_fast_len, rfft, rfft_ratio, rfft_u,
+};
 pub use mixed::{
     AxisKind, fft_batch, fft_batch_scratch_len, fft_batch_u, transform_axes,
     transform_axes_scratch_len, transform_axes_u,
 };
 pub use number::{ExactNumber, Fraction};
-pub use realn::{irfftn, irfftn_scratch_len, irfftn_u, rfftn, rfftn_scratch_len, rfftn_u};
+pub use realn::{
+    irfftn, irfftn_scratch_len, irfftn_u, rfftn, rfftn_ratio, rfftn_scratch_len, rfftn_u,
+};
 pub use trig::{
-    WalshOrder, hartley, hartley_u, imdct, inverse_hartley, inverse_walsh_hadamard, mdct,
-    walsh_hadamard,
+    WalshOrder, hartley, hartley_ratio, hartley_u, imdct, imdct_ratio, inverse_hartley,
+    inverse_hartley_ratio, inverse_walsh_hadamard, inverse_walsh_hadamard_ratio, mdct, mdct_ratio,
+    walsh_hadamard, walsh_hadamard_ratio,
 };
 pub use uncertainty::{ComplexVariance, Polar, polar};

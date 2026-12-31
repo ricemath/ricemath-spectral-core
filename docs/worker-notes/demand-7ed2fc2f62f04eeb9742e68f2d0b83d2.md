@@ -4,3 +4,5 @@ I will preserve the plain API and fixtures and use the generator for generated c
 I will run focused tests and lint checks. The final run rules reserve the whole gate for merge tests.
 
 Number forms generated. I am checking signature limits and selecting complete examples before running the focused tests.
+
+Completed all eight manifests and exported the ratio forms. The test wrapper needed --full to avoid Python-only affected-test selection; retrying the named Rust tests.
