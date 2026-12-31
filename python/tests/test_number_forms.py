@@ -174,7 +174,8 @@ class NumberForms(unittest.TestCase):
         with self.assertRaises(sc.SpectralError):
             sc.rfft([np.float32(1)], norm="bad")
         self.assertFalse(native.number_form.get().small)
-        self.assertEqual(sc.rfft([]), sc._number_forms._originals["rfft"]([]))
+        with self.assertRaises(sc.SpectralError):
+            sc.rfft([])
         with self.assertRaises(sc.SpectralError):
             sc.rfft(5)
         value, uncertainty = sc.rfft([np.float32(1), np.float32(2)], std_dev=np.float32(0))
