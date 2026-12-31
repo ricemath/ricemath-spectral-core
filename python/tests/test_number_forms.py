@@ -38,10 +38,17 @@ class NumberForms(unittest.TestCase):
             self.assertEqual(fn([2**53 + 2, 0], *rest), fn([float(2**53 + 2), 0.0], *rest))
 
     def test_ratio_examples(self) -> None:
+        from unittest.mock import patch
+
+        from pyrmathspectralcore import _native
+
         for fn, rest in ((sc.rfft, ()), (sc.rfftn, ([2, 2], [0, 1]))):
             want = fn([1.0, 2.0, 3.0, 4.0], *rest)
-            self.assertEqual(fn([1, 2, 3, 4], *rest), want)
-            self.assertEqual(fn([Fraction(i) for i in range(1, 5)], *rest), want)
+            symbol = "rm_spectralcore_" + fn.__name__ + "_ratio"
+            with patch.object(_native.lib, symbol, wraps=getattr(_native.lib, symbol)) as native:
+                self.assertEqual(fn([1, 2, 3, 4], *rest), want)
+                self.assertEqual(fn([Fraction(i) for i in range(1, 5)], *rest), want)
+                self.assertEqual(native.call_count, 2)
         self.assertEqual(sc.rfft([Fraction(1, 2), Fraction(3, 2)]), sc.rfft([0.5, 1.5]))
         with self.assertRaises(ZeroDivisionError):
             Fraction(1, 0)

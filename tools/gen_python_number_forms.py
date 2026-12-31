@@ -49,7 +49,7 @@ def generate() -> str:
             f"    with _dispatch.select({node.name!r}, {values}, FORMS[{node.name!r}]):",
             f"        return cast({ast.unparse(node.returns)}, _originals[{node.name!r}]({call}))",
         ])
-    return "\n\n".join(lines) + "\n"
+    return "\n".join(line.rstrip() for line in "\n\n".join(lines).splitlines()) + "\n"
 
 
 
@@ -79,7 +79,7 @@ def stub() -> str:
             args = args.replace("value: complex", "value: ComplexInput")
             lines.append(f"def {node.name}(\n    " + args.replace(", ", ",\n    ")
                          + f",\n) -> {ast.unparse(node.returns)}: ...")
-    return "\n\n".join(lines) + "\n"
+    return "\n".join(line.rstrip() for line in "\n\n".join(lines).splitlines()) + "\n"
 
 def main() -> int:
     """Write generated wrappers, or check their committed text."""

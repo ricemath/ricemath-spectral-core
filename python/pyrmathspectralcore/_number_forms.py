@@ -47,9 +47,9 @@ def fftn(
 ) -> ComplexResult:
 
     """Fourier transform along some axes of an N-d array in C order.
-    
+
     ``x`` has ``prod(shape)`` samples in any unit; the output has the same unit.
-    
+
     >>> fftn([1, 2, 3, 4], [2, 2], [0, 1])
     [(10+0j), (-2+0j), (-4+0j), 0j]
     """
@@ -64,7 +64,7 @@ def fftfreq(
 ) -> list[float]:
 
     """The ``n`` sample frequencies of a transform, in 1 / (unit of ``spacing``).
-    
+
     >>> fftfreq(4)
     [0.0, 0.25, -0.5, -0.25]
     """
@@ -79,7 +79,7 @@ def rfftfreq(
 ) -> list[float]:
 
     """The ``n // 2 + 1`` frequencies of :func:`rfft` of ``n`` samples, in 1 / (unit of ``spacing``).
-    
+
     >>> rfftfreq(4)
     [0.0, 0.25, 0.5]
     """
@@ -97,12 +97,12 @@ def real_transform(
 ) -> RealResult:
 
     """Cosine or sine transform. ``kind`` is ``"dct1"`` to ``"dct8"`` or ``"dst1"`` to ``"dst8"``.
-    
+
     Types 5 to 8 use the defining sum, so their cost grows with the square of the length.
-    
+
     ``x`` is in any unit; the output has the same unit. With ``std_dev`` (in the unit of ``x``)
     the call returns ``(value, std_dev_out)``.
-    
+
     >>> [round(v, 6) for v in real_transform([1, 2, 3], "dct2")]
     [12.0, -3.464102, 0.0]
     """
@@ -118,9 +118,9 @@ def inverse_real_transform(
 ) -> list[float]:
 
     """Inverse of :func:`real_transform` for the same ``kind`` and ``norm``.
-    
+
     ``x`` is in any unit; the output has the same unit.
-    
+
     >>> [round(v, 9) for v in inverse_real_transform(real_transform([1, 2, 3], "dct2"), "dct2")]
     [1.0, 2.0, 3.0]
     """
@@ -138,12 +138,12 @@ def dft_direct(
 ) -> ComplexResult:
 
     """Discrete Fourier transform by the direct sum, for any length.
-    
+
     ``x`` holds samples in any unit; the output has the same unit. ``direction`` is ``"forward"``
     or ``"inverse"``. ``norm`` is ``"backward"``, ``"ortho"`` or ``"forward"`` (numpy rules).
     ``std_dev`` is one standard uncertainty for each sample, or one for all, in the unit of ``x``;
     then the call returns ``(value, variance)``.
-    
+
     >>> [round(abs(v), 6) for v in dft_direct([1, 2, 3, 4])]
     [10.0, 2.828427, 2.0, 2.828427]
     """
@@ -161,11 +161,11 @@ def fft(
 ) -> ComplexResult:
 
     """Fast Fourier transform of any length (numpy conventions).
-    
+
     ``x`` holds samples in any unit; the output has the same unit. With ``std_dev`` (one
     standard uncertainty for each sample, or one for all, in the unit of ``x``) the call returns
     ``(value, variance)``. Each variance is ``(var Re y, var Im y, covariance)``; it is exact.
-    
+
     >>> [round(abs(v), 6) for v in fft([1, 2, 3, 4])]
     [10.0, 2.828427, 2.0, 2.828427]
     """
@@ -182,9 +182,9 @@ def rfft(
 ) -> ComplexResult:
 
     """Fourier transform of real samples. The output has ``len(x) // 2 + 1`` values.
-    
+
     ``x`` is in any unit; the output has the same unit. ``std_dev`` is in the unit of ``x``.
-    
+
     >>> [round(abs(v), 6) for v in rfft([1, 2, 3, 4])]
     [10.0, 2.828427, 2.0]
     """
@@ -202,10 +202,10 @@ def irfft(
 ) -> RealResult:
 
     """Inverse of :func:`rfft`. The output has ``n`` real values (default ``2 * (len(x) - 1)``).
-    
+
     ``x`` is in any unit; the output has the same unit. With ``std_dev`` the call returns
     ``(value, std_dev_out)``, one standard uncertainty for each output.
-    
+
     >>> [round(v, 9) for v in irfft([10, -2 + 2j, -2])]
     [1.0, 2.0, 3.0, 4.0]
     """
@@ -224,10 +224,10 @@ def transform_axes(
 ) -> ComplexResult:
 
     """A different transform on each axis. ``kinds`` has one name for each axis.
-    
+
     A name is ``"none"``, ``"fft"``, ``"ifft"``, ``"dct1"`` to ``"dct4"`` or ``"dst1"`` to
     ``"dst4"``. ``x`` is in any unit; the output has the same unit.
-    
+
     >>> transform_axes([1, 2, 3, 4], [2, 2], ["fft", "none"])
     [(4+0j), (6+0j), (-2+0j), (-2+0j)]
     """
@@ -246,9 +246,9 @@ def fft_batch(
 ) -> ComplexResult:
 
     """Fourier transform of rows of unequal length: row ``i`` is ``x[offsets[i]:offsets[i + 1]]``.
-    
+
     ``x`` is in any unit; the output has the same unit.
-    
+
     >>> fft_batch([1, 2, 3], [0, 1, 3])
     [(1+0j), (5+0j), (-1+0j)]
     """
@@ -267,10 +267,10 @@ def rfftn(
 ) -> ComplexResult:
 
     """Fourier transform of real samples of an N-d array in C order, along some axes.
-    
+
     ``x`` has ``prod(shape)`` samples in any unit; the output has the same unit. The last of
     ``axes`` keeps ``n // 2 + 1`` bins. ``std_dev`` is in the unit of ``x``.
-    
+
     >>> rfftn([1, 2, 3, 4], [2, 2], [0, 1])
     [(10+0j), (-2+0j), (-4+0j), 0j]
     """
@@ -289,10 +289,10 @@ def irfftn(
 ) -> RealResult:
 
     """Inverse of :func:`rfftn`. ``shape`` is the shape of the real result.
-    
+
     ``x`` is in any unit; the output has the same unit. With ``std_dev`` the call returns
     ``(value, std_dev_out)``.
-    
+
     >>> irfftn([10, -2, -4, 0], [2, 2], [0, 1])
     [1.0, 2.0, 3.0, 4.0]
     """
@@ -309,10 +309,10 @@ def hartley(
 ) -> RealResult:
 
     """Discrete Hartley transform: the sum of ``x[j] * (cos(2 pi j k / n) + sin(2 pi j k / n))``.
-    
+
     ``x`` is in any unit; the output has the same unit. With ``std_dev`` the call returns
     ``(value, std_dev_out)``. The cost grows with the square of the length.
-    
+
     >>> [round(v, 6) for v in hartley([1, 2, 3, 4])]
     [10.0, -4.0, -2.0, 0.0]
     """
@@ -327,7 +327,7 @@ def inverse_hartley(
 ) -> list[float]:
 
     """Inverse of :func:`hartley` for the same ``norm``.
-    
+
     >>> [round(v, 9) for v in inverse_hartley(hartley([1, 2, 3, 4]))]
     [1.0, 2.0, 3.0, 4.0]
     """
@@ -342,9 +342,9 @@ def mdct(
 ) -> list[float]:
 
     """MDCT of a block of ``2N`` samples. It gives ``N`` coefficients.
-    
+
     ``window`` has the same length as ``x``. ``x`` is in any unit; the output has the same unit.
-    
+
     >>> [round(v, 6) for v in mdct([1, 2, 3, 4], [1, 1, 1, 1])]
     [-6.84984, -1.754904]
     """
@@ -359,9 +359,9 @@ def imdct(
 ) -> list[float]:
 
     """Inverse MDCT of ``N`` coefficients. It gives a block of ``2N`` samples.
-    
+
     ``window`` has ``2N`` values. Add blocks that overlap by ``N`` to get the signal back.
-    
+
     >>> len(imdct([1, 2], [1, 1, 1, 1]))
     4
     """
@@ -377,7 +377,7 @@ def walsh_hadamard(
 ) -> list[float]:
 
     """Walsh-Hadamard transform. The length is a power of two. ``order`` is ``"natural"`` or ``"sequency"``.
-    
+
     >>> walsh_hadamard([1, 2, 3, 4])
     [10.0, -2.0, -4.0, 0.0]
     """
@@ -393,7 +393,7 @@ def inverse_walsh_hadamard(
 ) -> list[float]:
 
     """Inverse of :func:`walsh_hadamard` for the same ``order`` and ``norm``.
-    
+
     >>> inverse_walsh_hadamard(walsh_hadamard([1, 2, 3, 4]))
     [1.0, 2.0, 3.0, 4.0]
     """
@@ -408,11 +408,11 @@ def polar(
 ) -> Polar:
 
     """Amplitude and phase with standard uncertainties from a complex value and its variance.
-    
+
     ``variance`` is ``(var Re, var Im, covariance)``, in the square of the unit of ``value``.
     The first derivative gives the result. A value that is zero within its uncertainty raises
     :class:`SpectralError`.
-    
+
     >>> polar(3 + 4j, (0.0, 0.0, 0.0)).amplitude
     5.0
     """
