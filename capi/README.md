@@ -73,4 +73,3 @@ provide these forms. The complex or structured input of `dft_direct`, `fft`,
 ratio conversion in the list. A structure is not cast to an integer buffer.
 The buffer sizes and shifts take no real input, so they need no new forms.
 The existing `_f32` and `_u` names stay available.
-
