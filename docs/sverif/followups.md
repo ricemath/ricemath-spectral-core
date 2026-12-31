@@ -203,3 +203,19 @@ seven Node audit tests, 12 Fourier tests, four polar tests, 22 C export tests
 and four PyO3 replay tests pass. The cgo fixture comparison passes for both
 float widths. The Python replay passes its package Ruff check, format check,
 Pyright, Vulture and Refurb. The bibliography check also passes.
+
+## Owner decision: findings left to the next task
+
+By owner decision, this task does not close D6.8, D7.4 and D7.12.
+Each of them is open. The reason is the same for all three: the task
+SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2 does them.
+
+| Finding | State | Reason |
+|---|---|---|
+| D6.8 | open | The task SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2 does the complete corpus wording and permitted-name audit. |
+| D7.4 | open | The task SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2 does the full comparison of test expressions with each spec limit. |
+| D7.12 | open | The task SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2 does the all-family binding expression comparison. |
+
+The table row "partly repaired" for D7.4 and D7.12 above is superseded by
+this section. The unread-paper findings D6.6 and D6.7 stay open with the
+reason "nobody read the paper here"; the bibliography keeps `read = "none"`.
