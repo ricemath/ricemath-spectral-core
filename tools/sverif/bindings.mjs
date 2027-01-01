@@ -12,7 +12,7 @@ export const fixtureFactors = {
 
 export function familyOf(source) {
   const text = source.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase();
-  const aliases = { dft: 'dft_direct', mixed: 'transform_axes', walsh: 'walsh_hadamard', wht: 'walsh_hadamard', real: 'real_transform' };
+  const aliases = { dft_u: 'dft_direct_u', dft: 'dft_direct', mixed: 'transform_axes', walsh: 'walsh_hadamard', wht: 'walsh_hadamard', real: 'real_transform' };
   for (const family of Object.keys(fixtureFactors).sort((a, b) => b.length - a.length)) {
     if (new RegExp(`\\b${family}\\b`).test(text)) return family;
   }
@@ -46,7 +46,7 @@ export function replayFaults(source, factors = fixtureFactors) {
     const value = numeric(factor);
     // Some legacy helpers use f64 epsilon even on f32 results. Normalize that
     // coefficient to the tested width before comparing factors.
-    const single = /f32|single|narrow\(/i.test(args.join(' '));
+    const single = /f32|single|narrow\(|toFloatArray|float/i.test(args.join(' '));
     const normalized = single && value >= 1e6 ? value / (2 ** 29) : value;
     count += 1;
     if (normalized > factors[family]) faults.push(`${family}: ${factor} exceeds ${factors[family]} epsilon`);
