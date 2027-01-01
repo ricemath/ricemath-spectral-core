@@ -1,0 +1,13 @@
+namespace ricemath_spectral_core
+
+test "direct DFT two samples and measured values" {
+    let x = [Complex.new(1.0, 0.0), Complex.new(2.0, 0.0)]
+    let out = [Complex.zero(); 2]
+    let variance = [ComplexVariance.zero(); 2]
+    dft_direct(x, .Forward, .Backward, mut out)?
+    assert out[0].re == 3.0 && out[1].re == -1.0
+    let plain = out
+    dft_direct_u(x, [Complex.new(3.0, 0.0), Complex.new(4.0, 0.0)], .Forward, .Backward, mut out, mut variance)?
+    assert out == plain
+    assert variance[0].re == 25.0 && variance[0].im == 0.0
+}
