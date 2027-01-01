@@ -1,11 +1,11 @@
 // origin: FreeBSD /usr/src/lib/msun/src/e_expf.c
-// 
+//
 // Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
-// 
-// 
+//
+//
 // ====================================================
 // Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
-// 
+//
 // Developed at SunPro, a Sun Microsystems, Inc. business.
 // Permission to use, copy, modify, and distribute this
 // software is freely granted, provided that this notice
@@ -14,19 +14,19 @@
 // Port of locked libm 0.2.16; plain operations and constants retained.
 namespace ricemath_spectral_core
 priv const expf_HALF: [f32; 2] = [0.5, -0.5]
-priv const expf_LN2_HI: f32 = 6.9314575195e-01 
-priv const expf_LN2_LO: f32 = 1.4286067653e-06 
-priv const expf_INV_LN2: f32 = 1.4426950216e+00 
-priv const expf_P1: f32 = 1.6666625440e-1 
-priv const expf_P2: f32 = -2.7667332906e-3 
+priv const expf_LN2_HI: f32 = 6.9314575195e-01
+priv const expf_LN2_LO: f32 = 1.4286067653e-06
+priv const expf_INV_LN2: f32 = 1.4426950216e+00
+priv const expf_P1: f32 = 1.6666625440e-1
+priv const expf_P2: f32 = -2.7667332906e-3
 @overflow(wrap)
-priv fn expf(x: f32) -> f32 {
+priv fn expf(input: f32) -> f32 {
+    let x = input
     let x1p127 = std.f32.from_bits(0x7f000000) // 0x1p127f === 2 ^ 127
-    let x1p_126 = std.f32.from_bits(0x800000) // 0x1p-126f === 2 ^ -126  
     let hx = x.to_bits()
-    let sign = (hx >> 31u32).to_i32() 
+    let sign = (hx >> 31u32).to_i32()
     let signb: bool = sign != 0
-    hx &= 0x7fffffff 
+    hx &= 0x7fffffff
     if hx >= 0x42aeac50 {
         if hx > 0x7f800000 {
             return x
@@ -42,8 +42,8 @@ priv fn expf(x: f32) -> f32 {
         }
     }
     let k: i32 = 0
-    let hi: f32 = 0
-    let lo: f32 = 0
+    let hi: f32 = 0.0
+    let lo: f32 = 0.0
     if hx > 0x3eb17218 {
         if hx > 0x3f851592 {
             k = (expf_INV_LN2 * x + expf_HALF[sign.to_u64()]).to_i32()
@@ -51,7 +51,7 @@ priv fn expf(x: f32) -> f32 {
             k = 1 - sign - sign
         }
         let kf = k.to_f32()
-        hi = x - kf * expf_LN2_HI 
+        hi = x - kf * expf_LN2_HI
         lo = kf * expf_LN2_LO
         x = hi - lo
     } else if hx > 0x39000000 {

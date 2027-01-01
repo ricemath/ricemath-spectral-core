@@ -1,8 +1,8 @@
 // origin: FreeBSD /usr/src/lib/msun/src/e_exp.c
-// 
+//
 // ====================================================
 // Copyright (C) 2004 by Sun Microsystems, Inc. All rights reserved.
-// 
+//
 // Permission to use, copy, modify, and distribute this
 // software is freely granted, provided that this notice
 // is preserved.
@@ -10,29 +10,29 @@
 // Port of locked libm 0.2.16; plain operations and constants retained.
 namespace ricemath_spectral_core
 priv const exp_HALF: [f64; 2] = [0.5, -0.5]
-priv const exp_LN2HI: f64 = 6.93147180369123816490e-01 
-priv const exp_LN2LO: f64 = 1.90821492927058770002e-10 
-priv const exp_INVLN2: f64 = 1.44269504088896338700e+00 
-priv const exp_P1: f64 = 1.66666666666666019037e-01 
-priv const exp_P2: f64 = -2.77777777770155933842e-03 
-priv const exp_P3: f64 = 6.61375632143793436117e-05 
-priv const exp_P4: f64 = -1.65339022054652515390e-06 
-priv const exp_P5: f64 = 4.13813679705723846039e-08 
+priv const exp_LN2HI: f64 = 6.93147180369123816490e-01
+priv const exp_LN2LO: f64 = 1.90821492927058770002e-10
+priv const exp_INVLN2: f64 = 1.44269504088896338700e+00
+priv const exp_P1: f64 = 1.66666666666666019037e-01
+priv const exp_P2: f64 = -2.77777777770155933842e-03
+priv const exp_P3: f64 = 6.61375632143793436117e-05
+priv const exp_P4: f64 = -1.65339022054652515390e-06
+priv const exp_P5: f64 = 4.13813679705723846039e-08
 @overflow(wrap)
-priv fn exp(x: f64) -> f64 {
+priv fn exp(input: f64) -> f64 {
+    let x = input
     let x1p1023 = std.f64.from_bits(0x7fe0000000000000) // 0x1p1023 === 2 ^ 1023
-    let x1p_149 = std.f64.from_bits(0x36a0000000000000) // 0x1p-149 === 2 ^ -149
-    let hi: f64 = 0
-    let lo: f64 = 0
-    let c: f64 = 0
-    let xx: f64 = 0
-    let y: f64 = 0
+    let hi: f64 = 0.0
+    let lo: f64 = 0.0
+    let c: f64 = 0.0
+    let xx: f64 = 0.0
+    let y: f64 = 0.0
     let k: i32 = 0
     let sign: i32 = 0
     let hx: u32 = 0
     hx = (x.to_bits() >> 32u64).to_u32()
     sign = (hx >> 31u32).to_i32()
-    hx &= 0x7fffffff 
+    hx &= 0x7fffffff
     if hx >= 0x4086232b {
         if (x != x) {
             return x
@@ -53,7 +53,7 @@ priv fn exp(x: f64) -> f64 {
         } else {
             k = 1 - sign - sign
         }
-        hi = x - k.to_f64() * exp_LN2HI 
+        hi = x - k.to_f64() * exp_LN2HI
         lo = k.to_f64() * exp_LN2LO
         x = hi - lo
     } else if hx > 0x3e300000 {

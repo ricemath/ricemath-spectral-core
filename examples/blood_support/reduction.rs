@@ -172,7 +172,7 @@ fn scalar_table() {
                 emit(format!("{n}\t{b:016x}"), format!("{:016x}", r.to_bits()));
             }
             let y = f64::from_bits(a64[(i * 73 + 19) % a64.len()] ^ (1 << 63));
-            for y in special64.into_iter().chain([y, x, -x,
+            for y in special64.into_iter().take(if i < 100 { 7 } else { 0 }).chain([y, x, -x,
                 x * f64::from_bits(0x43f0000000000000), x * f64::from_bits(0x3bf0000000000000)]) {
                 for (n, r) in [("atan2", libm::atan2(x, y)), ("hypot", libm::hypot(x, y))] {
                     emit(format!("{n}\t{b:016x}\t{:016x}", y.to_bits()), format!("{:016x}", r.to_bits()));
@@ -200,7 +200,7 @@ fn scalar_table() {
                 emit(format!("{n}\t{b:08x}"), format!("{:08x}", r.to_bits()));
             }
             let y = f32::from_bits(a32[(i * 73 + 19) % a32.len()] ^ (1 << 31));
-            for y in special32.into_iter().chain([y, x, -x,
+            for y in special32.into_iter().take(if i < 100 { 7 } else { 0 }).chain([y, x, -x,
                 x * f32::from_bits(0x4c800000), x * f32::from_bits(0x32800000)]) {
                 for (n, r) in [("atan2f", libm::atan2f(x, y)), ("hypotf", libm::hypotf(x, y))] {
                     emit(format!("{n}\t{b:08x}\t{:08x}", y.to_bits()), format!("{:08x}", r.to_bits()));

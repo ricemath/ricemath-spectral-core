@@ -1,11 +1,11 @@
 // origin: FreeBSD /usr/src/lib/msun/src/e_logf.c
-// 
+//
 // Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
-// 
-// 
+//
+//
 // ====================================================
 // Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
-// 
+//
 // Developed at SunPro, a Sun Microsystems, Inc. business.
 // Permission to use, copy, modify, and distribute this
 // software is freely granted, provided that this notice
@@ -13,23 +13,24 @@
 // ====================================================
 // Port of locked libm 0.2.16; plain operations and constants retained.
 namespace ricemath_spectral_core
-priv const logf_LN2_HI: f32 = 6.9313812256e-01 
-priv const logf_LN2_LO: f32 = 9.0580006145e-06 
-priv const logf_LG1: f32 = 0.66666662693 
-priv const logf_LG2: f32 = 0.40000972152 
-priv const logf_LG3: f32 = 0.28498786688 
-priv const logf_LG4: f32 = 0.24279078841 
+priv const logf_LN2_HI: f32 = 6.9313812256e-01
+priv const logf_LN2_LO: f32 = 9.0580006145e-06
+priv const logf_LG1: f32 = 0.66666662693
+priv const logf_LG2: f32 = 0.40000972152
+priv const logf_LG3: f32 = 0.28498786688
+priv const logf_LG4: f32 = 0.24279078841
 @overflow(wrap)
-priv fn logf(x: f32) -> f32 {
+priv fn logf(input: f32) -> f32 {
+    let x = input
     let x1p25 = std.f32.from_bits(0x4c000000) // 0x1p25f === 2 ^ 25
     let ix = x.to_bits()
     let k = 0i32
     if (ix < 0x00800000) || ((ix >> 31) != 0) {
         if ix << 1 == 0 {
-            return -1.0 / (x * x) 
+            return -1.0 / (x * x)
         }
         if (ix >> 31) != 0 {
-            return (x - x) / 0.0 
+            return (x - x) / 0.0
         }
         k -= 25
         x *= x1p25

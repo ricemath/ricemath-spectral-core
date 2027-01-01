@@ -5,3 +5,4 @@ Run focused importer and Blood checks offline; report limits without weakening c
 Read the locked MIT libm source and existing replay machinery. Added scalar identity tests before implementation.
 - 2027-01-01T19:53:40Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: PROVENANCE.d/blood-scalar.libm.md, blood/spectral_core/math_tests.blood, docs/worker-notes/demand-419d5fd2bf3d4981ba4b83b5e3db0db7.md.
 Translated all ten scalar algorithms. Native syntax checks exposed array type punctuation lost during translation; fixed it.
+Extended Rust and Blood exact replay to all ten functions. Fixed owned scalar locals and typed zero initializers after native check.

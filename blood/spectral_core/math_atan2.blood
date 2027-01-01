@@ -1,18 +1,18 @@
 // origin: FreeBSD /usr/src/lib/msun/src/e_atan2.c
-// 
+//
 // ====================================================
 // Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
-// 
+//
 // Developed at SunSoft, a Sun Microsystems, Inc. business.
 // Permission to use, copy, modify, and distribute this
 // software is freely granted, provided that this notice
 // is preserved.
 // ====================================================
-// 
+//
 // Port of locked libm 0.2.16; plain operations and constants retained.
 namespace ricemath_spectral_core
-priv const atan2_PI: f64 = 3.1415926535897931160E+00 
-priv const atan2_PI_LO: f64 = 1.2246467991473531772E-16 
+priv const atan2_PI: f64 = 3.1415926535897931160E+00
+priv const atan2_PI_LO: f64 = 1.2246467991473531772E-16
 @overflow(wrap)
 priv fn atan2(y: f64, x: f64) -> f64 {
     if (x != x) || (y != y) {
@@ -25,14 +25,14 @@ priv fn atan2(y: f64, x: f64) -> f64 {
     if (((ix - 0x3ff00000)) | lx) == 0 {
         return atan(y)
     }
-    let m = ((iy >> 31) & 1) | ((ix >> 30) & 2) 
+    let m = ((iy >> 31) & 1) | ((ix >> 30) & 2)
     ix &= 0x7fffffff
     iy &= 0x7fffffff
     if (iy | ly) == 0 {
         return match m {
-            0 | 1 => y, 
-            2 => atan2_PI,    
-            _ => -atan2_PI,   
+            0 | 1 => y,
+            2 => atan2_PI,
+            _ => -atan2_PI,
         }
     }
     if (ix | lx) == 0 {
@@ -41,17 +41,17 @@ priv fn atan2(y: f64, x: f64) -> f64 {
     if ix == 0x7ff00000 {
         if iy == 0x7ff00000 {
             return match m {
-                0 => atan2_PI / 4.0,        
-                1 => -atan2_PI / 4.0,       
-                2 => 3.0 * atan2_PI / 4.0,  
-                _ => -3.0 * atan2_PI / 4.0, 
+                0 => atan2_PI / 4.0,
+                1 => -atan2_PI / 4.0,
+                2 => 3.0 * atan2_PI / 4.0,
+                _ => -3.0 * atan2_PI / 4.0,
             }
         } else {
             return match m {
-                0 => 0.0,  
-                1 => -0.0, 
-                2 => atan2_PI,   
-                _ => -atan2_PI,  
+                0 => 0.0,
+                1 => -0.0,
+                2 => atan2_PI,
+                _ => -atan2_PI,
             }
         }
     }
@@ -64,9 +64,9 @@ priv fn atan2(y: f64, x: f64) -> f64 {
         atan(std.f64.from_bits((y / x).to_bits() & 0x7fffffffffffffffu64))
     }
     match m {
-        0 => z,                
-        1 => -z,               
-        2 => atan2_PI - (z - atan2_PI_LO), 
-        _ => (z - atan2_PI_LO) - atan2_PI, 
+        0 => z,
+        1 => -z,
+        2 => atan2_PI - (z - atan2_PI_LO),
+        _ => (z - atan2_PI_LO) - atan2_PI,
     }
 }

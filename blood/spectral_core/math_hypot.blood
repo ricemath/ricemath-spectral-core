@@ -3,9 +3,9 @@
 namespace ricemath_spectral_core
 priv const hypot_SPLIT: f64 = 134217728.0 + 1.0 // 0x1p27 + 1 === (2 ^ 27) + 1
 priv fn hypot_sq(x: f64) -> (f64, f64) {
-    let xh: f64 = 0
-    let xl: f64 = 0
-    let xc: f64 = 0
+    let xh: f64 = 0.0
+    let xl: f64 = 0.0
+    let xc: f64 = 0.0
     xc = x * hypot_SPLIT
     xh = x - xc + xc
     xl = x - xh
@@ -14,7 +14,9 @@ priv fn hypot_sq(x: f64) -> (f64, f64) {
     (hi, lo)
 }
 @overflow(wrap)
-priv fn hypot(x: f64, y: f64) -> f64 {
+priv fn hypot(input: f64, other: f64) -> f64 {
+    let x = input
+    let y = other
     let x1p700 = std.f64.from_bits(0x6bb0000000000000) // 0x1p700 === 2 ^ 700
     let x1p_700 = std.f64.from_bits(0x1430000000000000) // 0x1p-700 === 2 ^ -700
     let uxi = x.to_bits()
@@ -22,7 +24,7 @@ priv fn hypot(x: f64, y: f64) -> f64 {
     let uti = 0u64
     let ex: i64 = 0
     let ey: i64 = 0
-    let z: f64 = 0
+    let z: f64 = 0.0
     uxi &= 0x7fffffffffffffffu64
     uyi &= 0x7fffffffffffffffu64
     if uxi < uyi {
