@@ -120,6 +120,7 @@ export function corpusReplayAudit(root, specEntries) {
       factors[`${family}_u`] = Number(variance[1]);
     }
   }
+  factors.polar = Number(specEntries(readFileSync(resolve(root, 'spec/polar.yaml'), 'utf8'))[0].limit.split(' ')[0]);
   const paths = testPaths(root).filter((path) => !path.startsWith('tests/') && !path.startsWith('tools/'));
   let count = 0;
   const faults = [];

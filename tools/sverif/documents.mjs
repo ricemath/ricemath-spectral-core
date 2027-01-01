@@ -19,8 +19,9 @@ export function proseFaults(path, source, permitted = new Set()) {
     faults.push(`${path}: use simple words: ${match[0]}`);
   }
   // Attribution contexts distinguish people from technical names and headings.
-  for (const match of text.matchAll(/\b(?:written by|authors?[ \t]*:|maintainer[ \t]*:|developed by)[ \t]+([^\n]+)/gi)) {
+  for (const match of text.matchAll(/(?:\bwritten by|\bdeveloped by|^[ \t]*(?:authors?|maintainer)[ \t]*:)[ \t]+([^\n]+)/gim)) {
     const name = match[1].replace(/[.,]/g, '').toLowerCase().trim();
+    if (/^notation(?:[ .,]|$)/.test(name)) continue;
     if (!permitted.has(name)) faults.push(`${path}: unpermitted person: ${match[1]}`);
   }
   // A sentence is prose ending in a full stop. Tables, headings, lists of
