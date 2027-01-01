@@ -1,0 +1,1 @@
+- Add gate audits for document wording, permitted attribution names, spec error bounds and binding fixture factors. Resolve named coefficients and local helper arguments. Keep value, variance and energy ceilings separate. Report remaining prose findings without blocking a write.

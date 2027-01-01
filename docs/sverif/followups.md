@@ -131,3 +131,35 @@ Repaired: remove the obsolete Python `*_u` exception. The checker still rejects 
 Repaired: name the C N-d number forms and the Python `Polar` record in their pages.
 `tests/user_pages.rs::binding_pages_cover_functions_and_error_maps` failed for both omissions and now passes.
 Focused checks: all 90 Rust tests and seven Node audit tests pass. No numeric limit, fixture or lint exception changes. The merge tests own the full gate.
+
+## Executable audit repair, second part
+
+The original work packets above stay unchanged. No grade is assigned.
+The gate part is `tools/gate.d/97-sverif-audits.sh`.
+It runs the two Node test files and all three audit modes.
+No fixture, public API, library value or lint exception changes.
+No passing ignored test was found: the focused Rust runs have zero ignored tests.
+
+| Finding | State | Test and observed result |
+|---|---|---|
+| D6.8 | partly repaired | `mw-test --full tests/sverif/audits.mjs tests/sverif/complete_audits.mjs` passes. `node tools/sverif/audit.mjs documents` audits Markdown, reStructuredText, document text files and Rust API comments. It rejects forbidden paths, branch patterns and unpermitted attribution names. It reports long sentences and complex words. The wording warnings remain visible. The owner rule says a style check does not block a write. |
+| D7.4 | repaired for the spec validation set | `node tools/sverif/audit.mjs limits` exits 0: `limits: 42 checked`. Every named test and its local helpers are visited. Numeric thresholds use a closed arithmetic grammar. Decimal literals, named constants, products, quotients and epsilon coefficients are checked. Unknown threshold arithmetic fails. Value bounds cannot borrow an energy ceiling. Fixture value and variance factors are checked separately. Trig calls name their family and factor explicitly. |
+| D7.12 | partly repaired | `node tools/sverif/audit.mjs bindings` exits 0: `bindings: 122 checked`. It checks literal fixture calls, fresh-factor tables, raw ABI tuples, native Go replay calls and dispatch branch factors. C fresh-point scalar thresholds are also compared with the specs. Existing cgo polar counterexamples still fail. This does not close the full language-binding claim: custom replay helpers and arbitrary scale expressions still need their own comparisons. |
+
+D6.8 remains open. The audit reports long prose in shared frame files and
+immutable task plans, as well as editable pages. The task cannot change a
+shared frame or rewrite a planned task. The attribution check finds explicit
+author contexts; it is not a complete recognizer of personal names in prose.
+No full ASD-STE100 conformance claim is made.
+
+D7.12 remains open for the custom replay forms. The new coefficient walk does
+not count an unrecognized helper as a proved comparison. A discovered test
+file is not the same as a checked coefficient. For example, the COBOL emitter
+uses a relative limit in `Suite.expect`, rather than a fixture-factor call.
+That limit is not covered by the new replay-call comparison.
+
+Focused results: 22 Node audit tests, 74 Rust verification tests, 10 trig tests
+and 12 page tests pass. Each Rust suite finishes in less than one second of
+test execution. The Node group also finishes in less than one second.
+The full gate was not run. The session reserves it for merge tests.
+The unread-paper findings and `read = "none"` entries stay unchanged.

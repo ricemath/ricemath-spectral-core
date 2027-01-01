@@ -796,3 +796,33 @@ It follows local helpers. Source-anchor presence alone is no longer the check.
 The document path audit visits the repository Markdown corpus.
 The full D6.8, D7.4 and D7.12 claims remain open for the limits stated
 in `followups.md`. No gate result or new grade is claimed.
+
+## Executable audit continuation
+
+This section records focused checks. It assigns no grade.
+`tools/gate.d/97-sverif-audits.sh` runs the new audits in the gate.
+
+D6.8: the document walk now checks wording and explicit attribution names.
+It also visits Rust API comments and non-Markdown document text.
+Names come from the copyright notice and bibliography parts.
+Joined documents are read through the parts reader.
+Long-sentence findings are reported. They remain open in `followups.md`.
+The checker does not claim full natural-language conformance.
+
+D7.4: 42 spec validation groups pass the expression audit.
+Local helpers are expanded with their actual tolerance arguments.
+Named constants and decimal, product, quotient and epsilon bounds are checked.
+Unknown arithmetic fails. Energy, value and fixture variance ceilings stay
+separate. Explicit trig replay calls keep each family factor visible.
+
+D7.12: 122 binding coefficients pass the broader replay audit.
+The check includes fresh-factor tables and raw ABI dispatch tuples.
+Native Go calls and Python branch factors now join the earlier cgo checks.
+C fresh-point scalar limits are compared with their spec entries.
+Custom helpers and arbitrary scale expressions remain outside that count.
+The full D7.12 claim stays open for this reason.
+
+Focused validation passes: 22 Node audit tests and 96 Rust tests.
+The Rust count is 74 verification, 10 trig and 12 page tests.
+All three Rust suites report zero ignored tests.
+The merge tests must run the full gate and check its final `GATE GREEN` line.

@@ -122,10 +122,10 @@ export function documentFaults(path, source, permitted) {
 export function documentPaths(root, folder = '') {
   const paths = [];
   for (const entry of readdirSync(resolve(root, folder), { withFileTypes: true })) {
-    if (entry.name.startsWith('.') || ['target', 'node_modules', 'vendor', 'generated', '__pycache__'].includes(entry.name)) continue;
+    if (entry.name.startsWith('.') || ['target', 'node_modules', 'vendor', '__pycache__', 'alire', 'build', 'out', 'bin', 'obj', 'classes'].includes(entry.name)) continue;
     const path = folder ? `${folder}/${entry.name}` : entry.name;
     if (entry.isDirectory()) paths.push(...documentPaths(root, path));
-    else if (entry.isFile() && (/\.(?:md|rst)$/.test(entry.name) || (path.startsWith('docs/') && entry.name.endsWith('.txt')))) paths.push(path);
+    else if (entry.isFile() && (/\.(?:md|rst)$/.test(entry.name) || (path.startsWith('docs/') && entry.name.endsWith('.txt')) || (/^(?:src|capi\/src|wasm\/src)\/.+\.rs$/.test(path)))) paths.push(path);
   }
   return paths;
 }
@@ -137,7 +137,8 @@ export function documentText(root, path) {
     if (result.status !== 0) throw new Error(`cannot join ${path}: ${result.stderr}`);
     return result.stdout;
   }
-  return readFileSync(resolve(root, path), 'utf8');
+  const text = readFileSync(resolve(root, path), 'utf8');
+  return path.endsWith('.rs') ? [...text.matchAll(/^\s*\/\/[/!]?(.*)$/gm)].map((match) => match[1]).join('\n') : text;
 }
 
 export function documentAudit(root) {
