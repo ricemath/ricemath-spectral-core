@@ -1926,6 +1926,15 @@ Printed output:
 
 **Method:** The steps of the Rust function `inverse_walsh_hadamard`, written in Go.
 
+### Forms with uncertainty that are not in Go yet
+
+| Rust function | reason |
+|---|---|
+| `mdct_u` | the Go package has no function for `mdct_u`; it comes with its own task |
+| `imdct_u` | the Go package has no function for `imdct_u`; it comes with its own task |
+| `walsh_hadamard_u` | the Go package has no function for `walsh_hadamard_u`; it comes with its own task |
+| `inverse_walsh_hadamard_u` | the Go package has no function for `inverse_walsh_hadamard_u`; it comes with its own task |
+
 ## Errors
 
 Every function that can fail returns a Go `error`. There are 4 sentinels. Use `errors.Is` to test for a kind, and `errors.As` to read the details.
