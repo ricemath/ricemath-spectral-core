@@ -46,3 +46,20 @@ test "kernel changed result bit has exact diagnostic" {
     }
     assert found
 }
+
+
+test "scalar changed bit and omitted helpers" {
+    assert math_known("atan")
+    assert math_known("expf")
+    assert math_known("hypot")
+    assert math_known("logf")
+    assert !math_known("atan2")
+    assert !math_known("atan2f")
+    let r = compare("exp\t0000000000000000\t3ff0000000000001\n")
+    assert r.compared == 0u64
+    let found = false
+    for p in r.problems {
+        if p == "line 1: exp differs: table 3ff0000000000001, Blood 3ff0000000000000" { found = true }
+    }
+    assert found
+}

@@ -46,3 +46,30 @@ The table and staged source stay in target/. No generated table is a repository 
 
 This project uses native Blood tests for these scenarios. It has no pytest-bdd suite.
 No language limit or suspected compiler fault was found for these seven helpers.
+
+
+## Private scalar math
+
+Eight scalar helpers port the plain paths of locked libm 0.2.16:
+atan, atanf, exp, expf, hypot, hypotf, log and logf.
+The exp modules specialize the locked generic scalbn algorithm for each precision.
+Hypot uses the permitted square-root primitive. It uses no transcendental library calls.
+Blood has no floating exception flags. The force-evaluation expressions only set those flags
+in libm. They do not contribute to the returned value and are not needed here.
+
+The same replay table now includes every implemented scalar helper.
+The fixed sequence covers all exponents, dense exp intervals, both signs and branch neighbors.
+Binary cases include fixed pairs, equal arguments, scaling extremes and special values.
+Each scalar helper has more than 6000 distinct input rows. Comparison uses exact bits.
+No generated table is stored as a fixture.
+
+Atan2 and atan2f are omitted. Both-NaN addition selects a different payload in Blood.
+Their module headers record the first input and both results.
+COMPILER-BUGS.md has the minimized reproducer under
+"Language limit: NaN payload selection in scalar addition".
+No implemented helper calls an omitted function. No failing Blood source remains.
+
+Scalar acceptance scenarios use math_tests.blood and check_tests.blood.
+The gate checks private visibility, notices, omission evidence and absent dependents.
+It rejects changed bits and malformed corpora. Native tests cover both precisions.
+The source changes have no data access, operational state or Petri net changes.

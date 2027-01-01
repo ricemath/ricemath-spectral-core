@@ -32,7 +32,7 @@ for p in root.rglob("*.blood"):
     if p.parent.name == "spectral_core" and p.name != "package.blood":
         if "_tests" not in p.name and "std.sys." in t:
             bad.append(f"{p}: std.sys. access")
-        m = re.search(r"\bstd\.(?:math|f64|float)\.(" + "|".join(banned) + r")\b", t)
+        m = re.search(r"\bstd\.(?:math|f64|f32|float)\.(" + "|".join(banned) + r")\b", t)
         if m:
             bad.append(f"{p}: standard math function {m[1]}")
 # The private ports retain their source notice and expose no library helper.
@@ -47,6 +47,11 @@ for name in ("k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2_large", "rem_pio2",
             bad.append(f"{p}: omitted helper is still implemented")
     if not omitted and not re.search(r"\bpriv fn " + name + r"\(", text):
         bad.append(f"{p}: private helper is absent")
+    if omitted:
+        uses = re.compile(r"\b" + name + r"\s*\(")
+        for other in root.rglob("*.blood"):
+            if uses.search(code(other.read_text())):
+                bad.append(f"{other}: uses omitted helper {name}")
     if re.search(r"\bpub\b", code(text)):
         bad.append(f"{p}: exported math item")
     head = text.split("namespace", 1)[0]

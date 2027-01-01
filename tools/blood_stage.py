@@ -20,8 +20,14 @@ def main() -> None:
     for row in table.read_text().splitlines():
         key = row.rsplit("\t", 1)[0]
         if key.split("\t", 1)[0] not in {
-            "atan", "atanf", "exp", "expf",
-            "hypot", "hypotf", "log", "logf",
+            "atan",
+            "atanf",
+            "exp",
+            "expf",
+            "hypot",
+            "hypotf",
+            "log",
+            "logf",
             "k_cos",
             "k_cosf",
             "k_sin",

@@ -39,3 +39,63 @@ pub fn main() fails { std.sys.IoError, std.Malformed } {
 
 Command: `blood build app.main -o out && ./out`. Expected: exit 1 and no later line. Actual: the
 line `blood failure: std.Malformed` on standard error. Workaround: read only standard output.
+
+
+## Language limit: NaN payload selection in scalar addition
+
+This is a bit-replay limit. It is not an IEEE arithmetic correctness fault.
+When both operands are NaNs, addition can return either payload.
+The source expression `x + y` does not select a stable payload across compilers.
+The plain atan2 and atan2f paths use that expression for NaN inputs.
+
+The minimized complete `main.blood` is:
+
+```blood
+namespace repro
+priv fn nan_sum(y: f64, x: f64) -> f64 {
+    if x != x || y != y { return x + y }
+    0.0
+}
+pub fn main() fails { std.sys.IoError, std.Malformed, std.Overflow } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let y = std.num.parse_u64(args[0])?
+        let x = std.num.parse_u64(args[1])?
+        let r = nan_sum(std.f64.from_bits(y), std.f64.from_bits(x))
+        std.sys.Stdio.write_out("${r.to_bits()}\n")?
+    }
+}
+```
+
+`package.blood`:
+
+```blood
+Package { name: "repro", caps: [.Stdio, .Env] }
+```
+
+Commands, from the reproducer directory:
+
+```sh
+ulimit -v 8388608
+BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood --version
+BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood build repro.main -o repro
+BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 ./repro 9221120237041090560 9221120237041090851
+```
+
+Version: `blood 0.0.25 (store vintage #e480e909)`.
+OS: Ubuntu 24.04.5 LTS. Kernel: Linux 7.0.0-1022-gcp. Architecture: x86_64.
+Expected for locked libm parity: `9221120237041090851` (bits `7ff8000000000123`).
+Actual standard output: `9221120237041090560` (bits `7ff8000000000000`).
+The process exits 0 and has no standard error.
+
+The original scalar replay had 20 differences. All were two-NaN atan2 or atan2f inputs.
+The first atan2 input is `(y=7ff8000000000000, x=7ff8000000000123)`.
+The first atan2f input is `(y=7fc00000, x=7fc00123)`.
+The Rust results are `7ff8000000000123` and `7fc00123`.
+The Blood results are `7ff8000000000000` and `7fc00000`.
+Both original ports passed finite inputs and signed-zero quadrants.
+
+Useful attempts: the full ports were 72 lines each. The minimized f64 helper is four lines.
+A constant f32 expression folded to the other payload. That does not fix runtime inputs.
+Workaround: omit atan2 and atan2f. Keep their source notices and first-difference comments.
+Do not change the algorithm, normalize NaNs, or relax the bit comparison.
