@@ -1,0 +1,15 @@
+["mdct_u"]
+kind = "same-as"
+of = "mdct"
+
+["imdct_u"]
+kind = "same-as"
+of = "imdct"
+
+["walsh_hadamard_u"]
+kind = "same-as"
+of = "walsh_hadamard"
+
+["inverse_walsh_hadamard_u"]
+kind = "same-as"
+of = "inverse_walsh_hadamard"
