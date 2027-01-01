@@ -3,3 +3,4 @@ I will add or repair executable proof for wording, specification limits, and bin
 I will preserve the task scope and run focused checks without the whole gate.
 The base passes 22 Node regressions and the three audit commands. Custom binding helpers and wording warnings remain; I will extend the checks before claiming closure.
 New regressions exposed skipped Excel FFT and pooled polar bounds, scale multipliers, and helper parameter names. The repaired parser passes 26 Node tests; the live audit caught two Excel limits, which are now tightened. Next I will cover custom Ada and COBOL fixture comparisons and correct editable prose.
+The custom adapters bring the live binding audit to 162 coefficients. COBOL fixture checks now use Rust family factors and the generated scale. The test wrapper does not accept the Excel TypeScript path; binding execution needs local build artifacts.

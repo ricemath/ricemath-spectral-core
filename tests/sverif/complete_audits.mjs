@@ -116,3 +116,12 @@ test('D7.12 compares Ada fixture limits in their named replay procedure', () => 
 test('D7.12 checks COBOL factors and requires the generated row scale', () => {
   assert.ok(bindingFaults('factor = {"dft_direct": 32}\nlimit = factor * eps * scale').length);
 });
+
+test('D6.8 matches a complete attribution rather than allowed name fragments', () => {
+  assert.ok(documentFaults('page.md', 'Written by Rice Kevin.', new Set(['Kevin J. Rice'])).length);
+  assert.ok(documentFaults('page.rst', 'Maintainer: invented person').length);
+});
+
+test('D7.12 rejects a widened scalar polar coefficient', () => {
+  assert.ok(bindingFaults('if (Math.abs(got[i] - want[i]) > 1e-10 * (1 + Math.abs(want[i]))) fail("polar")').length);
+});
