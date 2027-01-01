@@ -207,6 +207,13 @@ export function bindingAudit(root) {
     faults.push(...bindingFaults(source, rfftFactor).map((fault) => `${path}: ${fault}`));
   }
   const corpus = corpusReplayAudit(root, specEntries);
+  const native = readFileSync(resolve(root, 'capi/tests/exports.rs'), 'utf8');
+  for (const [name, body] of functions(native)) {
+    if (!/fresh|oracle/.test(name) || !/\.abs\(\)/.test(body)) continue;
+    const family = name.includes('polar') ? 'polar' : name.includes('rfft') ? 'rfft' : body.includes('real_transform') ? 'real_transform' : 'dft_direct';
+    const limits = specEntries(readFileSync(resolve(root, `spec/${family}.yaml`), 'utf8')).map((entry) => entry.limit);
+    faults.push(...scalarFaults(body, limits).map((fault) => `capi/tests/exports.rs::${name}: ${fault}`));
+  }
   return { count: corpus.count, faults: [...faults, ...corpus.faults] };
 }
 

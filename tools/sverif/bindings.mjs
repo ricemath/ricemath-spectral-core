@@ -2,12 +2,12 @@
 // table maintained by a binding. All discovered replay files are inspected.
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { arithmetic, argumentsOf, coefficient, declarations } from './expressions.mjs';
+import { arithmetic, argumentsOf, coefficient, declarations, expand } from './expressions.mjs';
 
 export const fixtureFactors = {
   dft_direct: 8, dft_direct_u: 16, fft: 16, fft_u: 32, rfft: 16,
   real_transform: 48, fftn: 16, transform_axes: 16,
-  fftfreq: 4, rfftfreq: 4, hartley: 64, mdct: 64, walsh_hadamard: 8,
+  fftfreq: 4, rfftfreq: 4, polar: 1e-14, hartley: 64, mdct: 64, walsh_hadamard: 8,
 };
 
 export function familyOf(source) {
@@ -49,7 +49,8 @@ export function replayFaults(source, factors = fixtureFactors) {
     const { args } = argumentsOf(source, match.index + match[0].length - 1);
     if (args.length < 4) continue;
     const fortran = /^['"]/.test(args[0]);
-    const factor = args[fortran ? 3 : 2].replace(/^\w+:\s*/, '');
+    let factor = args[fortran ? 3 : 2].replace(/^\w+:\s*/, '');
+    factor = expand(factor, declarations(source));
     if (!/^[\d\s.eE+*/()_-]+$/.test(factor)) continue;
     const family = familyOf(args[0]) ?? familyOf(args.at(-1)) ?? familyOf(source.slice(Math.max(0, match.index - 250), match.index));
     if (!family) continue;
