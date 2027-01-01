@@ -48,7 +48,7 @@ priv fn atan(input: f64) -> f64 {
         let z = atan_ATANHI[3] + std.f64.from_bits(0x0380_0000) // 0x1p-120f
         return if sign != 0 { -z } else { z }
     }
-    let id = if ix < 0x3fdc_0000 {
+    let id: i32 = if ix < 0x3fdc_0000 {
         if ix < 0x3e40_0000 {
             return x
         }

@@ -47,7 +47,7 @@ priv fn atanf(input: f32) -> f32 {
         z = atanf_ATAN_HI[3] + x1p_120
         return if sign { -z } else { z }
     }
-    let id = if ix < 0x3ee00000 {
+    let id: i32 = if ix < 0x3ee00000 {
         if ix < 0x39800000 {
             return x
         }

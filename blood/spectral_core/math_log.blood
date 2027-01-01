@@ -48,7 +48,7 @@ priv fn log(input: f64) -> f64 {
     ui = ((hx.to_u64()) << 32) | (ui & 0xffffffff)
     x = std.f64.from_bits(ui)
     let f: f64 = x - 1.0
-    let hfsq: f64 = 0.0.5 * f * f
+    let hfsq: f64 = 0.5 * f * f
     let s: f64 = f / (2.0 + f)
     let z: f64 = s * s
     let w: f64 = z * z
