@@ -129,3 +129,8 @@ test('D7.12 rejects a widened scalar polar coefficient', () => {
 test('D7.12 checks the Ada single-precision polar instantiation', () => {
   assert.ok(bindingFaults('package F32 is new Tests (Float, "f32", 1.0E-4);').length);
 });
+
+test('D7.12 checks Python and R component-relative polar helpers', () => {
+  assert.ok(bindingFaults('polar\nself.assertLessEqual(abs(g - w), 1e-10 * (1 + abs(w)))').length);
+  assert.ok(bindingFaults('polar\nexpect_lte(max(abs(got - r$value) / (1 + abs(r$value))), 1e-10)').length);
+});
