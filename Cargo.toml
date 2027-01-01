@@ -65,3 +65,7 @@ unwrap_used = "deny"
 
 [patch.crates-io]
 ricemath-core = { path = "vendor/generated/num-core" }
+
+[[example]]
+name = "blood_table"
+path = "examples/blood_table.rs"
