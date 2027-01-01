@@ -3,10 +3,20 @@ module: "src/trig.rs"
 status: implemented
 functions:
   - "mdct"
+  - "mdct_u"
   - "imdct"
+  - "imdct_u"
 signatures: |
   pub fn mdct<T: Float>(x: &[T], window: &[T], out: &mut [T]) -> Result<(), Error>
   pub fn imdct<T: Float>(x: &[T], window: &[T], out: &mut [T]) -> Result<(), Error>
+  pub fn mdct_u<T: Float>(
+      x: &[T], std_dev: &[T], window: &[T],
+      out: &mut [T], std_out: &mut [T],
+  ) -> Result<(), Error>
+  pub fn imdct_u<T: Float>(
+      x: &[T], std_dev: &[T], window: &[T],
+      out: &mut [T], std_out: &mut [T],
+  ) -> Result<(), Error>
 summary: "The modified discrete cosine transform of a block of 2N samples and its inverse."
 fixture: "tests/fixtures/trig.tsv function=mdct"
 formula: "X[k] = sum_n window[n]*x[n]*cos(pi/N*(n+1/2+N/2)*(k+1/2)); imdct: y[n] = 2/N * window[n] * sum_k X[k]*cos(pi/N*(n+1/2+N/2)*(k+1/2)). With a Princen-Bradley window (w[n]^2 + w[n+N]^2 = 1) the overlapped blocks add up to the signal."
@@ -34,6 +44,12 @@ validation:
     limit: "0: exact equality or exact error match"
     reason: "This property checks values, bits, dimensions or errors exactly. No numerical tolerance is used."
     limit_code: "assert_eq!"
+  - route: "P"
+    what: "Uncertainty forms keep the plain value bits and sum squared linear responses. Window values are fixed."
+    test: "tests/uncertain_trig_1.rs::mdct_u_and_imdct_u_match_the_response_of_each_input"
+    limit: "1e-12 max(1, abs(expected)) for standard deviations; exact value bits"
+    reason: "The analytic derivative is the coefficient of each input in the linear sum."
+    limit_code: "(a - b).abs() <= 1e-12 * b.abs().max(1.0)"
 types:
   - "Float"
   - "Error"

@@ -28,6 +28,9 @@ fn no_function_has_to_do_as_reason() {
             .lines()
             .find(|l| l.split('\t').next() == Some(name))
             .unwrap_or_else(|| panic!("{module}::{name} has no line"));
-        assert!(!line.contains("to do"), "{module}::{name} says to do");
+        let reason = line.split('\t').nth(8).unwrap_or_else(|| {
+            panic!("{module}::{name} has no reason column")
+        });
+        assert!(!reason.contains("to do"), "{module}::{name} says to do");
     }
 }
