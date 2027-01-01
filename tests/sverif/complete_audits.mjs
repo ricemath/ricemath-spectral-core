@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { rustReplayFaults } from '../../tools/sverif/bindings.mjs';
 import { scalarFaults, documentFaults, bindingFaults, reachable } from '../../tools/sverif/audit.mjs';
 
 test('D7.4 resolves named, decimal, divided and epsilon thresholds', () => {
@@ -57,4 +58,15 @@ test('D7.12 checks native Go fixture coefficients', () => {
 test('D7.12 checks raw ABI tuple coefficients', () => {
   assert.ok(bindingFaults('const matrix = [["fft", "dft", 32]];').length);
   assert.equal(bindingFaults('const matrix = [["fft", "dft", 16]];').length, 0);
+});
+
+test('D7.4 fixture values cannot borrow the variance factor', () => {
+  const source = 'for r in common::rows("dft") { close(&got, &r, 16.0); }';
+  assert.ok(rustReplayFaults(source, false).faults.length);
+  assert.equal(rustReplayFaults(source, true).faults.length, 0);
+});
+
+test('D7.12 checks factors assigned within dispatch branches', () => {
+  assert.ok(bindingFaults('if family == "dft":\n    actual = m.dft_direct(x)\n    factor = 16\n').length);
+  assert.ok(bindingFaults('factor = 64 if "walsh" in family else 64').length);
 });

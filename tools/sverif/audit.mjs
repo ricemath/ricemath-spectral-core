@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { corpusReplayAudit, replayFaults, goReplayFaults } from './bindings.mjs';
+import { corpusReplayAudit, replayFaults, goReplayFaults, rustReplayFaults } from './bindings.mjs';
 import { permittedNames, proseFaults } from './documents.mjs';
 import { argumentsOf, coefficient, declarations, thresholdExpressions } from './expressions.mjs';
 
@@ -162,6 +162,11 @@ export function limitAudit(root) {
     const constants = [...mask(source).matchAll(/\bconst\s+\w+\s*:\s*f(?:32|64)\s*=\s*[^;]+;/g)].map((m) => m[0]).join('\n');
     body = constants + '\n' + body;
     faults.push(...scalarFaults(body, limits).map((fault) => `${test}: ${fault}`));
+  }
+  const sources = new Set([...groups.keys()].map((test) => test.split('::')[0]));
+  for (const path of sources) {
+    const source = readFileSync(resolve(root, path), 'utf8');
+    faults.push(...rustReplayFaults(source, path === 'tests/fourier.rs').faults.map((fault) => `${path}: ${fault}`));
   }
   return { count: groups.size, faults };
 }

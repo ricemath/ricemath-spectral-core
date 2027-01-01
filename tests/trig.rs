@@ -480,4 +480,3 @@ fn generated_trig_fixtures() {
     replay_trig::<f32>("inverse_walsh_hadamard", WALSH_FACTOR);
     replay_trig::<f64>("inverse_walsh_hadamard", WALSH_FACTOR);
 }
-

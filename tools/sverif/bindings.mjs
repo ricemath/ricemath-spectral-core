@@ -2,7 +2,7 @@
 // table maintained by a binding. All discovered replay files are inspected.
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { arithmetic, argumentsOf } from './expressions.mjs';
+import { arithmetic, argumentsOf, coefficient, declarations } from './expressions.mjs';
 
 export const fixtureFactors = {
   dft_direct: 8, dft_direct_u: 16, fft: 16, fft_u: 32, rfft: 16,
@@ -27,8 +27,9 @@ function numeric(source) {
 }
 
 export function replayFaults(source, factors = fixtureFactors) {
-  const faults = [];
-  let count = 0;
+  const branches = branchFactorFaults(source, factors);
+  const faults = [...branches.faults];
+  let count = branches.count;
   // Fresh replay tables are executable constants too. Check both quoted
   // dictionary keys and unquoted JavaScript object keys against the spec.
   for (const match of source.matchAll(/["']?([a-z_]+)["']?\s*:\s*(\d+(?:\.\d+)?)(?=\s*[,}])/g)) {
@@ -131,6 +132,72 @@ export function goReplayFaults(source, factors = fixtureFactors, fourier = false
     if (!family || !factor) throw new Error(`unresolved Go fixture bound: ${args.join(',')}`);
     count += 1;
     if (numeric(factor) > factors[family]) faults.push(`${family}: ${factor} exceeds ${factors[family]} epsilon`);
+  }
+  return { count, faults };
+}
+
+export function rustReplayFaults(source, fourier = false, factors = fixtureFactors) {
+  const faults = [];
+  let count = 0;
+  const names = declarations(source);
+  for (const match of source.matchAll(/for \w+ in common::rows\("([a-z_]+)"\)\s*\{/g)) {
+    const begin = match.index + match[0].length - 1;
+    // The block parser preserves string offsets while ignoring braces in text.
+    let depth = 1;
+    let end = begin + 1;
+    const hidden = source.replace(/"(?:\\.|[^"\\])*"|\/\/[^\n]*/g, (part) => ' '.repeat(part.length));
+    for (; end < hidden.length && depth; end += 1) {
+      if (hidden[end] === '{') depth += 1;
+      if (hidden[end] === '}') depth -= 1;
+    }
+    if (depth) throw new Error('unclosed fixture loop');
+    const body = source.slice(begin + 1, end - 1);
+    let family = familyOf(match[1]);
+    if (fourier && family === 'dft_direct') family = 'fft';
+    if (fourier && family === 'dft_direct_u') family = 'fft_u';
+    if (!family) continue;
+    for (const call of body.matchAll(/\bclose(?:\:\:<[^>]+>)?\s*\(/g)) {
+      const { args } = argumentsOf(body, call.index + call[0].length - 1);
+      if (args.length !== 3) throw new Error('unknown fixture helper signature');
+      const factor = coefficient(args[2], names).value;
+      count += 1;
+      if (factor > factors[family]) faults.push(`${family}: ${args[2]} exceeds ${factors[family]} epsilon`);
+    }
+  }
+  for (const call of source.matchAll(/\breplay_trig::<[^>]+>\s*\(/g)) {
+    const { args } = argumentsOf(source, call.index + call[0].length - 1);
+    const family = familyOf(args[0]);
+    if (!family) throw new Error(`unknown trig fixture family: ${args[0]}`);
+    const factor = coefficient(args[1], names).value;
+    count += 1;
+    if (factor > factors[family]) faults.push(`${family}: ${args[1]} exceeds ${factors[family]} epsilon`);
+  }
+  return { count, faults };
+}
+
+export function branchFactorFaults(source, factors = fixtureFactors) {
+  const faults = [];
+  let count = 0;
+  const check = (family, value) => {
+    count += 1;
+    if (value > factors[family]) faults.push(`${family}: branch factor ${value} exceeds ${factors[family]} epsilon`);
+  };
+  for (const match of source.matchAll(/(?:if|elif) family == "([a-z_]+)":([^]*?)(?=\n    (?:elif|else)|$)/g)) {
+    const factor = match[2].match(/\n        factor = (\d+)/) ?? match[2].match(/\n    factor = (\d+)/);
+    if (!factor) continue;
+    const family = familyOf(match[1]);
+    if (!family) throw new Error(`unknown branch family: ${match[1]}`);
+    check(family, Number(factor[1]));
+  }
+  for (const match of source.matchAll(/factor = (\d+) if "walsh" in family else (\d+)/g)) {
+    check('walsh_hadamard', Number(match[1]));
+    check('hartley', Number(match[2]));
+    check('mdct', Number(match[2]));
+  }
+  for (const match of source.matchAll(/factor = family(?:\.includes\('walsh'\)| === 'real_transform')\s*\?\s*(\d+)\s*:\s*(\d+)/g)) {
+    const real = /real_transform/.test(match[0]);
+    check(real ? 'real_transform' : 'walsh_hadamard', Number(match[1]));
+    check(real ? 'fft' : 'hartley', Number(match[2]));
   }
   return { count, faults };
 }
