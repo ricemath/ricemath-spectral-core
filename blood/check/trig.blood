@@ -40,8 +40,8 @@ priv fn trig_eval64(base: str, a: Vec<str>) -> str fails { std.Malformed } {
     let sd = if measured { trig_list64(a[1])? } else { Vec.new<f64>() }
     let at = if measured { 2u64 } else { 1u64 }
     let window = if win || winu { trig_list64(a[at])? } else { Vec.new<f64>() }
-    let order = if wht || base.ends_with("_hadamard_u") { trig_order(a[at])? } else { .Natural }
-    let norm = if win || winu { .Backward }
+    let order = if wht || base.ends_with("_hadamard_u") { trig_order(a[at])? } else { ricemath_spectral_core.WalshOrder.Natural }
+    let norm = if win || winu { ricemath_spectral_core.Norm.Backward }
         else if plain || hu { trig_norm(a[at])? }
         else { trig_norm(a[at + 1u64])? }
     let tail = if plain || win { 1u64 } else if hu || winu { 3u64 } else if wht { 2u64 } else { 4u64 }
@@ -97,8 +97,8 @@ priv fn trig_eval32(base: str, a: Vec<str>) -> str fails { std.Malformed } {
     let sd = if measured { trig_list32(a[1])? } else { Vec.new<f32>() }
     let at = if measured { 2u64 } else { 1u64 }
     let window = if win || winu { trig_list32(a[at])? } else { Vec.new<f32>() }
-    let order = if wht || base.ends_with("_hadamard_u") { trig_order(a[at])? } else { .Natural }
-    let norm = if win || winu { .Backward }
+    let order = if wht || base.ends_with("_hadamard_u") { trig_order(a[at])? } else { ricemath_spectral_core.WalshOrder.Natural }
+    let norm = if win || winu { ricemath_spectral_core.Norm.Backward }
         else if plain || hu { trig_norm(a[at])? }
         else { trig_norm(a[at + 1u64])? }
     let tail = if plain || win { 1u64 } else if hu || winu { 3u64 } else if wht { 2u64 } else { 4u64 }
