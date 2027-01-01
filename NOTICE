@@ -3,6 +3,7 @@ Copyright (c) 2026 Kevin J. Rice
 Licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
 
 The private Blood math modules port libm 0.2.16 under its MIT licence.
+These include scalar inverse tangent, exponential, hypotenuse and logarithm.
 Their Sun Microsystems notices are retained at the head of each module.
 PROVENANCE.md names the sources of the methods and the packages that make the test values.
 

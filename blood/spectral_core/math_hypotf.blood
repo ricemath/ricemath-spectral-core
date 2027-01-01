@@ -34,5 +34,5 @@ priv fn hypotf(x: f32, y: f32) -> f32 {
         x *= x1p90
         y *= x1p90
     }
-    z * std.f32.std.f64.sqrt((x.to_f64() * x.to_f64() + y.to_f64() * y.to_f64()).to_f32())
+    z * std.f32.sqrt((x.to_f64() * x.to_f64() + y.to_f64() * y.to_f64()).to_f32())
 }
