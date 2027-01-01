@@ -58,7 +58,7 @@ export function customReplayFaults(source, factors) {
       check('polar', match[1]);
     }
   }
-  for (const instance of source.matchAll(/package F(32|64) is new Tests \((?:Long_)?Float, "f\d+", ([^;]+)\);/g)) {
+  for (const instance of source.matchAll(/package F(32|64) is new Tests \((?:Long_)?Float, "f\d+", ([^;,]+)\);/g)) {
     const width = instance[1];
     const epsilon = width === '32' ? 2 ** -23 : Number.EPSILON;
     const expression = instance[2].replace(/Long_Float \(Float'Epsilon\)/g, String(epsilon));

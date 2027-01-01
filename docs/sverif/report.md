@@ -826,3 +826,22 @@ Focused validation passes: 22 Node audit tests and 96 Rust tests.
 The Rust count is 74 verification, 10 trig and 12 page tests.
 All three Rust suites report zero ignored tests.
 The merge tests must run the full gate and check its final `GATE GREEN` line.
+
+## Retained audit review result
+
+The gate part remains `tools/gate.d/97-sverif-audits.sh`.
+D6.8 checks complete attribution names and reports wording across the corpus.
+Editable long sentences are split. Immutable plans and shared frames remain.
+The general personal-name and controlled-language limits stay explicit.
+
+D7.4 now checks 43 validation groups, including the new f32 polar replay.
+Reversed error comparisons fail. A helper parameter named bound is substituted.
+D7.12 also checks Ada replay procedures, Excel variants, PyO3 scalar helpers,
+COBOL fixture factors and component-relative polar literals.
+The audit rejects unresolved near coefficients and extra scale multipliers.
+Excel FFT uses 16 epsilon. Excel polar uses each component's own magnitude.
+COBOL fixture comparisons use the generated scale and Rust family factors.
+Ada f32 polar uses 32 epsilon, proved by `polar_f32_replays_the_fixtures`.
+These repairs change test acceptance bounds, not transform results.
+
+No grade is assigned. The merge tests must run the full gate.
