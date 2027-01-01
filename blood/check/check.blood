@@ -77,17 +77,17 @@ priv fn error_text(a: Vec<str>) -> str fails { std.Malformed } {
     if kind == "InvalidInput" {
         want(a, 3u64)?
         ricemath_spectral_core.Error.message(
-            ricemath_spectral_core.Error.InvalidInput { name: a[1], reason: a[2] })
+            ricemath_spectral_core.Error.InvalidInput { name: a[1].clone(), reason: a[2].clone() })
     } else if kind == "Length" {
         want(a, 4u64)?
-        let expected = try { std.num.parse_u64(a[2]) } catch { _ => 0u64 }
-        let found = try { std.num.parse_u64(a[3]) } catch { _ => 0u64 }
+        let expected = try { std.num.parse_u64(a[2])? } catch { _ => fail std.Malformed { at: 0 } }
+        let found = try { std.num.parse_u64(a[3])? } catch { _ => fail std.Malformed { at: 0 } }
         ricemath_spectral_core.Error.message(
-            ricemath_spectral_core.Error.Length { name: a[1], expected: expected, found: found })
+            ricemath_spectral_core.Error.Length { name: a[1].clone(), expected: expected, found: found })
     } else if kind == "Overflow" {
         want(a, 2u64)?
         ricemath_spectral_core.Error.message(
-            ricemath_spectral_core.Error.Overflow { function: a[1] })
+            ricemath_spectral_core.Error.Overflow { function: a[1].clone() })
     } else {
         fail std.Malformed { at: 0 }
     }
@@ -164,7 +164,7 @@ pub fn compare(text: str) -> Report {
                 if !need.contains(key) {
                     problems.push("line ${n}: case not expected for ${name}")
                 }
-                let got = try { eval(name, inputs) } catch { _ => "" }
+                let got = try { eval(name, inputs)? } catch { _ => "" }
                 if got == "" {
                     problems.push("line ${n}: ${name} cannot read its inputs")
                 } else if got != f[last] {
@@ -196,7 +196,7 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
         } else {
             for p in r.problems { std.sys.Stdio.write_out("${p}\n")? }
             std.sys.Stdio.write_out("ERROR: the Blood functions and the table differ: ${r.problems.len()} problems\n")?
-            std.os.exit(1u8)
+            fail std.Malformed { at: 0 }
         }
     }
 }
