@@ -1,0 +1,1 @@
+- Added `walsh_hadamard_u`, `inverse_walsh_hadamard_u`, `mdct_u` and `imdct_u`: the plain values with an exact standard uncertainty for independent inputs. `inverse_hartley` has the form `hartley_u` with the norm swapped; the list gives a reason for `fftfreq`, `rfftfreq` and `inverse_real_transform`.
