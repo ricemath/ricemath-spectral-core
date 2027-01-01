@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { argumentsOf, coefficient, declarations, thresholdExpressions } from './expressions.mjs';
 
 export const numberPattern = String.raw`(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?`;
 const numbers = (text) => [...text.matchAll(new RegExp(`(?<![\\w.])${numberPattern}(?![\\w.])`, 'gi'))]
@@ -68,24 +69,30 @@ export function specEntries(text) {
 // Check every scientific-literal comparison and every literal close argument in
 // the test and its local helpers. A matching source anchor alone is insufficient.
 export function scalarFaults(body, limits) {
-  const allowed = limits.flatMap((limit) => numbers(limit).filter((n) => n > 0 && n < 1));
-  const max = allowed.length ? Math.max(...allowed) : 0;
   const faults = [];
-  const hidden = mask(body);
-  const scientific = /\b\d+(?:\.\d*)?e-\d+\b/gi;
-  for (const match of hidden.matchAll(scientific)) {
-    const before = hidden.slice(Math.max(0, match.index - 100), match.index);
-    const inBound = /(?:\.abs\(\)\s*(?:[<>]=?)|\b(?:tol|tolerance|limit)\s*[:=]|\bclose\([^;]*,)\s*$/.test(before);
-    if (inBound && Number(match[0]) > max) faults.push(`${match[0]} exceeds ${max}`);
-  }
-  // A multiplier around an otherwise valid scalar is also a wider limit.
-  for (const match of hidden.matchAll(new RegExp(`(${numberPattern})\\s*\\*\\s*(${numberPattern})`, 'gi'))) {
-    const value = Number(match[1]) * Number(match[2]);
-    if (Math.min(Number(match[1]), Number(match[2])) < 1e-5 && value > max) {
-      faults.push(`${match[0]} exceeds ${max}`);
+  const names = declarations(mask(body));
+  const ceilings = limits.flatMap((limit) => limit.split(';')).map((limit) => ({
+    value: Number(limit.trim().match(new RegExp(`^${numberPattern}`, 'i'))?.[0] ?? 0),
+    epsilon: /epsilon/.test(limit),
+  }));
+  const check = (expression, epsilonOverride = false) => {
+    try {
+      const bound = coefficient(expression, names);
+      bound.epsilon ||= epsilonOverride;
+      const allowed = ceilings.filter((limit) => limit.epsilon === bound.epsilon);
+      const max = Math.max(0, ...allowed.map((limit) => limit.value));
+      if (bound.value > max) faults.push(`${expression} exceeds ${max}${bound.epsilon ? ' epsilon' : ''}`);
+    } catch (error) {
+      faults.push(`${expression}: ${error.message}`);
     }
+  };
+  for (const expression of thresholdExpressions(mask(body))) check(expression);
+  // Check helper coefficients at every call site, including named constants.
+  for (const match of mask(body).matchAll(/\bclose(?:\:\:<[^>]+>)?\s*\(/g)) {
+    const { args } = argumentsOf(body, match.index + match[0].length - 1);
+    if (args.length === 3) check(args[2], /\brow:|\brow\.scale|\br\.scale/.test(body));
   }
-  return faults;
+  return [...new Set(faults)];
 }
 
 export function documentFaults(path, source) {
@@ -135,7 +142,14 @@ export function limitAudit(root) {
   for (const [test, limits] of groups) {
     const [path, name] = test.split('::');
     const source = readFileSync(resolve(root, path), 'utf8');
-    const body = reachable(source, name);
+    let body = reachable(source, name);
+    const constants = [...mask(source).matchAll(/\bconst\s+\w+\s*:\s*f(?:32|64)\s*=\s*[^;]+;/g)].map((m) => m[0]).join('\n');
+    // Helper parameters are checked at the calls; their symbolic declarations
+    // describe the same error rule, rather than an independent tolerance.
+    body = constants + '\n' + body.replace(/\.abs\(\)\s*<=?\s*(?:tol|limit)\b[^,;\n)]*/g, (part) => {
+      const variable = part.match(/(?:tol|limit)\b/)[0];
+      return declarations(body).has(variable) ? part : '.abs() <= 0';
+    });
     faults.push(...scalarFaults(body, limits).map((fault) => `${test}: ${fault}`));
   }
   return { count: groups.size, faults };
