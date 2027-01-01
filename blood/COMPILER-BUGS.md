@@ -48,7 +48,7 @@ When both operands are NaNs, addition can return either payload.
 The source expression `x + y` does not select a stable payload across compilers.
 The plain atan2 and atan2f paths use that expression for NaN inputs.
 
-The minimized complete `main.blood` is:
+The complete small `main.blood` is:
 
 ```blood
 namespace repro
@@ -56,13 +56,18 @@ priv fn nan_sum(y: f64, x: f64) -> f64 {
     if x != x || y != y { return x + y }
     0.0
 }
+priv fn nan_sumf(y: f32, x: f32) -> f32 {
+    if x != x || y != y { return x + y }
+    0.0f32
+}
 pub fn main() fails { std.sys.IoError, std.Malformed, std.Overflow } {
     provide { std.sys.Host } {
         let args = std.os.args()
         let y = std.num.parse_u64(args[0])?
         let x = std.num.parse_u64(args[1])?
         let r = nan_sum(std.f64.from_bits(y), std.f64.from_bits(x))
-        std.sys.Stdio.write_out("${r.to_bits()}\n")?
+        let s = nan_sumf(std.f32.from_bits(0x7fc00000u32), std.f32.from_bits(0x7fc00123u32))
+        std.sys.Stdio.write_out("${r.to_bits()} ${s.to_bits()}\n")?
     }
 }
 ```
@@ -84,8 +89,10 @@ BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 ./repro 9221120237041090560 92
 
 Version: `blood 0.0.25 (store vintage #e480e909)`.
 OS: Ubuntu 24.04.5 LTS. Kernel: Linux 7.0.0-1022-gcp. Architecture: x86_64.
-Expected for locked libm parity: `9221120237041090851` (bits `7ff8000000000123`).
-Actual standard output: `9221120237041090560` (bits `7ff8000000000000`).
+Expected for locked libm parity: `9221120237041090851 2143289635`.
+The expected f64 bits are `7ff8000000000123`.
+Actual full standard output: `9221120237041090560 2143289635`.
+The first result has bits `7ff8000000000000`. The second has bits `7fc00123`.
 The process exits 0 and has no standard error.
 
 The original scalar replay had 20 differences. All were two-NaN atan2 or atan2f inputs.
