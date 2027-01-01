@@ -39,3 +39,12 @@ test('D7.4 helper arguments are checked at their calls', () => {
   const source = 'fn close(a: f64, b: f64, tol: f64) { assert!((a-b).abs() <= tol); } fn proof() { close(a,b,2.0*1e-12); }';
   assert.ok(scalarFaults(reachable(source, 'proof'), ['1e-12 absolute']).length);
 });
+
+test('D7.4 value bounds cannot borrow an energy ceiling', () => {
+  assert.ok(scalarFaults('assert!((a-b).abs() <= 1e-10);', ['1e-12 (1 + abs(expected)) for values; 1e-10 input_energy for energy']).length);
+});
+
+test('D7.12 checks factor tables used by fresh replays', () => {
+  assert.ok(bindingFaults('PY_LIMIT = {"dft_direct": 16.0, "fft": 16.0}').length);
+  assert.ok(bindingFaults('const wasmLimit = {dft_direct: 8, rfft: 32};').length);
+});

@@ -14,10 +14,10 @@ export function familyOf(source) {
   const text = source.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase();
   const aliases = { dft_u: 'dft_direct_u', dft: 'dft_direct', mixed: 'transform_axes', walsh: 'walsh_hadamard', wht: 'walsh_hadamard', real: 'real_transform' };
   for (const family of Object.keys(fixtureFactors).sort((a, b) => b.length - a.length)) {
-    if (new RegExp(`\\b${family}\\b`).test(text)) return family;
+    if (new RegExp(`(?<![a-z])${family}(?![a-z])`).test(text)) return family;
   }
   for (const [alias, family] of Object.entries(aliases)) {
-    if (new RegExp(`\\b${alias}\\b`).test(text)) return family;
+    if (new RegExp(`(?<![a-z])${alias}(?![a-z])`).test(text)) return family;
   }
   return null;
 }
@@ -29,6 +29,19 @@ function numeric(source) {
 export function replayFaults(source, factors = fixtureFactors) {
   const faults = [];
   let count = 0;
+  // Fresh replay tables are executable constants too. Check both quoted
+  // dictionary keys and unquoted JavaScript object keys against the spec.
+  for (const match of source.matchAll(/["']?([a-z_]+)["']?\s*:\s*(\d+(?:\.\d+)?)(?=\s*[,}])/g)) {
+    if (!(match[1] in factors)) continue;
+    count += 1;
+    if (Number(match[2]) > factors[match[1]]) faults.push(`${match[1]}: table factor ${match[2]} exceeds ${factors[match[1]]} epsilon`);
+  }
+  // Raw ABI replays dispatch through (family, fixture tag, factor) tuples.
+  for (const match of source.matchAll(/\["([a-z_]+)",\s*"[a-z_]+",\s*(\d+)\]/g)) {
+    if (!(match[1] in factors)) throw new Error(`unknown raw family: ${match[1]}`);
+    count += 1;
+    if (Number(match[2]) > factors[match[1]]) faults.push(`${match[1]}: raw factor ${match[2]} exceeds ${factors[match[1]]} epsilon`);
+  }
   // near helpers share a three-argument prefix. Parentheses and arrays in
   // arguments must be balanced; a line regex cannot parse these calls.
   for (const match of source.matchAll(/\b(?:near|Near)\s*\(/g)) {
@@ -73,12 +86,17 @@ export function testPaths(root, folder = '') {
 }
 
 export function corpusReplayAudit(root, specEntries) {
-  const factors = { ...fixtureFactors };
-  for (const [family, spec] of Object.entries({ dft_direct: 'dft_direct', fft: 'fft', rfft: 'rfft', real_transform: 'real_transform', fftn: 'fftn', transform_axes: 'transform_axes', hartley: 'hartley', mdct: 'mdct', walsh_hadamard: 'walsh_hadamard' })) {
+  const factors = {};
+  for (const [family, spec] of Object.entries({ dft_direct: 'dft_direct', fft: 'fft', rfft: 'rfft', real_transform: 'real_transform', fftn: 'fftn', transform_axes: 'transform_axes', hartley: 'hartley', mdct: 'mdct', walsh_hadamard: 'walsh_hadamard', fftfreq: 'fftfreq', rfftfreq: 'rfftfreq' })) {
     const entries = specEntries(readFileSync(resolve(root, `spec/${spec}.yaml`), 'utf8'));
-    const epsilon = entries.find((entry) => /^\d+ epsilon scale/.test(entry.limit));
+    const epsilon = entries.find((entry) => /^\d+ epsilon/.test(entry.limit));
     if (!epsilon) throw new Error(`${spec}: no fixture limit`);
     factors[family] = Number(epsilon.limit.match(/^\d+/)[0]);
+    if (['dft_direct', 'fft'].includes(family)) {
+      const variance = epsilon.limit.match(/; (\d+) epsilon scale for variances/);
+      if (!variance) throw new Error(`${spec}: no variance factor`);
+      factors[`${family}_u`] = Number(variance[1]);
+    }
   }
   const paths = testPaths(root).filter((path) => !path.startsWith('tests/') && !path.startsWith('tools/'));
   let count = 0;

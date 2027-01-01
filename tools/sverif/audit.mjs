@@ -83,12 +83,14 @@ export function scalarFaults(body, limits) {
   const ceilings = limits.flatMap((limit) => limit.split(';')).map((limit) => ({
     value: Number(limit.trim().match(new RegExp(`^${numberPattern}`, 'i'))?.[0] ?? 0),
     epsilon: /epsilon/.test(limit),
+    energy: /energy/.test(limit),
   }));
   const check = (expression, epsilonOverride = false) => {
     try {
       const bound = coefficient(expression, names);
       bound.epsilon ||= epsilonOverride;
-      const allowed = ceilings.filter((limit) => limit.epsilon === bound.epsilon);
+      const energy = /\bex\b|energy/.test(expression);
+      const allowed = ceilings.filter((limit) => limit.epsilon === bound.epsilon && limit.energy === energy);
       const max = Math.max(0, ...allowed.map((limit) => limit.value));
       if (bound.value > max) faults.push(`${expression} exceeds ${max}${bound.epsilon ? ' epsilon' : ''}`);
     } catch (error) {
