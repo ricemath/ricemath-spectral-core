@@ -918,7 +918,7 @@ Focused command results for this recheck:
 |---|---|
 | `mw-test --full tests/sverif.rs` | 75 pass, zero ignored. Includes F1, F3, F5, the record check and the grade check. |
 | `mw-test --full tests/package_tested_as_shipped.rs` | 6 pass. The local temporary-directory replay closes F6. |
-| `mw-test --full tests/user_pages.rs tests/language_coverage.rs tests/polar.rs` | 12 page tests, 1 language-coverage test and 5 polar tests pass. |
+| `mw-test --full tests/user_pages.rs tests/language_coverage.rs tests/polar.rs` | 12 page tests, 4 language-coverage tests and 5 polar tests pass. |
 | `mw-test --full -p ricemath-spectral-core-capi capi/tests/exports.rs` | 22 pass, including native bits, fresh values and errors. |
 | `mw-test --full -p ricemath-spectral-core-capi --lib an_induced_panic_becomes_internal_status_and_detail` | 1 passes. The controlled panic gives internal status and detail. |
 | `mw-test --full wasm/tests/raw_fresh.mjs wasm/tests/raw_surface.mjs` | 76 pass after the offline wasm build. |
