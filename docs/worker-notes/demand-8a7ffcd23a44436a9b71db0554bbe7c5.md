@@ -1,1 +1,0 @@
-- Added Go deferred-_u table in docs/go.md and reading in go/mixed_test.go; go root tests pass. Bibliography/spec/forms checks pass.
