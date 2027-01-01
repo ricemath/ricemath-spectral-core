@@ -52,7 +52,7 @@ fn main() {
                 for prec in 0..4 {
                     let mut y = [0.0; 3];
                     let n = rem_pio2_large(&chunks[..len], &mut y, e, prec);
-                    emit(format!("rem_pio2_large\t{:016x},{:016x},{:016x}\t{len}\t{e}\t{prec}",chunks[0].to_bits(),chunks[1].to_bits(),chunks[2].to_bits()),format!("{n},{:016x},{:016x},{:016x}",y[0].to_bits(),y[1].to_bits(),y[2].to_bits())) <<cut 1 chars by kit>>
+                    emit(format!("rem_pio2_large\t{:016x},{:016x},{:016x}\t{len}\t{e}\t{prec}",chunks[0].to_bits(),chunks[1].to_bits(),chunks[2].to_bits()),format!("{n},{:016x},{:016x},{:016x}",y[0].to_bits(),y[1].to_bits(),y[2].to_bits()));
                 }
             }
         }
@@ -65,5 +65,3 @@ fn main() {
         emit(format!("rem_pio2f\t{b:08x}"),format!("{n},{:016x}",y.to_bits()));
     } }
 }
-
-KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed -22 bytes)

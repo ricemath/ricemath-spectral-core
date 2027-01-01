@@ -40,7 +40,7 @@ if bad:
     sys.exit(1)
 PY
 
-count=$(cat blood/*/*.blood | grep -c '^ *test "' || true)
+count=$(python3 -I -c 'from pathlib import Path; print(sum(line.lstrip().startswith("test \"" ) for p in Path("blood").glob("*/*.blood") for line in p.read_text().splitlines()))')
 [ "$count" -gt 0 ] || { echo "Blood: no tests counted" >&2; exit 1; }
 
 python3 -I -c 'import shutil; shutil.rmtree("target/blood", ignore_errors=True)'
