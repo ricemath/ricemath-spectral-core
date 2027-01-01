@@ -11,20 +11,30 @@ fn read(path: &str) -> Option<String> {
 
 #[test]
 fn workspace_pins_the_compiler() {
-    let Some(text) = read("blood/workspace.blood") else { return };
-    assert!(text.contains(r#"Workspace { members: ["spectral_core", "check"], toolchain: "0.0.25" }"#));
+    let Some(text) = read("blood/workspace.blood") else {
+        return;
+    };
+    assert!(
+        text.contains(r#"Workspace { members: ["spectral_core", "check"], toolchain: "0.0.25" }"#)
+    );
 }
 
 #[test]
 fn library_package_has_no_caps_or_deps() {
-    let Some(text) = read("blood/spectral_core/package.blood") else { return };
-    assert!(text.contains(r#"Package { name: "ricemath_spectral_core", version: "0.1.0", caps: [] }"#));
+    let Some(text) = read("blood/spectral_core/package.blood") else {
+        return;
+    };
+    assert!(
+        text.contains(r#"Package { name: "ricemath_spectral_core", version: "0.1.0", caps: [] }"#)
+    );
     assert!(!text.contains("deps") && !text.contains("ffi"));
 }
 
 #[test]
 fn blood_step_is_in_the_gate_part() {
-    let Some(text) = read("tools/gate.d/70-blood.sh") else { return };
+    let Some(text) = read("tools/gate.d/70-blood.sh") else {
+        return;
+    };
     assert!(text.contains("MISSING TOOL: blood"));
     assert!(text.contains("ulimit -v 8388608"));
     assert!(!text.contains("skipped\""));
@@ -32,6 +42,8 @@ fn blood_step_is_in_the_gate_part() {
 
 #[test]
 fn gitignore_has_blood_stores() {
-    let Some(text) = read(".gitignore") else { return };
+    let Some(text) = read(".gitignore") else {
+        return;
+    };
     assert!(text.contains("/blood/.blood/") && text.contains("/blood/*/.blood/"));
 }
