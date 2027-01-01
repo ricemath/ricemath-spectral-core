@@ -1,0 +1,1 @@
+- The gate checks that new numbers in the 14 source files of the scope stay exact (`tools/check_exact_numbers.py`, `tools/exact_scope.txt`); no hand-written source file is out of the scope.

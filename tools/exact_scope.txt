@@ -1,0 +1,14 @@
+src/axes.rs
+src/complex.rs
+src/cosine.rs
+src/dft.rs
+src/error.rs
+src/float.rs
+src/fourier.rs
+src/kernel.rs
+src/lib.rs
+src/mixed.rs
+src/number.rs
+src/realn.rs
+src/trig.rs
+src/uncertainty.rs
