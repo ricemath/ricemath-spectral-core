@@ -77,3 +77,26 @@ fn polar_zero_uncertainty_has_positive_zero_bits() {
         assert_eq!(result.phase_std_dev.to_bits(), 0.0_f64.to_bits());
     }
 }
+
+#[test]
+fn polar_f32_replays_the_fixtures() {
+    // The cgo polar replay already uses 32 epsilon for both widths.
+    // This is narrower in epsilon units than the f64 component-relative limit.
+    for r in common::rows("polar") {
+        let v: Vec<f32> = r.args.iter().map(|a| a.parse().unwrap()).collect();
+        let p = polar(
+            Complex::new(v[0], v[1]),
+            ComplexVariance {
+                re: v[2],
+                im: v[3],
+                covariance: v[4],
+            },
+        )
+        .unwrap();
+        let expected: Vec<f64> = common::list(r.value);
+        let got = [p.amplitude, p.amplitude_std_dev, p.phase, p.phase_std_dev];
+        for (g, e) in got.into_iter().zip(expected) {
+            assert!((f64::from(g) - e).abs() <= 32.0 * f64::from(f32::EPSILON) * (1.0 + e.abs()));
+        }
+    }
+}

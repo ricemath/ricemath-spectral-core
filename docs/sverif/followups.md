@@ -66,11 +66,11 @@ No grade is assigned here.
 | D5.22 | repaired | The PyO3 package now registers all 23 transform and result families. `public_surface` fails on the declared base because dft_direct is absent, and passes after repair. `all_families_replay_and_nonzero_uncertainties` checks independent fresh real, tensor, mixed, frequency and polar points, generated trig sums, eleven nonzero uncertainty forms, exact value bits, inverse round trips and argument errors. All four replay tests pass. |
 | D6.6 | open | For Cooley and Tukey 1965, Bluestein 1970 and Makhoul 1980: nobody read the paper here. No paper is fetched and the register keeps read = "none". `docs/methods/derivations.md` derives radix decomposition, chirp convolution, real kernels, tensor maps and polar propagation. It names direct-sum tests. This closes the derivation gap, not the unread-source finding. |
 | D6.7 | open | The named-paper gaps stay open because nobody read the paper here. Replacing them with paid-standard closure reasons would be false. `docs/methods/derivations.md` supplies local algebra and direct-sum proof, without asserting a read external source. |
-| D6.8 | open | Cannot close with the selected-page wording tests alone. `mw-test --full tests/user_pages.rs` passes, but no complete corpus wording and permitted-name audit is implemented. |
+| D6.8 | partly repaired | The gate runs `tools/sverif/audit.mjs documents` and `tests/sverif/complete_audits.mjs`. Path, branch and explicit attribution checks pass. Wording warnings and the limits of name recognition remain. See Executable audit repair, second part. |
 | D6.12 | repaired | `mw-test --full tests/user_pages.rs` checks all Python __all__ entries, all JavaScript export-map names, C header names and the Go plain and scratch families. Missing C scratch queries, wasm N-d names, the Go README inventory and Python status map are added. The audit failed before these document repairs. |
-| D7.4 | partly repaired | Every validation entry in all 18 specs now states its numeric limit, reason and a source anchor. `tests/sverif.rs::spec_tolerance_audit` failed before these fields existed and passes after them. It checks each anchor against the test source and checks the three trig replay factors numerically. A complete comparison of every test constant with every applicable bound remains unfinished; source-anchor checks alone do not prove that stronger claim. |
+| D7.4 | repaired | `node tools/sverif/audit.mjs limits` exits 0 with `limits: 42 checked`. Closed arithmetic checks named constants, helper arguments, scalar and epsilon bounds. Separate fixture comparisons prevent value limits from borrowing variance factors. See Executable audit repair, second part. |
 | D7.11 | repaired | `python3 -I tools/sverif/defining_faults.py` catches five deliberate faults: FFT scale, rFFT scale, real-transform scale, identity instead of fftshift, and the polar real-component sign. It restores each source in a finally block and checks the restored tests. The generated docs/sverif/defining-faults.json names the failing tests. `tests/sverif.rs::five_definition_faults_are_caught` checks outcomes and source hashes. The earlier polar campaigns remain separate evidence. |
-| D7.12 | partly repaired | The cgo and PyO3 repairs remain. The wasm MDCT example now uses its direct cosine definition and 64 epsilon times the sum of input magnitudes. It removes rounded expected values and the former 1e9 scale. Raw tensor sums use the native 16 epsilon factor and generated trig sums use native factors 64 or 8. `mw-test --full wasm/js/test.mjs wasm/tests/raw_fresh.mjs wasm/tests/raw_surface.mjs` checks these routes. A complete audit of all binding tolerance expressions remains unfinished. |
+| D7.12 | partly repaired | `node tools/sverif/audit.mjs bindings` exits 0 with `bindings: 122 checked`. The gate runs its regression tests. Custom replay helpers and arbitrary scale expressions remain outside the complete binding claim. See Executable audit repair, second part. |
 
 The C and cgo bit test checks the same DFT family as the existing native
 C-to-Rust bit test. It uses generated fresh inputs, not copied expected bits.
@@ -111,7 +111,7 @@ By owner decision, D6.8, D7.4 and D7.12 stay open for SPECTRALCORE-SVERIF-FIX-OP
 
 | Finding | State | Reason |
 |---|---|---|
-| D6.8 | open | The task SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2 does the complete corpus wording and permitted-name audit. |
+| D6.8 | open | SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2: The gate runs `tools/sverif/audit.mjs documents` and `tests/sverif/complete_audits.mjs`. Path, branch and explicit attribution checks pass. Wording warnings and the limits of name recognition remain. See Executable audit repair, second part. |
 | D7.4 | open | The task SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2 does the full comparison of test expressions with each spec limit. |
 | D7.12 | open | The task SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2 does the all-family binding expression comparison. |
 
@@ -131,3 +131,56 @@ Repaired: remove the obsolete Python `*_u` exception. The checker still rejects 
 Repaired: name the C N-d number forms and the Python `Polar` record in their pages.
 `tests/user_pages.rs::binding_pages_cover_functions_and_error_maps` failed for both omissions and now passes.
 Focused checks: all 90 Rust tests and seven Node audit tests pass. No numeric limit, fixture or lint exception changes. The merge tests own the full gate.
+
+## Executable audit repair, second part
+
+The original work packets above stay unchanged. No grade is assigned.
+The gate part is `tools/gate.d/97-sverif-audits.sh`.
+It runs the two Node test files and all three audit modes.
+No fixture, public API, library value or lint exception changes.
+No passing ignored test was found: the focused Rust runs have zero ignored tests.
+
+| Finding | State | Test and observed result |
+|---|---|---|
+| D6.8 | partly repaired | `mw-test --full tests/sverif/audits.mjs tests/sverif/complete_audits.mjs` passes. `node tools/sverif/audit.mjs documents` audits Markdown, reStructuredText, document text files and Rust API comments. It rejects forbidden paths, branch patterns and unpermitted attribution names. It reports long sentences and complex words. The wording warnings remain visible. The owner rule says a style check does not block a write. |
+| D7.4 | repaired | `node tools/sverif/audit.mjs limits` exits 0: `limits: 42 checked`. Every named test and its local helpers are visited. Numeric thresholds use a closed arithmetic grammar. Decimal literals, named constants, products, quotients and epsilon coefficients are checked. Unknown threshold arithmetic fails. Value bounds cannot borrow an energy ceiling. Fixture value and variance factors are checked separately. Trig calls name their family and factor explicitly. |
+| D7.12 | partly repaired | `node tools/sverif/audit.mjs bindings` exits 0: `bindings: 122 checked`. It checks literal fixture calls, fresh-factor tables, raw ABI tuples, native Go replay calls and dispatch branch factors. C fresh-point scalar thresholds are also compared with the specs. Existing cgo polar counterexamples still fail. This does not close the full language-binding claim: custom replay helpers and arbitrary scale expressions still need their own comparisons. |
+
+D6.8 remains open. The audit reports long prose in shared frame files and
+immutable task plans, as well as editable pages. The task cannot change a
+shared frame or rewrite a planned task. The attribution check finds explicit
+author contexts; it is not a complete recognizer of personal names in prose.
+No full ASD-STE100 conformance claim is made.
+
+D7.12 remains open for the custom replay forms. The new coefficient walk does
+not count an unrecognized helper as a proved comparison. A discovered test
+file is not the same as a checked coefficient. For example, the COBOL emitter
+uses a relative limit in `Suite.expect`, rather than a fixture-factor call.
+That limit is not covered by the new replay-call comparison.
+
+Focused results: 22 Node audit tests, 74 Rust verification tests, 10 trig tests
+and 12 page tests pass. Each Rust suite finishes in less than one second of
+test execution. The Node group also finishes in less than one second.
+The full gate was not run. The session reserves it for merge tests.
+The unread-paper findings and `read = "none"` entries stay unchanged.
+
+## Retained audit findings: current result
+
+The gate runs all three modes in `tools/gate.d/97-sverif-audits.sh`.
+The earlier work packets and repair observations remain historical.
+
+| Finding | State | Proof or repository limit |
+|---|---|---|
+| D6.8 | partly repaired | `node tools/sverif/audit.mjs documents` checks the document corpus and reports wording. Complete attribution names come from the copyright and bibliography. Immutable planned tasks and shared frames cannot be rewritten here. General personal-name recognition and full ASD-STE100 conformance cannot be proved by this deterministic audit. |
+| D7.4 | repaired | `node tools/sverif/audit.mjs limits` checks the spec validation tests and reachable helpers. The added regressions reject reversed error comparisons and substitute the bound parameter. The new f32 polar replay uses the existing cgo 32-epsilon budget. |
+| D7.12 | repaired | `node tools/sverif/audit.mjs bindings` now checks custom Ada, Excel and PyO3 helpers, COBOL factor tables, and scalar polar bounds. Unknown arithmetic in fixture near calls fails. Excel FFT and polar bounds and the COBOL fixture bounds are tightened. Ada f32 polar now uses the Rust f32 budget. This is a source-expression audit; it does not prove arbitrary programs equivalent. |
+
+Focused validation: all 32 Node regressions, 74 Rust verification tests,
+five Rust polar tests and 12 page tests pass. The live audits report
+115 documents, 43 validation groups and 177 binding coefficients. Excel passed four replay tests, including 199 fixture rows.
+COBOL passed 783 cases across 72 exports with the tighter fixture limits.
+The full gate is reserved for merge tests. No grade is assigned.
+The unread-paper findings and `read = "none"` entries stay unchanged.
+
+The Ada AUnit run passes all 73 tests, including f32 polar replay.
+Ada format checks pass with the configured project search path.

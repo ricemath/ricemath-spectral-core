@@ -35,7 +35,7 @@ interface Variant {
   ref(a: readonly string[]): number[];
   /** The part of the result that the fixture holds. */
   view?(raw: number[], a: readonly string[]): number[];
-  limit(row: FixtureRow, expected: number[]): number;
+  limit(row: FixtureRow, expected: number): number;
 }
 
 function column(v: readonly number[]): Range {
@@ -120,7 +120,7 @@ function dftUVariant(
 }
 
 const VARIANTS: Record<string, Variant[]> = {
-  dft: [dftVariant(fns.DFT_DIRECT, 8, "dftDirect"), dftVariant(fns.FFT, 32, "fft")],
+  dft: [dftVariant(fns.DFT_DIRECT, 8, "dftDirect"), dftVariant(fns.FFT, 16, "fft")],
   dft_u: [dftUVariant(fns.DFT_DIRECT_U, 16, "dftDirect"), dftUVariant(fns.FFT_U, 32, "fft")],
   rfft: [
     {
@@ -192,7 +192,7 @@ const VARIANTS: Record<string, Variant[]> = {
         const p = wrapper.polar([v[0] ?? 0, v[1] ?? 0], [v[2] ?? 0, v[3] ?? 0, v[4] ?? 0]);
         return [p.amplitude, p.amplitudeStdDev, p.phase, p.phaseStdDev];
       },
-      limit: (_row, e) => 1e-14 * (1 + Math.max(...e.map(Math.abs))),
+      limit: (_row, e) => 1e-14 * (1 + Math.abs(e)),
     },
   ],
 };
@@ -204,7 +204,7 @@ function freqVariant(
   return {
     run: (a) => custom(Number(a[0]), Number(a[1])).flat(),
     ref: (a) => Array.from(w(Number(a[0]), Number(a[1]))),
-    limit: (_row, e) => 4 * EPS * e.reduce((m, v) => Math.max(m, Math.abs(v)), 1),
+    limit: (row) => 4 * EPS * Number(row.scale),
   };
 }
 
@@ -239,10 +239,9 @@ await test("every fixture row of a bound function is replayed with equal bits", 
       const got = v.view === undefined ? raw : v.view(raw, row.args);
       const expected = list(row.value);
       assert.equal(got.length, expected.length, `${row.function}: length`);
-      const limit = v.limit(row, expected);
       got.forEach((g, k) => {
         const e = expected[k] ?? NaN;
-        assert.ok(Math.abs(g - e) <= limit, `${label}: ${String(g)} ${String(e)}`);
+        assert.ok(Math.abs(g - e) <= v.limit(row, e), `${label}: ${String(g)} ${String(e)}`);
       });
     }
     replayed += 1;
