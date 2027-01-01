@@ -35,12 +35,16 @@ def main() -> None:
             "rem_pio2",
             "rem_pio2f",
             "rem_pio2_large",
+            "cos",
+            "cosf",
+            "sincos",
+            "sincosf",
         }:
             continue
         counts[key.split("\t", 1)[0]] += 1
         for byte in (key + "\n").encode():
             digest = (digest * 131 + byte) & ((1 << 64) - 1)
-    if len(counts) != 15 or min(counts.values()) < 2000:
+    if len(counts) != 19 or min(counts.values()) < 2000:
         message = f"math corpus is incomplete: {counts}"
         raise RuntimeError(message)
     # This is a compiled assertion about disposable test input, not a fixture.

@@ -1,0 +1,46 @@
+// origin: FreeBSD /usr/src/lib/msun/src/s_sin.c
+//
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+
+// Port of libm 0.2.16; operations, thresholds and constants retained.
+// Returns (sin(x), cos(x)).
+namespace ricemath_spectral_core
+
+priv fn sincos(x: f64) -> (f64, f64) {
+    let ix = ((x.to_bits() >> 32u64).to_u32()) & 0x7fffffffu32
+
+    // |x| ~< pi/4
+    if ix <= 0x3fe921fbu32 {
+        // if |x| < 2**-27 * sqrt(2)
+        if ix < 0x3e46a09eu32 { return (x, 1.0) }
+        return (k_sin(x, 0.0, 0), k_cos(x, 0.0))
+    }
+
+    // sincos(Inf or NaN) is NaN
+    if ix >= 0x7ff00000u32 {
+        let rv = x - x
+        return (rv, rv)
+    }
+
+    // argument reduction needed
+    let r = rem_pio2(x)
+    let s = k_sin(r.1, r.2, 1)
+    let c = k_cos(r.1, r.2)
+    let n = r.0 & 3
+    if n == 0 {
+        (s, c)
+    } else if n == 1 {
+        (c, -s)
+    } else if n == 2 {
+        (-s, -c)
+    } else {
+        (-c, s)
+    }
+}

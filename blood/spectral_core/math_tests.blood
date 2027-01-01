@@ -146,3 +146,58 @@ test "scalar threshold neighbors" {
     assert exp(under) > 0.0
     assert exp(std.f64.from_bits(under.to_bits() + 1u64)) == 0.0
 }
+
+test "trig special values, thresholds and quadrants" {
+    let inf = std.f64.from_bits(0x7ff0000000000000u64)
+    let nan = std.f64.from_bits(0x7ff8000000000123u64)
+    let tiny = std.f64.from_bits(1u64)
+    let largest = std.f64.from_bits(0x7fefffffffffffffu64)
+    assert cos(0.0) == 1.0
+    assert cos(-0.0) == 1.0
+    assert cos(tiny) == 1.0
+    assert cos(inf) != cos(inf)
+    assert cos(-inf) != cos(-inf)
+    assert cos(nan) != cos(nan)
+    let big = cos(largest)
+    assert big >= -1.0 && big <= 1.0
+    let z = sincos(-0.0)
+    assert z.0.to_bits() == 0x8000000000000000u64
+    assert z.1 == 1.0
+    let t = sincos(tiny)
+    assert t.0.to_bits() == 1u64
+    assert t.1 == 1.0
+    let i = sincos(inf)
+    assert i.0 != i.0 && i.1 != i.1
+    let nn = sincos(nan)
+    assert nn.0 != nn.0 && nn.1 != nn.1
+    // quadrant changes: sin^2 + cos^2 is near one and the outputs match cos
+    for x in [0.5f64, 1.5, 2.5, 3.5, 4.5, 5.5, 7.0, 1e6, 1e22] {
+        for y in [x, -x] {
+            let r = sincos(y)
+            assert r.1.to_bits() == cos(y).to_bits()
+            let m = r.0 * r.0 + r.1 * r.1
+            assert m > 0.999999999999 && m < 1.000000000001
+        }
+    }
+    let nf = std.f32.from_bits(0x7fc00123u32)
+    let inf32 = std.f32.from_bits(0x7f800000u32)
+    assert cosf(0.0f32) == 1.0f32
+    assert cosf(-0.0f32) == 1.0f32
+    assert cosf(std.f32.from_bits(1u32)) == 1.0f32
+    assert cosf(nf) != cosf(nf)
+    assert cosf(inf32) != cosf(inf32)
+    assert cosf(std.f32.from_bits(0x7f7fffffu32)) <= 1.0f32
+    let z32 = sincosf(-0.0f32)
+    assert z32.0.to_bits() == 0x80000000u32
+    assert z32.1 == 1.0f32
+    let n32 = sincosf(nf)
+    assert n32.0 != n32.0 && n32.1 != n32.1
+    for b in [0x3f490fdau32, 0x3f490fdbu32, 0x4016cbe3u32, 0x4016cbe4u32, 0x407b53d1u32,
+              0x407b53d2u32, 0x40afeddfu32, 0x40afede0u32, 0x40e231d5u32, 0x40e231d6u32,
+              0x4dc90fdbu32, 0x5f000000u32] {
+        for s in [0u32, 0x80000000u32] {
+            let x = std.f32.from_bits(b | s)
+            assert sincosf(x).1.to_bits() == cosf(x).to_bits()
+        }
+    }
+}

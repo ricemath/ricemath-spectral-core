@@ -1,0 +1,1 @@
+- Blood cosine, cosf, sincos and sincosf ports join the private Blood math set; the replay covers them bit for bit.
