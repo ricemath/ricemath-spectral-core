@@ -92,7 +92,6 @@ test "hartley error cases and check order" {
     let bad = std.f64.from_bits(0x7ff8000000000000u64)
     let inf = std.f64.from_bits(0x7ff0000000000000u64)
     let empty: [f64; 0] = []
-    let sink: [f64; 0] = []
     assert run_hartley(empty, .Backward, 0u64, false, mut out) == "x: length 0, expected 1"
     assert run_hartley([1.0, 2.0], .Backward, 2u64, false, mut z1) == "out: length 1, expected 2"
     assert run_hartley([1.0, bad], .Backward, 2u64, false, mut out) == "x: must be finite"
@@ -310,7 +309,6 @@ test "f32 hartley error cases and check order" {
     let bad = std.f32.from_bits(0x7fc00000u32)
     let inf = std.f32.from_bits(0x7f800000u32)
     let empty: [f32; 0] = []
-    let sink: [f32; 0] = []
     assert run_hartley_f32(empty, .Backward, 0u64, false, mut out) == "x: length 0, expected 1"
     assert run_hartley_f32([1.0, 2.0], .Backward, 2u64, false, mut z1) == "out: length 1, expected 2"
     assert run_hartley_f32([1.0, bad], .Backward, 2u64, false, mut out) == "x: must be finite"
