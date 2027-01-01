@@ -1,2 +1,3 @@
 -examples/validation_report.rs
 -excel-xll/tests/harness.c
+examples/blood_support/trig.rs 1
