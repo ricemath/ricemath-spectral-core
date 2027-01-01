@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "${BASH_SOURCE[0]%/*}/.."
 
-command -v dotnet >/dev/null 2>&1 || { echo "SKIPPED: Visual Basic: dotnet is not installed, nothing was tested"; exit 0; }
+command -v dotnet >/dev/null 2>&1 || { echo "MISSING TOOL: dotnet" >&2; exit 1; }
 
 cargo build --release --offline --locked -p ricemath-spectral-core-capi
 LIB="$PWD/target/release/libricemath_spectral_core_capi.so"

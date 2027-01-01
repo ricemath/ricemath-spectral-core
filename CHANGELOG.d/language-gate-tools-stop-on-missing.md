@@ -1,0 +1,1 @@
+- Kotlin, PHP, Swift and Visual Basic gate scripts now fail with a named missing-tool error.
