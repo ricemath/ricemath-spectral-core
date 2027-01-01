@@ -139,17 +139,12 @@ D7.12 still needs the complete all-family binding expression comparison.
 The unread-paper findings retain "nobody read the paper here".
 The merge tests own the full gate result.
 
-Focused validation after these repairs: 74 verification tests, 12 page tests,
-seven Node audit tests, 12 Fourier tests, four polar tests, 22 C export tests
-and four PyO3 replay tests pass. The cgo fixture comparison passes for both
-float widths. The Python replay passes its package Ruff check, format check,
-Pyright, Vulture and Refurb. The bibliography check also passes.
+Earlier focused validation passed: 74 verification tests, 12 page tests, seven Node audit tests, 12 Fourier tests, four polar tests, 22 C export tests and four PyO3 replay tests.
+The cgo fixture comparison passed for both widths. Python Ruff, format, Pyright, Vulture, Refurb and bibliography checks passed.
 
 ## Owner decision: findings left to the next task
 
-By owner decision, this task does not close D6.8, D7.4 and D7.12.
-Each of them is open. The reason is the same for all three: the task
-SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2 does them.
+By owner decision, D6.8, D7.4 and D7.12 stay open for SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2.
 
 | Finding | State | Reason |
 |---|---|---|
@@ -157,31 +152,19 @@ SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2 does them.
 | D7.4 | open | The task SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2 does the full comparison of test expressions with each spec limit. |
 | D7.12 | open | The task SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2 does the all-family binding expression comparison. |
 
-The table row "partly repaired" for D7.4 and D7.12 above is superseded by
-this section. The unread-paper findings D6.6 and D6.7 stay open with the
-reason "nobody read the paper here"; the bibliography keeps `read = "none"`.
+This section supersedes the earlier D7.4 and D7.12 states. D6.6 and D6.7 stay open: "nobody read the paper here"; the bibliography keeps `read = "none"`.
 
 ## Retained Go review repair
 
-The native C replay uses fixed commands in an isolated temporary directory.
-Fresh samples pass through stdin. No command contains variable arguments.
-`TestFreshDftBitsMatchNativeC` checks both float widths and rejects malformed
-input. `go test -race -count=1 -timeout 60s ./cgo` passes in 2.373 seconds.
-`golangci-lint run ./cgo/...` reported two G204 errors and one prealloc error
-before this repair. It now reports `0 issues.` with the same configuration.
-The Go format check also passes. The whole gate remains for merge tests.
+The native C replay uses fixed commands in an isolated temporary directory; fresh samples pass through stdin.
+`TestFreshDftBitsMatchNativeC` checks both float widths and rejects malformed input.
+`go test -race -count=1 -timeout 60s ./cgo` passed in 2.373 seconds. The format check passed.
+`golangci-lint run ./cgo/...` reported two G204 errors and one prealloc error before repair. It now reports `0 issues.` with the same configuration.
 
 ## Retained language coverage review repair
 
-Repaired: the language coverage check rejected the obsolete Python `*_u`
-exception. The merged binding sources contain the measured forms, so the
-exception is removed. The checker still rejects unused exceptions.
-`tests/language_coverage.rs::the_check_exits_0_and_names_the_counts` failed
-before this repair. The assertion now includes stderr so it names a failed
-coverage check.
-
-The C page audit also failed because `rfftn_ratio` was absent from the page.
-`docs/c-api.md` now names both N-d number forms in its number-type section.
-`tests/user_pages.rs::binding_pages_cover_functions_and_error_maps` proves
-that the C page lists these exports. Neither repair changes a numeric limit,
-a fixture, a lint exception or an owner-deferred finding.
+Repaired: remove the obsolete Python `*_u` exception. The checker still rejects unused exceptions.
+`tests/language_coverage.rs::the_check_exits_0_and_names_the_counts` failed before the repair and now passes. Its assertion includes stderr.
+Repaired: name the C N-d number forms and the Python `Polar` record in their pages.
+`tests/user_pages.rs::binding_pages_cover_functions_and_error_maps` failed for both omissions and now passes.
+Focused checks: all 90 Rust tests and seven Node audit tests pass. No numeric limit, fixture or lint exception changes. The merge tests own the full gate.
