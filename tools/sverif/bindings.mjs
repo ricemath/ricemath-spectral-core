@@ -49,7 +49,13 @@ export function replayFaults(source, factors = fixtureFactors) {
     const { args } = argumentsOf(source, match.index + match[0].length - 1);
     if (args.length < 4) continue;
     const fortran = /^['"]/.test(args[0]);
+    if (fortran && /round trip/i.test(args[0])) continue;
     let factor = args[fortran ? 3 : 2].replace(/^\w+:\s*/, '');
+    const table = factor.match(/^(\w+)\.(\w+)$/);
+    if (table) {
+      const value = declarations(source).get(table[1])?.match(new RegExp(`\\b${table[2]}:\\s*([\\d.]+)`));
+      if (value) factor = value[1];
+    }
     factor = expand(factor, declarations(source));
 
     const family = familyOf(args[0]) ?? familyOf(args.at(-1)) ?? familyOf(source.slice(Math.max(0, match.index - 250), match.index));

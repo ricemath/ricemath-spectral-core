@@ -56,7 +56,7 @@ export function reachable(source, name) {
       for (const match of mask(body).matchAll(pattern)) {
         const { args } = argumentsOf(body, match.index + match[0].length - 1);
         const substitutions = (parameters.get(candidate) ?? []).flatMap((param, i) =>
-          new RegExp(`\\b${param}\\b`).test(body) && args[i] ? [[param, args[i]]] : []);
+          /^(factor|tol|tolerance|limit|bound)$/.test(param) && args[i] ? [[param, args[i]]] : []);
         result += '\n' + visit(candidate, substitutions, new Set([...stack, current]));
       }
     }
