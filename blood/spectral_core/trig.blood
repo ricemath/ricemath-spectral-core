@@ -11,12 +11,12 @@ priv fn real(i: u64) -> f64 { (if i > 0xffffffffu64 { 0xffffffffu64 } else { i }
 priv fn pi_value() -> f64 { 3.141592653589793 }
 
 priv fn exact(name: str, expected: u64, found: u64) -> () fails { Error } {
-    if expected != found { fail Error.Length { name: name, expected: expected, found: found } }
+    if expected != found { fail Error.Length { name: name.clone(), expected: expected, found: found } }
 }
 
 priv fn finite(name: str, x: [f64]) -> () fails { Error } {
     for v in x {
-        if !std.f64.is_finite(v) { fail Error.InvalidInput { name: name, reason: "must be finite" } }
+        if !std.f64.is_finite(v) { fail Error.InvalidInput { name: name.clone(), reason: "must be finite" } }
     }
 }
 
@@ -32,8 +32,8 @@ priv fn check_std_dev(values: [f64], n: u64) -> () fails { Error } {
 }
 
 priv fn no_nan(function: str, a: [f64], b: [f64]) -> () fails { Error } {
-    for v in a { if v != v { fail Error.Overflow { function: function } } }
-    for v in b { if v != v { fail Error.Overflow { function: function } } }
+    for v in a { if v != v { fail Error.Overflow { function: function.clone() } } }
+    for v in b { if v != v { fail Error.Overflow { function: function.clone() } } }
 }
 
 priv fn sd_at(sd: [f64], j: u64) -> f64 {
@@ -97,7 +97,7 @@ pub fn hartley_u(x: [f64], std_dev: [f64], norm: Norm, mut out: [f64], mut std_o
 
 priv fn check_mdct(n2: u64, window: [f64], x: [f64], out: [f64], x_name: str, out_len: u64) -> () fails { Error } {
     if n2 == 0u64 || n2 % 2u64 != 0u64 {
-        fail Error.InvalidInput { name: x_name, reason: "length must be even and not zero" }
+        fail Error.InvalidInput { name: x_name.clone(), reason: "length must be even and not zero" }
     }
     exact("window", n2, window.len())?
     exact("out", out_len, out.len())?
@@ -297,7 +297,7 @@ priv fn pi_value_f32() -> f32 {
 
 priv fn finite_f32(name: str, x: [f32]) -> () fails { Error } {
     for v in x {
-        if !std.f32.is_finite(v) { fail Error.InvalidInput { name: name, reason: "must be finite" } }
+        if !std.f32.is_finite(v) { fail Error.InvalidInput { name: name.clone(), reason: "must be finite" } }
     }
 }
 
@@ -313,8 +313,8 @@ priv fn check_std_dev_f32(values: [f32], n: u64) -> () fails { Error } {
 }
 
 priv fn no_nan_f32(function: str, a: [f32], b: [f32]) -> () fails { Error } {
-    for v in a { if v != v { fail Error.Overflow { function: function } } }
-    for v in b { if v != v { fail Error.Overflow { function: function } } }
+    for v in a { if v != v { fail Error.Overflow { function: function.clone() } } }
+    for v in b { if v != v { fail Error.Overflow { function: function.clone() } } }
 }
 
 priv fn sd_at_f32(sd: [f32], j: u64) -> f32 {
@@ -378,7 +378,7 @@ pub fn hartley_u_f32(x: [f32], std_dev: [f32], norm: Norm, mut out: [f32], mut s
 
 priv fn check_mdct_f32(n2: u64, window: [f32], x: [f32], out: [f32], x_name: str, out_len: u64) -> () fails { Error } {
     if n2 == 0u64 || n2 % 2u64 != 0u64 {
-        fail Error.InvalidInput { name: x_name, reason: "length must be even and not zero" }
+        fail Error.InvalidInput { name: x_name.clone(), reason: "length must be even and not zero" }
     }
     exact("window", n2, window.len())?
     exact("out", out_len, out.len())?
