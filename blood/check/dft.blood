@@ -29,8 +29,8 @@ priv fn dft_list64(s: str) -> Vec<ricemath_spectral_core.Complex> fails { std.Ma
     out
 }
 
-priv fn dft_eval64(name: str, a: Vec<str>) -> str fails { std.Malformed } {
-    let measured = name == "dft_direct_u"
+priv fn dft_eval64(function_name: str, a: Vec<str>) -> str fails { std.Malformed } {
+    let measured = function_name == "dft_direct_u"
     want(a, if measured { 6u64 } else { 4u64 })?
     let x = dft_list64(a[0])?
     let offset = if measured { 1u64 } else { 0u64 }
@@ -69,8 +69,8 @@ priv fn dft_list32(s: str) -> Vec<ricemath_spectral_core.Complex_f32> fails { st
     out
 }
 
-priv fn dft_eval32(name: str, a: Vec<str>) -> str fails { std.Malformed } {
-    let measured = name == "dft_direct_u_f32"
+priv fn dft_eval32(function_name: str, a: Vec<str>) -> str fails { std.Malformed } {
+    let measured = function_name == "dft_direct_u_f32"
     want(a, if measured { 6u64 } else { 4u64 })?
     let x = dft_list32(a[0])?
     let offset = if measured { 1u64 } else { 0u64 }
