@@ -1,32 +1,14 @@
 """Compile a disposable oracle from the exact locked libm source, offline."""
 
 import json
-import shutil
-import subprocess
+import sys
 from pathlib import Path
 
 
 def main() -> None:
     """Keep private Rust helpers outside the library API."""
     root = Path(__file__).resolve().parent.parent
-    cargo = shutil.which("cargo")
-    if cargo is None:
-        message = "MISSING TOOL: cargo"
-        raise RuntimeError(message)
-    metadata = json.loads(
-        subprocess.check_output(
-            args=[
-                "/usr/bin/env",
-                cargo,
-                "metadata",
-                "--offline",
-                "--locked",
-                "--format-version",
-                "1",
-            ],
-            cwd=root,
-        )
-    )
+    metadata = json.load(sys.stdin)
     package = next(p for p in metadata["packages"] if p["name"] == "libm")
     source = Path(package["manifest_path"]).parent / "src/math"
     target = Path(metadata["target_directory"])
@@ -67,20 +49,7 @@ use libm::{floor, scalbn};
         + json.dumps(str(source.parent.parent))
         + " }\n"
     )
-    # The executable and source paths come from the local locked Cargo metadata.
-    subprocess.run(
-        args=[
-            "/usr/bin/env",
-            cargo,
-            "run",
-            "--offline",
-            "--quiet",
-            "--manifest-path",
-            str(manifest),
-        ],
-        check=True,
-        cwd=root,
-    )
+    print(manifest)
 
 
 if __name__ == "__main__":

@@ -5,6 +5,9 @@
 //! two floats with `,` between them, real part first. An integer is a decimal number.
 //! The result of `Error.message` is the text of the `Display` form.
 
+#[path = "blood_support/oracle.rs"]
+mod oracle;
+
 use core::error::Error as _;
 use core::fmt::Write as _;
 use ricemath_spectral_core::{Complex, Error};
@@ -151,18 +154,7 @@ fn main() -> Result<(), core::fmt::Error> {
         debug_assert!(e.source().is_none());
         writeln!(t, "Error.message\t{fields}\t{e}")?;
     }
-    let reference = std::process::Command::new("python3")
-        .args(["-I", "tools/blood_reference.py"])
-        .output()
-        .map_err(|_| core::fmt::Error)?;
-    if !reference.status.success() {
-        std::io::stderr()
-            .lock()
-            .write_all(&reference.stderr)
-            .map_err(|_| core::fmt::Error)?;
-        return Err(core::fmt::Error);
-    }
-    t.push_str(&String::from_utf8_lossy(&reference.stdout));
+    t.push_str(&String::from_utf8_lossy(&oracle::table()?));
     std::io::stdout()
         .lock()
         .write_all(t.as_bytes())

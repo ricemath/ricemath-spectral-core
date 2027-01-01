@@ -18,8 +18,8 @@ Run the Blood step from the repository root. It is tools/gate.d/70-blood.sh.
 The step alone checks, tests, lints, builds and replays Blood. Every compiler call is offline,
 uses the pinned toolchain, has an 8 GiB virtual-memory limit and runs at nice level 10.
 
-The Rust example calls tools/blood_reference.py. That tool locates the locked source through
-Cargo metadata. A disposable Rust binary includes all seven exact source files. Its floor
+The Rust example reads locked Cargo metadata and passes it to tools/blood_reference.py.
+That tool locates the locked source and prepares the disposable oracle. A disposable Rust binary includes all seven exact source files. Its floor
 and scalbn calls use the locked libm crate. No Rust library API changes are needed.
 The Rust binary writes the table. Two independent generations must match byte for byte.
 The sequence is fixed arithmetic in examples/blood_support/reduction.rs. It has no seed.
