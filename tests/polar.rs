@@ -38,3 +38,42 @@ fn a_value_that_is_zero_within_its_uncertainty_is_an_error() {
     let bad = ComplexVariance { re: -1.0, ..one };
     assert!(polar(Complex::new(5.0, 0.0), bad).is_err());
 }
+
+#[test]
+fn polar_rejects_the_largest_covariance_axis() {
+    // With diagonal entries 4 and 1, the eigenvalues are 4 and 1.
+    // A squared amplitude of 2 is inside the largest uncertainty axis.
+    for (re, im) in [(4.0_f64, 1.0_f64), (1.0, 4.0)] {
+        let variance = ComplexVariance {
+            re,
+            im,
+            covariance: 0.0,
+        };
+        let error = polar(Complex::new(2.0_f64.sqrt(), 0.0), variance).unwrap_err();
+        assert_eq!(error.to_string(), "value: is zero within its uncertainty");
+    }
+    // Equal diagonal entries with nonzero covariance have eigenvalues 1 +/- 1/2.
+    for covariance in [-0.5, 0.5] {
+        let variance = ComplexVariance {
+            re: 1.0,
+            im: 1.0,
+            covariance,
+        };
+        assert!(polar(Complex::new(1.0, 0.0), variance).is_err());
+        assert!(polar(Complex::new(2.0, 0.0), variance).is_ok());
+    }
+}
+
+#[test]
+fn polar_zero_uncertainty_has_positive_zero_bits() {
+    for covariance in [0.0_f64, -0.0_f64] {
+        let variance = ComplexVariance {
+            re: -0.0,
+            im: -0.0,
+            covariance,
+        };
+        let result = polar(Complex::new(3.0, 4.0), variance).unwrap();
+        assert_eq!(result.amplitude_std_dev.to_bits(), 0.0_f64.to_bits());
+        assert_eq!(result.phase_std_dev.to_bits(), 0.0_f64.to_bits());
+    }
+}

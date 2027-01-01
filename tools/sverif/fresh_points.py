@@ -76,7 +76,9 @@ def upstream_modules(path):
         import numpy
         import scipy.fft
     except ImportError:
-        print("MISSING TOOL: numpy or scipy not found in --upstream-src", file=sys.stderr)
+        print(
+            "MISSING TOOL: numpy or scipy not found in --upstream-src", file=sys.stderr
+        )
         return None
     return numpy, scipy.fft
 
@@ -156,6 +158,40 @@ def real_rows(rows):
                 nums(out),
                 theirs,
                 G.total([complex(v) for v in x]),
+            )
+
+
+def axes_rows(rows):
+    """Write tensor points from independent high-precision line sums."""
+    for shape in ((2, 7), (3, 5), (4, 3), (2, 3, 5)):
+        size = 1
+        for length in shape:
+            size *= length
+        for chosen in (tuple(range(len(shape))), (len(shape) - 1,), (0,)):
+            x = G.sample(size, 3200 + size + sum(chosen))
+            exact = [mp.mpc(v) for v in x]
+            args = [",".join(map(str, shape)), ",".join(map(str, chosen)), pair_text(x)]
+            out = G.along(exact, shape, dict.fromkeys(chosen, "fft"))
+            theirs = (
+                pair_text(
+                    rows.up[1]
+                    .fftn(rows.up[0].array(x).reshape(shape), axes=chosen)
+                    .ravel()
+                )
+                if rows.up
+                else "-"
+            )
+            rows.add("fftn", args, pair_text(out), theirs, G.total(x))
+        for kind in ("dct2", "dst1", "dct4"):
+            kinds = (kind, *("fft" for _ in shape[1:]))
+            x = G.sample(size, 4200 + size)
+            out = G.along([mp.mpc(v) for v in x], shape, dict(enumerate(kinds)))
+            rows.add(
+                "mixed",
+                [",".join(map(str, shape)), ",".join(kinds), pair_text(x)],
+                pair_text(out),
+                "-",
+                G.total(x),
             )
 
 
@@ -251,7 +287,7 @@ def main() -> None:
     parser.add_argument("--upstream-src", default=None)
     up = upstream_modules(parser.parse_args().upstream_src)
     rows = Rows(up)
-    for part in (dft_rows, real_rows, freq_rows, polar_rows):
+    for part in (dft_rows, real_rows, axes_rows, freq_rows, polar_rows):
         part(rows)
     upstream = (
         f"numpy {up[0].__version__} scipy {sys.modules['scipy'].__version__}"

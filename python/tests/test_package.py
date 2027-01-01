@@ -3,6 +3,7 @@
 # pyright: reportGeneralTypeIssues=false, reportIndexIssue=false, reportArgumentType=false
 from __future__ import annotations
 
+import ctypes
 import doctest
 import importlib.resources
 import inspect
@@ -14,6 +15,7 @@ import unittest
 from pathlib import Path
 
 import pyrmathspectralcore as sc
+from pyrmathspectralcore import _native as native
 
 __all__ = ["load_tests"]
 
@@ -242,13 +244,49 @@ class ErrorTable(unittest.TestCase):
             (lambda: sc.fft([]), "length", "x"),
             (lambda: sc.fftn([1, 2, 3], [2], [0]), "length", "x"),
             (lambda: sc.fftfreq(0), "length", "out"),
+            (lambda: sc.next_fast_len(ctypes.c_size_t(-1).value), "overflow", "next_fast_len"),
         ]
         for f, kind, name in cases:
             with self.assertRaises(sc.SpectralError) as cm:
                 f()
             self.assertEqual((cm.exception.kind, cm.exception.name), (kind, name))
+            expected = sc.SpectralOverflowError if kind == "overflow" else sc.SpectralError
+            self.assertIs(type(cm.exception), expected)
         # A short caller output buffer is not exposed: every wrapper allocates its own output.
         self.assertTrue(issubclass(sc.SpectralOverflowError, OverflowError))
+
+    def test_c_status_matrix(self) -> None:
+        """Each reachable C error keeps its status, class and argument through ctypes."""
+        x = (native.C64 * 2)(native.C64(1.0, 0.0), native.C64(2.0, 0.0))
+        bad = (native.C64 * 2)(native.C64(float("nan"), 0.0), native.C64(2.0, 0.0))
+        out = (native.C64 * 2)()
+        for samples, target, length, status, kind, name in (
+            (bad, out, 2, 1, "invalid-input", "x"),
+            (x, out, 1, 2, "length", "out"),
+            (x, None, 2, 4, "null-pointer", "out"),
+        ):
+            with self.subTest(status=status):
+                detail = native.Detail()
+                result = native.lib.rm_spectralcore_dft_direct(
+                    samples, native.size(2), native.i32(0), native.i32(0),
+                    target, native.size(length), ctypes.byref(detail)
+                )
+                self.assertEqual((result, detail.kind), (status, status))
+                with self.assertRaises(sc.SpectralError) as cm:
+                    native.check(result, detail)
+                self.assertEqual((type(cm.exception), cm.exception.kind, cm.exception.name),
+                                 (sc.SpectralError, kind, name))
+        detail = native.Detail()
+        size = ctypes.c_size_t()
+        status = native.lib.rm_spectralcore_next_fast_len(
+            native.size(ctypes.c_size_t(-1).value), ctypes.byref(size), ctypes.byref(detail)
+        )
+        self.assertEqual((status, detail.kind), (3, 3))
+        with self.assertRaises(sc.SpectralOverflowError) as overflow:
+            native.check(status, detail)
+        self.assertEqual((overflow.exception.kind, overflow.exception.name),
+                         ("overflow", "next_fast_len"))
+
 
 
 class Errors(unittest.TestCase):

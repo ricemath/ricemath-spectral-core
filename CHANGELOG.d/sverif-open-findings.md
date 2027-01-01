@@ -1,0 +1,11 @@
+- Add an induced-panic C boundary test and fresh rFFT and polar export comparisons.
+- Check binding-page inventories against exports and document missing functions and error maps.
+- Derive unread Fourier, real-kernel, tensor and polar methods locally, with direct-sum proof references.
+- Add both-width raw wasm fresh-point and error replays, and a polar covariance-axis regression.
+- Tighten PyO3 variance and frequency replays and the wasm direct-variance replay to the Rust oracle limits.
+- Record the polar mutation campaign and catch both missed covariance-boundary and signed-zero mutations.
+- Add independent fresh tensor sums and both-width native and raw wasm replay for N-d and mixed axes.
+- Check raw wasm uncertainty value bits, zero spread and error buffers across ten array families, plus generated trig sums.
+- State limits and reasons for every spec validation entry and audit their source anchors.
+- Replace the rounded wasm MDCT expected values and wide limit with a direct definition sum at the Rust limit.
+- Fix rfft_u so a non-finite sample gives the x error before changing the variance buffer, for f32 and f64.

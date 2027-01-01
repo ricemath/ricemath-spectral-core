@@ -1,0 +1,4 @@
+- Complete the PyO3 transform families, including real Fourier inverse uncertainties. Check fresh oracle values, exact value bits, nonzero basis variances and argument errors.
+- Check nonzero raw wasm variances from independent defining coefficients in both float widths.
+- Prove catches for five reversible scale, sign and shift faults. Bind the generated outcomes to the restored source hashes.
+- Repair the Python family replay type and static-check findings. Keep the same variance checks and numeric limits.

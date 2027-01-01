@@ -427,6 +427,7 @@ pub fn rfft_u<T: Float>(
     check_exact("variance", n / 2 + 1, variance.len())?;
     check_exact("out", n / 2 + 1, out.len())?;
     check_scratch(n, scratch.len())?;
+    check_finite(x.iter().copied())?;
     let var = |j: usize| {
         let s = std_dev.get(j).or_else(|| std_dev.first()).copied();
         s.map_or(T::ZERO, |s| s * s)

@@ -19,5 +19,8 @@ validation:
   - route: "P"
     what: "shifts agree with numpy conventions and invert each other"
     test: "tests/axes.rs::shifts_agree_with_numpy_and_invert_each_other"
+    limit: "0: exact equality or exact error match"
+    reason: "This property checks values, bits, dimensions or errors exactly. No numerical tolerance is used."
+    limit_code: "assert_eq!"
 types:
   - "Error"

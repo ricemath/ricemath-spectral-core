@@ -12,7 +12,6 @@ Each language has each function of the C header in `capi/include/`, under its ow
 | wasm | `*_i64` | the Ratio function takes bigint inputs |
 | wasm | `fftshift_f32` | the shared number-form list has no real-number form for a shift |
 | wasm | `ifftshift_f32` | the shared number-form list has no real-number form for a shift |
-| python | `*_u` | the name is the plain function with the option `std_dev` |
 | python | `*_f32` | the name is the plain function: a 32-bit array selects the 32-bit form |
 | ada | `*_f32` | the name is the plain function: the type of the array selects the 32-bit form |
 | matlab | `*_f32` | the name is the plain function: a single array selects the 32-bit form |

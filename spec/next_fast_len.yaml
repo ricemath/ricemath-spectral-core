@@ -14,5 +14,8 @@ validation:
   - route: "O"
     what: "fixture rows next_fast_len, exact"
     test: "tests/fourier.rs::next_fast_len_replays_the_fixtures"
+    limit: "0: exact equality or exact error match"
+    reason: "This property checks values, bits, dimensions or errors exactly. No numerical tolerance is used."
+    limit_code: "assert_eq!"
 types:
   - "Error"

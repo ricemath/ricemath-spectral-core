@@ -14,6 +14,9 @@ validation:
   - route: "P"
     what: "used by every fixture replay test"
     test: "tests/dft.rs::the_direct_sums_replay_the_fixtures"
+    limit: "8 epsilon scale for values; 16 epsilon scale for variances"
+    reason: "Direct sums accumulate rounded products. The variance sums include squared kernels. Scale is the generated row scale."
+    limit_code: "close(&got, &r, 16.0);"
 types:
   - "Complex"
   - "Float"

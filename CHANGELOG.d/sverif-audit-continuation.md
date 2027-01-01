@@ -1,0 +1,1 @@
+- Tighten the cgo rFFT replay from 32 to 16 epsilon and its polar replay from 64 to 32 epsilon. Check each PyO3 polar component with its own relative limit. Add corpus path checks and scalar-limit regressions.

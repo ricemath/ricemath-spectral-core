@@ -3270,6 +3270,16 @@ fn spec_tolerance_audit() {
     if !root.join("spec").is_dir() {
         return;
     }
+    let out = std::process::Command::new("node")
+        .args(["tools/sverif/audit.mjs", "limits"])
+        .current_dir(root)
+        .output()
+        .expect("node starts");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let replay = std::fs::read_to_string(root.join("tests/trig.rs")).unwrap();
     for (spec, constant) in [
         ("hartley", "HARTLEY_FACTOR"),
@@ -3716,4 +3726,158 @@ fn native_wasm_bits() {
     }
     bytes.extend(polar_bytes());
     assert_eq!(format!("{:016x}", fnv(&bytes)), "83d4e793496eeef0");
+}
+
+#[test]
+fn cgo_agreement_does_not_double_the_oracle_limit() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("go").is_dir() {
+        return;
+    }
+    let source = std::fs::read_to_string(root.join("go/cgo/spectralcorecgo_test.go")).unwrap();
+    assert!(
+        !source.contains("<= 2*limit"),
+        "the cgo agreement limit must not exceed the oracle limit"
+    );
+}
+
+#[test]
+fn open_findings_have_proof_or_a_specific_remaining_limit() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("docs/sverif").is_dir() {
+        return;
+    }
+    let text = std::fs::read_to_string(root.join("docs/sverif/followups.md")).unwrap();
+    let record = text.split_once("## Open-finding repair record").unwrap().1;
+    for id in [
+        "F1", "F2", "F3", "F4", "F5", "F6", "D4.20", "D4.21", "D4.22", "D5.4", "D5.5", "D5.7",
+        "D5.8", "D5.11", "D5.15", "D5.16", "D5.18", "D5.22", "D6.6", "D6.7", "D6.8", "D6.12",
+        "D7.4", "D7.11", "D7.12",
+    ] {
+        let prefix = format!("| {id} | ");
+        let row = record
+            .lines()
+            .find(|line| line.starts_with(&prefix))
+            .unwrap();
+        let fields: Vec<&str> = row.split('|').map(str::trim).collect();
+        assert!(
+            ["repaired", "open", "partly repaired"].contains(&fields[2]),
+            "{id}: missing status"
+        );
+        assert!(fields[3].len() > 60, "{id}: missing proof or reason");
+        if fields[2] == "repaired" && id != "F2" {
+            assert!(fields[3].contains('`'), "{id}: missing proof reference");
+        }
+    }
+    let decision = text
+        .split_once("## Owner decision: findings left to the next task")
+        .unwrap()
+        .1;
+    for id in ["D6.8", "D7.4", "D7.12"] {
+        let prefix = format!("| {id} | open | ");
+        let row = decision
+            .lines()
+            .find(|line| line.starts_with(&prefix))
+            .unwrap();
+        assert!(
+            row.contains("SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2"),
+            "{id}: missing continuation reason"
+        );
+    }
+}
+
+// D5.8: the raw wasm and native replays use the same independent tensor sums and limits.
+#[cfg(test)]
+fn tensor_points<T: Float>() {
+    for family in ["fftn", "mixed"] {
+        let fresh = points(family);
+        assert!(fresh.len() >= 10);
+        for p in fresh {
+            let shape: Vec<usize> = common::list(p.args[0]);
+            let x: Vec<Complex<T>> = common::list::<f64>(p.args[2])
+                .chunks_exact(2)
+                .map(|v| Complex::new(T::from_f64(v[0]), T::from_f64(v[1])))
+                .collect();
+            let mut out = vec![Complex::ZERO; x.len()];
+            if family == "fftn" {
+                let axes: Vec<usize> = common::list(p.args[1]);
+                let mut scratch = vec![Complex::ZERO; fftn_scratch_len(&shape, &axes)];
+                ricemath_spectral_core::fftn(
+                    &x,
+                    &shape,
+                    &axes,
+                    Direction::Forward,
+                    Norm::Backward,
+                    &mut out,
+                    &mut scratch,
+                )
+                .unwrap();
+            } else {
+                let kinds: Vec<AxisKind> = p.args[1]
+                    .split(',')
+                    .map(|name| {
+                        if name == "fft" {
+                            AxisKind::Fourier(Direction::Forward)
+                        } else {
+                            AxisKind::Real(KINDS.iter().find(|k| k.0 == name).unwrap().1)
+                        }
+                    })
+                    .collect();
+                let mut scratch = vec![Complex::ZERO; transform_axes_scratch_len(&shape, &kinds)];
+                ricemath_spectral_core::transform_axes(
+                    &x,
+                    &shape,
+                    &kinds,
+                    Norm::Backward,
+                    &mut out,
+                    &mut scratch,
+                )
+                .unwrap();
+            }
+            close::<T>(&flat(&out), &p, 16.0, family);
+        }
+    }
+}
+
+#[test]
+fn fresh_tensor_points_agree_with_the_oracle() {
+    tensor_points::<f64>();
+    tensor_points::<f32>();
+}
+
+#[test]
+fn five_definition_faults_are_caught() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools/sverif/defining_faults.py").is_file() {
+        return;
+    }
+    let result = std::process::Command::new("python3")
+        .args(["-I", "tools/sverif/defining_faults.py", "--check"])
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(String::from_utf8_lossy(&result.stdout).contains("5 caught"));
+}
+
+#[test]
+fn binding_limit_counterexamples_stay_repaired() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("spec").is_dir() {
+        return;
+    }
+    let out = std::process::Command::new("node")
+        .args(["tools/sverif/audit.mjs", "bindings"])
+        .current_dir(root)
+        .output()
+        .expect("node starts");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }
