@@ -68,7 +68,7 @@ pub fn known(name: str) -> bool {
     name == "Complex.zero" || name == "Complex_f32.zero" || name == "Complex.new"
         || name == "Complex_f32.new" || name == "Complex.add" || name == "Complex.sub"
         || name == "Complex.mul" || name == "Complex_f32.add" || name == "Complex_f32.sub"
-        || name == "Complex_f32.mul" || name == "Error.message"
+        || name == "Complex_f32.mul" || name == "Error.message" || math_known(name)
 }
 
 priv fn error_text(a: Vec<str>) -> str fails { std.Malformed } {
@@ -95,7 +95,9 @@ priv fn error_text(a: Vec<str>) -> str fails { std.Malformed } {
 
 /// The result text of one function for the given input texts.
 pub fn eval(name: str, a: Vec<str>) -> str fails { std.Malformed } {
-    if name == "Complex.zero" {
+    if math_known(name) {
+        math_eval(name, a)?
+    } else if name == "Complex.zero" {
         want(a, 0u64)?
         text_c64(ricemath_spectral_core.Complex.zero())
     } else if name == "Complex_f32.zero" {
@@ -133,11 +135,14 @@ pub fn eval(name: str, a: Vec<str>) -> str fails { std.Malformed } {
 }
 
 /// Compare the text of a table with the Blood functions.
+@overflow(wrap)
 pub fn compare(text: str) -> Report {
     let problems = Vec.new<str>()
     let need = Set.new<str>()
     for k in required() { need.insert(k.clone()) }
     let seen = Set.new<str>()
+    let math_count: u64 = 0
+    let digest: u64 = 0
     let compared: u64 = 0
     let n: u64 = 0
     for line in text.lines() {
@@ -161,7 +166,12 @@ pub fn compare(text: str) -> Report {
                 problems.push("line ${n}: repeated case ${name}")
             } else {
                 seen.insert(key.clone())
-                if !need.contains(key) {
+                if math_known(name) {
+                    math_count += 1u64
+                    for byte in key.bytes() { digest = digest * 131u64 + byte.to_u64() }
+                    digest = digest * 131u64 + 10u64
+                }
+                if !math_known(name) && !need.contains(key) {
                     problems.push("line ${n}: case not expected for ${name}")
                 }
                 let got = try { eval(name, inputs)? } catch { std.Malformed { .. } => "<unreadable>" }
@@ -177,6 +187,9 @@ pub fn compare(text: str) -> Report {
     }
     for k in required() {
         if !seen.contains(k) { problems.push("missing case: ${k}") }
+    }
+    if math_count != math_rows || digest != math_digest {
+        problems.push("math corpus differs: ${math_count} rows, digest ${digest}")
     }
     Report { problems: problems, compared: compared }
 }

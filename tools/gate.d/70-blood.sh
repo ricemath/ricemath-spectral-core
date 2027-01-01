@@ -43,11 +43,14 @@ PY
 count=$(cat blood/*/*.blood | grep -c '^ *test "' || true)
 [ "$count" -gt 0 ] || { echo "Blood: no tests counted" >&2; exit 1; }
 
-rm -rf target/blood
+python3 -I -c 'import shutil; shutil.rmtree("target/blood", ignore_errors=True)'
 mkdir -p target/blood
 cargo run --offline --locked --quiet --example blood_table > target/blood/table.tsv
+cargo run --offline --locked --quiet --example blood_table > target/blood/table-again.tsv
+cmp target/blood/table.tsv target/blood/table-again.tsv
 mkdir -p target/blood/work
 (cd blood && tar --exclude=.blood -cf - .) | (cd target/blood/work && tar -xf -)
+python3 -I tools/blood_stage.py target/blood/work target/blood/table.tsv
 blood_run() { (cd target/blood/work && ulimit -v 8388608 && BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood "$@"); }
 blood_run check
 blood_run test > target/blood/test.out 2>&1 || { cat target/blood/test.out >&2; exit 1; }
