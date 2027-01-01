@@ -67,16 +67,15 @@ SETUP = re.compile(r"\s*(#.*|(export\s+)?[A-Za-z_]\w*=.*|export( \w+)+)?$")
 END = re.compile(r"^(# A step of a task|for \w+ in tools/gate\.d/|printf '\\nGATE GREEN)")
 
 
-def owner(name: str) -> str | None:
-    """Return the language of a changed file, "" for a neutral file and None for each other file."""
-    if name.startswith(NEUTRAL):
-        return ""
-    if name.startswith("tests/"):
-        return RUST
-    if name.startswith(PARTS):
-        words = set(re.split(r"[^a-z0-9]+", name.rsplit("/", 1)[-1].lower()))
-        hit = [k for k, (_, _, stems) in LANGUAGES.items() if words & set(stems)]
-        return hit[0] if len(hit) == 1 else None
+def part_owner(name: str) -> str | None:
+    """Return the language of a gate part by a word of its name, or None."""
+    words = set(re.split(r"[^a-z0-9]+", name.rsplit("/", 1)[-1].lower()))
+    hit = [k for k, (_, _, stems) in LANGUAGES.items() if words & set(stems)]
+    return hit[0] if len(hit) == 1 else None
+
+
+def folder_owner(name: str) -> str | None:
+    """Return the language whose folder or page holds the file, or None."""
     for lang, (_, folders, stems) in LANGUAGES.items():
         if name.startswith(folders):
             return lang
@@ -84,9 +83,21 @@ def owner(name: str) -> str | None:
             own = rf"(docs/{stem}\.md|docs/{stem}/.+|tools/{stem}/.+|tools/gen_{stem}\.\w+)"
             if re.fullmatch(own, name):
                 return lang
-    if name in PAGES or name.startswith("docs/"):
-        return ""
     return None
+
+
+def owner(name: str) -> str | None:
+    """Return the language of a changed file, "" for a neutral file and None for each other file."""
+    if name.startswith(NEUTRAL):
+        return ""
+    if name.startswith("tests/"):
+        return RUST
+    if name.startswith(PARTS):
+        return part_owner(name)
+    found = folder_owner(name)
+    if found is None and (name in PAGES or name.startswith("docs/")):
+        return ""
+    return found
 
 
 def kept(changed: list[str]) -> set[str] | None:
@@ -175,7 +186,11 @@ def shorten(text: str, langs: set[str]) -> tuple[str, list[str]]:
         i
         for i, (title, _) in enumerate(parts[:-1])
         if title
-        and (language(title) not in {None, *langs} or (CORE.match(title) and RUST not in langs) or TOGETHER.search(title))
+        and (
+            language(title) not in {None, *langs}
+            or (CORE.match(title) and RUST not in langs)
+            or TOGETHER.search(title)
+        )
     }
     # The setup lines before a step belong to it.
     out |= {i for i, (title, _) in enumerate(parts) if i and not title and i + 1 in out}
@@ -253,7 +268,9 @@ def self_test() -> int:
         if "GATE GREEN (SCOPED)" not in short:
             errors.append(f"{lang}: it does not print GATE GREEN (SCOPED)")
     left = shorten(text, {RUST})[1]
-    if any(CORE.match(t) for t in left) or not any(CORE.match(t) for t in shorten(text, {"perl"})[1]):
+    core_left = any(CORE.match(t) for t in left)
+    core_perl = any(CORE.match(t) for t in shorten(text, {"perl"})[1])
+    if core_left or not core_perl:
         errors.append("rust: core steps are not kept for a change of tests/")
     if not any(language(t) for t in left):
         errors.append("rust: language steps are kept for a change of tests/")
