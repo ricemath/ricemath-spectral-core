@@ -31,13 +31,12 @@ use libm::{floor, scalbn};
         header += f'use source_{name}::{name};\n'
     harness = work / "reference.rs"
     harness.write_text(header + (root / "examples/blood_support/reduction.rs").read_text())
-    libraries = sorted((target / "debug/deps").glob("liblibm-*.rlib"))
-    if not libraries:
-        raise RuntimeError("locked libm rlib is absent; build blood_table first")
-    subprocess.run(["rustc", "--edition=2024", "-C", "opt-level=0", "--extern",
-                    f"libm={libraries[0]}", str(harness), "-o", str(work / "reference")],
+    manifest = work / "Cargo.toml"
+    manifest.write_text('[package]\nname = "blood-math-reference"\nversion = "0.0.0"\nedition = "2024"\n'
+                        '[workspace]\n[[bin]]\nname = "reference"\npath = "reference.rs"\n'
+                        '[dependencies]\nlibm = { path = ' + json.dumps(str(source.parent.parent)) + ' }\n')
+    subprocess.run(["cargo", "run", "--offline", "--quiet", "--manifest-path", str(manifest)],
                    check=True, cwd=root)
-    subprocess.run([str(work / "reference")], check=True, cwd=root)
 
 
 if __name__ == "__main__":
