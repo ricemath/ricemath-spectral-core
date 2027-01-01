@@ -145,6 +145,17 @@ package does not expose scratch buffers. Each wrapper supplies its C buffers.
 that the generated files match. The coverage test checks every available f32
 export, uncertainty form, and the examples in the shared list.
 
+### Forms with uncertainty that are not in this language yet
+
+These Rust forms have no C export. The plain Python calls remain available.
+
+| function | reason |
+|---|---|
+| `mdct_u` | not exported; the C form comes with its own task |
+| `imdct_u` | not exported; the C form comes with its own task |
+| `walsh_hadamard_u` | not exported; the C form comes with its own task |
+| `inverse_walsh_hadamard_u` | not exported; the C form comes with its own task |
+
 ## Release notes
 
 - 0.1.0: first version. It has every function of the C library. See [CHANGELOG.md](https://github.com/ricemath/ricemath-spectral-core/blob/main/CHANGELOG.md).

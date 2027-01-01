@@ -514,15 +514,227 @@ fn wht_run<T: Float>(
     if seq && !inverse {
         permute(out, bits, false);
     }
-    let sc = match (norm, inverse) {
-        (Norm::Ortho, _) => T::ONE / real::<T>(n).sqrt(),
-        (Norm::Backward, true) | (Norm::Forward, false) => T::ONE / real::<T>(n),
-        _ => T::ONE,
-    };
+    let sc = wht_scale::<T>(n, norm, inverse);
     for v in out.iter_mut() {
         *v = *v * sc;
     }
     Ok(())
+}
+
+fn wht_scale<T: Float>(n: usize, norm: Norm, inverse: bool) -> T {
+    match (norm, inverse) {
+        (Norm::Ortho, _) => T::ONE / real::<T>(n).sqrt(),
+        (Norm::Backward, true) | (Norm::Forward, false) => T::ONE / real::<T>(n),
+        _ => T::ONE,
+    }
+}
+
+/// Every output of the Walsh-Hadamard transform has the same standard uncertainty: each matrix entry is plus or minus the scale.
+fn wht_std<T: Float>(
+    x_len: usize,
+    std_dev: &[T],
+    norm: Norm,
+    inverse: bool,
+    std_out: &mut [T],
+) -> Result<(), Error> {
+    check_std_dev("std_dev", std_dev, x_len, |s| [s, s])?;
+    exact("std_out", x_len, std_out.len())?;
+    let mut var = T::ZERO;
+    for j in 0..x_len {
+        let d = std_dev
+            .get(j)
+            .or(std_dev.first())
+            .copied()
+            .unwrap_or(T::ZERO);
+        var = var + d * d;
+    }
+    let s = var.sqrt() * wht_scale::<T>(x_len, norm, inverse);
+    for v in std_out {
+        *v = s;
+    }
+    Ok(())
+}
+
+/// [`walsh_hadamard`] with the exact standard uncertainty of each result, for independent inputs.
+///
+/// # Units
+/// `x` and `out` have the unit `u`. `std_dev` and `std_out` have the same unit `u`: one standard uncertainty for each sample, or one value for all (length 1).
+///
+/// # Errors
+/// The errors of [`walsh_hadamard`], plus `std_dev` for an invalid value or length and `std_out` for a length different from `x`. Outputs are unchanged on input errors.
+///
+/// # How it fits
+/// The values have the same bits as [`walsh_hadamard`]. The method is the [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty) of a linear map.
+///
+/// # Examples
+/// ```
+/// use ricemath_spectral_core::{walsh_hadamard_u, Norm, WalshOrder};
+/// let (mut out, mut sd) = ([0.0; 4], [0.0; 4]);
+/// walsh_hadamard_u(&[1.0, 2.0, 3.0, 4.0], &[0.5], WalshOrder::Natural, Norm::Backward, &mut out, &mut sd)?;
+/// assert_eq!(out, [10.0, -2.0, -4.0, 0.0]);
+/// assert_eq!(sd, [1.0; 4]);
+/// # Ok::<(), ricemath_spectral_core::Error>(())
+/// ```
+///
+/// # References
+///
+/// same as `walsh_hadamard`
+pub fn walsh_hadamard_u<T: Float>(
+    x: &[T],
+    std_dev: &[T],
+    order: WalshOrder,
+    norm: Norm,
+    out: &mut [T],
+    std_out: &mut [T],
+) -> Result<(), Error> {
+    check_std_dev("std_dev", std_dev, x.len(), |s| [s, s])?;
+    exact("std_out", x.len(), std_out.len())?;
+    wht_run(x, order, norm, false, out)?;
+    wht_std(x.len(), std_dev, norm, false, std_out)?;
+    no_nan("walsh_hadamard_u", std_out.iter().copied())
+}
+
+/// [`inverse_walsh_hadamard`] with the exact standard uncertainty of each result, for independent inputs.
+///
+/// # Units
+/// `x` and `out` have the unit `u`. `std_dev` and `std_out` have the same unit `u`: one standard uncertainty for each sample, or one value for all (length 1).
+///
+/// # Errors
+/// The errors of [`inverse_walsh_hadamard`], plus `std_dev` for an invalid value or length and `std_out` for a length different from `x`. Outputs are unchanged on input errors.
+///
+/// # How it fits
+/// The values have the same bits as [`inverse_walsh_hadamard`]. The method is the [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty) of a linear map.
+///
+/// # Examples
+/// ```
+/// use ricemath_spectral_core::{inverse_walsh_hadamard_u, Norm, WalshOrder};
+/// let (mut out, mut sd) = ([0.0; 4], [0.0; 4]);
+/// inverse_walsh_hadamard_u(&[10.0, -2.0, -4.0, 0.0], &[0.0], WalshOrder::Natural, Norm::Backward, &mut out, &mut sd)?;
+/// assert_eq!(out, [1.0, 2.0, 3.0, 4.0]);
+/// assert_eq!(sd, [0.0; 4]);
+/// # Ok::<(), ricemath_spectral_core::Error>(())
+/// ```
+///
+/// # References
+///
+/// same as `inverse_walsh_hadamard`
+pub fn inverse_walsh_hadamard_u<T: Float>(
+    x: &[T],
+    std_dev: &[T],
+    order: WalshOrder,
+    norm: Norm,
+    out: &mut [T],
+    std_out: &mut [T],
+) -> Result<(), Error> {
+    check_std_dev("std_dev", std_dev, x.len(), |s| [s, s])?;
+    exact("std_out", x.len(), std_out.len())?;
+    wht_run(x, order, norm, true, out)?;
+    wht_std(x.len(), std_dev, norm, true, std_out)?;
+    no_nan("inverse_walsh_hadamard_u", std_out.iter().copied())
+}
+
+/// [`mdct`] with the exact standard uncertainty of each coefficient, for independent inputs.
+///
+/// # Units
+/// `x` and `out` have the unit `u`. `std_dev` and `std_out` have the same unit `u`: one standard uncertainty for each sample, or one value for all (length 1). `window` has no unit.
+///
+/// # Errors
+/// The errors of [`mdct`], plus `std_dev` for an invalid value or length and `std_out` for a length different from `out`.
+///
+/// # How it fits
+/// The values have the same bits as [`mdct`]. The method is the [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty) of a linear map.
+///
+/// # Examples
+/// ```
+/// use ricemath_spectral_core::mdct_u;
+/// let (mut out, mut sd) = ([0.0; 2], [1.0; 2]);
+/// mdct_u(&[1.0, 2.0, 3.0, 4.0], &[0.0], &[1.0; 4], &mut out, &mut sd)?;
+/// assert_eq!(sd, [0.0; 2]);
+/// # Ok::<(), ricemath_spectral_core::Error>(())
+/// ```
+///
+/// # References
+///
+/// same as `mdct`
+pub fn mdct_u<T: Float>(
+    x: &[T],
+    std_dev: &[T],
+    window: &[T],
+    out: &mut [T],
+    std_out: &mut [T],
+) -> Result<(), Error> {
+    check_std_dev("std_dev", std_dev, x.len(), |s| [s, s])?;
+    exact("std_out", x.len() / 2, std_out.len())?;
+    mdct(x, window, out)?;
+    let n = x.len() / 2;
+    for (k, to) in std_out.iter_mut().enumerate() {
+        let mut var = T::ZERO;
+        for (i, (_, w)) in x.iter().zip(window).enumerate() {
+            let t = angle::<T>(2 * i + 1 + n, 2 * k + 1, 2 * n)?;
+            let d = std_dev
+                .get(i)
+                .or(std_dev.first())
+                .copied()
+                .unwrap_or(T::ZERO)
+                * *w
+                * t.cos();
+            var = var + d * d;
+        }
+        *to = var.sqrt();
+    }
+    no_nan("mdct_u", std_out.iter().copied())
+}
+
+/// [`imdct`] with the exact standard uncertainty of each sample, for independent inputs.
+///
+/// # Units
+/// `x` and `out` have the unit `u`. `std_dev` and `std_out` have the same unit `u`: one standard uncertainty for each coefficient, or one value for all (length 1). `window` has no unit.
+///
+/// # Errors
+/// The errors of [`imdct`], plus `std_dev` for an invalid value or length and `std_out` for a length different from `out`.
+///
+/// # How it fits
+/// The values have the same bits as [`imdct`]. The method is the [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty) of a linear map.
+///
+/// # Examples
+/// ```
+/// use ricemath_spectral_core::imdct_u;
+/// let (mut out, mut sd) = ([0.0; 4], [1.0; 4]);
+/// imdct_u(&[1.0, 2.0], &[0.0], &[1.0; 4], &mut out, &mut sd)?;
+/// assert_eq!(sd, [0.0; 4]);
+/// # Ok::<(), ricemath_spectral_core::Error>(())
+/// ```
+///
+/// # References
+///
+/// same as `imdct`
+pub fn imdct_u<T: Float>(
+    x: &[T],
+    std_dev: &[T],
+    window: &[T],
+    out: &mut [T],
+    std_out: &mut [T],
+) -> Result<(), Error> {
+    check_std_dev("std_dev", std_dev, x.len(), |s| [s, s])?;
+    exact("std_out", 2 * x.len(), std_out.len())?;
+    imdct(x, window, out)?;
+    let n = x.len();
+    let scale = T::from_f64(2.0) / real::<T>(n);
+    for (i, (to, w)) in std_out.iter_mut().zip(window).enumerate() {
+        let mut var = T::ZERO;
+        for k in 0..n {
+            let t = angle::<T>(2 * i + 1 + n, 2 * k + 1, 2 * n)?;
+            let d = std_dev
+                .get(k)
+                .or(std_dev.first())
+                .copied()
+                .unwrap_or(T::ZERO)
+                * t.cos();
+            var = var + d * d;
+        }
+        *to = var.sqrt() * (*w * *w).sqrt() * scale;
+    }
+    no_nan("imdct_u", std_out.iter().copied())
 }
 
 /// Gathers `out[s] = out[row(s)]` in place by following the cycles.

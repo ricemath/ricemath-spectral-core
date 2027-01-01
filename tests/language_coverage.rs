@@ -84,3 +84,29 @@ fn documentation_coverage_excludes_only_generated_names() {
         String::from_utf8_lossy(&output.stderr)
     );
 }
+
+#[test]
+fn ada_uncertainty_deferrals_require_an_absent_form_and_a_declared_plain_function() {
+    let output = Command::new("python3")
+        .args(["-I", "-c", r"
+import sys
+sys.path.insert(0, 'tools')
+from check_ada_coverage import uncertainty_deferrals
+page = '## Forms with uncertainty that are not in this language yet\n| `plain_u` | separate task |\n'
+names = {'plain', 'plain_u'}
+assert uncertainty_deferrals(page, names, {'plain'}) == ({'plain_u'}, [])
+for public, declared in [(names, set()), (names, names), ({'plain_u'}, {'plain'}), ({'plain'}, {'plain'})]:
+    accepted, faults = uncertainty_deferrals(page, public, declared)
+    assert not accepted and faults
+assert uncertainty_deferrals(page.replace('plain_u', 'plain'), names, {'plain'})[1]
+assert uncertainty_deferrals(page.replace('plain_u', 'plain_f32'), names, {'plain'})[1]
+"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("coverage check runs");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}

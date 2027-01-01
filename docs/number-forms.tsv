@@ -1,13 +1,13 @@
 module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
 axes	fftn_scratch_len	-	-	-	-	-			no real number
 axes	fftn	yes	native	yes	-	-			ratio and integer: the generator does not convert complex structures
-axes	fftfreq	yes	native	-	-	-		0.5, &mut [0.0; 5]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: to do
-axes	rfftfreq	yes	native	-	-	-		4, 0.5, &mut [0.0; 3]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: to do
+axes	fftfreq	yes	native	-	-	-		0.5, &mut [0.0; 5]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: the outputs all share one spacing; one number for each element without the correlations is misleading
+axes	rfftfreq	yes	native	-	-	-		4, 0.5, &mut [0.0; 3]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: the outputs all share one spacing; one number for each element without the correlations is misleading
 axes	fftshift	-	-	-	-	-			no real number
 axes	ifftshift	-	-	-	-	-			no real number
 cosine	real_scratch_len	-	-	-	-	-			no real number
 cosine	real_transform	yes	native	yes	-	-		&[1.0, 2.0], RealKind::Dct2, Norm::Backward, &mut [0.0; 2], &mut [Complex::ZERO; 64]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings
-cosine	inverse_real_transform	yes	native	-	-	-		&[3.0, -1.0], RealKind::Dct1, Norm::Backward, &mut [0.0; 2], &mut [Complex::ZERO; 64]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: to do
+cosine	inverse_real_transform	yes	native	-	-	-		&[3.0, -1.0], RealKind::Dct1, Norm::Backward, &mut [0.0; 2], &mut [Complex::ZERO; 64]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: list input, use Monte Carlo of the caller
 dft	dft_direct	yes	native	yes	-	-			ratio and integer: the generator does not convert complex structures
 fourier	fft_scratch_len	-	-	-	-	-			no real number
 fourier	next_fast_len	-	-	-	-	-			no real number
@@ -23,9 +23,9 @@ realn	irfftn_scratch_len	-	-	-	-	-			no real number
 realn	rfftn	yes	native	yes	rounded	yes		&[1.0, 2.0, 3.0, 4.0], &[2, 2], &[0, 1], Norm::Backward, &mut [Complex::ZERO; 4], &mut [Complex::ZERO; 64]	rounded: the Fourier kernel uses sine and cosine
 realn	irfftn	yes	native	yes	-	-			ratio and integer: the generator does not convert complex structures
 trig	hartley	yes	native	yes	-	-		&[1.0, 2.0, 3.0, 4.0], Norm::Backward, &mut [0.0; 4]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings
-trig	inverse_hartley	yes	native	-	-	-		&[10.0, -4.0, -2.0, 0.0], Norm::Backward, &mut [0.0; 4]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: to do
-trig	mdct	yes	native	-	-	-		&[1.0, 2.0, 3.0, 4.0], &[1.0; 4], &mut [0.0; 2]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: to do
-trig	imdct	yes	native	-	-	-		&[1.0, 2.0], &[1.0; 4], &mut [0.0; 4]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: to do
-trig	walsh_hadamard	yes	native	-	-	-		&[1.0, 2.0, 3.0, 4.0], WalshOrder::Natural, Norm::Backward, &mut [0.0; 4]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: to do
-trig	inverse_walsh_hadamard	yes	native	-	-	-		&[10.0, -2.0, -4.0, 0.0], WalshOrder::Natural, Norm::Backward, &mut [0.0; 4]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: to do
+trig	inverse_hartley	yes	native	-	-	-		&[10.0, -4.0, -2.0, 0.0], Norm::Backward, &mut [0.0; 4]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: the form is hartley_u with the norm Backward and Forward swapped
+trig	mdct	yes	native	yes	-	-		&[1.0, 2.0, 3.0, 4.0], &[1.0; 4], &mut [0.0; 2]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings
+trig	imdct	yes	native	yes	-	-		&[1.0, 2.0], &[1.0; 4], &mut [0.0; 4]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings
+trig	walsh_hadamard	yes	native	yes	-	-		&[1.0, 2.0, 3.0, 4.0], WalshOrder::Natural, Norm::Backward, &mut [0.0; 4]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings
+trig	inverse_walsh_hadamard	yes	native	yes	-	-		&[10.0, -2.0, -4.0, 0.0], WalshOrder::Natural, Norm::Backward, &mut [0.0; 4]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings
 uncertainty	polar	yes	native	-	-	-			ratio and integer: the generator does not convert complex structures; uncertain: the function already takes variances

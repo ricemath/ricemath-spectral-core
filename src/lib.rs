@@ -59,7 +59,7 @@ pub use realn::{
     irfftn, irfftn_scratch_len, irfftn_u, rfftn, rfftn_ratio, rfftn_scratch_len, rfftn_u,
 };
 pub use trig::{
-    WalshOrder, hartley, hartley_u, imdct, inverse_hartley, inverse_walsh_hadamard, mdct,
-    walsh_hadamard,
+    WalshOrder, hartley, hartley_u, imdct, imdct_u, inverse_hartley, inverse_walsh_hadamard,
+    inverse_walsh_hadamard_u, mdct, mdct_u, walsh_hadamard, walsh_hadamard_u,
 };
 pub use uncertainty::{ComplexVariance, Polar, polar};

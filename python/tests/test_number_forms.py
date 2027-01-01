@@ -100,6 +100,27 @@ class TestNumberForms(unittest.TestCase):
                 self.assertEqual(wrapped.__module__, original.__module__)
                 self.assertEqual(wrapped.__doc__, original.__doc__)
 
+    def test_uncertainty_deferrals(self) -> None:
+        """Each deferred Rust form has a plain C call and no uncertainty C export."""
+        import re
+
+        header = (ROOT / "capi/include/ricemath_spectral_core.h").read_text()
+        exports = set(re.findall(r"rm_spectralcore_(\w+)\(", header))
+        page = (ROOT / "python/README.md").read_text()
+        section = page.split("### Forms with uncertainty that are not in this language yet\n", 1)[1]
+        section = section.split("\n## ", 1)[0]
+        deferred = set(re.findall(r"^\| `(\w+)` \| not exported; the C form comes with its own task \|$",
+                                   section, re.MULTILINE))
+        with (ROOT / "docs/number-forms.tsv").open() as stream:
+            rows = list(csv.DictReader(stream, delimiter="\t"))
+        missing = {row["function"] + "_u" for row in rows
+                   if row["uncertain"] == "yes" and row["function"] + "_u" not in exports}
+        self.assertEqual(deferred, missing)
+        for name in deferred:
+            self.assertTrue(name.endswith("_u"), name)
+            self.assertIn(name.removesuffix("_u"), exports)
+            self.assertNotIn(name + "_f32", exports)
+
     def test_native_f32(self) -> None:
         import numpy as np
 
@@ -141,6 +162,9 @@ class TestNumberForms(unittest.TestCase):
         }
         with (ROOT / "docs/number-forms.tsv").open() as stream:
             rows = list(csv.DictReader(stream, delimiter="\t"))
+        header = (ROOT / "capi/include/ricemath_spectral_core.h").read_text()
+        exports = set(re.findall(r"rm_spectralcore_(\w+)\(", header))
+        page = (ROOT / "python/README.md").read_text()
         for row in rows:
             if row["f64"] == "-":
                 continue
@@ -170,6 +194,11 @@ class TestNumberForms(unittest.TestCase):
                     native.assert_called_once()
                 np.testing.assert_allclose(small, plain, atol=2e-5, rtol=2e-5)
                 if row["uncertain"] != "-":
+                    if name + "_u" not in exports:
+                        self.assertIn(
+                            f"| `{name}_u` | not exported; the C form comes with its own task |", page,
+                        )
+                        continue
                     samples = args[0]
                     if not isinstance(samples, list):
                         self.fail("uncertainty examples must use a sample list")

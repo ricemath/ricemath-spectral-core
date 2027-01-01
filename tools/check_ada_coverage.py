@@ -2,8 +2,7 @@
 
 The Rust names come from the `pub use` lines of src/lib.rs. Each name
 becomes an Ada name (`next_fast_len` -> `Next_Fast_Len`). The Ada page must
-have a `### Name` heading for it, or the name must be in EXCEPTIONS with a
-reason.
+have a `### Name` heading for it, or a checked reason for a deferred form.
 """
 import re
 import sys
@@ -31,6 +30,26 @@ def ada_heads(text: str) -> set[str]:
     return heads
 
 
+def uncertainty_deferrals(
+    text: str, names: set[str], declarations: set[str],
+) -> tuple[set[str], list[str]]:
+    """Accept only absent uncertainty forms whose plain function is declared in Ada."""
+    title = "## Forms with uncertainty that are not in this language yet\n"
+    if title not in text:
+        return set(), []
+    section = text.split(title, 1)[1].split("\n## ", 1)[0]
+    deferred: set[str] = set()
+    faults = []
+    for name, reason in re.findall(r"^\| `(\w+)` \| ([^|]+) \|$", section, re.MULTILINE):
+        plain = re.sub(r"_(u|propagate)$", "", name)
+        if (name not in names or plain == name or plain not in names
+                or plain not in declarations or name in declarations or not reason.strip()):
+            faults.append(name + " (invalid uncertainty deferral)")
+        else:
+            deferred.add(name)
+    return deferred, faults
+
+
 def main() -> int:
     """Compare the Rust list with the Ada page; return the exit code."""
     generated = {
@@ -39,12 +58,21 @@ def main() -> int:
         for name in re.findall(r"^pub fn (\w+(?:_f32|_ratio))\b", path.read_text(), re.MULTILINE)
     }
     names = rust_names(Path("src/lib.rs").read_text(encoding="utf-8"), generated)
-    heads = ada_heads(Path("docs/ada.md").read_text(encoding="utf-8"))
+    text = Path("docs/ada.md").read_text(encoding="utf-8")
+    heads = ada_heads(text)
+    declarations = {
+        name.lower()
+        for path in Path("ada/src").glob("*.ads")
+        for name in re.findall(r"\b(?:procedure|function)\s+(\w+)", path.read_text(), re.IGNORECASE)
+    }
+    deferred, faults = uncertainty_deferrals(text, names, declarations)
     missing = [
         n
         for n in sorted(names)
-        if "_".join(p.capitalize() for p in n.split("_")) not in heads and n not in EXCEPTIONS
+        if "_".join(p.capitalize() for p in n.split("_")) not in heads
+        and n not in EXCEPTIONS and n not in deferred
     ]
+    missing.extend(faults)
     missing.extend(n + " (stale exception)" for n in sorted(EXCEPTIONS) if n not in names)
     if missing:
         print("Ada coverage: no section and no reason for: " + ", ".join(missing))

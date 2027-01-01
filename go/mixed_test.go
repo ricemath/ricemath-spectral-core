@@ -433,16 +433,52 @@ func rustFunctionNames(t *testing.T) []string {
 	return names
 }
 
+// deferredUncertainForms reads the table "Forms with uncertainty that are not in
+// Go yet" of docs/go.md. A name counts only if it ends in _u or _propagate, its
+// plain function is in Go, and Go has no function for the name itself.
+func deferredUncertainForms(t *testing.T, all []string) map[string]bool {
+	t.Helper()
+	text, err := os.ReadFile("../docs/go.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, table, found := strings.Cut(string(text), "### Forms with uncertainty that are not in Go yet")
+	out := map[string]bool{}
+	if !found {
+		return out
+	}
+	if i := strings.Index(table, "\n#"); i >= 0 {
+		table = table[:i]
+	}
+	known := map[string]bool{}
+	for _, name := range all {
+		known[name] = true
+	}
+	for _, m := range regexp.MustCompile("(?m)^\\| `(\\w+)` \\|").FindAllStringSubmatch(table, -1) {
+		name := m[1]
+		plain := strings.TrimSuffix(strings.TrimSuffix(name, "_u"), "_propagate")
+		if plain == name || !known[name] || goFunctions[plain] == nil {
+			t.Fatalf("%s is not a form with uncertainty of a function that Go has", name)
+		}
+		if goFunctions[name] != nil {
+			t.Fatalf("%s is in the table, but Go has it", name)
+		}
+		out[name] = true
+	}
+	return out
+}
+
 func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	all := rustFunctionNames(t)
 	names := make([]string, 0, len(all))
+	deferred := deferredUncertainForms(t, all)
 	for _, name := range all {
-		if pendingPorts[name] {
+		if pendingPorts[name] || deferred[name] {
 			continue
 		}
 		names = append(names, name)
 	}
-	if len(names) != 41 || len(all) != len(names)+len(pendingPorts) {
+	if len(names) != 41 || len(all) != len(names)+len(pendingPorts)+len(deferred) {
 		t.Fatalf("%d Rust functions: %v", len(names), all)
 	}
 	have := make([]string, 0, len(goFunctions))

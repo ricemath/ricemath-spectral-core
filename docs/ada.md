@@ -1995,6 +1995,15 @@ Each package is generic over a float type. Make an instance for `Float` (32 bits
 
 The results follow the Rust crate and its fixtures. The `_U` forms give an exact variance for the linear map. The cosine and sine transforms of types V to VIII use the defining sum and have the cost `O(n^2)`.
 
+## Forms with uncertainty that are not in this language yet
+
+| Rust function | reason |
+|---|---|
+| `mdct_u` | not declared; the Ada form comes with its own task |
+| `imdct_u` | not declared; the Ada form comes with its own task |
+| `walsh_hadamard_u` | not declared; the Ada form comes with its own task |
+| `inverse_walsh_hadamard_u` | not declared; the Ada form comes with its own task |
+
 ## Release notes
 
 Version 0.1.0: all public functions of the Rust crate are ported.

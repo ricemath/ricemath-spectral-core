@@ -3,7 +3,9 @@ module: "src/trig.rs"
 status: implemented
 functions:
   - "walsh_hadamard"
+  - "walsh_hadamard_u"
   - "inverse_walsh_hadamard"
+  - "inverse_walsh_hadamard_u"
 signatures: |
   pub fn walsh_hadamard<T: Float>(
       x: &[T],
@@ -16,6 +18,14 @@ signatures: |
       order: WalshOrder,
       norm: Norm,
       out: &mut [T],
+  ) -> Result<(), Error>
+  pub fn walsh_hadamard_u<T: Float>(
+      x: &[T], std_dev: &[T], order: WalshOrder, norm: Norm,
+      out: &mut [T], std_out: &mut [T],
+  ) -> Result<(), Error>
+  pub fn inverse_walsh_hadamard_u<T: Float>(
+      x: &[T], std_dev: &[T], order: WalshOrder, norm: Norm,
+      out: &mut [T], std_out: &mut [T],
   ) -> Result<(), Error>
 summary: "The Walsh-Hadamard transform for a length that is a power of two, and its inverse."
 fixture: "tests/fixtures/trig.tsv function=walsh_hadamard"
@@ -44,6 +54,18 @@ validation:
     limit: "0: exact equality or exact error match"
     reason: "This property checks values, bits, dimensions or errors exactly. No numerical tolerance is used."
     limit_code: "assert_eq!"
+  - route: "P"
+    what: "Uncertainty forms keep the plain value bits and sum squared linear responses."
+    test: "tests/uncertain_trig_1.rs::walsh_hadamard_u_has_plain_values_and_exact_spread"
+    limit: "1e-12 max(1, abs(expected)) for standard deviations; exact value bits"
+    reason: "The analytic derivative is the coefficient of each input in the linear sum."
+    limit_code: "(a - b).abs() <= 1e-12 * scale"
+  - route: "P"
+    what: "Inverse uncertainty keeps the plain value bits and uses the inverse scale."
+    test: "tests/uncertain_trig_1.rs::inverse_walsh_hadamard_u_has_plain_values_and_exact_spread"
+    limit: "1e-12 max(1, abs(expected)) for standard deviations; exact value bits"
+    reason: "Each inverse coefficient has magnitude equal to the inverse scale."
+    limit_code: "(a - b).abs() <= 1e-12 * scale"
 types:
   - "WalshOrder"
   - "Norm"
