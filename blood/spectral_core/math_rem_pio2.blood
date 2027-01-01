@@ -120,9 +120,9 @@ priv fn rem_pio2(x: f64) -> (i32, f64, f64) {
         // |x| ~< 2^20*(pi/2), medium size
         return reduction_medium(x, ix)
     }
-    // 
+    //
 // all other (large) arguments
-// 
+//
     if ix >= 0x7ff00000 {
         // x is inf or NaN
         let y0 = x - x
