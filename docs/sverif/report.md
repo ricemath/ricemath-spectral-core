@@ -104,7 +104,7 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 | D5.4 | yes | `an_induced_panic_becomes_internal_status_and_detail` passes in the C library. It checks status 5, detail text and a null detail pointer through the shared finish handler. `capi/tests/exports.rs::unwind_boundary` checks that the exports use that handler. |
 | D5.5 | yes | `mw-test --full -p ricemath-spectral-core-capi capi/tests/exports.rs`: 22 pass. Fresh DFT, real, rFFT and polar checks compare the oracle and native Rust bits in both widths. |
 | D5.6 | yes | `node wasm/js/test.mjs <wasm-file>` in the gate checks each native wasm export against sc.functions and index.d.ts, then runs fixture and uncertainty checks. The re-export map includes the trig and real-axis functions. |
-| D5.7 | yes | The raw wasm scripts pass 76 tests. They cover three reachable core error classes and null pointers in both widths. The JavaScript replay checks exception code and argument. Write is absent from the core enum. |
+| D5.7 | yes | `mw-test --full wasm/tests/raw_fresh.mjs wasm/tests/raw_surface.mjs` passes 76 tests. They cover three reachable core error classes and null pointers in both widths. The JavaScript replay checks exception code and argument. Write is absent from the core enum. |
 | D5.8 | yes | `mw-test --full wasm/tests/raw_fresh.mjs wasm/tests/raw_surface.mjs`: 76 pass. Fresh tensor, mixed and trig values and ten nonzero defining-variance families cover both widths at native limits. |
 | D5.9 | yes | wasm/js/test.mjs:118-124 calls FFT, its uncertainty form and invalid inputs in a 3000-iteration loop, then asserts memoryBytes equals its initial value. This check passes in the gate. |
 | D5.10 | yes | go/*.go: each name exists as an exported function (Polar is NewPolar) |
@@ -148,17 +148,19 @@ Base commit: dc92633ca405ac0b6b576fe79b78fb9915480f4a. Date: 2026-12-26.
 ## Findings
 
 ### F1 (closed; former grade C): Go cgo lacks 11 functions of the C header (D5.14)
-Closed: `tests/sverif.rs::cgo_exports_the_whole_c_header` passes without ignore in recheck 2.
+Closed: `tests/sverif.rs::cgo_exports_the_whole_c_header` passes without ignore in this recheck.
 
 Initial proof (historical): `grep -n '^func [A-Z]' go/cgo/spectralcorecgo.go` lists 50 names; Rfftn, Irfftn, RfftnU, IrfftnU, Hartley, HartleyU, InverseHartley, Mdct, Imdct, WalshHadamard and InverseWalshHadamard are absent, while the header has rm_spectralcore_rfftn and the others. The row may be open in the task service; this run could not read the service. Ignored test: `cgo_exports_the_whole_c_header`.
 
 ### F2 (closed; former grade B): C replay tests do not call the real-axis and trig functions (D5)
-Closed: Both C replay programs now call the five listed transform families; the gate runs them successfully.
+Closed: `capi/tests/example.c` and `capi/tests/smoke.c` compile and exit 0.
+Both replay programs call the five listed transform families.
+This focused recheck does not claim a whole-gate result.
 
 Initial proof (historical): `grep -c rm_spectralcore_rfftn capi/tests/example.c capi/tests/smoke.c capi/tests/exports.rs` gives 0 for rfftn, irfftn, hartley, mdct and walsh_hadamard (and their _u, scratch and f32 forms). The Python tests name no `_u` call by name (the std_dev keyword form was not traced). No ignored test (grade B).
 
 ### F3 (closed; former grade C): a result beyond the float range gives Ok with NaN (D3.9)
-Closed: `tests/sverif.rs::a_result_beyond_the_float_range_is_an_error` passes without ignore in recheck 2.
+Closed: `tests/sverif.rs::a_result_beyond_the_float_range_is_an_error` passes without ignore in this recheck.
 
 Initial proof (historical): `fft` of 4 samples `Complex::new(f64::MAX, 0.0)`, Forward, Backward returns `Ok(())` with out = [NaN, 0, NaN, 0]; `dft_direct` returns Ok with [inf+NaN i, NaN, 0-4.4e292 i, inf+NaN i]. Expected: the error that names x (spec/fft.yaml range_note; the true bin 0 is 4 f64::MAX, beyond the range). Ignored test: `a_result_beyond_the_float_range_is_an_error`.
 
@@ -909,6 +911,49 @@ The new report regression first failed on stale F6 state.
 It checks all six finding headings against the follow-up record.
 It also checks the final footer against the lowest open grade.
 The record regression still requires proof or a reason for every tracked row.
+
+Focused command results for this recheck:
+
+| Command | Observed result |
+|---|---|
+| `mw-test --full tests/sverif.rs` | 75 pass, zero ignored. Includes F1, F3, F5, the record check and the grade check. |
+| `mw-test --full tests/package_tested_as_shipped.rs` | 6 pass. The local temporary-directory replay closes F6. |
+| `mw-test --full tests/user_pages.rs tests/language_coverage.rs tests/polar.rs` | 12 page tests, 1 language-coverage test and 5 polar tests pass. |
+| `mw-test --full -p ricemath-spectral-core-capi capi/tests/exports.rs` | 22 pass, including native bits, fresh values and errors. |
+| `mw-test --full -p ricemath-spectral-core-capi --lib an_induced_panic_becomes_internal_status_and_detail` | 1 passes. The controlled panic gives internal status and detail. |
+| `mw-test --full wasm/tests/raw_fresh.mjs wasm/tests/raw_surface.mjs` | 76 pass after the offline wasm build. |
+| `node wasm/js/test.mjs target/wasm32-unknown-unknown/release/ricemath_spectral_core_wasm.wasm` | node replay ok: 317 groups. Includes the native digest comparison. |
+| `go test -count=1 -timeout 60s -run TestTypedErrorsForFloat32AndFloat64 .` in go/ | Pass. Reachable error classes and arguments agree in both widths. |
+| `go test -count=1 -timeout 60s ./cgo` in go/ | Pass. Includes the separate native C bit comparison and fresh replay. |
+| `PYRMATHSPECTRALCORE_LIB=target/release/libricemath_spectral_core_capi.so PYTHONPATH=python python3 -m unittest python.tests.test_package` | 22 pass. Includes the public and C-boundary error matrices. |
+| `mw-test --full --manifest-path python/pyo3/Cargo.toml python/pyo3/tests/replay.rs` | 4 pass, including public_surface and all-family measured replay. |
+| `mw-test --full tests/sverif/audits.mjs tests/sverif/complete_audits.mjs` | 32 pass, zero skipped. |
+| `node tools/sverif/audit.mjs documents` | Exit 0, with wording warnings retained as D6.8. |
+| `node tools/sverif/audit.mjs limits` | limits: 43 checked. |
+| `node tools/sverif/audit.mjs bindings` | bindings: 177 checked. |
+| `python3 -I tools/sverif/defining_faults.py --check` | definition faults: 5 caught, current source verified. |
+| `python3 -I tools/bibliography.py --check` | bibliography: ok. The unread-source limits remain open. |
+| `python3 -I tools/check_specs.py` | check_specs: 18 specs, 42 functions. |
+| `python3 -I tools/lint/check_lints.py` | lint standard v1: ok, 2 baseline exceptions. No exception added. |
+| `cargo clippy --offline --test sverif -- -D warnings` | Exit 0. |
+| `rustfmt --check --edition 2024 tests/sverif.rs` | Exit 0. |
+
+F2 commands compile each C program with the same local release library:
+
+```sh
+cc -std=c99 -I capi/include capi/tests/example.c target/release/libricemath_spectral_core_capi.a -ldl -lpthread -lm -o target/sverif-example
+target/sverif-example
+cc -std=c99 -I capi/include capi/tests/smoke.c target/release/libricemath_spectral_core_capi.a -ldl -lpthread -lm -o target/sverif-smoke
+target/sverif-smoke
+```
+
+All four commands exit 0. The smoke program has no output.
+The example prints the transform, uncertainties and null-pointer status.
+
+The optional tool inventory was checked with `cargo --list`.
+public-api is absent. The cgo inventory test supplies the relevant name check.
+llvm-cov is installed. Coverage execution is reserved for merge tests.
+Neither optional-tool omission changes the current correctness grade.
 
 The full gate was not run. The session rules reserve it for merge tests.
 Criterion 3 needs tools/gate.sh to exit 0 with final line GATE GREEN there.
