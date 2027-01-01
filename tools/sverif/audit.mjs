@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { permittedNames, proseFaults } from './documents.mjs';
 import { argumentsOf, coefficient, declarations, thresholdExpressions } from './expressions.mjs';
 
 export const numberPattern = String.raw`(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?`;
@@ -102,8 +103,8 @@ export function scalarFaults(body, limits) {
   return [...new Set(faults)];
 }
 
-export function documentFaults(path, source) {
-  const faults = [];
+export function documentFaults(path, source, permitted) {
+  const faults = proseFaults(path, source, permitted);
   // An example regex in the historical definition of done is not a host path.
   const text = source;
   for (const pattern of [/(?<![\w.])(?:\/home|\/Users|\/data)\/[\w.-]+/g,
@@ -128,7 +129,8 @@ export function documentPaths(root, folder = '') {
 export function documentAudit(root) {
   const paths = documentPaths(root);
   if (!paths.length) throw new Error('document corpus is empty');
-  const faults = paths.flatMap((path) => documentFaults(path, readFileSync(resolve(root, path), 'utf8')));
+  const permitted = permittedNames(root);
+  const faults = paths.flatMap((path) => documentFaults(path, readFileSync(resolve(root, path), 'utf8'), permitted));
   return { count: paths.length, faults };
 }
 

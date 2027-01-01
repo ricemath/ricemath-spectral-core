@@ -75,7 +75,7 @@ export function expand(source, names, seen = new Set()) {
 export function coefficient(expression, names = new Map()) {
   // Named scales are terminal symbols. Expanding sample computations would
   // confuse the input values with the coefficient of an error threshold.
-  const coefficients = new Map([...names].filter(([name]) => !['want', 'sum', 'v', 'e', 'expected', 'big', 'ex'].includes(name)));
+  const coefficients = new Map([...names].filter(([name]) => /^(?:tol|limit|tolerance|factor|[A-Z][A-Z_0-9]*)$/.test(name)));
   let text = expand(expression, coefficients).replace(/\s+/g, ' ').trim();
   const epsilon = /\b(?:T|f32|f64)::EPSILON(?:\.to_f64\(\))?/;
   const isEpsilon = epsilon.test(text);
