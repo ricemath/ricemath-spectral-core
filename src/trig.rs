@@ -711,7 +711,7 @@ pub fn imdct_u<T: Float>(
             let d = std_dev.get(k).or(std_dev.first()).copied().unwrap_or(T::ZERO) * t.cos();
             var = var + d * d;
         }
-        *to = var.sqrt() * w.abs() * scale;
+        *to = var.sqrt() * (*w * *w).sqrt() * scale;
     }
     no_nan("imdct_u", std_out.iter().copied())
 }

@@ -1,7 +1,7 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 hartley	yes	native	yes	-	-		&[1.0, 2.0, 3.0, 4.0], Norm::Backward, &mut [0.0; 4]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings
-inverse_hartley	yes	native	-	-	-		&[10.0, -4.0, -2.0, 0.0], Norm::Backward, &mut [0.0; 4]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: to do
-mdct	yes	native	-	-	-		&[1.0, 2.0, 3.0, 4.0], &[1.0; 4], &mut [0.0; 2]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: to do
-imdct	yes	native	-	-	-		&[1.0, 2.0], &[1.0; 4], &mut [0.0; 4]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: to do
-walsh_hadamard	yes	native	-	-	-		&[1.0, 2.0, 3.0, 4.0], WalshOrder::Natural, Norm::Backward, &mut [0.0; 4]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: to do
-inverse_walsh_hadamard	yes	native	-	-	-		&[10.0, -2.0, -4.0, 0.0], WalshOrder::Natural, Norm::Backward, &mut [0.0; 4]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: to do
+inverse_hartley	yes	native	-	-	-		&[10.0, -4.0, -2.0, 0.0], Norm::Backward, &mut [0.0; 4]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings; uncertain: the form is hartley_u with the norm Backward and Forward swapped
+mdct	yes	native	yes	-	-		&[1.0, 2.0, 3.0, 4.0], &[1.0; 4], &mut [0.0; 2]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings
+imdct	yes	native	yes	-	-		&[1.0, 2.0], &[1.0; 4], &mut [0.0; 4]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings
+walsh_hadamard	yes	native	yes	-	-		&[1.0, 2.0, 3.0, 4.0], WalshOrder::Natural, Norm::Backward, &mut [0.0; 4]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings
+inverse_walsh_hadamard	yes	native	yes	-	-		&[10.0, -2.0, -4.0, 0.0], WalshOrder::Natural, Norm::Backward, &mut [0.0; 4]	ratio and integer: generated tests have unused out_f32 and fail Clippy with -D warnings
