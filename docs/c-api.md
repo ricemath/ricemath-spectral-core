@@ -90,7 +90,8 @@ For example, 9007199254740993 gives status 1. This also applies to a fraction
 that reduces to that integer. Other fractions are rounded once to `double`.
 
 The shared list is `docs/number-forms.tsv`. It enables these input forms for
-`rfft` and `rfftn`. Both have rounded complex outputs, as the Fourier kernel
+`rfft` and `rfftn`: `rfft_ratio`, `rfft_i64`, `rfftn_ratio` and `rfftn_i64`.
+Both families have rounded complex outputs, as the Fourier kernel
 uses sine and cosine. They return `rm_spectralcore_c64` values, not exact
 fractions. No enabled function in the list has an exact fraction result.
 The caller supplies a separate `double *work` and `size_t work_len` before

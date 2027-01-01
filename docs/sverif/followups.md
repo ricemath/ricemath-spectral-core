@@ -170,3 +170,18 @@ input. `go test -race -count=1 -timeout 60s ./cgo` passes in 2.373 seconds.
 `golangci-lint run ./cgo/...` reported two G204 errors and one prealloc error
 before this repair. It now reports `0 issues.` with the same configuration.
 The Go format check also passes. The whole gate remains for merge tests.
+
+## Retained language coverage review repair
+
+Repaired: the language coverage check rejected the obsolete Python `*_u`
+exception. The merged binding sources contain the measured forms, so the
+exception is removed. The checker still rejects unused exceptions.
+`tests/language_coverage.rs::the_check_exits_0_and_names_the_counts` failed
+before this repair. The assertion now includes stderr so it names a failed
+coverage check.
+
+The C page audit also failed because `rfftn_ratio` was absent from the page.
+`docs/c-api.md` now names both N-d number forms in its number-type section.
+`tests/user_pages.rs::binding_pages_cover_functions_and_error_maps` proves
+that the C page lists these exports. Neither repair changes a numeric limit,
+a fixture, a lint exception or an owner-deferred finding.

@@ -4,3 +4,4 @@ Repair the implementation and evidence within the allowed scope.
 Run focused tests with mw-test; leave the whole gate to merge tests as required.
 The language coverage regression fails (3 pass, 1 fail). Its assertion hides stderr; inspect the checker directly, retain strict coverage, and verify the existing fixed-command Go replay.
 Removed the obsolete Python *_u coverage exception; the coverage test now passes. The verification suite passes all 74 tests. The page audit reveals an additional C documentation gap for the merged ratio exports; update that inventory next.
+The retained Go lint check exits 0 with 0 issues. Added the missing C N-d number-form names after the page test failed; rerun the 90 focused Rust checks. All seven Node audit tests pass.
