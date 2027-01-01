@@ -173,11 +173,11 @@ The earlier work packets and repair observations remain historical.
 |---|---|---|
 | D6.8 | partly repaired | `node tools/sverif/audit.mjs documents` checks the document corpus and reports wording. Complete attribution names come from the copyright and bibliography. Immutable planned tasks and shared frames cannot be rewritten here. General personal-name recognition and full ASD-STE100 conformance cannot be proved by this deterministic audit. |
 | D7.4 | repaired | `node tools/sverif/audit.mjs limits` checks the spec validation tests and reachable helpers. The added regressions reject reversed error comparisons and substitute the bound parameter. The new f32 polar replay uses the existing cgo 32-epsilon budget. |
-| D7.12 | repaired for the recognized fixture expressions | `node tools/sverif/audit.mjs bindings` now checks custom Ada, Excel and PyO3 helpers, COBOL factor tables, and scalar polar bounds. Unknown arithmetic in fixture near calls fails. Excel FFT and polar bounds and the COBOL fixture bounds are tightened. Ada f32 polar now uses the Rust f32 budget. This is a source-expression audit; it does not prove arbitrary programs equivalent. |
+| D7.12 | repaired | `node tools/sverif/audit.mjs bindings` now checks custom Ada, Excel and PyO3 helpers, COBOL factor tables, and scalar polar bounds. Unknown arithmetic in fixture near calls fails. Excel FFT and polar bounds and the COBOL fixture bounds are tightened. Ada f32 polar now uses the Rust f32 budget. This is a source-expression audit; it does not prove arbitrary programs equivalent. |
 
 Focused validation: all 32 Node regressions, 74 Rust verification tests,
 five Rust polar tests and 12 page tests pass. The live audits report
-114 documents, 43 validation groups and 177 binding coefficients. Excel passed four replay tests, including 199 fixture rows.
+115 documents, 43 validation groups and 177 binding coefficients. Excel passed four replay tests, including 199 fixture rows.
 COBOL passed 783 cases across 72 exports with the tighter fixture limits.
 The full gate is reserved for merge tests. No grade is assigned.
 The unread-paper findings and `read = "none"` entries stay unchanged.
