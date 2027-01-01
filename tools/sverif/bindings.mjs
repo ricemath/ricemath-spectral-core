@@ -104,7 +104,7 @@ export function corpusReplayAudit(root, specEntries) {
   for (const path of paths) {
     const source = readFileSync(resolve(root, path), 'utf8');
     const result = replayFaults(source, factors);
-    const go = path.endsWith('.go') ? goReplayFaults(source, factors) : { count: 0, faults: [] };
+    const go = path.endsWith('.go') ? goReplayFaults(source, factors, path === 'go/fourier_test.go') : { count: 0, faults: [] };
     result.count += go.count;
     result.faults.push(...go.faults);
     count += result.count;
@@ -115,14 +115,16 @@ export function corpusReplayAudit(root, specEntries) {
 
 // The native Go port uses scaleTolerance rather than the near convention.
 // Locate its fixture family within the same call, not in a nearby test title.
-export function goReplayFaults(source, factors = fixtureFactors) {
+export function goReplayFaults(source, factors = fixtureFactors, fourier = false) {
   const faults = [];
   let count = 0;
   for (const match of source.matchAll(/\b(?:replay|replayFloats)(?:\[T\])?\s*\(/g)) {
     const { args } = argumentsOf(source, match.index + match[0].length - 1);
     const familyArg = args.find((arg) => /^"[a-z_]+"$/.test(arg));
     if (!familyArg) continue;
-    const family = familyOf(familyArg);
+    let family = familyOf(familyArg);
+    if (fourier && family === 'dft_direct') family = 'fft';
+    if (fourier && family === 'dft_direct_u') family = 'fft_u';
     const tolerance = args.find((arg) => /scaleTolerance\[T\]/.test(arg));
     if (!tolerance) continue;
     const factor = tolerance.match(/scaleTolerance\[T\]\(t,\s*([^)]*)\)/)?.[1];

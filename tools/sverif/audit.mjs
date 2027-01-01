@@ -124,7 +124,7 @@ export function documentPaths(root, folder = '') {
     if (entry.name.startsWith('.') || ['target', 'node_modules', 'vendor', 'generated', '__pycache__'].includes(entry.name)) continue;
     const path = folder ? `${folder}/${entry.name}` : entry.name;
     if (entry.isDirectory()) paths.push(...documentPaths(root, path));
-    else if (entry.isFile() && entry.name.endsWith('.md')) paths.push(path);
+    else if (entry.isFile() && (/\.(?:md|rst)$/.test(entry.name) || (path.startsWith('docs/') && entry.name.endsWith('.txt')))) paths.push(path);
   }
   return paths;
 }
@@ -196,6 +196,7 @@ export function bindingAudit(root) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const mode = process.argv[2];
+  if (!['documents', 'bindings', 'limits'].includes(mode)) throw new Error('expected documents, bindings or limits');
   const result = mode === 'documents' ? documentAudit(process.cwd())
     : mode === 'bindings' ? bindingAudit(process.cwd()) : limitAudit(process.cwd());
   if (result.faults.length) {
