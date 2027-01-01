@@ -107,3 +107,12 @@ test('D7.12 never discards a multiplier in the fixture scale', () => {
   assert.ok(bindingFaults('near(sc.fft(x), want, 16, 100 * row.scale, "fft")').length);
   assert.ok(bindingFaults('near(sc.fft(x), want, unknown(), row.scale, "fft")').length);
 });
+
+test('D7.12 compares Ada fixture limits in their named replay procedure', () => {
+  assert.ok(bindingFaults('procedure Test_Dft_Replay is begin R.Scale_Limit (16.0, scale); end Test_Dft_Replay;').length);
+  assert.equal(bindingFaults('procedure Test_Dft_Replay is begin R.Scale_Limit (8.0, scale); end Test_Dft_Replay;').length, 0);
+});
+
+test('D7.12 checks COBOL factors and requires the generated row scale', () => {
+  assert.ok(bindingFaults('factor = {"dft_direct": 32}\nlimit = factor * eps * scale').length);
+});
