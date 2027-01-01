@@ -30,7 +30,9 @@ def ada_heads(text: str) -> set[str]:
     return heads
 
 
-def uncertainty_deferrals(text: str, names: set[str], declarations: set[str]) -> tuple[set[str], list[str]]:
+def uncertainty_deferrals(
+    text: str, names: set[str], declarations: set[str],
+) -> tuple[set[str], list[str]]:
     """Accept only absent uncertainty forms whose plain function is declared in Ada."""
     title = "## Forms with uncertainty that are not in this language yet\n"
     if title not in text:
