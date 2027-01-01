@@ -1,0 +1,32 @@
+namespace ricemath_spectral_core
+
+test "zero" {
+    assert Complex.zero() == Complex.new(0.0, 0.0)
+    assert Complex_f32.zero() == Complex_f32.new(0.0, 0.0)
+}
+
+test "add sub f64" {
+    let a = Complex.new(1.0, 2.0)
+    let b = Complex.new(3.0, -4.0)
+    assert a.add(b) == Complex.new(4.0, -2.0)
+    assert a.sub(b) == Complex.new(-2.0, 6.0)
+}
+
+test "mul f64" {
+    let a = Complex.new(1.0, 2.0)
+    let b = Complex.new(3.0, 4.0)
+    assert a.mul(b) == Complex.new(-5.0, 10.0)
+}
+
+test "i squared" {
+    let i = Complex.new(0.0, 1.0)
+    assert i.mul(i) == Complex.new(-1.0, 0.0)
+}
+
+test "f32 ops" {
+    let a = Complex_f32.new(1.0, 2.0)
+    let b = Complex_f32.new(3.0, 4.0)
+    assert a.add(b) == Complex_f32.new(4.0, 6.0)
+    assert a.sub(b) == Complex_f32.new(-2.0, -2.0)
+    assert a.mul(b) == Complex_f32.new(-5.0, 10.0)
+}

@@ -1,0 +1,21 @@
+namespace ricemath_spectral_core
+
+test "invalid input text" {
+    let e = Error.InvalidInput { name: "x", reason: "must be finite" }
+    assert e.message() == "x: must be finite"
+}
+
+test "length text" {
+    let e = Error.Length { name: "buf", expected: 8, found: 3 }
+    assert e.message() == "buf: length 3, expected 8"
+}
+
+test "overflow text" {
+    let e = Error.Overflow { function: "f" }
+    assert e.message() == "f: the value does not fit"
+}
+
+test "equality" {
+    assert Error.Overflow { function: "f" } == Error.Overflow { function: "f" }
+    assert Error.Overflow { function: "f" } != Error.Overflow { function: "g" }
+}

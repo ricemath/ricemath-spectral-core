@@ -21,3 +21,6 @@ vb/**/obj/
 /docs/bibliography/works.bib
 /docs/pages/bibliography.md
 /docs/commit-msg.txt
+
+/blood/.blood/
+/blood/*/.blood/
