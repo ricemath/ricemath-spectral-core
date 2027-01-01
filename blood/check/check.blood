@@ -168,7 +168,7 @@ pub fn compare(text: str) -> Report {
                 seen.insert(key.clone())
                 if math_known(name) {
                     math_count += 1u64
-                    for byte in key.bytes() { digest = digest * 131u64 + byte.to_u64() }
+                    for j in 0u64..key.len() { digest = digest * 131u64 + key.byte(j).to_u64() }
                     digest = digest * 131u64 + 10u64
                 }
                 if !math_known(name) && !need.contains(key) {

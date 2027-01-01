@@ -110,7 +110,7 @@ priv fn reduction_scale(x: f64, n: i32) -> f64 {
     x * std.f64.from_bits((n + 1023).to_u64() << 52u64)
 }
 
-// Positive 24-bit chunks, one to three terms, e0 in [-24, 1000].
+// Positive 24-bit chunks, one to three terms, e0 in [-24, 16360].
 // prec selects one, two, two or three remainder components.
 priv fn rem_pio2_large(x: [f64], mut y: [f64], e0: i32, prec: i32) -> i32 {
     let x1p24 = std.f64.from_bits(0x4170000000000000u64)
