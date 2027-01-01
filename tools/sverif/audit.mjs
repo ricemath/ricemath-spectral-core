@@ -131,8 +131,12 @@ export function documentAudit(root) {
   const paths = documentPaths(root);
   if (!paths.length) throw new Error('document corpus is empty');
   const permitted = permittedNames(root);
-  const faults = paths.flatMap((path) => documentFaults(path, readFileSync(resolve(root, path), 'utf8'), permitted));
-  return { count: paths.length, faults };
+  const findings = paths.flatMap((path) => documentFaults(path, readFileSync(resolve(root, path), 'utf8'), permitted));
+  // The owner requires that a style check never blocks a write. Preserve all
+  // wording findings in the result, and keep forbidden names and paths fatal.
+  const wording = findings.filter((fault) => /: (?:split this|use simple words:)/.test(fault));
+  const faults = findings.filter((fault) => !wording.includes(fault));
+  return { count: paths.length, faults, wording };
 }
 
 export function limitAudit(root) {
@@ -197,5 +201,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exitCode = 1;
   } else {
     console.log(`${mode}: ${result.count} checked`);
+    if (result.wording?.length) console.log(result.wording.join('\n'));
   }
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { scalarFaults, documentFaults, bindingFaults } from '../../tools/sverif/audit.mjs';
+import { scalarFaults, documentFaults, bindingFaults, reachable } from '../../tools/sverif/audit.mjs';
 
 test('D7.4 resolves named, decimal, divided and epsilon thresholds', () => {
   for (const bound of ['0.000000001', '2.0 * 1e-12', '1e-10 / 2.0', 'LIMIT']) {
@@ -23,4 +23,19 @@ test('D6.8 checks wording and unpermitted names as well as paths', () => {
 test('D7.12 checks each family rather than only rFFT', () => {
   assert.ok(bindingFaults('near(sc.dftDirect(x), want, 16, scale, "dft");').length);
   assert.ok(bindingFaults('near(sc.walshHadamard(x), want, 64, scale, "walsh");').length);
+});
+
+test('D7.4 accepts exact, scalar and epsilon coefficients at the ceiling', () => {
+  assert.deepEqual(scalarFaults('assert!((a-b).abs() <= 0.0);', ['0: exact']), []);
+  assert.deepEqual(scalarFaults('const LIMIT: f64 = 1e-12; assert!((a-b).abs() <= LIMIT);', ['1e-12 absolute']), []);
+  assert.deepEqual(scalarFaults('assert!((a-b).abs() <= 16.0 * T::EPSILON);', ['16 epsilon absolute']), []);
+});
+
+test('D7.4 never treats an epsilon coefficient as an absolute limit', () => {
+  assert.ok(scalarFaults('assert!((a-b).abs() <= 16.0);', ['16 epsilon absolute']).length);
+});
+
+test('D7.4 helper arguments are checked at their calls', () => {
+  const source = 'fn close(a: f64, b: f64, tol: f64) { assert!((a-b).abs() <= tol); } fn proof() { close(a,b,2.0*1e-12); }';
+  assert.ok(scalarFaults(reachable(source, 'proof'), ['1e-12 absolute']).length);
 });
