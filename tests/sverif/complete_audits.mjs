@@ -125,3 +125,7 @@ test('D6.8 matches a complete attribution rather than allowed name fragments', (
 test('D7.12 rejects a widened scalar polar coefficient', () => {
   assert.ok(bindingFaults('if (Math.abs(got[i] - want[i]) > 1e-10 * (1 + Math.abs(want[i]))) fail("polar")').length);
 });
+
+test('D7.12 checks the Ada single-precision polar instantiation', () => {
+  assert.ok(bindingFaults('package F32 is new Tests (Float, "f32", 1.0E-4);').length);
+});
