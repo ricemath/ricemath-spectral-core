@@ -56,7 +56,7 @@ export function reachable(source, name) {
       for (const match of mask(body).matchAll(pattern)) {
         const { args } = argumentsOf(body, match.index + match[0].length - 1);
         const substitutions = (parameters.get(candidate) ?? []).flatMap((param, i) =>
-          /^(factor|tol|tolerance|limit)$/.test(param) && args[i] ? [[param, args[i]]] : []);
+          new RegExp(`\\b${param}\\b`).test(body) && args[i] ? [[param, args[i]]] : []);
         result += '\n' + visit(candidate, substitutions, new Set([...stack, current]));
       }
     }
@@ -80,6 +80,7 @@ export function specEntries(text) {
 // the test and its local helpers. A matching source anchor alone is insufficient.
 export function scalarFaults(body, limits) {
   const faults = [];
+  if (/\.abs\(\)\s*>/.test(mask(body))) faults.push('reversed error comparison');
   const names = declarations(mask(body));
   const ceilings = limits.flatMap((limit) => limit.split(';')).map((limit) => ({
     value: Number(limit.trim().match(new RegExp(`^${numberPattern}`, 'i'))?.[0] ?? 0),

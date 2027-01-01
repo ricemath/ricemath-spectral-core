@@ -51,14 +51,18 @@ export function replayFaults(source, factors = fixtureFactors) {
     const fortran = /^['"]/.test(args[0]);
     let factor = args[fortran ? 3 : 2].replace(/^\w+:\s*/, '');
     factor = expand(factor, declarations(source));
-    if (!/^[\d\s.eE+*/()_-]+$/.test(factor)) continue;
+
     const family = familyOf(args[0]) ?? familyOf(args.at(-1)) ?? familyOf(source.slice(Math.max(0, match.index - 250), match.index));
     if (!family) continue;
     const scale = args[fortran ? 4 : 3];
     // Numeric-scale examples are property checks. Their spec property limits
     // differ from the fixture's generated row-scale error rule.
     if (!/(?:\bscale\b|r\.scale|row\.scale|r\$scale)/i.test(scale ?? '')) continue;
-    const value = numeric(factor);
+    let value;
+    try {
+      const rowScale = scale.replace(/(?:r|row)\.scale|r\$scale|\bscale\b/gi, '1');
+      value = numeric(factor) * numeric(rowScale);
+    } catch (error) { faults.push(`${family}: unresolved fixture bound: ${error.message}`); continue; }
     // Some legacy helpers use f64 epsilon even on f32 results. Normalize that
     // coefficient to the tested width before comparing factors.
     const single = /f32|single|narrow\(|toFloatArray|float/i.test(args.join(' '));
@@ -73,6 +77,12 @@ export function replayFaults(source, factors = fixtureFactors) {
     count += 1;
     if (numeric(match[2]) > factors[family]) faults.push(`${family}: ${match[2]} exceeds ${factors[family]} epsilon`);
   }
+  for (const match of source.matchAll(/\bdft(U?)Variant\(\s*[^,]+,\s*([^,]+),\s*"([^"]+)"\)/g)) {
+    const family = familyOf(match[3]) + (match[1] ? '_u' : '');
+    count += 1;
+    if (numeric(match[2]) > factors[family]) faults.push(`${family}: variant exceeds ${factors[family]} epsilon`);
+  }
+  if (/1e-14\s*\*\s*\(1\s*\+\s*Math.max\(\.\.\.e.map/.test(source)) faults.push('polar uses a pooled component bound');
   return { count, faults };
 }
 

@@ -87,3 +87,23 @@ test('D6.8 reports long prose without hiding a forbidden name', () => {
   assert.ok(documentFaults('page.md', sentence).some((fault) => fault.includes('split this')));
   assert.ok(documentFaults('page.md', sentence + '\nWritten by Invented Person.').some((fault) => fault.includes('unpermitted')));
 });
+
+test('D7.4 rejects a reversed error comparison', () => {
+  assert.ok(scalarFaults('assert!((a-b).abs() >= 1e-12);', ['1e-12 absolute']).length);
+});
+
+test('D7.4 substitutes every helper threshold parameter', () => {
+  const source = 'fn compare(a: f64, b: f64, bound: f64) { assert!((a-b).abs() <= bound); } fn proof() { compare(a,b,1e-9); }';
+  assert.ok(scalarFaults(reachable(source, 'proof'), ['1e-12 absolute']).some((fault) => fault.includes('exceeds')));
+});
+
+test('D7.12 checks Excel variant coefficients and per-component polar limits', () => {
+  assert.ok(bindingFaults('dftVariant(fns.FFT, 32, "fft")').length);
+  assert.equal(bindingFaults('dftVariant(fns.FFT, 16, "fft")').length, 0);
+  assert.ok(bindingFaults('limit: (_row, e) => 1e-14 * (1 + Math.max(...e.map(Math.abs)))').length);
+});
+
+test('D7.12 never discards a multiplier in the fixture scale', () => {
+  assert.ok(bindingFaults('near(sc.fft(x), want, 16, 100 * row.scale, "fft")').length);
+  assert.ok(bindingFaults('near(sc.fft(x), want, unknown(), row.scale, "fft")').length);
+});
