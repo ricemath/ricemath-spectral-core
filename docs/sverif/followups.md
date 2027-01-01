@@ -87,60 +87,23 @@ and exits 0 after it. The cases and their error assertions are unchanged.
 
 ## Continued focused repair
 
-The original work packets above remain unchanged.
-The generator adds 12 N-d and 12 mixed-axis oracle points, with numpy checks
-for N-d. The raw wasm scripts check both widths, independent trig sums,
-plain value bits, zero spread and error sentinels. All 56 raw tests pass.
-The spec audit checks each validation entry, reason and source anchor.
-Its limits apply to the tested inputs. The three trig factors are compared.
+The original work packets above remain unchanged. The generator adds 12 N-d and 12 mixed-axis oracle points, with numpy checks for N-d. The raw wasm scripts check both widths, independent trig sums, plain value bits, zero spread and error sentinels. All 56 raw tests pass. The spec audit checks each validation entry, reason and source anchor. Its limits apply to the tested inputs. The three trig factors are compared.
 
-The raw NaN check failed before the `rfft_u` finite-input repair.
-`tests/fourier.rs::rfft_u_rejects_nonfinite_before_writing_variance` checks
-NaN and both infinities at every position in both widths. It checks the error
-argument and unchanged value and variance buffers. Number forms were regenerated.
+The raw NaN check failed before the `rfft_u` finite-input repair. `tests/fourier.rs::rfft_u_rejects_nonfinite_before_writing_variance` checks NaN and both infinities at every position in both widths. It checks the error argument and unchanged value and variance buffers. Number forms were regenerated.
 
-PyO3 now exposes all 23 transform and result families and their measured forms.
-Scratch queries and the ctypes iterator helper are outside these families.
-The Python replay repair keeps its cases, formulas, limits and error checks.
-It uses flat variance storage, typed real/complex bases and fixed error tuples.
-Pyright (11 errors), Vulture (two findings) and Refurb (four findings) failed
-before that repair and pass after it. Ruff and its format check also pass.
-`mw-test --full --manifest-path python/pyo3/Cargo.toml python/pyo3/tests/replay.rs`
-passes all four tests, including `all_families_replay_and_nonzero_uncertainties`.
-The local replay needs the Python shared-library directory in `LD_LIBRARY_PATH`.
+PyO3 now exposes all 23 transform and result families and their measured forms. Scratch queries and the ctypes iterator helper are outside these families. The Python replay repair keeps its cases, formulas, limits and error checks. It uses flat variance storage, typed real/complex bases and fixed error tuples. Pyright (11 errors), Vulture (two findings) and Refurb (four findings) failed before that repair and pass after it. Ruff and its format check also pass. `mw-test --full --manifest-path python/pyo3/Cargo.toml python/pyo3/tests/replay.rs` passes all four tests, including `all_families_replay_and_nonzero_uncertainties`. The local replay needs the Python shared-library directory in `LD_LIBRARY_PATH`.
 
 ## Scalar and binding audit continuation
 
-The work packets above remain unchanged. No grade is assigned.
-The D5.7 repair record now names both raw wasm test scripts.
-The record test failed before that proof reference was added.
+The work packets above remain unchanged. No grade is assigned. The D5.7 repair record now names both raw wasm test scripts. The record test failed before that proof reference was added.
 
-D7.12: three counterexamples are repaired. The cgo rFFT fixture replay
-used 32 epsilon while the Rust value replay allows 16 epsilon.
-The cgo polar replay used 64 epsilon. For f64 that exceeds 1e-14.
-It now uses 32 epsilon. PyO3 polar used the largest expected component
-to set every component limit. It now checks each component separately.
-`tests/sverif.rs::binding_limit_counterexamples_stay_repaired` rejects
-all three previous expressions through `tools/sverif/audit.mjs bindings`.
-`tests/sverif/audits.mjs` checks widened limits and local helper traversal.
+D7.12: three counterexamples are repaired. The cgo rFFT fixture replay used 32 epsilon while the Rust value replay allows 16 epsilon. The cgo polar replay used 64 epsilon. For f64 that exceeds 1e-14. It now uses 32 epsilon. PyO3 polar used the largest expected component to set every component limit. It now checks each component separately. `tests/sverif.rs::binding_limit_counterexamples_stay_repaired` rejects all three previous expressions through `tools/sverif/audit.mjs bindings`. `tests/sverif/audits.mjs` checks widened limits and local helper traversal.
 
-D7.4: the audit now visits 42 validation test groups and their local helpers.
-It checks scalar scientific literals and simple numeric multipliers.
-It retains the required reason fields and existing source anchors.
-It does not prove arbitrary scale expressions or resolve every variable.
-The full symbolic comparison remains open.
+D7.4: the audit now visits 42 validation test groups and their local helpers. It checks scalar scientific literals and simple numeric multipliers. It retains the required reason fields and existing source anchors. It does not prove arbitrary scale expressions or resolve every variable. The full symbolic comparison remains open.
 
-D6.8: `tests/user_pages.rs::document_corpus_has_no_machine_paths_or_branches`
-visits the repository Markdown corpus, including new files.
-It checks machine paths and development branch patterns.
-It does not prove sentence simplicity or the permitted-person rule.
-Those parts of the corpus audit remain open.
-D7.12 still needs the complete all-family binding expression comparison.
-The unread-paper findings retain "nobody read the paper here".
-The merge tests own the full gate result.
+D6.8: `tests/user_pages.rs::document_corpus_has_no_machine_paths_or_branches` visits the repository Markdown corpus, including new files. It checks machine paths and development branch patterns. It does not prove sentence simplicity or the permitted-person rule. Those parts of the corpus audit remain open. D7.12 still needs the complete all-family binding expression comparison. The unread-paper findings retain "nobody read the paper here". The merge tests own the full gate result.
 
-Earlier focused validation passed: 74 verification tests, 12 page tests, seven Node audit tests, 12 Fourier tests, four polar tests, 22 C export tests and four PyO3 replay tests.
-The cgo fixture comparison passed for both widths. Python Ruff, format, Pyright, Vulture, Refurb and bibliography checks passed.
+Earlier focused validation passed: 74 verification tests, 12 page tests, seven Node audit tests, 12 Fourier tests, four polar tests, 22 C export tests and four PyO3 replay tests. The cgo fixture comparison passed for both widths. Python Ruff, format, Pyright, Vulture, Refurb and bibliography checks passed.
 
 ## Owner decision: findings left to the next task
 
