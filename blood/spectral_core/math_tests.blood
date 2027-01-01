@@ -51,3 +51,16 @@ test "reduction boundaries and exceptional entry paths" {
         assert r.1 != r.1
     }
 }
+
+ test "scalar signed zeros and exact identities" {
+    assert atan(-0.0).to_bits() == 0x8000000000000000u64
+    assert atanf(-0.0f32).to_bits() == 0x80000000u32
+    assert atan2(-0.0, 0.0).to_bits() == 0x8000000000000000u64
+    assert atan2f(-0.0f32, 0.0f32).to_bits() == 0x80000000u32
+    assert exp(0.0) == 1.0
+    assert expf(0.0f32) == 1.0f32
+    assert hypot(3.0, 4.0) == 5.0
+    assert hypotf(3.0f32, 4.0f32) == 5.0f32
+    assert log(1.0).to_bits() == 0u64
+    assert logf(1.0f32).to_bits() == 0u32
+}
