@@ -1,0 +1,38 @@
+namespace check
+
+test "eval add f64" {
+    let a = Vec.new<str>()
+    a.push("3ff0000000000000,4000000000000000")
+    a.push("4008000000000000,c010000000000000")
+    assert eval("Complex.add", a)? == "4010000000000000,c000000000000000"
+}
+
+test "eval error text" {
+    let a = Vec.new<str>()
+    a.push("Overflow")
+    a.push("f")
+    assert eval("Error.message", a)? == "f: the value does not fit"
+}
+
+test "known names" {
+    assert known("Complex.mul")
+    assert !known("Complex.nope")
+}
+
+test "empty table misses every case" {
+    let r = compare("")
+    assert r.compared == 0u64
+    assert r.problems.len() == required().len()
+}
+
+test "unknown function and repeated row are problems" {
+    let r = compare("Complex.nope\t1\t2\nComplex.zero\t0000000000000000,0000000000000000\nComplex.zero\t0000000000000000,0000000000000000\n")
+    assert r.compared == 1u64
+    // 1 unknown, 1 repeated, and every other case missing.
+    assert r.problems.len() == required().len() + 1u64
+}
+
+test "changed result bit is a problem" {
+    let r = compare("Complex.zero\t0000000000000000,0000000000000001\n")
+    assert r.compared == 0u64
+}

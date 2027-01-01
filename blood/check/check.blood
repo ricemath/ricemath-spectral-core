@@ -164,8 +164,8 @@ pub fn compare(text: str) -> Report {
                 if !need.contains(key) {
                     problems.push("line ${n}: case not expected for ${name}")
                 }
-                let got = try { eval(name, inputs)? } catch { _ => "" }
-                if got == "" {
+                let got = try { eval(name, inputs)? } catch { std.Malformed { .. } => "<unreadable>" }
+                if got == "<unreadable>" {
                     problems.push("line ${n}: ${name} cannot read its inputs")
                 } else if got != f[last] {
                     problems.push("line ${n}: ${name} differs: table ${f[last]}, Blood ${got}")
@@ -182,7 +182,7 @@ pub fn compare(text: str) -> Report {
 }
 
 /// Read the table (the first argument, or standard input), compare it and print the outcome.
-pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+pub fn main() fails { std.sys.IoError, std.Malformed } {
     provide { std.sys.Host } {
         let a = std.os.args()
         let text = if a.len() > 0u64 {
