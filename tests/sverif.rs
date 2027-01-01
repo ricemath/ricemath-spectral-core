@@ -3769,7 +3769,6 @@ fn open_findings_have_proof_or_a_specific_remaining_limit() {
             assert!(fields[3].contains('`'), "{id}: missing proof reference");
         }
     }
-
 }
 
 // D5.8: the raw wasm and native replays use the same independent tensor sums and limits.
@@ -3879,7 +3878,9 @@ fn report_grade_matches_the_open_findings() {
     let followups = std::fs::read_to_string(root.join("docs/sverif/followups.md")).unwrap();
     let mut lowest = 'A';
     let mut findings = 0;
-    for heading in report.lines().filter(|line| line.starts_with("### F") && line.as_bytes().get(5).is_some_and(u8::is_ascii_digit)) {
+    for heading in report.lines().filter(|line| {
+        line.starts_with("### F") && line.as_bytes().get(5).is_some_and(u8::is_ascii_digit)
+    }) {
         let id = heading.split_whitespace().nth(1).unwrap();
         let state = if let Some((_, rest)) = heading.split_once("(open; grade ") {
             lowest = lowest.max(rest.chars().next().unwrap());

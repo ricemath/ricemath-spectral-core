@@ -1,0 +1,1 @@
+- Recheck the verification findings with focused tests. Keep grade B for the open API, citation and wording limits. Record current evidence and the final grade footer.
