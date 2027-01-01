@@ -183,7 +183,7 @@ disp(out.')
 | `direction` | integer code | none | 0 forward, 1 inverse | As in the meaning: 0 forward, 1 inverse. |
 | `norm` | integer code | none | 0 backward, 1 ortho, 2 forward | As in the meaning: 0 backward, 1 ortho, 2 forward. |
 
-**Result:** out: struct with the C names of the results, with these fields. `out`: column vector, or struct re, im, covariance. `variance`: column vector, or struct re, im, covariance. In the C core: `out` has the same bits as the result of <<cut 132 chars by kit>>
+**Result:** out: struct with the C names of the results, with these fields; `out`: column vector, or struct re, im, covariance; `variance`: column vector, or struct re, im, covariance. In the C core: `out` has the same bits as the result of <<cut 132 chars by kit>>
 
 **Errors:**
 

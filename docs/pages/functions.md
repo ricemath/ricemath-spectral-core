@@ -23,7 +23,7 @@ This library finds the frequencies that are hidden in a list of numbers, for exa
 - Physicists and chemists put error bars on a measured spectrum with the `_u` functions, such as [fft_u](#fft_u).
 - Signal and image engineers use the cosine transform ([real_transform](#real_transform)), the basis of many image and audio codecs.
 - Analysts of detector images use [transform_axes](#transform_axes). The rustdoc of that function gives a jet image with the axes phi and eta as its example.
-- Embedded developers need a transform with no heap memory: the library is <abbr title="Rust code that does not use the standard library. it can run on a small chip with no operating system">no_std</abbr> and allocates nothing.
+- Embedded developers need a transform with no heap memory: the library is <abbr title="Rust code that does not use the standard library; it can run on a small chip with no operating system">no_std</abbr> and allocates nothing.
 
 **Main topics:**
 
@@ -50,7 +50,7 @@ rfft(&x, Norm::Backward, &mut out, &mut scratch)?;
 ## Words to know
 
 - **[Sample](https://en.wikipedia.org/wiki/Sampling_(signal_processing))**: one measured value of a [signal](https://en.wikipedia.org/wiki/Signal_(electrical_engineering)) at one time or place. A transform takes `N` samples.
-- **Bin**: the slot of one frequency in the result. Bin `k` of `N` samples belongs to the frequency `k / (N × spacing)` for the lower half of the bins. the upper half has negative frequencies. See [fftfreq](#fftfreq).
+- **Bin**: the slot of one frequency in the result. Bin `k` of `N` samples belongs to the frequency `k / (N × spacing)` for the lower half of the bins; the upper half has negative frequencies. See [fftfreq](#fftfreq).
 - **[Spectrum](https://en.wikipedia.org/wiki/Frequency_spectrum)**: all the bins together. It shows how much of each frequency the signal has.
 - **[Complex number](https://en.wikipedia.org/wiki/Complex_number)**: a number `re + i im` with a real part and an imaginary part. The type `Complex` holds the two parts.
 - **[Amplitude](https://en.wikipedia.org/wiki/Amplitude) and [phase](https://en.wikipedia.org/wiki/Phase_(waves))**: the size and the angle of a complex result. [polar](#polar) gives them.

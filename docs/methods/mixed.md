@@ -8,7 +8,7 @@ Calculates the scratch length: `max over axes with a kind other than None of (4 
 
 Calculates a different transform on each axis of a C-order array.
 
-Steps: a Fourier axis uses `fft` with `norm` and the length of the axis. a real axis uses `real_transform` on the real and on the imaginary part one by one. `None` leaves the axis as it is. The axes go one after the other, one line at a tim <<cut 207 chars by kit>>
+Steps: a Fourier axis uses `fft` with `norm` and the length of the axis; a real axis uses `real_transform` on the real and on the imaginary part one by one; `None` leaves the axis as it is. The axes go one after the other, one line at a tim <<cut 207 chars by kit>>
 
 ## fft_batch_scratch_len
 
@@ -16,6 +16,6 @@ Calculates `max over rows of fft_scratch_len(row length)`, with 0 for an empty r
 
 ## fft_batch
 
-Row `i` is `x[offsets[i]..offsets[i + 1]]`. The code runs `fft` on each row alone, with the length of the row for `norm`. An empty row gives an empty row. Errors: offsets that do not start at 0, fall, or do not end at the length of `x`. non <<cut 81 chars by kit>>
+Row `i` is `x[offsets[i]..offsets[i + 1]]`. The code runs `fft` on each row alone, with the length of the row for `norm`. An empty row gives an empty row. Errors: offsets that do not start at 0, fall, or do not end at the length of `x`; non <<cut 81 chars by kit>>
 
 KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 243 bytes)

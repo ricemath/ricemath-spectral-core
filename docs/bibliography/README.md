@@ -4,8 +4,8 @@ Every public function shows its source and its method. A gap stays visible until
 
 ## Files
 
-- `works.toml`: one table for each work, such as `[brent1973]` (first author and year). Keys: `kind` (paper, book, standard, report, dataset, web, code), `authors`, `title`, `year`. when they exist `container`, `volume`, `issue`, `pages`, ` <<cut 154 chars by kit>>
-- `functions.toml`: one table for each public function, `["name"]` or `["Type::method"]`. `["Type::*"]` covers the plain accessors of a type. Keys: `kind`, `method` = `docs/methods/<module>.md#<heading>`, `refs` = list of `{work, locator, r <<cut 25 chars by kit>>
+- `works.toml`: one table for each work, such as `[brent1973]` (first author and year). Keys: `kind` (paper, book, standard, report, dataset, web, code), `authors`, `title`, `year`; when they exist `container`, `volume`, `issue`, `pages`, ` <<cut 154 chars by kit>>
+- `functions.toml`: one table for each public function, `["name"]` or `["Type::method"]`; `["Type::*"]` covers the plain accessors of a type. Keys: `kind`, `method` = `docs/methods/<module>.md#<heading>`, `refs` = list of `{work, locator, r <<cut 25 chars by kit>>
   - `read` is `direct`, `via` (then `via` is the key of the work that was read) or `none`.
   - `role` is formula, algorithm, constants, range or see-also.
   - `kind` is published, textbook, derived, definition, algorithm, constants, or same-as (a bulk, `_u`, `_into` or typed form; `of` = the plain function; no refs).
@@ -16,7 +16,7 @@ Every public function shows its source and its method. A gap stays visible until
 
 ## Complete
 
-A function is complete when it is: definition or derived, with the definition or a full derivation in its method section. or another kind with one ref that has a locator and `read` direct or via. or same-as a complete function. Fitted coeff <<cut 97 chars by kit>>
+A function is complete when it is: definition or derived, with the definition or a full derivation in its method section; or another kind with one ref that has a locator and `read` direct or via; or same-as a complete function. Fitted coeff <<cut 97 chars by kit>>
 
 ## Rules for sources
 
