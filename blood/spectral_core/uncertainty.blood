@@ -1,0 +1,29 @@
+// Not ported: polar: needs atan2 (the phase is `value.im.atan2(value.re)`), and the math task marks atan2 as Not ported in math_atan2.blood.
+// Not ported: polar_f32: needs atan2f, and the math task marks atan2f as Not ported in math_atan2f.blood.
+namespace ricemath_spectral_core
+
+/// The variances of the two parts of a complex value, and their covariance, f64.
+@derive(Copy, Eq, Show)
+pub struct ComplexVariance { re: f64, im: f64, covariance: f64 }
+
+/// The variances of the two parts of a complex value, and their covariance, f32.
+@derive(Copy, Eq, Show)
+pub struct ComplexVariance_f32 { re: f32, im: f32, covariance: f32 }
+
+/// No uncertainty.
+pub fn ComplexVariance.zero() -> ComplexVariance {
+    ComplexVariance { re: 0.0, im: 0.0, covariance: 0.0 }
+}
+
+/// No uncertainty, f32.
+pub fn ComplexVariance_f32.zero() -> ComplexVariance_f32 {
+    ComplexVariance_f32 { re: 0.0, im: 0.0, covariance: 0.0 }
+}
+
+/// Amplitude and phase with their standard uncertainties, f64.
+@derive(Copy, Eq, Show)
+pub struct Polar { amplitude: f64, amplitude_std_dev: f64, phase: f64, phase_std_dev: f64 }
+
+/// Amplitude and phase with their standard uncertainties, f32.
+@derive(Copy, Eq, Show)
+pub struct Polar_f32 { amplitude: f32, amplitude_std_dev: f32, phase: f32, phase_std_dev: f32 }

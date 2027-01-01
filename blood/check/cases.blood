@@ -88,5 +88,7 @@ pub fn required() -> Vec<str> {
     v.push("Error.message\tOverflow\tf")
     v.push("Error.message\tOverflow\tfft_scratch_len")
     v.push("Error.message\tOverflow\trfft")
+    v.push("ComplexVariance.zero")
+    v.push("ComplexVariance_f32.zero")
     v
 }

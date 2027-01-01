@@ -68,7 +68,8 @@ pub fn known(name: str) -> bool {
     name == "Complex.zero" || name == "Complex_f32.zero" || name == "Complex.new"
         || name == "Complex_f32.new" || name == "Complex.add" || name == "Complex.sub"
         || name == "Complex.mul" || name == "Complex_f32.add" || name == "Complex_f32.sub"
-        || name == "Complex_f32.mul" || name == "Error.message" || math_known(name)
+        || name == "Complex_f32.mul" || name == "Error.message" || name == "ComplexVariance.zero"
+        || name == "ComplexVariance_f32.zero" || math_known(name)
 }
 
 priv fn error_text(a: Vec<str>) -> str fails { std.Malformed } {
@@ -127,6 +128,14 @@ pub fn eval(name: str, a: Vec<str>) -> str fails { std.Malformed } {
     } else if name == "Complex_f32.mul" {
         want(a, 2u64)?
         text_c32(ricemath_spectral_core.Complex_f32.mul(parse_c32(a[0])?, parse_c32(a[1])?))
+    } else if name == "ComplexVariance.zero" {
+        want(a, 0u64)?
+        let z = ricemath_spectral_core.ComplexVariance.zero()
+        "${text_f64(z.re)},${text_f64(z.im)},${text_f64(z.covariance)}"
+    } else if name == "ComplexVariance_f32.zero" {
+        want(a, 0u64)?
+        let z = ricemath_spectral_core.ComplexVariance_f32.zero()
+        "${text_f32(z.re)},${text_f32(z.im)},${text_f32(z.covariance)}"
     } else if name == "Error.message" {
         error_text(a)?
     } else {
