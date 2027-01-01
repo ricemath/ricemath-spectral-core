@@ -1,0 +1,60 @@
+// origin: FreeBSD /usr/src/lib/msun/src/e_log.c
+//
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//
+// Developed at SunSoft, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+// Port of locked libm 0.2.16; plain operations and constants retained.
+namespace ricemath_spectral_core
+priv const log_LN2_HI: f64 = 6.93147180369123816490e-01
+priv const log_LN2_LO: f64 = 1.90821492927058770002e-10
+priv const log_LG1: f64 = 6.666666666666735130e-01
+priv const log_LG2: f64 = 3.999999999940941908e-01
+priv const log_LG3: f64 = 2.857142874366239149e-01
+priv const log_LG4: f64 = 2.222219843214978396e-01
+priv const log_LG5: f64 = 1.818357216161805012e-01
+priv const log_LG6: f64 = 1.531383769920937332e-01
+priv const log_LG7: f64 = 1.479819860511658591e-01
+@overflow(wrap)
+priv fn log(input: f64) -> f64 {
+    let x = input
+    let x1p54 = std.f64.from_bits(0x4350000000000000) // 0x1p54 === 2 ^ 54
+    let ui = x.to_bits()
+    let hx: u32 = (ui >> 32u64).to_u32()
+    let k: i32 = 0
+    if (hx < 0x00100000) || ((hx >> 31) != 0) {
+        if ui << 1 == 0 {
+            return -1.0 / (x * x)
+        }
+        if hx >> 31 != 0 {
+            return (x - x) / 0.0
+        }
+        k -= 54
+        x *= x1p54
+        ui = x.to_bits()
+        hx = (ui >> 32u64).to_u32()
+    } else if hx >= 0x7ff00000 {
+        return x
+    } else if hx == 0x3ff00000 && ui << 32 == 0 {
+        return 0.0
+    }
+    hx += 0x3ff00000 - 0x3fe6a09e
+    k += ((hx >> 20u32).to_i32()) - 0x3ff
+    hx = (hx & 0x000fffff) + 0x3fe6a09e
+    ui = ((hx.to_u64()) << 32) | (ui & 0xffffffff)
+    x = std.f64.from_bits(ui)
+    let f: f64 = x - 1.0
+    let hfsq: f64 = 0.5 * f * f
+    let s: f64 = f / (2.0 + f)
+    let z: f64 = s * s
+    let w: f64 = z * z
+    let t1: f64 = w * (log_LG2 + w * (log_LG4 + w * log_LG6))
+    let t2: f64 = z * (log_LG1 + w * (log_LG3 + w * (log_LG5 + w * log_LG7)))
+    let r: f64 = t2 + t1
+    let dk: f64 = k.to_f64()
+    s * (hfsq + r) + dk * log_LN2_LO - hfsq + f + dk * log_LN2_HI
+}

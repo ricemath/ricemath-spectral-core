@@ -1,0 +1,1 @@
+| libm 0.2.16, src/math/{atan,atanf,atan2,atan2f,exp,expf,hypot,hypotf,log,logf,scalbn,generic/scalbn}.rs | MIT and retained Sun notices | Private Blood scalar ports and scaling helpers; source from the locked Cargo package |

@@ -1,0 +1,14 @@
+// Not ported: atan2: NaN payload selection differs for (y=0x7ff8000000000000, x=0x7ff8000000000123); libm=0x7ff8000000000123, Blood=0x7ff8000000000000.
+// origin: FreeBSD /usr/src/lib/msun/src/e_atan2.c
+//
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//
+// Developed at SunSoft, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+//
+// Port of locked libm 0.2.16; plain operations and constants retained.
+namespace ricemath_spectral_core

@@ -32,19 +32,30 @@ for p in root.rglob("*.blood"):
     if p.parent.name == "spectral_core" and p.name != "package.blood":
         if "_tests" not in p.name and "std.sys." in t:
             bad.append(f"{p}: std.sys. access")
-        m = re.search(r"\bstd\.(?:math|f64|float)\.(" + "|".join(banned) + r")\b", t)
+        m = re.search(r"\bstd\.(?:math|f64|f32|float)\.(" + "|".join(banned) + r")\b", t)
         if m:
             bad.append(f"{p}: standard math function {m[1]}")
 # The private ports retain their source notice and expose no library helper.
-for name in ("k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2_large", "rem_pio2", "rem_pio2f"):
+for name in ("k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2_large", "rem_pio2", "rem_pio2f", "atan", "atanf", "atan2", "atan2f", "exp", "expf", "hypot", "hypotf", "log", "logf"):
     p = root / "spectral_core" / f"math_{name}.blood"
     text = p.read_text()
-    if not re.search(r"\bpriv fn " + name + r"\(", text):
+    omitted = text.startswith(f"// Not ported: {name}:")
+    if omitted:
+        if name not in ("atan2", "atan2f") or not all(k in text.splitlines()[0] for k in ("y=0x", "x=0x", "libm=0x", "Blood=0x")):
+            bad.append(f"{p}: omission evidence is incomplete")
+        if re.search(r"\bfn\b", code(text)):
+            bad.append(f"{p}: omitted helper is still implemented")
+    if not omitted and not re.search(r"\bpriv fn " + name + r"\(", text):
         bad.append(f"{p}: private helper is absent")
+    if omitted:
+        uses = re.compile(r"\b" + name + r"\s*\(")
+        for other in root.rglob("*.blood"):
+            if uses.search(code(other.read_text())):
+                bad.append(f"{other}: uses omitted helper {name}")
     if re.search(r"\bpub\b", code(text)):
         bad.append(f"{p}: exported math item")
     head = text.split("namespace", 1)[0]
-    if "Copyright (C) 1993 by Sun Microsystems, Inc." not in head or "is preserved." not in head:
+    if name not in ("hypot", "hypotf") and ("Sun Microsystems, Inc." not in head or "is preserved." not in head):
         bad.append(f"{p}: source notice is absent")
 if "libm 0.2.16" not in Path("PROVENANCE.d/blood-reduction.libm.md").read_text():
     bad.append("Blood reduction provenance is absent")

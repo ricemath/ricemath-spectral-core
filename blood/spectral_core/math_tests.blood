@@ -51,3 +51,98 @@ test "reduction boundaries and exceptional entry paths" {
         assert r.1 != r.1
     }
 }
+
+ test "scalar signed zeros and exact identities" {
+    assert atan(-0.0).to_bits() == 0x8000000000000000u64
+    assert atanf(-0.0f32).to_bits() == 0x80000000u32
+    assert exp(0.0) == 1.0
+    assert expf(0.0f32) == 1.0f32
+    assert hypot(3.0, 4.0) == 5.0
+    assert hypotf(3.0f32, 4.0f32) == 5.0f32
+    assert log(1.0).to_bits() == 0u64
+    assert logf(1.0f32).to_bits() == 0u32
+}
+
+
+test "scalar domains and scaling extremes" {
+    let inf = std.f64.from_bits(0x7ff0000000000000u64)
+    let nan = std.f64.from_bits(0x7ff8000000000123u64)
+    let tiny = std.f64.from_bits(1u64)
+    let largest = std.f64.from_bits(0x7fefffffffffffffu64)
+    assert atan(tiny).to_bits() == 1u64
+    assert exp(inf) == inf
+    assert exp(-inf).to_bits() == 0u64
+    assert log(0.0) == -inf
+    assert log(-0.0) == -inf
+    assert log(inf) == inf
+    assert log(-tiny) != log(-tiny)
+    assert hypot(inf, nan) == inf
+    assert hypot(nan, inf) == inf
+    assert hypot(largest, 0.0) == largest
+    assert hypot(tiny, tiny).to_bits() == 1u64
+    assert hypot(-0.0, -0.0).to_bits() == 0u64
+    assert atan(nan).to_bits() == nan.to_bits()
+    assert exp(nan).to_bits() == nan.to_bits()
+    assert log(nan).to_bits() == nan.to_bits()
+    let inf32 = std.f32.from_bits(0x7f800000u32)
+    let nan32 = std.f32.from_bits(0x7fc00123u32)
+    let tiny32 = std.f32.from_bits(1u32)
+    let largest32 = std.f32.from_bits(0x7f7fffffu32)
+    assert atanf(tiny32).to_bits() == 1u32
+    assert expf(inf32) == inf32
+    assert expf(-inf32).to_bits() == 0u32
+    assert logf(0.0f32) == -inf32
+    assert logf(-0.0f32) == -inf32
+    assert logf(inf32) == inf32
+    assert logf(-tiny32) != logf(-tiny32)
+    assert hypotf(inf32, nan32) == inf32
+    assert hypotf(nan32, inf32) == inf32
+    assert hypotf(largest32, 0.0f32) == largest32
+    assert hypotf(tiny32, tiny32).to_bits() == 1u32
+    assert hypotf(-0.0f32, -0.0f32).to_bits() == 0u32
+    assert atanf(nan32).to_bits() == nan32.to_bits()
+    assert expf(nan32).to_bits() == nan32.to_bits()
+    assert logf(nan32).to_bits() == nan32.to_bits()
+}
+
+test "scalar threshold neighbors" {
+    for h in [0x44100000u64, 0x3fdc0000u64, 0x3e400000u64, 0x3ff30000u64,
+              0x3fe60000u64, 0x40038000u64, 0x00100000u64, 0x3fe6a09eu64,
+              0x3ff00000u64, 0x5fd00000u64, 0x23d00000u64] {
+        for b in [(h << 32u64) - 1u64, h << 32u64, (h << 32u64) + 1u64] {
+            let x = std.f64.from_bits(b)
+            assert atan(-x).to_bits() == (-atan(x)).to_bits()
+            assert log(x) == log(x)
+            assert hypot(x, x) >= x
+        }
+    }
+    for h in [0x4086232bu64, 0x3fd62e42u64, 0x3ff0a2b2u64, 0x3e300000u64] {
+        let x = std.f64.from_bits(h << 32u64)
+        assert exp(std.f64.from_bits((h << 32u64) - 1u64)) <= exp(x)
+        assert exp(x) <= exp(std.f64.from_bits((h << 32u64) + 1u64))
+    }
+    for b in [0x4c800000u32, 0x3ee00000u32, 0x39800000u32, 0x3f980000u32,
+              0x3f300000u32, 0x401c0000u32, 0x00800000u32, 0x3f3504f3u32,
+              0x3f800000u32, 0x5d800000u32, 0x21800000u32] {
+        for bits in [b - 1u32, b, b + 1u32] {
+            let x = std.f32.from_bits(bits)
+            assert atanf(-x).to_bits() == (-atanf(x)).to_bits()
+            assert logf(x) == logf(x)
+            assert hypotf(x, x) >= x
+        }
+    }
+    for b in [0x42aeac50u32, 0x42b17218u32, 0x42cff1b5u32, 0x3eb17218u32,
+              0x3f851592u32, 0x39000000u32] {
+        let x = std.f32.from_bits(b)
+        assert expf(std.f32.from_bits(b - 1u32)) <= expf(x)
+        assert expf(x) <= expf(std.f32.from_bits(b + 1u32))
+        assert expf(-std.f32.from_bits(b - 1u32)) >= expf(-x)
+        assert expf(-x) >= expf(-std.f32.from_bits(b + 1u32))
+    }
+    let over: f64 = 709.782712893383973096
+    let under: f64 = -745.13321910194110842
+    assert exp(over) < std.f64.from_bits(0x7ff0000000000000u64)
+    assert exp(std.f64.from_bits(over.to_bits() + 1u64)) == std.f64.from_bits(0x7ff0000000000000u64)
+    assert exp(under) > 0.0
+    assert exp(std.f64.from_bits(under.to_bits() + 1u64)) == 0.0
+}

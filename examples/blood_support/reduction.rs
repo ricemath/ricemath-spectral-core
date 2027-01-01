@@ -2,6 +2,7 @@
 use std::collections::BTreeSet;
 
 fn main() {
+    scalar_table();
     let mut seen = BTreeSet::new();
     let mut emit = |key: String, result: String| {
         if seen.insert(key.clone()) {
@@ -134,6 +135,77 @@ fn main() {
                 format!("rem_pio2f\t{b:08x}"),
                 format!("{n},{:016x}", y.to_bits()),
             );
+        }
+    }
+}
+
+
+// Deterministic full-exponent inputs, dense exp intervals, and branch neighbors.
+fn scalar_table() {
+    let mut seen = BTreeSet::new();
+    let mut emit = |key: String, value: String| {
+        if seen.insert(key.clone()) { println!("{key}\t{value}"); }
+    };
+    let mut a64 = vec![0u64, 1, 0x000fffffffffffff, 0x0010000000000000,
+        0x7fefffffffffffff, 0x7ff0000000000000, 0x7ff8000000000000,
+        0x7ff8000000000123, 0x7ff0000000000001];
+    for h in [0x44100000u64, 0x3fdc0000, 0x3e400000, 0x3ff30000, 0x3fe60000,
+        0x40038000, 0x4086232b, 0x3fd62e42, 0x3ff0a2b2, 0x3e300000,
+        0x5fd00000, 0x23d00000, 0x3fe6a09e, 0x3ff00000] {
+        for low in [0, 0xffffffff] {
+            for d in [-1i64, 0, 1] { a64.push(((h << 32) | low).wrapping_add_signed(d)); }
+        }
+    }
+    for x in [709.782712893383973096f64, 708.39641853226410622, 745.13321910194110842] {
+        for d in [-1i64, 0, 1] { a64.push(x.to_bits().wrapping_add_signed(d)); }
+    }
+    for i in 0..2048u64 {
+        a64.push(((i % 2047) << 52) | (i.wrapping_mul(0x9e3779b97f4a7c15) & 0xfffffffffffff));
+        a64.push((i as f64 * 1500.0 / 2048.0 - 750.0).to_bits());
+    }
+    let special64 = [0.0, -0.0, f64::from_bits(1), f64::MAX, f64::INFINITY,
+        f64::NEG_INFINITY, f64::from_bits(0x7ff8000000000123)];
+    for (i, b) in a64.iter().copied().enumerate() {
+        for b in [b, b | (1 << 63)] {
+            let x = f64::from_bits(b);
+            for (n, r) in [("atan", libm::atan(x)), ("exp", libm::exp(x)), ("log", libm::log(x))] {
+                emit(format!("{n}\t{b:016x}"), format!("{:016x}", r.to_bits()));
+            }
+            let y = f64::from_bits(a64[(i * 73 + 19) % a64.len()] ^ (1 << 63));
+            for y in special64.into_iter().take(if i < 100 { 7 } else { 0 }).chain([y, x, -x,
+                x * f64::from_bits(0x43f0000000000000), x * f64::from_bits(0x3bf0000000000000)]) {
+                for (n, r) in [("hypot", libm::hypot(x, y))] {
+                    emit(format!("{n}\t{b:016x}\t{:016x}", y.to_bits()), format!("{:016x}", r.to_bits()));
+                }
+            }
+        }
+    }
+    let mut a32 = vec![0u32, 1, 0x007fffff, 0x00800000, 0x7f7fffff,
+        0x7f800000, 0x7fc00000, 0x7fc00123, 0x7f800001];
+    for b in [0x4c800000u32, 0x3ee00000, 0x39800000, 0x3f980000, 0x3f300000,
+        0x401c0000, 0x42aeac50, 0x42b17218, 0x42cff1b5, 0x3eb17218,
+        0x3f851592, 0x39000000, 0x5d800000, 0x21800000, 0x3f3504f3, 0x3f800000] {
+        for d in [-1i32, 0, 1] { a32.push(b.wrapping_add_signed(d)); }
+    }
+    for i in 0..2048u32 {
+        a32.push(((i % 255) << 23) | (i.wrapping_mul(0x9e3779b9) & 0x7fffff));
+        a32.push((i as f32 * 210.0 / 2048.0 - 105.0).to_bits());
+    }
+    let special32 = [0.0f32, -0.0, f32::from_bits(1), f32::MAX, f32::INFINITY,
+        f32::NEG_INFINITY, f32::from_bits(0x7fc00123)];
+    for (i, b) in a32.iter().copied().enumerate() {
+        for b in [b, b | (1 << 31)] {
+            let x = f32::from_bits(b);
+            for (n, r) in [("atanf", libm::atanf(x)), ("expf", libm::expf(x)), ("logf", libm::logf(x))] {
+                emit(format!("{n}\t{b:08x}"), format!("{:08x}", r.to_bits()));
+            }
+            let y = f32::from_bits(a32[(i * 73 + 19) % a32.len()] ^ (1 << 31));
+            for y in special32.into_iter().take(if i < 100 { 7 } else { 0 }).chain([y, x, -x,
+                x * f32::from_bits(0x4c800000), x * f32::from_bits(0x32800000)]) {
+                for (n, r) in [("hypotf", libm::hypotf(x, y))] {
+                    emit(format!("{n}\t{b:08x}\t{:08x}", y.to_bits()), format!("{:08x}", r.to_bits()));
+                }
+            }
         }
     }
 }

@@ -1,0 +1,61 @@
+
+// Port of locked libm 0.2.16; plain operations and constants retained.
+namespace ricemath_spectral_core
+priv const hypot_SPLIT: f64 = 134217728.0 + 1.0 // 0x1p27 + 1 === (2 ^ 27) + 1
+priv fn hypot_sq(x: f64) -> (f64, f64) {
+    let xh: f64 = 0.0
+    let xl: f64 = 0.0
+    let xc: f64 = 0.0
+    xc = x * hypot_SPLIT
+    xh = x - xc + xc
+    xl = x - xh
+    let hi = x * x
+    let lo = xh * xh - hi + 2.0 * xh * xl + xl * xl
+    (hi, lo)
+}
+@overflow(wrap)
+priv fn hypot(input: f64, other: f64) -> f64 {
+    let x = input
+    let y = other
+    let x1p700 = std.f64.from_bits(0x6bb0000000000000) // 0x1p700 === 2 ^ 700
+    let x1p_700 = std.f64.from_bits(0x1430000000000000) // 0x1p-700 === 2 ^ -700
+    let uxi = x.to_bits()
+    let uyi = y.to_bits()
+    let uti = 0u64
+    let ex: i64 = 0
+    let ey: i64 = 0
+    let z: f64 = 0.0
+    uxi &= 0x7fffffffffffffffu64
+    uyi &= 0x7fffffffffffffffu64
+    if uxi < uyi {
+        uti = uxi
+        uxi = uyi
+        uyi = uti
+    }
+    ex = (uxi >> 52u64).to_i64()
+    ey = (uyi >> 52u64).to_i64()
+    x = std.f64.from_bits(uxi)
+    y = std.f64.from_bits(uyi)
+    if ey == 0x7ff {
+        return y
+    }
+    if ex == 0x7ff || uyi == 0 {
+        return x
+    }
+    if ex - ey > 64 {
+        return x + y
+    }
+    z = 1.0
+    if ex > 0x3ff + 510 {
+        z = x1p700
+        x *= x1p_700
+        y *= x1p_700
+    } else if ey < 0x3ff - 450 {
+        z = x1p_700
+        x *= x1p700
+        y *= x1p700
+    }
+    let (hx, lx) = hypot_sq(x)
+    let (hy, ly) = hypot_sq(y)
+    z * std.f64.sqrt(ly + lx + hy + hx)
+}

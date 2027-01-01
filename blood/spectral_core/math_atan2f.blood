@@ -1,0 +1,16 @@
+// Not ported: atan2f: NaN payload selection differs for (y=0x7fc00000, x=0x7fc00123); libm=0x7fc00123, Blood=0x7fc00000.
+// origin: FreeBSD /usr/src/lib/msun/src/e_atan2f.c
+//
+// Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
+//
+//
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+// Port of locked libm 0.2.16; plain operations and constants retained.
+namespace ricemath_spectral_core

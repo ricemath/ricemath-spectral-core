@@ -1,0 +1,98 @@
+// origin: FreeBSD /usr/src/lib/msun/src/e_exp.c
+//
+// ====================================================
+// Copyright (C) 2004 by Sun Microsystems, Inc. All rights reserved.
+//
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+// Port of locked libm 0.2.16; plain operations and constants retained.
+namespace ricemath_spectral_core
+priv const exp_HALF: [f64; 2] = [0.5, -0.5]
+priv const exp_LN2HI: f64 = 6.93147180369123816490e-01
+priv const exp_LN2LO: f64 = 1.90821492927058770002e-10
+priv const exp_INVLN2: f64 = 1.44269504088896338700e+00
+priv const exp_P1: f64 = 1.66666666666666019037e-01
+priv const exp_P2: f64 = -2.77777777770155933842e-03
+priv const exp_P3: f64 = 6.61375632143793436117e-05
+priv const exp_P4: f64 = -1.65339022054652515390e-06
+priv const exp_P5: f64 = 4.13813679705723846039e-08
+@overflow(wrap)
+priv fn exp(input: f64) -> f64 {
+    let x = input
+    let x1p1023 = std.f64.from_bits(0x7fe0000000000000) // 0x1p1023 === 2 ^ 1023
+    let hi: f64 = 0.0
+    let lo: f64 = 0.0
+    let c: f64 = 0.0
+    let xx: f64 = 0.0
+    let y: f64 = 0.0
+    let k: i32 = 0
+    let sign: i32 = 0
+    let hx: u32 = 0
+    hx = (x.to_bits() >> 32u64).to_u32()
+    sign = (hx >> 31u32).to_i32()
+    hx &= 0x7fffffff
+    if hx >= 0x4086232b {
+        if (x != x) {
+            return x
+        }
+        if x > 709.782712893383973096 {
+            x *= x1p1023
+            return x
+        }
+        if x < -708.39641853226410622 {
+            if x < -745.13321910194110842 {
+                return 0.0
+            }
+        }
+    }
+    if hx > 0x3fd62e42 {
+        if hx >= 0x3ff0a2b2 {
+            k = (exp_INVLN2 * x + exp_HALF[sign.to_u64()]).to_i32()
+        } else {
+            k = 1 - sign - sign
+        }
+        hi = x - k.to_f64() * exp_LN2HI
+        lo = k.to_f64() * exp_LN2LO
+        x = hi - lo
+    } else if hx > 0x3e300000 {
+        k = 0
+        hi = x
+        lo = 0.0
+    } else {
+        return 1.0 + x
+    }
+    xx = x * x
+    c = x - xx * (exp_P1 + xx * (exp_P2 + xx * (exp_P3 + xx * (exp_P4 + xx * exp_P5))))
+    y = 1.0 + (x * c / (2.0 - c) - lo + hi)
+    if k == 0 { y } else { scalar_scalbn(y, k) }
+}
+
+// Specialization of libm src/math/generic/scalbn.rs for f64.
+priv fn scalar_scalbn(value: f64, exponent: i32) -> f64 {
+    let x = value
+    let n = exponent
+    let max_scale = std.f64.from_bits(2046u64 << 52u64)
+    let min_scale = std.f64.from_bits(1u64 << 52u64)
+    let norm_scale = std.f64.from_bits(1076u64 << 52u64)
+    if n > 1023 {
+        x *= max_scale
+        n -= 1023
+        if n > 1023 {
+            x *= max_scale
+            n -= 1023
+            if n > 1023 { n = 1023 }
+        }
+    } else if n < -1022 {
+        let mul = min_scale * norm_scale
+        x *= mul
+        n += 969
+        if n < -1022 {
+            x *= mul
+            n += 969
+            if n < -1022 { n = -1022 }
+        }
+    }
+    x * std.f64.from_bits((1023 + n).to_u64() << 52u64)
+}
