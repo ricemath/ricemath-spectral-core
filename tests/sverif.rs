@@ -3879,7 +3879,7 @@ fn report_grade_matches_the_open_findings() {
     let followups = std::fs::read_to_string(root.join("docs/sverif/followups.md")).unwrap();
     let mut lowest = 'A';
     let mut findings = 0;
-    for heading in report.lines().filter(|line| line.starts_with("### F")) {
+    for heading in report.lines().filter(|line| line.starts_with("### F") && line.as_bytes().get(5).is_some_and(u8::is_ascii_digit)) {
         let id = heading.split_whitespace().nth(1).unwrap();
         let state = if let Some((_, rest)) = heading.split_once("(open; grade ") {
             lowest = lowest.max(rest.chars().next().unwrap());
