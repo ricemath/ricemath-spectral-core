@@ -10,29 +10,11 @@ use core::fmt::Write as _;
 use ricemath_spectral_core::{Complex, Error};
 use std::io::Write as _;
 
-const F64_CASES: [f64; 8] = [
-    1.0,
-    2.0,
-    -4.5,
-    0.1,
-    0.0,
-    -0.0,
-    f64::MAX,
-    f64::MIN_POSITIVE,
-];
+const F64_CASES: [f64; 8] = [1.0, 2.0, -4.5, 0.1, 0.0, -0.0, f64::MAX, f64::MIN_POSITIVE];
 
 const F64_EDGE: [f64; 5] = [f64::INFINITY, f64::NEG_INFINITY, f64::NAN, 5e-324, 1e308];
 
-const F32_CASES: [f32; 8] = [
-    1.0,
-    2.0,
-    -4.5,
-    0.1,
-    0.0,
-    -0.0,
-    f32::MAX,
-    f32::MIN_POSITIVE,
-];
+const F32_CASES: [f32; 8] = [1.0, 2.0, -4.5, 0.1, 0.0, -0.0, f32::MAX, f32::MIN_POSITIVE];
 
 const F32_EDGE: [f32; 5] = [f32::INFINITY, f32::NEG_INFINITY, f32::NAN, 1e-45, 3e38];
 
@@ -59,35 +41,63 @@ fn pairs64() -> Vec<(Complex<f64>, Complex<f64>)> {
 }
 
 fn pairs32() -> Vec<(Complex<f32>, Complex<f32>)> {
-    let mut v = Vec::new();
-    v.push((Complex::new(1.0, 2.0), Complex::new(3.0, -4.0)));
-    v.push((Complex::new(0.0, 1.0), Complex::new(0.0, 1.0)));
-    v.push((Complex::new(0.1, -0.2), Complex::new(0.3, 0.7)));
-    v.push((Complex::new(-0.0, 0.0), Complex::new(0.0, -0.0)));
-    v.push((Complex::new(f32::MAX, 1.0), Complex::new(2.0, 1.0)));
-    v.push((Complex::new(f32::INFINITY, 1.0), Complex::new(0.0, 1.0)));
-    v.push((Complex::new(f32::NAN, 1.0), Complex::new(1.0, 1.0)));
-    v.push((Complex::new(1e-45, 3e38), Complex::new(3e38, 1e-45)));
+    let v = vec![
+        (Complex::new(1.0, 2.0), Complex::new(3.0, -4.0)),
+        (Complex::new(0.0, 1.0), Complex::new(0.0, 1.0)),
+        (Complex::new(0.1, -0.2), Complex::new(0.3, 0.7)),
+        (Complex::new(-0.0, 0.0), Complex::new(0.0, -0.0)),
+        (Complex::new(f32::MAX, 1.0), Complex::new(2.0, 1.0)),
+        (Complex::new(f32::INFINITY, 1.0), Complex::new(0.0, 1.0)),
+        (Complex::new(f32::NAN, 1.0), Complex::new(1.0, 1.0)),
+        (Complex::new(1e-45, 3e38), Complex::new(3e38, 1e-45)),
+    ];
     v
 }
 
 fn errors() -> Vec<(String, Error)> {
     let mut v = Vec::new();
     let cases = [
-        Error::InvalidInput { name: "x", reason: "must be finite" },
-        Error::InvalidInput { name: "scale", reason: "must be positive" },
-        Error::InvalidInput { name: "n", reason: "" },
-        Error::Length { name: "buf", expected: 8, found: 3 },
-        Error::Length { name: "out", expected: 0, found: 18_446_744_073_709_551_615 },
-        Error::Length { name: "scratch", expected: 1024, found: 0 },
+        Error::InvalidInput {
+            name: "x",
+            reason: "must be finite",
+        },
+        Error::InvalidInput {
+            name: "scale",
+            reason: "must be positive",
+        },
+        Error::InvalidInput {
+            name: "n",
+            reason: "",
+        },
+        Error::Length {
+            name: "buf",
+            expected: 8,
+            found: 3,
+        },
+        Error::Length {
+            name: "out",
+            expected: 0,
+            found: 18_446_744_073_709_551_615,
+        },
+        Error::Length {
+            name: "scratch",
+            expected: 1024,
+            found: 0,
+        },
         Error::Overflow { function: "f" },
-        Error::Overflow { function: "fft_scratch_len" },
+        Error::Overflow {
+            function: "fft_scratch_len",
+        },
         Error::Overflow { function: "rfft" },
     ];
     for e in cases {
         let fields = match e {
             Error::InvalidInput { name, reason } => format!("InvalidInput\t{name}\t{reason}"),
-            Error::Length { name, expected, found } => {
+            Error::Length {
+                name,
+                expected,
+                found,
+            } => {
                 format!("Length\t{name}\t{expected}\t{found}")
             }
             Error::Overflow { function } => format!("Overflow\t{function}"),
@@ -105,12 +115,26 @@ fn main() -> Result<(), core::fmt::Error> {
     let f64s: Vec<f64> = F64_CASES.iter().chain(&F64_EDGE).copied().collect();
     let f32s: Vec<f32> = F32_CASES.iter().chain(&F32_EDGE).copied().collect();
     for w in f64s.windows(2) {
-        let c = Complex::new(w[0], w[1]);
-        writeln!(t, "Complex.new\t{:016x}\t{:016x}\t{}", w[0].to_bits(), w[1].to_bits(), c64(c))?;
+        let &[x, y] = w else { continue };
+        let c = Complex::new(x, y);
+        writeln!(
+            t,
+            "Complex.new\t{:016x}\t{:016x}\t{}",
+            x.to_bits(),
+            y.to_bits(),
+            c64(c)
+        )?;
     }
     for w in f32s.windows(2) {
-        let c = Complex::new(w[0], w[1]);
-        writeln!(t, "Complex_f32.new\t{:08x}\t{:08x}\t{}", w[0].to_bits(), w[1].to_bits(), c32(c))?;
+        let &[x, y] = w else { continue };
+        let c = Complex::new(x, y);
+        writeln!(
+            t,
+            "Complex_f32.new\t{:08x}\t{:08x}\t{}",
+            x.to_bits(),
+            y.to_bits(),
+            c32(c)
+        )?;
     }
     for (a, b) in pairs64() {
         writeln!(t, "Complex.add\t{}\t{}\t{}", c64(a), c64(b), c64(a + b))?;
@@ -127,5 +151,8 @@ fn main() -> Result<(), core::fmt::Error> {
         debug_assert!(e.source().is_none());
         writeln!(t, "Error.message\t{fields}\t{e}")?;
     }
-    std::io::stdout().lock().write_all(t.as_bytes()).map_err(|_| core::fmt::Error)
+    std::io::stdout()
+        .lock()
+        .write_all(t.as_bytes())
+        .map_err(|_| core::fmt::Error)
 }
