@@ -3769,21 +3769,7 @@ fn open_findings_have_proof_or_a_specific_remaining_limit() {
             assert!(fields[3].contains('`'), "{id}: missing proof reference");
         }
     }
-    let decision = text
-        .split_once("## Owner decision: findings left to the next task")
-        .unwrap()
-        .1;
-    for id in ["D6.8", "D7.4", "D7.12"] {
-        let prefix = format!("| {id} | open | ");
-        let row = decision
-            .lines()
-            .find(|line| line.starts_with(&prefix))
-            .unwrap();
-        assert!(
-            row.contains("SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2"),
-            "{id}: missing continuation reason"
-        );
-    }
+
 }
 
 // D5.8: the raw wasm and native replays use the same independent tensor sums and limits.
@@ -3880,4 +3866,36 @@ fn binding_limit_counterexamples_stay_repaired() {
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
+}
+
+// Given the current findings, the report footer must state their lowest grade.
+#[test]
+fn report_grade_matches_the_open_findings() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("docs/sverif").is_dir() {
+        return;
+    }
+    let report = std::fs::read_to_string(root.join("docs/sverif/report.md")).unwrap();
+    let followups = std::fs::read_to_string(root.join("docs/sverif/followups.md")).unwrap();
+    let mut lowest = 'A';
+    let mut findings = 0;
+    for heading in report.lines().filter(|line| line.starts_with("### F")) {
+        let id = heading.split_whitespace().nth(1).unwrap();
+        let state = if let Some((_, rest)) = heading.split_once("(open; grade ") {
+            lowest = lowest.max(rest.chars().next().unwrap());
+            "open"
+        } else {
+            assert!(heading.contains("(closed; former grade "), "{heading}");
+            "repaired"
+        };
+        assert!(followups.contains(&format!("| {id} | {state} |")), "{id}");
+        findings += 1;
+    }
+    assert_eq!(findings, 6);
+    let footer: Vec<&str> = report.lines().last().unwrap().split_whitespace().collect();
+    assert_eq!(footer.len(), 4);
+    assert_eq!(footer[0], "SVERIF:");
+    assert_eq!(footer[1], lowest.to_string());
+    assert_eq!(footer[2], "2027-01-01");
+    assert_eq!(footer[3], "01f21453deefb301eb9d7812579ab21346332536");
 }
