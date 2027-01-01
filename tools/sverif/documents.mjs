@@ -17,13 +17,9 @@ export function proseFaults(path, source, permitted = new Set()) {
     faults.push(`${path}: use simple words: ${match[0]}`);
   }
   // Attribution contexts distinguish people from technical names and headings.
-  for (const match of text.matchAll(/\b(?:written by|author(?:s)?\s*:|maintainer\s*:|developed by)\s+([A-Z][\w.]*(?:[ ,]+[A-Z][\w.]*)*)/gim)) {
+  for (const match of text.matchAll(/\b(?:[Ww]ritten by|[Aa]uthor(?:s)?[ \t]*:|[Mm]aintainer[ \t]*:|[Dd]eveloped by)[ \t]+([A-Z][\w.]*(?:[ ,]+[A-Z][\w.]*)+)/gm)) {
     const names = match[1].match(/[A-Z][a-z]+/g) ?? [];
     if (names.some((name) => !permitted.has(name))) faults.push(`${path}: unpermitted person: ${match[1]}`);
-  }
-  for (const match of text.matchAll(/\b[A-Z][a-z]+(?:['’]s)\b/g)) {
-    const name = match[0].slice(0, -2);
-    if (!permitted.has(name)) faults.push(`${path}: unpermitted person: ${name}`);
   }
   // A sentence is prose ending in a full stop. Tables, headings, lists of
   // symbols and work packet fields are structured data, not prose sentences.

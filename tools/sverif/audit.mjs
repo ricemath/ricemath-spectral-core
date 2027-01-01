@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { corpusReplayAudit, replayFaults } from './bindings.mjs';
 import { permittedNames, proseFaults } from './documents.mjs';
 import { argumentsOf, coefficient, declarations, thresholdExpressions } from './expressions.mjs';
 
@@ -162,7 +163,7 @@ export function limitAudit(root) {
 // The fixture contract uses epsilon times the generated row scale. Derive
 // these ceilings from the specs, rather than from a binding's duplicate table.
 export function bindingFaults(source, rfftFactor = 16) {
-  const faults = [];
+  const faults = replayFaults(source).faults;
   for (const match of source.matchAll(/run\("rfft",[^\n]*scaled\[T\]\((\d+)\)/g)) {
     if (Number(match[1]) > rfftFactor) faults.push(`cgo rfft factor ${match[1]} exceeds ${rfftFactor}`);
   }
@@ -183,7 +184,8 @@ export function bindingAudit(root) {
     const source = readFileSync(resolve(root, path), 'utf8');
     faults.push(...bindingFaults(source, rfftFactor).map((fault) => `${path}: ${fault}`));
   }
-  return { count: 2, faults };
+  const corpus = corpusReplayAudit(root, specEntries);
+  return { count: corpus.count, faults: [...faults, ...corpus.faults] };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

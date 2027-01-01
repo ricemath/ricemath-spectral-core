@@ -1,0 +1,92 @@
+// Compare fixture replay coefficients with the Rust spec family, not a second
+// table maintained by a binding. All discovered replay files are inspected.
+import { readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { arithmetic, argumentsOf } from './expressions.mjs';
+
+export const fixtureFactors = {
+  dft_direct: 8, dft_direct_u: 16, fft: 16, fft_u: 32, rfft: 16,
+  real_transform: 48, fftn: 16, transform_axes: 16,
+  fftfreq: 4, rfftfreq: 4, hartley: 64, mdct: 64, walsh_hadamard: 8,
+};
+
+export function familyOf(source) {
+  const text = source.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase();
+  const aliases = { dft: 'dft_direct', mixed: 'transform_axes', walsh: 'walsh_hadamard', wht: 'walsh_hadamard', real: 'real_transform' };
+  for (const family of Object.keys(fixtureFactors).sort((a, b) => b.length - a.length)) {
+    if (new RegExp(`\\b${family}\\b`).test(text)) return family;
+  }
+  for (const [alias, family] of Object.entries(aliases)) {
+    if (new RegExp(`\\b${alias}\\b`).test(text)) return family;
+  }
+  return null;
+}
+
+function numeric(source) {
+  return arithmetic(source.replace(/(?:_dp|_sp)\b/gi, '').replace(/\$\w+|\b(?:f32Scale|floatScale)\b/g, '1'));
+}
+
+export function replayFaults(source, factors = fixtureFactors) {
+  const faults = [];
+  let count = 0;
+  // near helpers share a three-argument prefix. Parentheses and arrays in
+  // arguments must be balanced; a line regex cannot parse these calls.
+  for (const match of source.matchAll(/\b(?:near|Near)\s*\(/g)) {
+    const { args } = argumentsOf(source, match.index + match[0].length - 1);
+    if (args.length < 4) continue;
+    const fortran = /^['"]/.test(args[0]);
+    const factor = args[fortran ? 3 : 2].replace(/^\w+:\s*/, '');
+    if (!/^[\d\s.eE+*/()_-]+$/.test(factor)) continue;
+    const family = familyOf(args[0]) ?? familyOf(args.at(-1)) ?? familyOf(source.slice(Math.max(0, match.index - 250), match.index));
+    if (!family) continue;
+    const scale = args[fortran ? 4 : 3];
+    // Numeric-scale examples are property checks. Their spec property limits
+    // differ from the fixture's generated row-scale error rule.
+    if (!/(?:\bscale\b|r\.scale|row\.scale|r\$scale)/i.test(scale ?? '')) continue;
+    const value = numeric(factor);
+    // Some legacy helpers use f64 epsilon even on f32 results. Normalize that
+    // coefficient to the tested width before comparing factors.
+    const single = /f32|single|narrow\(/i.test(args.join(' '));
+    const normalized = single && value >= 1e6 ? value / (2 ** 29) : value;
+    count += 1;
+    if (normalized > factors[family]) faults.push(`${family}: ${factor} exceeds ${factors[family]} epsilon`);
+  }
+  for (const match of source.matchAll(/\brun\("([^"]+)"[^\n]*\bscaled\[T\]\(([^)]+)\)/g)) {
+    const family = match[1] === 'dft_u' && /false/.test(match[0]) ? 'dft_direct_u'
+      : match[1] === 'dft_u' ? 'fft_u' : familyOf(match[1]);
+    if (!family) throw new Error(`unknown fixture family: ${match[1]}`);
+    count += 1;
+    if (numeric(match[2]) > factors[family]) faults.push(`${family}: ${match[2]} exceeds ${factors[family]} epsilon`);
+  }
+  return { count, faults };
+}
+
+export function testPaths(root, folder = '') {
+  const out = [];
+  for (const entry of readdirSync(resolve(root, folder), { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || ['target', 'vendor', 'node_modules', 'generated', '__pycache__', 'bin', 'obj', 'alire', 'out', 'build', 'classes'].includes(entry.name)) continue;
+    const path = folder ? `${folder}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) out.push(...testPaths(root, path));
+    else if (/(?:test|Test|suite|Suite|replay|Replay)/.test(path) && /\.(?:rs|go|py|mjs|js|ts|cs|java|kt|swift|vb|php|R|t|pm|adb|m|c|h|f90)$/.test(path)) out.push(path);
+  }
+  return out;
+}
+
+export function corpusReplayAudit(root, specEntries) {
+  const factors = { ...fixtureFactors };
+  for (const [family, spec] of Object.entries({ dft_direct: 'dft_direct', fft: 'fft', rfft: 'rfft', real_transform: 'real_transform', fftn: 'fftn', transform_axes: 'transform_axes', hartley: 'hartley', mdct: 'mdct', walsh_hadamard: 'walsh_hadamard' })) {
+    const entries = specEntries(readFileSync(resolve(root, `spec/${spec}.yaml`), 'utf8'));
+    const epsilon = entries.find((entry) => /^\d+ epsilon scale/.test(entry.limit));
+    if (!epsilon) throw new Error(`${spec}: no fixture limit`);
+    factors[family] = Number(epsilon.limit.match(/^\d+/)[0]);
+  }
+  const paths = testPaths(root).filter((path) => !path.startsWith('tests/') && !path.startsWith('tools/'));
+  let count = 0;
+  const faults = [];
+  for (const path of paths) {
+    const result = replayFaults(readFileSync(resolve(root, path), 'utf8'), factors);
+    count += result.count;
+    faults.push(...result.faults.map((fault) => `${path}: ${fault}`));
+  }
+  return { count, files: paths.length, faults };
+}
