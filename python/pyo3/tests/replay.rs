@@ -7,6 +7,7 @@ use ricemath_spectral_core_pyo3::ricemath_spectral_core_pyo3 as module;
 const FIXTURES: &str = include_str!("../../../tests/fixtures/values.tsv");
 
 /// Import the module under its name, as a user does with `import`.
+#[cfg(test)]
 fn import(py: Python<'_>) -> PyResult<Bound<'_, PyModule>> {
     let m = pyo3::wrap_pymodule!(module)(py).into_bound(py);
     let modules = py.import("sys")?.getattr("modules")?;
@@ -14,6 +15,7 @@ fn import(py: Python<'_>) -> PyResult<Bound<'_, PyModule>> {
     py.import("ricemath_spectral_core_pyo3")
 }
 
+#[cfg(test)]
 fn floats(s: &str) -> Vec<f64> {
     s.split(',')
         .filter(|v| *v != "-")
@@ -21,12 +23,14 @@ fn floats(s: &str) -> Vec<f64> {
         .collect()
 }
 
+#[cfg(test)]
 fn complexes<'a>(py: Python<'a>, v: &[f64]) -> Vec<Bound<'a, PyComplex>> {
     v.chunks(2)
         .map(|c| PyComplex::from_doubles(py, c[0], c[1]))
         .collect()
 }
 
+#[cfg(test)]
 fn flat(list: &Bound<'_, PyAny>) -> PyResult<Vec<f64>> {
     let mut out = Vec::new();
     for c in list.try_iter()? {
@@ -37,6 +41,7 @@ fn flat(list: &Bound<'_, PyAny>) -> PyResult<Vec<f64>> {
     Ok(out)
 }
 
+#[cfg(test)]
 fn check(got: &[f64], want: &[f64], limit: f64, what: &str) {
     assert_eq!(got.len(), want.len(), "{what}: length");
     for (g, w) in got.iter().zip(want) {
@@ -51,7 +56,31 @@ fn check(got: &[f64], want: &[f64], limit: f64, what: &str) {
 fn public_surface() -> PyResult<()> {
     Python::attach(|py| {
         let m = import(py)?;
-        for name in ["fft", "rfft", "irfft", "next_fast_len", "fftfreq"] {
+        for name in [
+            "dft_direct",
+            "fft",
+            "rfft",
+            "irfft",
+            "next_fast_len",
+            "fftfreq",
+            "rfftfreq",
+            "real_transform",
+            "inverse_real_transform",
+            "fftn",
+            "rfftn",
+            "irfftn",
+            "transform_axes",
+            "fft_batch",
+            "fftshift",
+            "ifftshift",
+            "hartley",
+            "inverse_hartley",
+            "mdct",
+            "imdct",
+            "walsh_hadamard",
+            "inverse_walsh_hadamard",
+            "polar",
+        ] {
             assert!(m.getattr(name)?.is_callable(), "{name} is callable");
         }
         for name in ["SpectralError", "SpectralOverflowError"] {
@@ -116,7 +145,7 @@ fn fixtures_and_errors() -> PyResult<()> {
                         let t: Vec<f64> = t?.extract()?;
                         flat_var.extend(t.iter().map(|v| v * back));
                     }
-                    check(&flat_var, &want, 32.0 * eps * scale, line);
+                    check(&flat_var, &want, 16.0 * eps * scale, line);
                 }
                 "next_fast_len" => {
                     let n: usize = args.parse().unwrap();
@@ -130,7 +159,8 @@ fn fixtures_and_errors() -> PyResult<()> {
                         .getattr("fftfreq")?
                         .call1((n, a[1].parse::<f64>().unwrap()))?
                         .extract()?;
-                    check(&got, &want, 64.0 * eps, line);
+                    let scale = want.iter().fold(1.0_f64, |a, b| a.max(b.abs()));
+                    check(&got, &want, 4.0 * eps * scale, line);
                 }
                 _ => continue,
             }
@@ -159,5 +189,78 @@ assert name_of(m.fft, [1, 2], std_dev=-1.0) == 'std_dev'
             Some(&g),
             None,
         )
+    })
+}
+
+#[test]
+fn fresh_points_and_error_matrix() -> PyResult<()> {
+    let fresh = include_str!("../../../tests/sverif/generated/fresh_points.tsv");
+    Python::attach(|py| {
+        let m = import(py)?;
+        let mut counts = [0; 2];
+        for line in fresh.lines().skip(2) {
+            let c: Vec<&str> = line.split('\t').collect();
+            let args: Vec<&str> = c[1].split(';').collect();
+            let got = match c[0] {
+                "dft" => {
+                    counts[0] += 1;
+                    m.getattr("fft")?
+                        .call1((complexes(py, &floats(args[2])), args[0], args[1]))?
+                }
+                "rfft" => {
+                    counts[1] += 1;
+                    m.getattr("rfft")?.call1((floats(args[0]),))?
+                }
+                _ => continue,
+            };
+            let scale: f64 = c[4].parse().unwrap();
+            check(
+                &flat(&got)?,
+                &floats(c[2]),
+                16.0 * f64::EPSILON * scale,
+                line,
+            );
+        }
+        assert!(counts.iter().all(|n| *n >= 10));
+        let globals = PyDict::new(py);
+        globals.set_item("m", &m)?;
+        globals.set_item("size_max", usize::MAX)?;
+        py.run(
+            c"
+for call, cls, name in [
+    (lambda: m.fft([complex('nan')]), m.SpectralError, 'x'),
+    (lambda: m.fft([]), m.SpectralError, 'x'),
+    (lambda: m.irfft([1], 4), m.SpectralError, 'x'),
+    (lambda: m.next_fast_len(size_max), m.SpectralOverflowError, 'next_fast_len'),
+]:
+    try:
+        call()
+    except m.SpectralError as error:
+        assert type(error) is cls, (type(error), cls)
+        assert error.name == name, (error.name, name)
+    else:
+        raise AssertionError('missing error')
+",
+            Some(&globals),
+            None,
+        )
+    })
+}
+
+/// Replays independent definitions through every newly registered family.
+#[test]
+fn all_families_replay_and_nonzero_uncertainties() -> PyResult<()> {
+    Python::attach(|py| {
+        let globals = PyDict::new(py);
+        globals.set_item("m", import(py)?)?;
+        globals.set_item(
+            "fresh",
+            include_str!("../../../tests/sverif/generated/fresh_points.tsv"),
+        )?;
+        globals.set_item("trig", include_str!("../../../tests/fixtures/trig.tsv"))?;
+        globals.set_item("eps", f64::EPSILON)?;
+        let script = std::ffi::CString::new(include_str!("families.py"))
+            .map_err(|error| pyo3::exceptions::PyValueError::new_err(error.to_string()))?;
+        py.run(&script, Some(&globals), None)
     })
 }

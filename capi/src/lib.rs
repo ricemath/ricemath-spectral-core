@@ -740,3 +740,26 @@ pub unsafe extern "C" fn rm_spectralcore_next_fast_len(
         Ok(())
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Detail, STATUS_INTERNAL, finish};
+
+    #[test]
+    fn an_induced_panic_becomes_internal_status_and_detail() {
+        let mut detail = Detail {
+            kind: -1,
+            argument: [255; 32],
+            reason: [255; 64],
+        };
+        let status = finish(&raw mut detail, || panic!("controlled boundary test"));
+        assert_eq!(status, STATUS_INTERNAL);
+        assert_eq!(detail.kind, STATUS_INTERNAL);
+        assert_eq!(detail.argument, [0; 32]);
+        assert!(detail.reason.starts_with(b"internal error\0"));
+        assert_eq!(
+            finish(core::ptr::null_mut(), || panic!("no detail")),
+            STATUS_INTERNAL
+        );
+    }
+}

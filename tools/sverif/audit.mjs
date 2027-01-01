@@ -1,0 +1,181 @@
+// Focused verification audits. Read repository sources, never execution logs.
+import { readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const numberPattern = String.raw`(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?`;
+const numbers = (text) => [...text.matchAll(new RegExp(`(?<![\\w.])${numberPattern}(?![\\w.])`, 'gi'))]
+  .map((match) => Number(match[0]));
+
+// Keep offsets stable while hiding quoted text and comments from the Rust walk.
+export function mask(text) {
+  return text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"/g,
+    (part) => part.replace(/[^\n]/g, ' '));
+}
+
+export function balanced(text, start, open = '{', close = '}') {
+  let depth = 0;
+  for (let i = start; i < text.length; i += 1) {
+    if (text[i] === open) depth += 1;
+    if (text[i] === close && --depth === 0) return i;
+  }
+  throw new Error(`unclosed ${open} at ${start}`);
+}
+
+export function functions(source) {
+  const hidden = mask(source);
+  const out = new Map();
+  for (const match of hidden.matchAll(/\bfn\s+(\w+)[^{]*\{/g)) {
+    const start = match.index + match[0].length - 1;
+    const end = balanced(hidden, start);
+    out.set(match[1], source.slice(start + 1, end));
+  }
+  return out;
+}
+
+export function reachable(source, name) {
+  const all = functions(source);
+  const visited = new Set();
+  const queue = [name];
+  let result = '';
+  while (queue.length) {
+    const current = queue.pop();
+    if (visited.has(current)) continue;
+    if (!all.has(current)) throw new Error(`missing test or helper: ${current}`);
+    visited.add(current);
+    const body = all.get(current);
+    result += `\n${body}`;
+    for (const candidate of all.keys()) {
+      if (new RegExp(`\\b${candidate}(?:::<[^;]*?>)?\\s*\\(`).test(mask(body))) {
+        queue.push(candidate);
+      }
+    }
+  }
+  return result;
+}
+
+export function specEntries(text) {
+  return text.split('validation:\n')[1].split('  - route:').slice(1).map((entry) => {
+    const field = (key) => entry.match(new RegExp(`^    ${key}: "([^"\\n]+)"`, 'm'))?.[1];
+    for (const key of ['test', 'limit', 'reason', 'limit_code']) {
+      if (!field(key)) throw new Error(`missing validation ${key}`);
+    }
+    if (field('reason').length <= 40 || !numbers(field('limit')).length) throw new Error('invalid numeric limit or reason');
+    return { test: field('test'), limit: field('limit'), anchor: field('limit_code') };
+  });
+}
+
+// Check every scientific-literal comparison and every literal close argument in
+// the test and its local helpers. A matching source anchor alone is insufficient.
+export function scalarFaults(body, limits) {
+  const allowed = limits.flatMap((limit) => numbers(limit).filter((n) => n > 0 && n < 1));
+  const max = allowed.length ? Math.max(...allowed) : 0;
+  const faults = [];
+  const hidden = mask(body);
+  const scientific = /\b\d+(?:\.\d*)?e-\d+\b/gi;
+  for (const match of hidden.matchAll(scientific)) {
+    const before = hidden.slice(Math.max(0, match.index - 100), match.index);
+    const inBound = /(?:\.abs\(\)\s*(?:[<>]=?)|\b(?:tol|tolerance|limit)\s*[:=]|\bclose\([^;]*,)\s*$/.test(before);
+    if (inBound && Number(match[0]) > max) faults.push(`${match[0]} exceeds ${max}`);
+  }
+  // A multiplier around an otherwise valid scalar is also a wider limit.
+  for (const match of hidden.matchAll(new RegExp(`(${numberPattern})\\s*\\*\\s*(${numberPattern})`, 'gi'))) {
+    const value = Number(match[1]) * Number(match[2]);
+    if (Math.min(Number(match[1]), Number(match[2])) < 1e-5 && value > max) {
+      faults.push(`${match[0]} exceeds ${max}`);
+    }
+  }
+  return faults;
+}
+
+export function documentFaults(path, source) {
+  const faults = [];
+  // An example regex in the historical definition of done is not a host path.
+  const text = source;
+  for (const pattern of [/(?<![\w.])(?:\/home|\/Users|\/data)\/[\w.-]+/g,
+    /\b[A-Z]:\\(?:Users|home)\\[^\s]+/g,
+    /\b(?:dev-\d{3,}|task\/[a-z0-9][\w/-]+)\b/g]) {
+    for (const match of text.matchAll(pattern)) faults.push(`${path}: forbidden machine or branch: ${match[0]}`);
+  }
+  return faults;
+}
+
+export function documentPaths(root, folder = '') {
+  const paths = [];
+  for (const entry of readdirSync(resolve(root, folder), { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || ['target', 'node_modules', 'vendor', 'generated', '__pycache__'].includes(entry.name)) continue;
+    const path = folder ? `${folder}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) paths.push(...documentPaths(root, path));
+    else if (entry.isFile() && entry.name.endsWith('.md')) paths.push(path);
+  }
+  return paths;
+}
+
+export function documentAudit(root) {
+  const paths = documentPaths(root);
+  if (!paths.length) throw new Error('document corpus is empty');
+  const faults = paths.flatMap((path) => documentFaults(path, readFileSync(resolve(root, path), 'utf8')));
+  return { count: paths.length, faults };
+}
+
+export function limitAudit(root) {
+  const paths = readdirSync(resolve(root, 'spec')).filter((path) => path.endsWith('.yaml')).map((path) => `spec/${path}`);
+  const groups = new Map();
+  for (const path of paths) {
+    for (const entry of specEntries(readFileSync(resolve(root, path), 'utf8'))) {
+      const source = readFileSync(resolve(root, entry.test.split('::')[0]), 'utf8');
+      if (!source.includes(entry.anchor)) throw new Error(`${entry.test}: limit code changed`);
+      const group = groups.get(entry.test) ?? [];
+      group.push(entry.limit);
+      groups.set(entry.test, group);
+    }
+  }
+  const faults = [];
+  if (!groups.size) throw new Error('spec validation set is empty');
+  for (const [test, limits] of groups) {
+    const [path, name] = test.split('::');
+    const source = readFileSync(resolve(root, path), 'utf8');
+    const body = reachable(source, name);
+    faults.push(...scalarFaults(body, limits).map((fault) => `${test}: ${fault}`));
+  }
+  return { count: groups.size, faults };
+}
+
+// The fixture contract uses epsilon times the generated row scale. Derive
+// these ceilings from the specs, rather than from a binding's duplicate table.
+export function bindingFaults(source, rfftFactor = 16) {
+  const faults = [];
+  for (const match of source.matchAll(/run\("rfft",[^\n]*scaled\[T\]\((\d+)\)/g)) {
+    if (Number(match[1]) > rfftFactor) faults.push(`cgo rfft factor ${match[1]} exceeds ${rfftFactor}`);
+  }
+  if (/1e-14\s*\*\s*\(1\s*\+\s*max\(map\(abs/.test(source)) {
+    faults.push('polar uses a pooled component bound');
+  }
+  for (const match of source.matchAll(/relative\[T\]\((\d+)\)/g)) {
+    if (Number(match[1]) * Number.EPSILON > 1e-14) faults.push('cgo polar exceeds the Rust relative limit');
+  }
+  return faults;
+}
+
+export function bindingAudit(root) {
+  const spec = readFileSync(resolve(root, 'spec/rfft.yaml'), 'utf8');
+  const rfftFactor = Number(specEntries(spec)[0].limit.match(/^\d+/)[0]);
+  const faults = [];
+  for (const path of ['go/cgo/spectralcorecgo_test.go', 'python/pyo3/tests/families.py']) {
+    const source = readFileSync(resolve(root, path), 'utf8');
+    faults.push(...bindingFaults(source, rfftFactor).map((fault) => `${path}: ${fault}`));
+  }
+  return { count: 2, faults };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const mode = process.argv[2];
+  const result = mode === 'documents' ? documentAudit(process.cwd())
+    : mode === 'bindings' ? bindingAudit(process.cwd()) : limitAudit(process.cwd());
+  if (result.faults.length) {
+    console.error(result.faults.join('\n'));
+    process.exitCode = 1;
+  } else {
+    console.log(`${mode}: ${result.count} checked`);
+  }
+}

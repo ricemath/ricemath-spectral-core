@@ -86,6 +86,8 @@ Names and keyword names are the Rust names. Choices are strings: `direction` is 
 - `next_fast_len(n)` and its iterator `iter_fast_len(start, stop)`: lengths that are products of 2, 3 and 5.
 - `polar(value, variance)`: amplitude and phase with standard uncertainties (first derivative). It raises an error for a value that is zero within its uncertainty.
 
+`polar` returns a `Polar` record with named fields for its values and uncertainties.
+
 ## Number types
 
 Float route: each name selects its number form from its real inputs. Python `float` uses
@@ -161,3 +163,49 @@ Run `bash tools/gate.sh` for all checks. No check installs a package from the ne
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-spectral-core/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-spectral-core/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Error codes
+
+The ctypes boundary maps C codes 1 and 2 to `SpectralError` with kind
+`invalid-input` and `length`. Code 3 gives `SpectralOverflowError` with
+kind `overflow`. Each exception carries `kind` and `name`.
+Code 4 reports a null pointer; code 5 reports an internal failure.
+The public functions allocate output buffers. Short and null output
+pointers are available only at the ctypes boundary.
+
+## PyO3 transform families
+
+The optional `python/pyo3/` package calls Rust directly. It uses f64.
+It exports `dft_direct`, `fft`, `rfft`, `irfft`, `real_transform`,
+`inverse_real_transform`, `fftn`, `rfftn`, `irfftn`, `transform_axes`,
+`fft_batch`, `fftshift`, `ifftshift`, `hartley`, `inverse_hartley`,
+`walsh_hadamard`, `inverse_walsh_hadamard`, `mdct`, `imdct`, `fftfreq`,
+`rfftfreq`, `next_fast_len` and `polar`.
+The keyword names for direction and norm are `direction_name` and `norm_name`.
+A real kind is a string from `dct1` to `dct8` or `dst1` to `dst8`.
+Mixed kinds also accept `none`, `fft` and `ifft`.
+Walsh order is `natural` or `sequency` through `order_name`.
+
+Give `std_dev` to a measured transform or a real Fourier inverse.
+The result is `(values, uncertainties)`. A complex uncertainty is
+`(real_variance, imaginary_variance, covariance)`.
+A real uncertainty is a standard deviation.
+Each input sample is independent of the other samples.
+`polar(value, (real_variance, imaginary_variance, covariance))` returns
+`(amplitude, phase, amplitude_std_dev, phase_std_dev)`.
+It uses first-order derivatives. Phase is in radians.
+
+Invalid input and length errors raise `SpectralError`, a `ValueError`.
+The `name` attribute identifies the argument.
+Overflow raises `SpectralOverflowError`, a subclass of `SpectralError`.
+Its `name` identifies the function. Both classes preserve the Rust error text.
+Scratch queries and `iter_fast_len` are not Python transform families.
+The PyO3 package allocates its own scratch and does not expose these helpers.
+
+```python
+import ricemath_spectral_core_pyo3 as spectral
+
+values, spread = spectral.real_transform([1., 2., 3.], 'dct2', std_dev=0.1)
+back = spectral.irfftn(spectral.rfftn([1., 2., 3., 4.], [2, 2], [0, 1]),
+                      [2, 2], [0, 1])
+```

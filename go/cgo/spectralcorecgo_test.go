@@ -3,14 +3,17 @@
 package spectralcorecgo
 
 // The agreement test: the cgo functions and the pure Go functions give the
-// same values (within twice the tolerance of the replay) or the same error
+// same values (within the tolerance of the replay) or the same error
 // kind on every row of tests/fixtures/values.tsv. The replay helper of
 // package spectralcore is test code of that package, so a short copy is here.
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -434,8 +437,8 @@ func agree(t *testing.T, function string, goRow, cRow rowFunc, tol tolerance) (r
 			if !(math.Abs(gv[k]-e) <= limit) || !(math.Abs(cvals[k]-e) <= limit) {
 				t.Fatalf("%s row %d value %d: pure %v, cgo %v, expected %v, limit %v", function, i+1, k, gv[k], cvals[k], e, limit)
 			}
-			if !(math.Abs(gv[k]-cvals[k]) <= 2*limit) {
-				t.Fatalf("%s row %d value %d: pure %v and cgo %v differ by more than %v", function, i+1, k, gv[k], cvals[k], 2*limit)
+			if !(math.Abs(gv[k]-cvals[k]) <= limit) {
+				t.Fatalf("%s row %d value %d: pure %v and cgo %v differ by more than %v", function, i+1, k, gv[k], cvals[k], limit)
 			}
 			equal = equal && math.Float64bits(gv[k]) == math.Float64bits(cvals[k])
 		}
@@ -457,14 +460,14 @@ func agreeAll[T sc.Float](t *testing.T, c impl[T]) {
 	run("dft", dftRow(t, p, false), dftRow(t, c, false), scaled[T](8))
 	run("dft_u", dftURow(t, p, true), dftURow(t, c, true), scaled[T](32))
 	run("dft_u", dftURow(t, p, false), dftURow(t, c, false), scaled[T](16))
-	run("rfft", rfftRow(t, p), rfftRow(t, c), scaled[T](32))
+	run("rfft", rfftRow(t, p), rfftRow(t, c), scaled[T](16))
 	run("real_transform", realRow(t, p), realRow(t, c), scaled[T](48))
 	run("fftn", fftnRow(t, p), fftnRow(t, c), scaled[T](16))
 	run("mixed", mixedRow(t, p), mixedRow(t, c), scaled[T](16))
 	run("fftfreq", freqRow(t, p, false), freqRow(t, c, false), freqLimit[T]())
 	run("rfftfreq", freqRow(t, p, true), freqRow(t, c, true), freqLimit[T]())
 	run("next_fast_len", nextRow(t, p), nextRow(t, c), func(testing.TB, row, float64) float64 { return 0 })
-	run("polar", polarRow(t, p), polarRow(t, c), relative[T](64))
+	run("polar", polarRow(t, p), polarRow(t, c), relative[T](32))
 	t.Logf("rows with equal bits: %d of %d", equal, total)
 }
 
@@ -868,8 +871,7 @@ func TestFreshPointsFromTheOracleMatchThroughCgo(t *testing.T) {
 }
 
 // Given each fixture family, when the cgo factors are compared with the Rust ones, then none is wider
-// (binding_tolerance_audit). The pure Go and cgo agreement test allows twice its oracle factor between
-// implementations; that is not an oracle limit and is not used here.
+// (binding_tolerance_audit). The agreement test uses this limit between implementations too.
 func TestBindingToleranceAuditAgainstRust(t *testing.T) {
 	rust := map[string]float64{"dft_direct": 8, "fft": 16, "rfft": 16, "real_transform": 48}
 	for name, factor := range oracleFactor {
@@ -901,4 +903,81 @@ func TestCgoErrorTableForNaNZeroLengthOverflowAndShortOutput(t *testing.T) {
 	if _, err = NextFastLen(math.MaxInt); !errors.Is(err, sc.ErrOverflow) {
 		t.Fatalf("overflow: %v", err)
 	}
+}
+
+// Given fresh inputs, a separate native C process and cgo must return the same DFT bits.
+func TestFreshDftBitsMatchNativeC(t *testing.T) {
+	dir := nativeDftDirectory(t)
+	build := exec.Command("cc", "-std=c99", "-Wall", "-Wextra", "-Werror", "-I.", "native_bits.c", "libnative.a", "-ldl", "-lpthread", "-lm", "-o", "native-bits")
+	build.Dir = dir
+	if output, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("native C build: %v: %s", err, output)
+	}
+	for _, input := range []string{"", "16 0 0 1 0 0", "64 0 0 0", "64 0 0 129", "64 0 0 1 0", "32 0 0 1 invalid 0"} {
+		run := exec.Command("./native-bits")
+		run.Dir = dir
+		run.Stdin = strings.NewReader(input)
+		if output, err := run.Output(); err == nil || len(output) != 0 {
+			t.Fatalf("native C accepted invalid input %q: %v: %s", input, err, output)
+		}
+	}
+	for _, r := range freshRows(t, "dft") {
+		for _, width := range []string{"64", "32"} {
+			// Pass sample data through stdin. Both command paths and arguments are fixed.
+			input := fmt.Sprintf("%s %d %d %d %s", width, directionOf(r.args[0]), normOf(r.args[1]), len(strings.Split(r.args[2], ","))/2, strings.ReplaceAll(r.args[2], ",", " "))
+			run := exec.Command("./native-bits")
+			run.Dir = dir
+			run.Stdin = strings.NewReader(input)
+			output, err := run.Output()
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []float64
+			if width == "64" {
+				got, err = dftRow(t, cgo64(), false)(r)
+			} else {
+				got, err = dftRow(t, cgo32(), false)(r)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			bits := strings.Fields(string(output))
+			if len(bits) != len(got) {
+				t.Fatalf("native C returned %d components, want %d", len(bits), len(got))
+			}
+			for i, value := range got {
+				want, err := strconv.ParseUint(bits[i], 16, 64)
+				if err != nil {
+					t.Fatal(err)
+				}
+				actual := math.Float64bits(value)
+				if width == "32" {
+					actual = uint64(math.Float32bits(float32(value)))
+				}
+				if actual != want {
+					t.Fatalf("f%s component %d: cgo %x, native C %x", width, i, actual, want)
+				}
+			}
+		}
+	}
+}
+
+// nativeDftDirectory gives the compiler fixed local names in an isolated directory.
+func nativeDftDirectory(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	for name, source := range map[string]string{
+		"native_bits.c":            "testdata/native_bits.c",
+		"ricemath_spectral_core.h": "../../capi/include/ricemath_spectral_core.h",
+		"libnative.a":              "../../target/release/libricemath_spectral_core_capi.a",
+	} {
+		path, err := filepath.Abs(source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(path, filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
 }
