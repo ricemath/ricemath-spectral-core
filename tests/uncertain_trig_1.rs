@@ -45,7 +45,9 @@ fn inverse_walsh_hadamard_u_has_plain_values_and_exact_spread() {
     inverse_walsh_hadamard(&X, WalshOrder::Natural, Norm::Backward, &mut plain).unwrap();
     assert_eq!(v.map(f64::to_bits), plain.map(f64::to_bits));
     let total: f64 = SD.iter().map(|d| d * d).sum::<f64>().sqrt() / 4.0;
-    s.iter().for_each(|x| close(*x, total));
+    for x in &s {
+        close(*x, total);
+    }
 }
 
 #[test]

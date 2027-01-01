@@ -545,7 +545,9 @@ fn wht_std<T: Float>(
         var = var + d * d;
     }
     let s = var.sqrt() * wht_scale::<T>(x_len, norm, inverse);
-    std_out.iter_mut().for_each(|v| *v = s);
+    for v in std_out {
+        *v = s;
+    }
     Ok(())
 }
 
