@@ -21,14 +21,20 @@ const DETAIL = 104;
 let checked = 0;
 const done = () => { checked += 1; };
 
-// 1. Coverage: each Rust export has a JavaScript function and a type.
+// 1. Coverage: each Rust export has a JavaScript function and a type, or a documented form reason.
 const module = new WebAssembly.Module(bytes);
 const rust = new Set(WebAssembly.Module.exports(module).map((e) => e.name)
   .filter((n) => n.startsWith('rm_spectralcore_') && !n.endsWith('_f32') && !n.endsWith('_scratch_len'))
   .map((n) => n.slice('rm_spectralcore_'.length).replace(/_u$/, '')));
 const dts = readFileSync(new URL('./index.d.ts', import.meta.url), 'utf8');
 for (const name of rust) {
-  const js = sc.functions[name];
+  const form = name.match(/_(ratio|i64)$/);
+  const plain = form ? name.slice(0, -form[0].length) : name;
+  if (form) {
+    assert.equal(typeof sc[`${sc.functions[plain]}Ratio`], 'function', name);
+    assert.ok(rust.has(plain), `no plain Rust export for ${name}`);
+  }
+  const js = sc.functions[plain];
   assert.ok(js, `no JavaScript name for ${name}`);
   assert.equal(typeof sc[js], 'function', js);
   assert.match(dts, new RegExp(`export (function|const) ${js}\\b`), `no type for ${js}`);

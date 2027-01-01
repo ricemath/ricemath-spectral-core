@@ -1,0 +1,1 @@
+- Keep COBOL ratio and integer forms in the documented language task. Check their reasons and retain all native C fixture calls.

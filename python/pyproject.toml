@@ -17,7 +17,7 @@ keywords = ["fft", "dct", "dst", "uncertainty"]
 packages = ["pyrmathspectralcore"]
 
 [tool.setuptools.package-data]
-pyrmathspectralcore = ["py.typed", "assistant.json", "_lib/*"]
+pyrmathspectralcore = ["py.typed", "*.pyi", "assistant.json", "_lib/*"]
 
 [tool.mypy]
 strict = true

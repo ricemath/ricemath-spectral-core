@@ -824,3 +824,5 @@ function walshFunction(name) {
 
 export const walshHadamard = walshFunction('walsh_hadamard');
 export const inverseWalshHadamard = walshFunction('inverse_walsh_hadamard');
+
+export * from './number-forms.js';

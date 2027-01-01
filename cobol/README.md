@@ -134,6 +134,9 @@ Set every argument used by a paragraph before you perform it.
 The paragraphs share argument fields. Use separate program instances for concurrent calls.
 
 A `double` is `COMP-2`. A `float` is `COMP-1`.
+The C forms with `_ratio` and `_i64` have no COBOL call paragraph.
+The forms of this language come with its own task.
+The coverage check requires these reasons in `docs/language-coverage.md`.
 An `int32_t` is `BINARY-LONG SIGNED`.
 A `size_t` is an unsigned native binary integer with the target pointer width.
 A complex array has consecutive real and imaginary fields for each item.

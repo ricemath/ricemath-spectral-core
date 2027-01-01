@@ -20,6 +20,8 @@ casts = ["/* C declarations and pointer casts for GnuCOBOL generated calls. */",
          '#ifndef RM_COBOL_CALLS_H', '#define RM_COBOL_CALLS_H',
          '#include "../../capi/include/ricemath_spectral_core.h"']
 for result, name, signature in re.findall(r'(int32_t|size_t) rm_spectralcore_(\w+)\(([^;]+)\);', HEADER):
+    if name.endswith(('_ratio', '_i64')):
+        continue  # The number forms of this language have their own task.
     if name.startswith('polar'):
         continue  # GnuCOBOL cannot pass a C aggregate by value.
     pieces = [part.strip().rsplit(' ', 1) for part in signature.split(',')]

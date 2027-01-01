@@ -102,3 +102,5 @@ export function mdct(x: Samples, options: { window: Samples }): Float64Array;
 export function imdct(x: Samples, options: { window: Samples }): Float64Array;
 export function walshHadamard(x: Samples, options?: { order?: WalshOrder; norm?: Norm }): Float64Array;
 export function inverseWalshHadamard(x: Samples, options?: { order?: WalshOrder; norm?: Norm }): Float64Array;
+
+export * from './number-forms.js';

@@ -126,15 +126,25 @@ class Replay(unittest.TestCase):
 
 
 class Coverage(unittest.TestCase):
-    """Given each function of the C library, then a Python function has hints and a docstring."""
+    """Each C function has a typed Python call or a documented number-form reason."""
 
     def test_coverage(self) -> None:
         header = (ROOT / "capi/include/ricemath_spectral_core.h").read_text()
         names = set(re.findall(r"rm_spectralcore_(\w+)\(", header))
+        coverage = (ROOT / "docs/language-coverage.md").read_text().splitlines()
+        for name in sorted(names):
+            if name.endswith(("_ratio", "_i64")):
+                plain, form = name.rsplit("_", 1)
+                self.assertIn(plain, names, f"{name}: plain C function")
+                self.assertIn(
+                    f"| python | `*_{form}` | the forms of this language come with its own task |",
+                    coverage,
+                    f"{name}: documented Python reason",
+                )
         rust = {
             re.sub(r"(_f32)?$", "", re.sub(r"_u(_f32)?$", "", n))
             for n in names
-            if not n.endswith("scratch_len")
+            if not n.endswith(("scratch_len", "_ratio", "_i64"))
         }
         self.assertGreaterEqual(len(rust), 13)
         for name in sorted(rust):
