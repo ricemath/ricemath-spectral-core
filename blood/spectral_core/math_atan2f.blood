@@ -1,0 +1,72 @@
+// origin: FreeBSD /usr/src/lib/msun/src/e_atan2f.c
+// 
+// Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
+// 
+// 
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+// 
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+// Port of locked libm 0.2.16; plain operations and constants retained.
+namespace ricemath_spectral_core
+priv const atan2f_PI: f32 = 3.1415927410e+00 
+priv const atan2f_PI_LO: f32 = -8.7422776573e-08 
+@overflow(wrap)
+priv fn atan2f(y: f32, x: f32) -> f32 {
+    if (x != x) || (y != y) {
+        return x + y
+    }
+    let ix = x.to_bits()
+    let iy = y.to_bits()
+    if ix == 0x3f800000 {
+        return atanf(y)
+    }
+    let m = ((iy >> 31) & 1) | ((ix >> 30) & 2) 
+    ix &= 0x7fffffff
+    iy &= 0x7fffffff
+    if iy == 0 {
+        return match m {
+            0 | 1 => y, 
+            2 => atan2f_PI,    
+            _ => -atan2f_PI,   
+        }
+    }
+    if ix == 0 {
+        return if m & 1 != 0 { -atan2f_PI / 2.0 } else { atan2f_PI / 2.0 }
+    }
+    if ix == 0x7f800000 {
+        return if iy == 0x7f800000 {
+            match m {
+                0 => atan2f_PI / 4.0,       
+                1 => -atan2f_PI / 4.0,      
+                2 => 3.0 * atan2f_PI / 4.0,  
+                _ => -3.0 * atan2f_PI / 4.0, 
+            }
+        } else {
+            match m {
+                0 => 0.0,  
+                1 => -0.0, 
+                2 => atan2f_PI,  
+                _ => -atan2f_PI, 
+            }
+        }
+    }
+    if (ix + (26 << 23) < iy) || (iy == 0x7f800000) {
+        return if m & 1 != 0 { -atan2f_PI / 2.0 } else { atan2f_PI / 2.0 }
+    }
+    let z = if (m & 2 != 0) && (iy + (26 << 23) < ix) {
+        0.0
+    } else {
+        atanf(std.f32.from_bits((y / x).to_bits() & 0x7fffffffu32))
+    }
+    match m {
+        0 => z,                
+        1 => -z,               
+        2 => atan2f_PI - (z - atan2f_PI_LO), 
+        _ => (z - atan2f_PI_LO) - atan2f_PI,  
+    }
+}
