@@ -102,9 +102,33 @@ export function corpusReplayAudit(root, specEntries) {
   let count = 0;
   const faults = [];
   for (const path of paths) {
-    const result = replayFaults(readFileSync(resolve(root, path), 'utf8'), factors);
+    const source = readFileSync(resolve(root, path), 'utf8');
+    const result = replayFaults(source, factors);
+    const go = path.endsWith('.go') ? goReplayFaults(source, factors) : { count: 0, faults: [] };
+    result.count += go.count;
+    result.faults.push(...go.faults);
     count += result.count;
     faults.push(...result.faults.map((fault) => `${path}: ${fault}`));
   }
   return { count, files: paths.length, faults };
+}
+
+// The native Go port uses scaleTolerance rather than the near convention.
+// Locate its fixture family within the same call, not in a nearby test title.
+export function goReplayFaults(source, factors = fixtureFactors) {
+  const faults = [];
+  let count = 0;
+  for (const match of source.matchAll(/\b(?:replay|replayFloats)(?:\[T\])?\s*\(/g)) {
+    const { args } = argumentsOf(source, match.index + match[0].length - 1);
+    const familyArg = args.find((arg) => /^"[a-z_]+"$/.test(arg));
+    if (!familyArg) continue;
+    const family = familyOf(familyArg);
+    const tolerance = args.find((arg) => /scaleTolerance\[T\]/.test(arg));
+    if (!tolerance) continue;
+    const factor = tolerance.match(/scaleTolerance\[T\]\(t,\s*([^)]*)\)/)?.[1];
+    if (!family || !factor) throw new Error(`unresolved Go fixture bound: ${args.join(',')}`);
+    count += 1;
+    if (numeric(factor) > factors[family]) faults.push(`${family}: ${factor} exceeds ${factors[family]} epsilon`);
+  }
+  return { count, faults };
 }

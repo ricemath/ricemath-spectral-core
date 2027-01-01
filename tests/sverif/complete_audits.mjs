@@ -48,3 +48,13 @@ test('D7.12 checks factor tables used by fresh replays', () => {
   assert.ok(bindingFaults('PY_LIMIT = {"dft_direct": 16.0, "fft": 16.0}').length);
   assert.ok(bindingFaults('const wasmLimit = {dft_direct: 8, rfft: 32};').length);
 });
+
+test('D7.12 checks native Go fixture coefficients', () => {
+  assert.ok(bindingFaults('replayFloats(t, rep, "rfft", scaleTolerance[T](t, 32), rfftRow)').length);
+  assert.equal(bindingFaults('replayFloats(t, rep, "rfft", scaleTolerance[T](t, 16), rfftRow)').length, 0);
+});
+
+test('D7.12 checks raw ABI tuple coefficients', () => {
+  assert.ok(bindingFaults('const matrix = [["fft", "dft", 32]];').length);
+  assert.equal(bindingFaults('const matrix = [["fft", "dft", 16]];').length, 0);
+});
