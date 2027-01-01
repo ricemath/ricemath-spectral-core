@@ -1,0 +1,181 @@
+namespace ricemath_spectral_core
+
+/// The sign of the Fourier kernel.
+@derive(Copy, Eq, Show)
+pub enum Direction { Forward, Inverse }
+
+/// Which direction receives the normalization factor.
+@derive(Copy, Eq, Show)
+pub enum Norm { Backward, Ortho, Forward }
+
+priv fn unit(index: u64, n: u64, direction: Direction) -> Complex {
+    let turns = if index > n / 2u64 {
+        -((n - index).to_f64() / n.to_f64())
+    } else { index.to_f64() / n.to_f64() }
+    let pair = sincos(6.283185307179586 * turns)
+    Complex.new(pair.1, if direction == .Forward { -pair.0 } else { pair.0 })
+}
+
+priv fn factor(n: u64, direction: Direction, norm: Norm) -> f64 {
+    if (norm == .Backward && direction == .Inverse) || (norm == .Forward && direction == .Forward) {
+        1.0 / n.to_f64()
+    } else if norm == .Ortho { 1.0 / std.f64.sqrt(n.to_f64()) } else { 1.0 }
+}
+
+/// The defining Fourier sum, in sample order, with the selected normalization.
+/// Fails with Length for an empty or oversized input or wrong output length.
+/// Fails with InvalidInput for nonfinite inputs or results. Overflow may alter out.
+/// Example: [1, 2] forward/backward gives [3, -1] (dft_tests.blood).
+pub fn dft_direct(x: [Complex], direction: Direction, norm: Norm, mut out: [Complex]) -> () fails { Error } {
+    let n = x.len()
+    if n == 0u64 || n > 0xffffffffu64 { fail Error.Length { name: "x", expected: 1u64, found: n } }
+    if out.len() != n { fail Error.Length { name: "out", expected: n, found: out.len() } }
+    for v in x {
+        if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    let scale = Complex.new(factor(n, direction, norm), 0.0)
+    for k in 0u64..n {
+        let sum = Complex.zero()
+        let index = 0u64
+        for v in x {
+            sum = Complex.add(sum, Complex.mul(v, unit(index, n, direction)))
+            index = if index >= n - k { index - (n - k) } else { index + k }
+        }
+        out[k] = Complex.mul(sum, scale)
+    }
+    for v in out {
+        if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+        }
+    }
+}
+
+/// The same sum plus exact independent component variances.
+/// Checks std_dev, variance length, then the rules of dft_direct, in that order.
+/// NaN in the final variances fails with Overflow. Infinite variance is permitted.
+/// Example: uncertainties [3, 4] give DC variance 25 (dft_tests.blood).
+pub fn dft_direct_u(x: [Complex], std_dev: [Complex], direction: Direction, norm: Norm,
+    mut out: [Complex], mut variance: [ComplexVariance]) -> () fails { Error } {
+    let n = x.len()
+    if std_dev.len() != n && std_dev.len() != 1u64 {
+        fail Error.Length { name: "std_dev", expected: n, found: std_dev.len() }
+    }
+    for s in std_dev {
+        if !std.f64.is_finite(s.re) || !std.f64.is_finite(s.im) || s.re < 0.0 || s.im < 0.0 {
+            fail Error.InvalidInput { name: "std_dev", reason: "must be finite and not negative" }
+        }
+    }
+    if variance.len() != n { fail Error.Length { name: "variance", expected: n, found: variance.len() } }
+    dft_direct(x, direction, norm, mut out)?
+    let scale = factor(n, direction, norm)
+    for k in 0u64..n {
+        let sum = ComplexVariance.zero()
+        let index = 0u64
+        for j in 0u64..n {
+            let s = std_dev[j % std_dev.len()]
+            let w = unit(index, n, direction)
+            let a = s.re * s.re
+            let b = s.im * s.im
+            sum.re = sum.re + a * (w.re * w.re) + b * (w.im * w.im)
+            sum.im = sum.im + a * (w.im * w.im) + b * (w.re * w.re)
+            sum.covariance = sum.covariance + (a - b) * (w.re * w.im)
+            index = if index >= n - k { index - (n - k) } else { index + k }
+        }
+        let square = scale * scale
+        variance[k] = ComplexVariance { re: sum.re * square, im: sum.im * square, covariance: sum.covariance * square }
+    }
+    for v in variance {
+        if v.re != v.re || v.im != v.im || v.covariance != v.covariance {
+            fail Error.Overflow { function: "dft_direct_u" }
+        }
+    }
+    // dft_direct has already checked all output parts for finiteness.
+}
+
+priv fn unit_f32(index: u64, n: u64, direction: Direction) -> Complex_f32 {
+    let turns = if index > n / 2u64 {
+        -((n - index).to_f32() / n.to_f32())
+    } else { index.to_f32() / n.to_f32() }
+    let pair = sincosf(6.2831855f32 * turns)
+    Complex_f32.new(pair.1, if direction == .Forward { -pair.0 } else { pair.0 })
+}
+
+priv fn factor_f32(n: u64, direction: Direction, norm: Norm) -> f32 {
+    if (norm == .Backward && direction == .Inverse) || (norm == .Forward && direction == .Forward) {
+        1.0 / n.to_f32()
+    } else if norm == .Ortho { 1.0 / std.f32.sqrt(n.to_f32()) } else { 1.0 }
+}
+
+/// The defining Fourier sum, in sample order, with the selected normalization.
+/// Fails with Length for an empty or oversized input or wrong output length.
+/// Fails with InvalidInput for nonfinite inputs or results. Overflow may alter out.
+/// Example: [1, 2] forward/backward gives [3, -1] (dft_tests.blood).
+pub fn dft_direct_f32(x: [Complex_f32], direction: Direction, norm: Norm, mut out: [Complex_f32]) -> () fails { Error } {
+    let n = x.len()
+    if n == 0u64 || n > 0xffffffffu64 { fail Error.Length { name: "x", expected: 1u64, found: n } }
+    if out.len() != n { fail Error.Length { name: "out", expected: n, found: out.len() } }
+    for v in x {
+        if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    let scale = Complex_f32.new(factor_f32(n, direction, norm), 0.0)
+    for k in 0u64..n {
+        let sum = Complex_f32.zero()
+        let index = 0u64
+        for v in x {
+            sum = Complex_f32.add(sum, Complex_f32.mul(v, unit_f32(index, n, direction)))
+            index = if index >= n - k { index - (n - k) } else { index + k }
+        }
+        out[k] = Complex_f32.mul(sum, scale)
+    }
+    for v in out {
+        if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+        }
+    }
+}
+
+/// The same sum plus exact independent component variances.
+/// Checks std_dev, variance length, then the rules of dft_direct, in that order.
+/// NaN in the final variances fails with Overflow. Infinite variance is permitted.
+/// Example: uncertainties [3, 4] give DC variance 25 (dft_tests.blood).
+pub fn dft_direct_u_f32(x: [Complex_f32], std_dev: [Complex_f32], direction: Direction, norm: Norm,
+    mut out: [Complex_f32], mut variance: [ComplexVariance_f32]) -> () fails { Error } {
+    let n = x.len()
+    if std_dev.len() != n && std_dev.len() != 1u64 {
+        fail Error.Length { name: "std_dev", expected: n, found: std_dev.len() }
+    }
+    for s in std_dev {
+        if !std.f32.is_finite(s.re) || !std.f32.is_finite(s.im) || s.re < 0.0 || s.im < 0.0 {
+            fail Error.InvalidInput { name: "std_dev", reason: "must be finite and not negative" }
+        }
+    }
+    if variance.len() != n { fail Error.Length { name: "variance", expected: n, found: variance.len() } }
+    dft_direct_f32(x, direction, norm, mut out)?
+    let scale = factor_f32(n, direction, norm)
+    for k in 0u64..n {
+        let sum = ComplexVariance_f32.zero()
+        let index = 0u64
+        for j in 0u64..n {
+            let s = std_dev[j % std_dev.len()]
+            let w = unit_f32(index, n, direction)
+            let a = s.re * s.re
+            let b = s.im * s.im
+            sum.re = sum.re + a * (w.re * w.re) + b * (w.im * w.im)
+            sum.im = sum.im + a * (w.im * w.im) + b * (w.re * w.re)
+            sum.covariance = sum.covariance + (a - b) * (w.re * w.im)
+            index = if index >= n - k { index - (n - k) } else { index + k }
+        }
+        let square = scale * scale
+        variance[k] = ComplexVariance_f32 { re: sum.re * square, im: sum.im * square, covariance: sum.covariance * square }
+    }
+    for v in variance {
+        if v.re != v.re || v.im != v.im || v.covariance != v.covariance {
+            fail Error.Overflow { function: "dft_direct_u" }
+        }
+    }
+    // dft_direct has already checked all output parts for finiteness.
+}

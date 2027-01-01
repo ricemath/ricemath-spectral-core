@@ -1,0 +1,4 @@
+namespace ricemath_spectral_core
+
+// src/kernel.rs has no public functions. Direct DFT uses none of its helpers.
+// Fast-transform helpers belong with the functions that need them.
