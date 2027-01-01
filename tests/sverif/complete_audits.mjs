@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { scalarFaults, documentFaults, bindingFaults } from '../../tools/sverif/audit.mjs';
+
+test('D7.4 resolves named, decimal, divided and epsilon thresholds', () => {
+  for (const bound of ['0.000000001', '2.0 * 1e-12', '1e-10 / 2.0', 'LIMIT']) {
+    const body = `const LIMIT: f64 = 1e-9; assert!((a-b).abs() <= ${bound});`;
+    assert.ok(scalarFaults(body, ['1e-12 absolute']).length, bound);
+  }
+  assert.ok(scalarFaults('assert!((a-b).abs() <= 32.0 * T::EPSILON);', ['16 epsilon absolute']).length);
+});
+
+test('D7.4 rejects an unresolved threshold instead of skipping it', () => {
+  assert.ok(scalarFaults('assert!((a-b).abs() <= unknown_bound());', ['1e-12 absolute']).length);
+});
+
+test('D6.8 checks wording and unpermitted names as well as paths', () => {
+  assert.ok(documentFaults('page.md', 'Utilize the function to facilitate computation.').length);
+  assert.ok(documentFaults('page.md', 'Written by Invented Person.').length);
+  assert.equal(documentFaults('page.md', 'The function uses caller buffers.').length, 0);
+});
+
+test('D7.12 checks each family rather than only rFFT', () => {
+  assert.ok(bindingFaults('near(sc.dftDirect(x), want, 16, scale, "dft");').length);
+  assert.ok(bindingFaults('near(sc.walshHadamard(x), want, 64, scale, "walsh");').length);
+});
