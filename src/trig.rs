@@ -541,7 +541,11 @@ fn wht_std<T: Float>(
     exact("std_out", x_len, std_out.len())?;
     let mut var = T::ZERO;
     for j in 0..x_len {
-        let d = std_dev.get(j).or(std_dev.first()).copied().unwrap_or(T::ZERO);
+        let d = std_dev
+            .get(j)
+            .or(std_dev.first())
+            .copied()
+            .unwrap_or(T::ZERO);
         var = var + d * d;
     }
     let s = var.sqrt() * wht_scale::<T>(x_len, norm, inverse);
@@ -663,7 +667,13 @@ pub fn mdct_u<T: Float>(
         let mut var = T::ZERO;
         for (i, (_, w)) in x.iter().zip(window).enumerate() {
             let t = angle::<T>(2 * i + 1 + n, 2 * k + 1, 2 * n)?;
-            let d = std_dev.get(i).or(std_dev.first()).copied().unwrap_or(T::ZERO) * *w * t.cos();
+            let d = std_dev
+                .get(i)
+                .or(std_dev.first())
+                .copied()
+                .unwrap_or(T::ZERO)
+                * *w
+                * t.cos();
             var = var + d * d;
         }
         *to = var.sqrt();
@@ -710,7 +720,12 @@ pub fn imdct_u<T: Float>(
         let mut var = T::ZERO;
         for k in 0..n {
             let t = angle::<T>(2 * i + 1 + n, 2 * k + 1, 2 * n)?;
-            let d = std_dev.get(k).or(std_dev.first()).copied().unwrap_or(T::ZERO) * t.cos();
+            let d = std_dev
+                .get(k)
+                .or(std_dev.first())
+                .copied()
+                .unwrap_or(T::ZERO)
+                * t.cos();
             var = var + d * d;
         }
         *to = var.sqrt() * (*w * *w).sqrt() * scale;
