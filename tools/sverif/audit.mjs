@@ -36,23 +36,30 @@ export function functions(source) {
 
 export function reachable(source, name) {
   const all = functions(source);
-  const visited = new Set();
-  const queue = [name];
-  let result = '';
-  while (queue.length) {
-    const current = queue.pop();
-    if (visited.has(current)) continue;
+  const hidden = mask(source);
+  const parameters = new Map();
+  for (const match of hidden.matchAll(/\bfn\s+(\w+)[^(]*\(/g)) {
+    const start = match.index + match[0].length - 1;
+    parameters.set(match[1], argumentsOf(source, start).args.map((arg) => arg.trim().split(':')[0]));
+  }
+  const visit = (current, replacements, stack) => {
+    if (stack.has(current)) return '';
     if (!all.has(current)) throw new Error(`missing test or helper: ${current}`);
-    visited.add(current);
-    const body = all.get(current);
-    result += `\n${body}`;
+    let body = all.get(current);
+    for (const [key, value] of replacements) body = body.replace(new RegExp(`\\b${key}\\b`, 'g'), `(${value})`);
+    let result = body;
     for (const candidate of all.keys()) {
-      if (new RegExp(`\\b${candidate}(?:::<[^;]*?>)?\\s*\\(`).test(mask(body))) {
-        queue.push(candidate);
+      const pattern = new RegExp(`\\b${candidate}(?:::<[^;]*?>)?\\s*\\(`, 'g');
+      for (const match of mask(body).matchAll(pattern)) {
+        const { args } = argumentsOf(body, match.index + match[0].length - 1);
+        const substitutions = (parameters.get(candidate) ?? []).flatMap((param, i) =>
+          /^(factor|tol|tolerance|limit)$/.test(param) && args[i] ? [[param, args[i]]] : []);
+        result += '\n' + visit(candidate, substitutions, new Set([...stack, current]));
       }
     }
-  }
-  return result;
+    return result;
+  };
+  return visit(name, [], new Set());
 }
 
 export function specEntries(text) {
@@ -144,12 +151,7 @@ export function limitAudit(root) {
     const source = readFileSync(resolve(root, path), 'utf8');
     let body = reachable(source, name);
     const constants = [...mask(source).matchAll(/\bconst\s+\w+\s*:\s*f(?:32|64)\s*=\s*[^;]+;/g)].map((m) => m[0]).join('\n');
-    // Helper parameters are checked at the calls; their symbolic declarations
-    // describe the same error rule, rather than an independent tolerance.
-    body = constants + '\n' + body.replace(/\.abs\(\)\s*<=?\s*(?:tol|limit)\b[^,;\n)]*/g, (part) => {
-      const variable = part.match(/(?:tol|limit)\b/)[0];
-      return declarations(body).has(variable) ? part : '.abs() <= 0';
-    });
+    body = constants + '\n' + body;
     faults.push(...scalarFaults(body, limits).map((fault) => `${test}: ${fault}`));
   }
   return { count: groups.size, faults };

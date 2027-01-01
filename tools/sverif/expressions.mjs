@@ -73,7 +73,10 @@ export function expand(source, names, seen = new Set()) {
 
 // Preserve the scale expression. A scale is not an extra numeric coefficient.
 export function coefficient(expression, names = new Map()) {
-  let text = expand(expression, names).trim();
+  // Named scales are terminal symbols. Expanding sample computations would
+  // confuse the input values with the coefficient of an error threshold.
+  const coefficients = new Map([...names].filter(([name]) => !['want', 'sum', 'v', 'e', 'expected', 'big', 'ex'].includes(name)));
+  let text = expand(expression, coefficients).trim();
   const epsilon = /\b(?:T|f32|f64)::EPSILON(?:\.to_f64\(\))?/;
   const isEpsilon = epsilon.test(text);
   text = text.replace(epsilon, '1');
@@ -84,9 +87,11 @@ export function coefficient(expression, names = new Map()) {
     /x\.iter\(\)\.map\(\|v\| v\.to_f64\(\)\.abs\(\)\)\.sum::<f64>\(\)\.max\(1\.0\)/g,
     /(?:want|sum|v|e|expected)\.max\(1\.0\)/g,
     /\(1\.0 \+ (?:v|e|expected)\.abs\(\)\)/g,
+    /\(1\.0 \+ v\.re \+ v\.im\)/g,
     /\(u\.re \+ u\.im \+ 1\.0\)/g,
     /\(v\.re \+ v\.im \+ 1\.0\)/g,
-    /u\.re\.max\(u\.im\)\.max\(1e-300\)/g,
+    /[uw]\.re\.max\([uw]\.im\)\.max\(1e-300\)/g,
+    /\bex(?:\.max\(1\.0\))?/g,
     /\bbig\b/g,
   ]) text = text.replace(pattern, '1');
   // Rust numeric type suffixes do not change a coefficient.
