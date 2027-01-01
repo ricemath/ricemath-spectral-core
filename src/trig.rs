@@ -587,6 +587,8 @@ pub fn walsh_hadamard_u<T: Float>(
     out: &mut [T],
     std_out: &mut [T],
 ) -> Result<(), Error> {
+    check_std_dev("std_dev", std_dev, x.len(), |s| [s, s])?;
+    exact("std_out", x.len(), std_out.len())?;
     wht_run(x, order, norm, false, out)?;
     wht_std(x.len(), std_dev, norm, false, std_out)?;
     no_nan("walsh_hadamard_u", std_out.iter().copied())
@@ -598,7 +600,7 @@ pub fn walsh_hadamard_u<T: Float>(
 /// `x` and `out` have the unit `u`. `std_dev` and `std_out` have the same unit `u`: one standard uncertainty for each sample, or one value for all (length 1).
 ///
 /// # Errors
-/// The errors of [`inverse_walsh_hadamard`], plus `std_dev` for an invalid value or length and `std_out` for a length different from `x`.
+/// The errors of [`inverse_walsh_hadamard`], plus `std_dev` for an invalid value or length and `std_out` for a length different from `x`. Outputs are unchanged on input errors.
 ///
 /// # How it fits
 /// The values have the same bits as [`inverse_walsh_hadamard`]. The method is the [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty) of a linear map.
@@ -624,6 +626,8 @@ pub fn inverse_walsh_hadamard_u<T: Float>(
     out: &mut [T],
     std_out: &mut [T],
 ) -> Result<(), Error> {
+    check_std_dev("std_dev", std_dev, x.len(), |s| [s, s])?;
+    exact("std_out", x.len(), std_out.len())?;
     wht_run(x, order, norm, true, out)?;
     wht_std(x.len(), std_dev, norm, true, std_out)?;
     no_nan("inverse_walsh_hadamard_u", std_out.iter().copied())

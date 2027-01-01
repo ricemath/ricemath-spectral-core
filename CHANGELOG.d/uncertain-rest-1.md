@@ -1,3 +1,4 @@
 - Added `walsh_hadamard_u`, `inverse_walsh_hadamard_u`, `mdct_u` and `imdct_u`: the plain values with an exact standard uncertainty for independent inputs. `inverse_hartley` has the form `hartley_u` with the norm swapped; the list gives a reason for `fftfreq`, `rfftfreq` and `inverse_real_transform`.
 - Documented the four Rust uncertainty forms deferred in C, Python and Ada. Coverage checks require a plain binding and reject stale deferrals.
 - Registered the four uncertainty forms in their transform specifications, with analytic propagation tests.
+- Validate Walsh uncertainty inputs before writing either output buffer.

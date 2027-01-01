@@ -102,3 +102,34 @@ fn bad_std_dev_and_lengths_are_errors() {
     assert!(walsh_hadamard_u(&X, &[0.1], n, Norm::Backward, &mut v, &mut [0.0; 3]).is_err());
     assert!(mdct_u(&X, &[f64::NAN], &[1.0; 4], &mut [0.0; 2], &mut [0.0; 2]).is_err());
 }
+
+#[test]
+fn walsh_input_errors_leave_both_outputs_unchanged() {
+    for inverse in [false, true] {
+        for sd in [&[-1.0][..], &[f64::NAN][..], &[0.1; 3][..], &[0.1][..]] {
+            let (mut value, mut spread) = ([7.0; 4], [9.0; 3]);
+            let result = if inverse {
+                inverse_walsh_hadamard_u(
+                    &X,
+                    sd,
+                    WalshOrder::Natural,
+                    Norm::Backward,
+                    &mut value,
+                    &mut spread,
+                )
+            } else {
+                walsh_hadamard_u(
+                    &X,
+                    sd,
+                    WalshOrder::Natural,
+                    Norm::Backward,
+                    &mut value,
+                    &mut spread,
+                )
+            };
+            assert!(result.is_err());
+            assert_eq!(value, [7.0; 4]);
+            assert_eq!(spread, [9.0; 3]);
+        }
+    }
+}
