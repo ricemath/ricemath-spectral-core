@@ -9,6 +9,7 @@ use ricemath_spectral_core::{
 const SD: [f64; 4] = [0.1, 0.2, 0.3, 0.4];
 const X: [f64; 4] = [1.0, -2.0, 3.5, 0.25];
 
+#[cfg(test)]
 fn close(a: f64, b: f64) {
     assert!((a - b).abs() <= 1e-12 * b.abs().max(1.0), "{a} {b}");
 }

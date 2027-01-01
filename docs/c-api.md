@@ -310,6 +310,15 @@ amplitude 2.828 +- 1.000, phase 2.356 +- 0.354
 status 4: x: pointer is null
 ```
 
+### Forms with uncertainty that are not in C yet
+
+| Rust function | reason |
+|---|---|
+| `mdct_u` | not exported; the C form comes with its own task |
+| `imdct_u` | not exported; the C form comes with its own task |
+| `walsh_hadamard_u` | not exported; the C form comes with its own task |
+| `inverse_walsh_hadamard_u` | not exported; the C form comes with its own task |
+
 ## Release notes
 
 - 0.1.0: first version. It has every function of the C library. See [CHANGELOG.md](https://github.com/ricemath/ricemath-spectral-core/blob/main/CHANGELOG.md).
