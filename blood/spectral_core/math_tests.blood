@@ -171,7 +171,7 @@ test "trig special values, thresholds and quadrants" {
     let nn = sincos(nan)
     assert nn.0 != nn.0 && nn.1 != nn.1
     // quadrant changes: sin^2 + cos^2 is near one and the outputs match cos
-    for x in [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 7.0, 1e6, 1e22] {
+    for x in [0.5f64, 1.5, 2.5, 3.5, 4.5, 5.5, 7.0, 1e6, 1e22] {
         for y in [x, -x] {
             let r = sincos(y)
             assert r.1.to_bits() == cos(y).to_bits()
