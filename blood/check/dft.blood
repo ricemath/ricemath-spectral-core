@@ -1,0 +1,105 @@
+namespace check
+
+priv fn dft_known(name: str) -> bool {
+    name == "dft_direct" || name == "dft_direct_f32" || name == "dft_direct_u" || name == "dft_direct_u_f32"
+}
+
+priv fn dft_direction(s: str) -> ricemath_spectral_core.Direction fails { std.Malformed } {
+    if s == "forward" { .Forward } else if s == "inverse" { .Inverse } else { fail std.Malformed { at: 0 } }
+}
+
+priv fn dft_norm(s: str) -> ricemath_spectral_core.Norm fails { std.Malformed } {
+    if s == "backward" { .Backward } else if s == "forward" { .Forward }
+    else if s == "ortho" { .Ortho } else { fail std.Malformed { at: 0 } }
+}
+
+priv fn dft_size(s: str) -> u64 fails { std.Malformed } {
+    let n = try { std.num.parse_u64(s)? } catch { _ => fail std.Malformed { at: 0 } }
+    // Reject malformed replay requests before allocating buffers.
+    if n > 0xffffffffu64 { fail std.Malformed { at: 0 } }
+    n
+}
+
+priv fn dft_list64(s: str) -> Vec<ricemath_spectral_core.Complex> fails { std.Malformed } {
+    let out = Vec.new<ricemath_spectral_core.Complex>()
+    if s == "" { return out }
+    let p = s.split(",")
+    if p.len() % 2u64 != 0u64 { fail std.Malformed { at: 0 } }
+    for i in 0u64..p.len() / 2u64 { out.push(ricemath_spectral_core.Complex.new(parse_f64(p[2u64 * i])?, parse_f64(p[2u64 * i + 1u64])?)) }
+    out
+}
+
+priv fn dft_eval64(function_name: str, a: Vec<str>) -> str fails { std.Malformed } {
+    let measured = function_name == "dft_direct_u"
+    want(a, if measured { 6u64 } else { 4u64 })?
+    let x = dft_list64(a[0])?
+    let offset = if measured { 1u64 } else { 0u64 }
+    let sd = if measured { dft_list64(a[1])? } else { Vec.new<ricemath_spectral_core.Complex>() }
+    let direction = dft_direction(a[1u64 + offset])?
+    let norm = dft_norm(a[2u64 + offset])?
+    let out = Vec.filled<ricemath_spectral_core.Complex>(dft_size(a[3u64 + offset])?, ricemath_spectral_core.Complex.zero())
+    let variance = Vec.filled<ricemath_spectral_core.ComplexVariance>(if measured { dft_size(a[5])? } else { 0u64 }, ricemath_spectral_core.ComplexVariance.zero())
+    let error = try {
+        if measured { ricemath_spectral_core.dft_direct_u(x, sd, direction, norm, mut out, mut variance)? }
+        else { ricemath_spectral_core.dft_direct(x, direction, norm, mut out)? }
+        ""
+    } catch {
+        ricemath_spectral_core.Error.InvalidInput { name, reason } => "error:${name}: ${reason}"
+        ricemath_spectral_core.Error.Length { name, expected, found } => "error:${name}: length ${found}, expected ${expected}"
+        ricemath_spectral_core.Error.Overflow { function } => "error:${function}: the value does not fit"
+    }
+    if error != "" { return error }
+    let parts = Vec.new<str>()
+    for z in out { parts.push(text_c64(z)) }
+    let text = std.text.join(parts, ",")
+    if measured {
+        let vs = Vec.new<str>()
+        for z in variance { vs.push("${text_f64(z.re)},${text_f64(z.im)},${text_f64(z.covariance)}") }
+        text.push(";${std.text.join(vs, ",")}")
+    }
+    text
+}
+
+priv fn dft_list32(s: str) -> Vec<ricemath_spectral_core.Complex_f32> fails { std.Malformed } {
+    let out = Vec.new<ricemath_spectral_core.Complex_f32>()
+    if s == "" { return out }
+    let p = s.split(",")
+    if p.len() % 2u64 != 0u64 { fail std.Malformed { at: 0 } }
+    for i in 0u64..p.len() / 2u64 { out.push(ricemath_spectral_core.Complex_f32.new(parse_f32(p[2u64 * i])?, parse_f32(p[2u64 * i + 1u64])?)) }
+    out
+}
+
+priv fn dft_eval32(function_name: str, a: Vec<str>) -> str fails { std.Malformed } {
+    let measured = function_name == "dft_direct_u_f32"
+    want(a, if measured { 6u64 } else { 4u64 })?
+    let x = dft_list32(a[0])?
+    let offset = if measured { 1u64 } else { 0u64 }
+    let sd = if measured { dft_list32(a[1])? } else { Vec.new<ricemath_spectral_core.Complex_f32>() }
+    let direction = dft_direction(a[1u64 + offset])?
+    let norm = dft_norm(a[2u64 + offset])?
+    let out = Vec.filled<ricemath_spectral_core.Complex_f32>(dft_size(a[3u64 + offset])?, ricemath_spectral_core.Complex_f32.zero())
+    let variance = Vec.filled<ricemath_spectral_core.ComplexVariance_f32>(if measured { dft_size(a[5])? } else { 0u64 }, ricemath_spectral_core.ComplexVariance_f32.zero())
+    let error = try {
+        if measured { ricemath_spectral_core.dft_direct_u_f32(x, sd, direction, norm, mut out, mut variance)? }
+        else { ricemath_spectral_core.dft_direct_f32(x, direction, norm, mut out)? }
+        ""
+    } catch {
+        ricemath_spectral_core.Error.InvalidInput { name, reason } => "error:${name}: ${reason}"
+        ricemath_spectral_core.Error.Length { name, expected, found } => "error:${name}: length ${found}, expected ${expected}"
+        ricemath_spectral_core.Error.Overflow { function } => "error:${function}: the value does not fit"
+    }
+    if error != "" { return error }
+    let parts = Vec.new<str>()
+    for z in out { parts.push(text_c32(z)) }
+    let text = std.text.join(parts, ",")
+    if measured {
+        let vs = Vec.new<str>()
+        for z in variance { vs.push("${text_f32(z.re)},${text_f32(z.im)},${text_f32(z.covariance)}") }
+        text.push(";${std.text.join(vs, ",")}")
+    }
+    text
+}
+
+priv fn dft_eval(name: str, a: Vec<str>) -> str fails { std.Malformed } {
+    if name.ends_with("_f32") { dft_eval32(name, a)? } else { dft_eval64(name, a)? }
+}
