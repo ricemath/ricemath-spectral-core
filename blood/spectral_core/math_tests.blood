@@ -1,0 +1,11 @@
+namespace ricemath_spectral_core
+
+test "kernel zeros and subnormals" {
+    assert k_cos(0.0, 0.0) == 1.0
+    assert k_cosf(0.0) == 1.0f32
+    assert k_sin(0.0, 0.0, 0).to_bits() == 0u64
+    assert k_sinf(0.0).to_bits() == 0u32
+    let tiny = std.f64.from_bits(1u64)
+    assert k_cos(tiny, 0.0) == 1.0
+    assert k_sin(tiny, 0.0, 0).to_bits() == 1u64
+}

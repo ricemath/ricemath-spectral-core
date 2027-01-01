@@ -2,8 +2,9 @@ ricemath-spectral-core
 Copyright (c) 2026 Kevin J. Rice
 Licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
 
-No third-party code is in this repository. PROVENANCE.md names the sources of the methods and the
-packages that make the test values.
+The private Blood math modules port libm 0.2.16 under its MIT licence.
+Their Sun Microsystems notices are retained at the head of each module.
+PROVENANCE.md names the sources of the methods and the packages that make the test values.
 
 The compiled packages (the wheel, the npm package, the C archive and the other packages built from
 this crate) contain machine code of other crates. The licence text of each of these crates is in the
