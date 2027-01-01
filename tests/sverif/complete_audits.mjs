@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { permittedNames } from '../../tools/sverif/documents.mjs';
 import { rustReplayFaults } from '../../tools/sverif/bindings.mjs';
 import { scalarFaults, documentFaults, bindingFaults, reachable } from '../../tools/sverif/audit.mjs';
 
@@ -69,4 +72,18 @@ test('D7.4 fixture values cannot borrow the variance factor', () => {
 test('D7.12 checks factors assigned within dispatch branches', () => {
   assert.ok(bindingFaults('if family == "dft":\n    actual = m.dft_direct(x)\n    factor = 16\n').length);
   assert.ok(bindingFaults('factor = 64 if "walsh" in family else 64').length);
+});
+
+test('D6.8 reads permitted names from bibliography parts', () => {
+  const root = fileURLToPath(new URL('../..', import.meta.url));
+  const names = permittedNames(root);
+  assert.equal(documentFaults('page.md', 'Written by Invented Person.', names).length, 1);
+  const holder = readFileSync(new URL('../../LICENSE-MIT', import.meta.url), 'utf8').split('\n')[2].replace(/^Copyright \(c\) \d+ /, '');
+  assert.equal(documentFaults('page.md', `Written by ${holder}.`, names).length, 0);
+});
+
+test('D6.8 reports long prose without hiding a forbidden name', () => {
+  const sentence = Array.from({ length: 40 }, () => 'word').join(' ') + '.';
+  assert.ok(documentFaults('page.md', sentence).some((fault) => fault.includes('split this')));
+  assert.ok(documentFaults('page.md', sentence + '\nWritten by Invented Person.').some((fault) => fault.includes('unpermitted')));
 });

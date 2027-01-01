@@ -1,9 +1,10 @@
 // Deterministic prose checks. Technical notation and quoted source data stay intact.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 export function permittedNames(root) {
-  const works = readFileSync(resolve(root, 'docs/bibliography/works.toml'), 'utf8');
+  const folder = resolve(root, 'docs/bibliography/works.d');
+  const works = readdirSync(folder).filter((name) => name.endsWith('.toml')).map((name) => readFileSync(resolve(folder, name), 'utf8')).join('\n');
   const holder = readFileSync(resolve(root, 'LICENSE-MIT'), 'utf8').match(/Copyright[^\n]+/)[0];
   return new Set((holder + '\n' + [...works.matchAll(/^authors = (.+)$/gm)].map((m) => m[1]).join('\n'))
     .match(/[A-Z][a-z]+/g));

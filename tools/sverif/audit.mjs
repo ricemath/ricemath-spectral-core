@@ -1,6 +1,7 @@
 // Focused verification audits. Read repository sources, never execution logs.
-import { readFileSync, readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { resolve, extname } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { corpusReplayAudit, replayFaults, goReplayFaults, rustReplayFaults } from './bindings.mjs';
 import { permittedNames, proseFaults } from './documents.mjs';
@@ -129,11 +130,21 @@ export function documentPaths(root, folder = '') {
   return paths;
 }
 
+export function documentText(root, path) {
+  const parts = path.slice(0, -extname(path).length) + '.d';
+  if (existsSync(resolve(root, parts))) {
+    const result = spawnSync('python3', ['-I', 'tools/parts.py', '--show', path], { cwd: root, encoding: 'utf8' });
+    if (result.status !== 0) throw new Error(`cannot join ${path}: ${result.stderr}`);
+    return result.stdout;
+  }
+  return readFileSync(resolve(root, path), 'utf8');
+}
+
 export function documentAudit(root) {
   const paths = documentPaths(root);
   if (!paths.length) throw new Error('document corpus is empty');
   const permitted = permittedNames(root);
-  const findings = paths.flatMap((path) => documentFaults(path, readFileSync(resolve(root, path), 'utf8'), permitted));
+  const findings = paths.flatMap((path) => documentFaults(path, documentText(root, path), permitted));
   // The owner requires that a style check never blocks a write. Preserve all
   // wording findings in the result, and keep forbidden names and paths fatal.
   const wording = findings.filter((fault) => /: (?:split this|use simple words:)/.test(fault));
