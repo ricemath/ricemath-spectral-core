@@ -23,7 +23,7 @@ This library finds the frequencies that are hidden in a list of numbers, for exa
 - Physicists and chemists put error bars on a measured spectrum with the `_u` functions, such as [fft_u](#fft_u).
 - Signal and image engineers use the cosine transform ([real_transform](#real_transform)), the basis of many image and audio codecs.
 - Analysts of detector images use [transform_axes](#transform_axes). The rustdoc of that function gives a jet image with the axes phi and eta as its example.
-- Embedded developers need a transform with no heap memory: the library is <abbr title="Rust code that does not use the standard library; it can run on a small chip with no operating system">no_std</abbr> and allocates nothing.
+- Embedded developers need a transform with no heap memory: the library is <abbr title="Rust code that does not use the standard library. It can run on a small chip with no operating system">no_std</abbr> and allocates nothing.
 
 **Main topics:**
 
@@ -50,7 +50,7 @@ rfft(&x, Norm::Backward, &mut out, &mut scratch)?;
 ## Words to know
 
 - **[Sample](https://en.wikipedia.org/wiki/Sampling_(signal_processing))**: one measured value of a [signal](https://en.wikipedia.org/wiki/Signal_(electrical_engineering)) at one time or place. A transform takes `N` samples.
-- **Bin**: the slot of one frequency in the result. Bin `k` of `N` samples belongs to the frequency `k / (N × spacing)` for the lower half of the bins; the upper half has negative frequencies. See [fftfreq](#fftfreq).
+- **Bin**: the slot of one frequency in the result. Bin `k` of `N` samples belongs to the frequency `k / (N × spacing)` for the lower half of the bins. The upper half has negative frequencies. See [fftfreq](#fftfreq).
 - **[Spectrum](https://en.wikipedia.org/wiki/Frequency_spectrum)**: all the bins together. It shows how much of each frequency the signal has.
 - **[Complex number](https://en.wikipedia.org/wiki/Complex_number)**: a number `re + i im` with a real part and an imaginary part. The type `Complex` holds the two parts.
 - **[Amplitude](https://en.wikipedia.org/wiki/Amplitude) and [phase](https://en.wikipedia.org/wiki/Phase_(waves))**: the size and the angle of a complex result. [polar](#polar) gives them.
@@ -97,7 +97,7 @@ The usual order of calls is: pick a length, size the scratch, transform, then la
 
 A function `name` takes `f64`. The `name_f32` form takes `f32` and rounds once. The `name_u` form takes measured numbers. The `name_ratio` form takes integers or exact ratios.
 
-For example, with backward normalization, `rfft` on `[1, 2, 3, 4]`, the `f32` form on `[1_f32, 2, 3, 4]`, `rfft_u` with zero standard deviations, and `rfft_ratio` on `[1_i64, 2, 3, 4]` each give `[10+0i, -2+2i, -2+0i]`. A ratio result is exact when the function has a supported formula made from exact arithmetic; its formula is listed in the number-form table. Otherwise, the input ratios round once to `f64` before the function runs. Fourier results use sine and cosine. A 64-bit integer that `f64` cannot hold gives an error. The complete list is `docs/number-forms.tsv`.
+For example, with backward normalization, `rfft` on `[1, 2, 3, 4]`, the `f32` form on `[1_f32, 2, 3, 4]`, `rfft_u` with zero standard deviations, and `rfft_ratio` on `[1_i64, 2, 3, 4]` each give `[10+0i, -2+2i, -2+0i]`. A ratio result is exact when the function has a supported formula made from exact arithmetic. Its formula is listed in the number-form table. Otherwise, the input ratios round once to `f64` before the function runs. Fourier results use sine and cosine. A 64-bit integer that `f64` cannot hold gives an error. The complete list is `docs/number-forms.tsv`.
 
 ## Plain definition and uncertainty
 
@@ -163,7 +163,7 @@ For example, with backward normalization, `rfft` on `[1, 2, 3, 4]`, the `f32` fo
 
 **Inputs:** `n`: the number of samples.
 
-**Result:** `n` items for the result, plus `n` items for a table of roots when `n` has only the factors 2, 3 and 5. Other lengths use the work of Bluestein's method instead. For 8 the result is 16; for 7 it is more than 7. The value saturates at `usize::MAX` when it does not fit.
+**Result:** `n` items for the result, plus `n` items for a table of roots when `n` has only the factors 2, 3 and 5. Other lengths use the work of Bluestein's method instead. For 8 the result is 16. For 7 it is more than 7. The value saturates at `usize::MAX` when it does not fit.
 
 **It fails when:** It never fails.
 
@@ -277,7 +277,7 @@ For example, with backward normalization, `rfft` on `[1, 2, 3, 4]`, the `f32` fo
 
 **Method:** The inverse transform of the whole spectrum, built from its half by the symmetry of a real signal.
 
-**More detail:** For an even `N`, the last bin counts one time and its imaginary part is not used; nor is the imaginary part of bin 0. The result is real by construction. Since `N` cannot follow from the number of bins alone (both `2m - 2` and `2m - 1` samples give `m` bins), the length of `out` sets `N`.
+**More detail:** For an even `N`, the last bin counts one time and its imaginary part is not used. Nor is the imaginary part of bin 0. The result is real by construction. Since `N` cannot follow from the number of bins alone (both `2m - 2` and `2m - 1` samples give `m` bins), the length of `out` sets `N`.
 
 **How it fits:** It undoes [rfft](#rfft) when `norm` is the same in both calls. [rfftfreq](#rfftfreq) gives the frequency of each input bin. [irfft_u](#irfft_u) adds uncertainties.
 
@@ -329,7 +329,7 @@ For example, with backward normalization, `rfft` on `[1, 2, 3, 4]`, the `f32` fo
 
 **Result:** The kernel is `2*cos(pi*(j+a)*(k+b)/d)` or `2*sin(...)`. The offsets `(a, b)` are `(0, 0)`, `(1/2, 0)`, `(0, 1/2)`, `(1/2, 1/2)` for cosine types I to IV, and `(1, 1)`, `(1/2, 1)`, `(1, 1/2)`, `(1/2, 1/2)` for sine types I to IV. `d` is `n-1` for `Dct1`, `n+1` for `Dst1` and `n` otherwise. `Backward` has no scale, `Forward` divides by `2*d`, and `Ortho` divides by `sqrt(2*d)` with the endpoint factors that make the matrix orthogonal. For `[1, 2]` with `Dct2` and `Backward`, `out[0]` is 6.
 
-**It fails when:** `x` is empty, `Dct1` has fewer than 2 samples, a value of `x` is not finite, or the Fourier length is above 2^32 - 1 (all name `x`); `out` has another length than `x`; `scratch` is shorter than [real_scratch_len](#real_scratch_len); or size arithmetic overflows (`Overflow`). `out` is unchanged on input errors.
+**It fails when:** `x` is empty, `Dct1` has fewer than 2 samples, a value of `x` is not finite, or the Fourier length is above 2^32 - 1 (all name `x`); `out` has another length than `x`; `scratch` is shorter than [real_scratch_len](#real_scratch_len). Or size arithmetic overflows (`Overflow`). `out` is unchanged on input errors.
 
 **Method:** One complex Fourier transform with a phase rotation, in `O(n log n)` work.
 
@@ -531,7 +531,7 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **Result:** An array of the same shape. With no axes the result is a copy of `x`. For a `2 × 2` array `[1, 2, 3, 4]`, both axes, `Forward` and `Backward`, `out[0]` is 10 and `out[3]` is 0.
 
-**It fails when:** a length of `shape` is 0 or above 2^32 - 1, or an axis is two times in `axes` or not in the shape (`InvalidInput`); the shape has too many items (`Overflow`); `x` or `out` does not have the items of the shape, or `scratch` is too short (`Length`); a value of `x` is not finite. These errors leave `out` unchanged. A value that grows beyond the float range during the work gives an error that names `x`; `out` then holds part of the work.
+**It fails when:** a length of `shape` is 0 or above 2^32 - 1, or an axis is two times in `axes` or not in the shape (`InvalidInput`). The shape has too many items (`Overflow`); `x` or `out` does not have the items of the shape, or `scratch` is too short (`Length`). A value of `x` is not finite. These errors leave `out` unchanged. A value that grows beyond the float range during the work gives an error that names `x`; `out` then holds part of the work.
 
 **Method:** The one-axis [fft](#fft) on each line along each axis.
 
@@ -599,7 +599,7 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **Result:** The array has the shape of `x`, except that the real axis of length `n` has `n / 2 + 1` bins. The values are those of [fftn](#fftn) on the same data. For a `2 × 2` array `[1, 2, 3, 4]` and both axes, `out[0]` is 10 and `out[1]` is -2.
 
-**It fails when:** a length of `shape` is 0 or above 2^32 - 1, `axes` is empty, an axis is two times in `axes` or not in the shape, or a value of `x` is not finite (`InvalidInput`); the shape has too many items (`Overflow`); `x` or `out` does not have its items, or `scratch` is too short (`Length`). These errors leave `out` unchanged.
+**It fails when:** a length of `shape` is 0 or above 2^32 - 1, `axes` is empty, an axis is two times in `axes` or not in the shape, or a value of `x` is not finite (`InvalidInput`). The shape has too many items (`Overflow`); `x` or `out` does not have its items, or `scratch` is too short (`Length`). These errors leave `out` unchanged.
 
 **Method:** The one-axis [fft](#fft) on each line of the real axis, then along each other axis.
 
@@ -757,7 +757,7 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **Method:** A roll of each line to the right by `n - n / 2` places, which is the other direction.
 
-**More detail:** Use it when a spectrum is in the centred order and you want the order that [fft](#fft) uses, for example before an inverse transform. For an even length, [fftshift](#fftshift) and `ifftshift` give the same result; for an odd length they differ by one place.
+**More detail:** Use it when a spectrum is in the centred order and you want the order that [fft](#fft) uses, for example before an inverse transform. For an even length, [fftshift](#fftshift) and `ifftshift` give the same result. For an odd length they differ by one place.
 
 **How it fits:** It is the inverse of [fftshift](#fftshift). Use it before [fft](#fft) or [fftn](#fftn) on a centred spectrum.
 
@@ -793,7 +793,7 @@ The transforms below work from their defining sums. The cost is `O(n^2)` (for `w
 
 **Result:** An array of the same shape. For a `2 × 2` array `[1, 2, 3, 4]` with `[Fourier(Forward), Real(Dct2)]` and `Backward`, `out[0]` is 20.
 
-**It fails when:** a length of `shape` is 0 or above 2^32 - 1, a Fourier length is too long, or a value of `x` is not finite (`InvalidInput`); `kinds` has another length than `shape`, `Dct1` has fewer than two samples, `x` or `out` does not have the items of the shape, or `scratch` is short (`Length`); the shape has too many items (`Overflow`). `out` is then unchanged.
+**It fails when:** a length of `shape` is 0 or above 2^32 - 1, a Fourier length is too long, or a value of `x` is not finite (`InvalidInput`); `kinds` has another length than `shape`, `Dct1` has fewer than two samples, `x` or `out` does not have the items of the shape, or `scratch` is short (`Length`). The shape has too many items (`Overflow`). `out` is then unchanged.
 
 **Method:** The axes go in index order. A Fourier axis uses [fft](#fft), a real axis uses [real_transform](#real_transform) on the real and on the imaginary part one by one, and `None` leaves the axis as it is.
 

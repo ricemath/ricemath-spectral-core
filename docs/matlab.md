@@ -363,7 +363,7 @@ disp(r.out.')
 | --- | --- | --- | --- | --- |
 | `n` | real array | count | transform length | Finite values; the C library checks them. |
 
-**Result:** out: number of scratch items (count), with the shape of the input.. In the C core: `n` items for the result, plus `n` items for a table of roots when `n` has only the factors 2, 3 and 5. Other lengths use the work of Bluestein's method instead. For 8 the result is 16; for 7 it is more than 7. The value saturates at `usize::MAX` when it does not fit.
+**Result:** out: number of scratch items (count), with the shape of the input.. In the C core: `n` items for the result, plus `n` items for a table of roots when `n` has only the factors 2, 3 and 5. Other lengths use the work of Bluestein's method instead. For 8 the result is 16. For 7 it is more than 7. The value saturates at `usize::MAX` when it does not fit.
 
 **Errors:**
 
@@ -1017,7 +1017,7 @@ out = ricemath.spectralcore.mdct([1; 2; 3; 4], ones(4, 1));
 | --- | --- | --- | --- | --- |
 | `n` | real array | count | length | Finite values; the C library checks them. |
 
-**Result:** out: the length (count), with the shape of the input.. In the C core: The smallest product of 2, 3 and 5 that is not below `n`. For 13 it is 15; for 1025 it is 1080.
+**Result:** out: the length (count), with the shape of the input.. In the C core: The smallest product of 2, 3 and 5 that is not below `n`. For 13 it is 15. For 1025 it is 1080.
 
 **Errors:**
 

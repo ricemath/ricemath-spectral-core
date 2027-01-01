@@ -61,7 +61,7 @@ class Suite:
         self.covered = set()
         self.count = 0
 
-    def case(self, name, values, expected=None, reject=False):
+    def case(self, name, values, expected=None, reject=False, scale=None):
         self.count += 1
         tag = f't{self.count}'
         result, _, signature = next(p for p in PROTOTYPES if p[1] == name)
@@ -114,10 +114,10 @@ class Suite:
             if reject:
                 self.code += ['if detail-reason(1:1) = low-value', ' display "FAIL empty error"',
                               ' move 1 to return-code', ' goback', 'end-if']
-        self.expect(name, arrays, expected)
+        self.expect(name, arrays, expected, scale)
         self.covered.add(name)
 
-    def expect(self, name, arrays, expected):
+    def expect(self, name, arrays, expected, scale):
         """Emit COBOL comparisons of output arrays with the wanted values."""
         for arg in ('out', 'variance', 'out_std_dev', 'x'):
             if arg not in arrays or (arg == 'x' and 'shift' not in name):
@@ -127,6 +127,14 @@ class Suite:
                     else expected if expected is not None and arg == 'out' else list(data))
             for i, v in enumerate(want, 1):
                 limit = (3e-5 if ctype == ct.c_float else 2e-12) * max(1, abs(v))
+                if scale is not None:
+                    # The same generated scale and family factors as the Rust replays.
+                    factor = {'dft_direct': 8, 'fft': 16, 'dft_direct_u': 16, 'fft_u': 32,
+                              'rfft': 16, 'real_transform': 48, 'fftn': 16,
+                              'transform_axes': 16, 'fftfreq': 4, 'rfftfreq': 4,
+                              'next_fast_len': 0}[name.removesuffix('_f32')]
+                    eps = 2.0 ** (-23 if ctype == ct.c_float else -52)
+                    limit = factor * eps * scale
                 self.code += [f'if function abs({field}({i}) - {num(v)}) > {num(limit)}',
                               f' display "FAIL {name} {arg}({i})"',
                               ' move 1 to return-code', ' goback', 'end-if']
@@ -235,7 +243,7 @@ for line in (ROOT / 'tests/fixtures/values.tsv').read_text().splitlines()[2:]:
         want = {'variance': [float(t) for t in result.split(',')]}
         for fn in ('dft_direct_u', 'fft_u'):
             for suffix in ('', '_f32'):
-                suite.case(fn + suffix, v, expected=want)
+                suite.case(fn + suffix, v, expected=want, scale=float(_scale))
         continue
     if error or family not in ('dft', 'rfft', 'real_transform', 'fftn', 'mixed', 'fftfreq', 'rfftfreq', 'next_fast_len'):
         continue
@@ -273,7 +281,7 @@ for line in (ROOT / 'tests/fixtures/values.tsv').read_text().splitlines()[2:]:
     v['out'] = [0] * len(want)
     v['out_len'] = len(want) // 2 if family in ('dft', 'rfft', 'fftn', 'mixed') else len(want)
     for suffix in ('', '_f32') if family != 'next_fast_len' else ('',):
-        suite.case(name + suffix, v, expected=want)
+        suite.case(name + suffix, v, expected=want, scale=float(_scale or 1))
         if family == 'dft':
-            suite.case('fft' + suffix, v, expected=want)
+            suite.case('fft' + suffix, v, expected=want, scale=float(_scale))
 suite.run()

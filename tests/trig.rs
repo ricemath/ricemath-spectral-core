@@ -465,16 +465,18 @@ fn replay_trig<T: Float>(name: &str, factor: f64) {
 
 #[test]
 fn generated_trig_fixtures() {
-    for (name, factor) in [
-        ("hartley", HARTLEY_FACTOR),
-        ("inverse_hartley", HARTLEY_FACTOR),
-        ("hartley_u", HARTLEY_FACTOR),
-        ("mdct", MDCT_FACTOR),
-        ("imdct", MDCT_FACTOR),
-        ("walsh_hadamard", WALSH_FACTOR),
-        ("inverse_walsh_hadamard", WALSH_FACTOR),
-    ] {
-        replay_trig::<f32>(name, factor);
-        replay_trig::<f64>(name, factor);
-    }
+    replay_trig::<f32>("hartley", HARTLEY_FACTOR);
+    replay_trig::<f64>("hartley", HARTLEY_FACTOR);
+    replay_trig::<f32>("inverse_hartley", HARTLEY_FACTOR);
+    replay_trig::<f64>("inverse_hartley", HARTLEY_FACTOR);
+    replay_trig::<f32>("hartley_u", HARTLEY_FACTOR);
+    replay_trig::<f64>("hartley_u", HARTLEY_FACTOR);
+    replay_trig::<f32>("mdct", MDCT_FACTOR);
+    replay_trig::<f64>("mdct", MDCT_FACTOR);
+    replay_trig::<f32>("imdct", MDCT_FACTOR);
+    replay_trig::<f64>("imdct", MDCT_FACTOR);
+    replay_trig::<f32>("walsh_hadamard", WALSH_FACTOR);
+    replay_trig::<f64>("walsh_hadamard", WALSH_FACTOR);
+    replay_trig::<f32>("inverse_walsh_hadamard", WALSH_FACTOR);
+    replay_trig::<f64>("inverse_walsh_hadamard", WALSH_FACTOR);
 }
