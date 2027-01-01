@@ -2,6 +2,7 @@
 // table maintained by a binding. All discovered replay files are inspected.
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { customReplayFaults } from './custom_bindings.mjs';
 import { arithmetic, argumentsOf, coefficient, declarations, expand } from './expressions.mjs';
 
 export const fixtureFactors = {
@@ -27,7 +28,10 @@ function numeric(source) {
 }
 
 export function replayFaults(source, factors = fixtureFactors) {
+  const custom = customReplayFaults(source, factors);
   const branches = branchFactorFaults(source, factors);
+  branches.count += custom.count;
+  branches.faults.push(...custom.faults);
   const faults = [...branches.faults];
   let count = branches.count;
   // Fresh replay tables are executable constants too. Check both quoted
