@@ -39,6 +39,7 @@ LANGUAGES = {
     "matlab": (r"MATLAB", ("matlab/",), ("matlab",)),
     "php": (r"PHP", ("php/",), ("php",)),
     "swift": (r"Swift", ("swift/",), ("swift",)),
+    "blood": (r"Blood", ("blood/",), ("blood",)),
 }
 # The steps of the key use what the steps of the value make or test.
 NEEDS = {

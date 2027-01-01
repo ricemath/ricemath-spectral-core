@@ -1,0 +1,83 @@
+# Blood: mandatory step. The compiler must be on PATH; a missing compiler stops the gate.
+printf '\n== %s\n' "Blood package: check, test, lint, build and bit-for-bit replay"
+if ! command -v blood >/dev/null 2>&1; then echo "MISSING TOOL: blood" >&2; exit 1; fi
+
+# Rules for the sources (manifest, version, capabilities, forbidden words).
+python3 -I - <<'PY'
+import re, sys
+from pathlib import Path
+
+root = Path("blood")
+bad = []
+def code(text):
+    return "\n".join(re.sub(r"//.*", "", l) for l in text.splitlines())
+ws = (root / "workspace.blood").read_text()
+if ws.strip() != 'Workspace { members: ["spectral_core", "check"], toolchain: "0.0.25" }':
+    bad.append("blood/workspace.blood: workspace or compiler pin differs")
+lib = (root / "spectral_core/package.blood").read_text()
+cargo = re.search(r'(?m)^version\s*=\s*"([^"]+)"', Path("Cargo.toml").read_text())[1]
+if lib.strip() != 'Package { name: "ricemath_spectral_core", version: "%s", caps: [] }' % cargo:
+    bad.append("blood/spectral_core/package.blood: package line differs (version, caps or deps)")
+if re.search(r"\b(deps|test_deps)\b", lib):
+    bad.append("blood/spectral_core/package.blood: deps or test_deps")
+for p in root.rglob("package.blood"):
+    if re.search(r"\bffi\b", code(p.read_text())):
+        bad.append(f"{p}: ffi entry")
+banned = "exp exp2 expm1 ln log1p log2 log10 pow sin cos sin_cos tan asin acos atan atan2 sinh cosh tanh cbrt hypot erf erfc".split()
+call = re.compile(r"(?<![\w])(?:std\.\w+\.)?(" + "|".join(banned) + r")\s*\(")
+for p in root.rglob("*.blood"):
+    t = code(p.read_text())
+    if re.search(r"\bextern\b", t):
+        bad.append(f"{p}: extern")
+    if p.parent.name == "spectral_core" and p.name != "package.blood":
+        if "_tests" not in p.name and "std.sys." in t:
+            bad.append(f"{p}: std.sys. access")
+        m = re.search(r"\bstd\.(?:math|f64|float)\.(" + "|".join(banned) + r")\b", t)
+        if m:
+            bad.append(f"{p}: standard math function {m[1]}")
+if bad:
+    print("\n".join(bad), file=sys.stderr)
+    sys.exit(1)
+PY
+
+count=$(cat blood/*/*.blood | grep -c '^ *test "' || true)
+[ "$count" -gt 0 ] || { echo "Blood: no tests counted" >&2; exit 1; }
+
+rm -rf target/blood
+mkdir -p target/blood
+cargo run --offline --locked --quiet --example blood_table > target/blood/table.tsv
+mkdir -p target/blood/work
+(cd blood && tar --exclude=.blood -cf - .) | (cd target/blood/work && tar -xf -)
+blood_run() { (cd target/blood/work && ulimit -v 8388608 && BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood "$@"); }
+blood_run check
+blood_run test > target/blood/test.out 2>&1 || { cat target/blood/test.out >&2; exit 1; }
+cat target/blood/test.out
+if grep -Eq 'cached=[1-9]' target/blood/test.out; then echo "Blood: cached-only test run" >&2; exit 1; fi
+want="picked=$count executed=$count passed=$count failed=0 skipped=0 refused=0"
+grep -Fq "$want" target/blood/test.out || { echo "Blood: test summary differs from: $want" >&2; exit 1; }
+blood_run lint
+blood_run build check.main -o "$PWD/target/blood/check"
+replay() { (ulimit -v 8388608 && BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 "$PWD/target/blood/check" "$1"); }
+replay target/blood/table.tsv > target/blood/replay.out
+cat target/blood/replay.out
+grep -Eq '^compared [1-9][0-9]* lines$' target/blood/replay.out || { echo "Blood: no replay count" >&2; exit 1; }
+
+# Disposable damaged tables: each replay must fail with the named line.
+n=$(wc -l < target/blood/table.tsv)
+sed '2d' target/blood/table.tsv > target/blood/damaged-removed.tsv
+{ head -n 2 target/blood/table.tsv; sed -n '2p' target/blood/table.tsv; tail -n +3 target/blood/table.tsv; } > target/blood/damaged-repeated.tsv
+python3 -I - <<'PY'
+lines = open("target/blood/table.tsv").read().split("\n")
+f = lines[1].split("\t")
+last = f[-1]
+f[-1] = last[:-1] + ("1" if last[-1] == "0" else "0")
+lines[1] = "\t".join(f)
+open("target/blood/damaged-bit.tsv", "w").write("\n".join(lines))
+PY
+for d in removed repeated bit; do
+  if replay "target/blood/damaged-$d.tsv" > "target/blood/damaged-$d.out" 2>&1; then
+    echo "Blood: damaged table ($d) was accepted" >&2; exit 1
+  fi
+  grep -q '^ERROR: the Blood functions and the table' "target/blood/damaged-$d.out" || { echo "Blood: damaged table ($d) has no diagnostic" >&2; exit 1; }
+done
+echo "Blood: gate step done ($n table lines)"
