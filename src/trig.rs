@@ -572,7 +572,7 @@ fn wht_std<T: Float>(
 ///
 /// # References
 ///
-/// method in `docs/methods/trig.md#walsh_hadamard`
+/// same as `walsh_hadamard`
 pub fn walsh_hadamard_u<T: Float>(
     x: &[T],
     std_dev: &[T],
@@ -609,7 +609,7 @@ pub fn walsh_hadamard_u<T: Float>(
 ///
 /// # References
 ///
-/// method in `docs/methods/trig.md#inverse_walsh_hadamard`
+/// same as `inverse_walsh_hadamard`
 pub fn inverse_walsh_hadamard_u<T: Float>(
     x: &[T],
     std_dev: &[T],
@@ -645,7 +645,7 @@ pub fn inverse_walsh_hadamard_u<T: Float>(
 ///
 /// # References
 ///
-/// method in `docs/methods/trig.md#mdct`
+/// same as `mdct`
 pub fn mdct_u<T: Float>(
     x: &[T],
     std_dev: &[T],
@@ -691,7 +691,7 @@ pub fn mdct_u<T: Float>(
 ///
 /// # References
 ///
-/// method in `docs/methods/trig.md#imdct`
+/// same as `imdct`
 pub fn imdct_u<T: Float>(
     x: &[T],
     std_dev: &[T],
