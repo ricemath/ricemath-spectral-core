@@ -156,7 +156,10 @@ fn main() -> Result<(), core::fmt::Error> {
         .output()
         .map_err(|_| core::fmt::Error)?;
     if !reference.status.success() {
-        eprint!("{}", String::from_utf8_lossy(&reference.stderr));
+        std::io::stderr()
+            .lock()
+            .write_all(&reference.stderr)
+            .map_err(|_| core::fmt::Error)?;
         return Err(core::fmt::Error);
     }
     t.push_str(&String::from_utf8_lossy(&reference.stdout));

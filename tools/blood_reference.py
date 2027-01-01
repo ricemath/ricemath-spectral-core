@@ -15,7 +15,15 @@ def main() -> None:
         raise RuntimeError(message)
     metadata = json.loads(
         subprocess.check_output(
-            args=[cargo, "metadata", "--offline", "--locked", "--format-version", "1"],
+            args=[
+                "/usr/bin/env",
+                cargo,
+                "metadata",
+                "--offline",
+                "--locked",
+                "--format-version",
+                "1",
+            ],
             cwd=root,
         )
     )
@@ -61,7 +69,15 @@ use libm::{floor, scalbn};
     )
     # The executable and source paths come from the local locked Cargo metadata.
     subprocess.run(
-        args=[cargo, "run", "--offline", "--quiet", "--manifest-path", str(manifest)],
+        args=[
+            "/usr/bin/env",
+            cargo,
+            "run",
+            "--offline",
+            "--quiet",
+            "--manifest-path",
+            str(manifest),
+        ],
         check=True,
         cwd=root,
     )
