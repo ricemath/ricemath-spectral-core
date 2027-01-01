@@ -1,0 +1,1 @@
+- The gate has one mandatory Blood step: check, test, lint, build and a bit-for-bit replay of the Rust table, with checks of the Blood sources.
