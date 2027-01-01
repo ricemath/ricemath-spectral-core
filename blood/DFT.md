@@ -19,7 +19,7 @@ edge values, overflow, malformed replay input and missing cases.
 
 The Rust table embeds the DFT and DFT uncertainty fixture inputs. It reads no
 fixture at run time and stores no expected result. Its support module computes
-all results through the Rust API. The replay asserts 252 DFT input cases.
+all results through the Rust API. The replay asserts 250 DFT input cases.
 It compares all output bits, including variance and signed zero, as exact text.
 The existing uncertainty and math checks keep their strict comparison.
 
