@@ -151,6 +151,15 @@ fn main() -> Result<(), core::fmt::Error> {
         debug_assert!(e.source().is_none());
         writeln!(t, "Error.message\t{fields}\t{e}")?;
     }
+    let reference = std::process::Command::new("python3")
+        .args(["-I", "tools/blood_reference.py"])
+        .output()
+        .map_err(|_| core::fmt::Error)?;
+    if !reference.status.success() {
+        eprint!("{}", String::from_utf8_lossy(&reference.stderr));
+        return Err(core::fmt::Error);
+    }
+    t.push_str(&String::from_utf8_lossy(&reference.stdout));
     std::io::stdout()
         .lock()
         .write_all(t.as_bytes())
