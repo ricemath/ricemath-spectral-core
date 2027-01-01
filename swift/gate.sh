@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Gate of the Swift package: builds the C library, runs the XCTest tests with warnings as errors,
-# then runs the example and compares its output with the page. Only a missing swift gives SKIPPED.
+# then runs the example and compares its output with the page.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-command -v swift >/dev/null 2>&1 || { echo "SKIPPED: Swift: swift is not installed, nothing was tested"; exit 0; }
+command -v swift >/dev/null 2>&1 || { echo "MISSING TOOL: swift" >&2; exit 1; }
 
 cargo build --release --offline --locked -p ricemath-spectral-core-capi
 LIBDIR="$PWD/target/release"
