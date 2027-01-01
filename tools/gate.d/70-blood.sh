@@ -36,7 +36,7 @@ for p in root.rglob("*.blood"):
         if m:
             bad.append(f"{p}: standard math function {m[1]}")
 # The private ports retain their source notice and expose no library helper.
-for name in ("k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2_large", "rem_pio2", "rem_pio2f", "atan", "atanf", "atan2", "atan2f", "exp", "expf", "hypot", "hypotf", "log", "logf"):
+for name in ("k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2_large", "rem_pio2", "rem_pio2f", "atan", "atanf", "atan2", "atan2f", "exp", "expf", "hypot", "hypotf", "log", "logf", "cos", "cosf", "sincos", "sincosf"):
     p = root / "spectral_core" / f"math_{name}.blood"
     text = p.read_text()
     omitted = text.startswith(f"// Not ported: {name}:")

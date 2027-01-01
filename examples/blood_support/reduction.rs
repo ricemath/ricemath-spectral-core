@@ -151,7 +151,8 @@ fn scalar_table() {
         0x7ff8000000000123, 0x7ff0000000000001];
     for h in [0x44100000u64, 0x3fdc0000, 0x3e400000, 0x3ff30000, 0x3fe60000,
         0x40038000, 0x4086232b, 0x3fd62e42, 0x3ff0a2b2, 0x3e300000,
-        0x5fd00000, 0x23d00000, 0x3fe6a09e, 0x3ff00000] {
+        0x5fd00000, 0x23d00000, 0x3fe6a09e, 0x3ff00000, 0x3fe921fb, 0x3e46a09e,
+        0x400921fb, 0x413921fb, 0x401921fb, 0x7ff00000, 0x00100000] {
         for low in [0, 0xffffffff] {
             for d in [-1i64, 0, 1] { a64.push(((h << 32) | low).wrapping_add_signed(d)); }
         }
@@ -168,9 +169,12 @@ fn scalar_table() {
     for (i, b) in a64.iter().copied().enumerate() {
         for b in [b, b | (1 << 63)] {
             let x = f64::from_bits(b);
-            for (n, r) in [("atan", libm::atan(x)), ("exp", libm::exp(x)), ("log", libm::log(x))] {
+            for (n, r) in [("atan", libm::atan(x)), ("exp", libm::exp(x)), ("log", libm::log(x)),
+                ("cos", libm::cos(x))] {
                 emit(format!("{n}\t{b:016x}"), format!("{:016x}", r.to_bits()));
             }
+            let (sn, cs) = libm::sincos(x);
+            emit(format!("sincos\t{b:016x}"), format!("{:016x},{:016x}", sn.to_bits(), cs.to_bits()));
             let y = f64::from_bits(a64[(i * 73 + 19) % a64.len()] ^ (1 << 63));
             for y in special64.into_iter().take(if i < 100 { 7 } else { 0 }).chain([y, x, -x,
                 x * f64::from_bits(0x43f0000000000000), x * f64::from_bits(0x3bf0000000000000)]) {
@@ -184,7 +188,8 @@ fn scalar_table() {
         0x7f800000, 0x7fc00000, 0x7fc00123, 0x7f800001];
     for b in [0x4c800000u32, 0x3ee00000, 0x39800000, 0x3f980000, 0x3f300000,
         0x401c0000, 0x42aeac50, 0x42b17218, 0x42cff1b5, 0x3eb17218,
-        0x3f851592, 0x39000000, 0x5d800000, 0x21800000, 0x3f3504f3, 0x3f800000] {
+        0x3f851592, 0x39000000, 0x5d800000, 0x21800000, 0x3f3504f3, 0x3f800000,
+        0x3f490fda, 0x4016cbe3, 0x407b53d1, 0x40afeddf, 0x40e231d5, 0x4dc90fdb] {
         for d in [-1i32, 0, 1] { a32.push(b.wrapping_add_signed(d)); }
     }
     for i in 0..2048u32 {
@@ -196,9 +201,12 @@ fn scalar_table() {
     for (i, b) in a32.iter().copied().enumerate() {
         for b in [b, b | (1 << 31)] {
             let x = f32::from_bits(b);
-            for (n, r) in [("atanf", libm::atanf(x)), ("expf", libm::expf(x)), ("logf", libm::logf(x))] {
+            for (n, r) in [("atanf", libm::atanf(x)), ("expf", libm::expf(x)), ("logf", libm::logf(x)),
+                ("cosf", libm::cosf(x))] {
                 emit(format!("{n}\t{b:08x}"), format!("{:08x}", r.to_bits()));
             }
+            let (sn, cs) = libm::sincosf(x);
+            emit(format!("sincosf\t{b:08x}"), format!("{:08x},{:08x}", sn.to_bits(), cs.to_bits()));
             let y = f32::from_bits(a32[(i * 73 + 19) % a32.len()] ^ (1 << 31));
             for y in special32.into_iter().take(if i < 100 { 7 } else { 0 }).chain([y, x, -x,
                 x * f32::from_bits(0x4c800000), x * f32::from_bits(0x32800000)]) {
