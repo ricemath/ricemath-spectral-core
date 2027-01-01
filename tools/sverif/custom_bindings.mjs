@@ -51,6 +51,14 @@ export function customReplayFaults(source, factors) {
     const family = tag === 'dft' ? 'fft' : tag === 'dft_u' ? 'fft_u' : tag;
     check(family, args[2].replace(/(?:f64::EPSILON|eps)|scale/g, '1'));
   }
+  // Python and R expose their relative comparisons as helper calls.
+  for (const call of source.matchAll(/\b(?:assertLessEqual|expect_lte)\s*\(/g)) {
+    const { args } = argumentsOf(source, call.index + call[0].length - 1);
+    if (!/polar/i.test(source) || args.length !== 2) continue;
+    if (/\(1 \+ abs\(/.test(args[1])) {
+      check('polar', args[1].replace(/\(1 \+ abs\(\w+\)\)/g, '1'));
+    } else if (/\/ \(1 \+ abs\(r\$value\)\)/.test(args[0])) check('polar', args[1]);
+  }
   // Scalar polar assertions in the ABI replays use a component-relative rule.
   // Read the literal coefficient; do not infer it from the test title alone.
   if (/polar/i.test(source)) {
