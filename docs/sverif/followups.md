@@ -175,7 +175,9 @@ The earlier work packets and repair observations remain historical.
 | D7.4 | repaired | `node tools/sverif/audit.mjs limits` checks the spec validation tests and reachable helpers. The added regressions reject reversed error comparisons and substitute the bound parameter. The new f32 polar replay uses the existing cgo 32-epsilon budget. |
 | D7.12 | repaired for the recognized fixture expressions | `node tools/sverif/audit.mjs bindings` now checks custom Ada, Excel and PyO3 helpers, COBOL factor tables, and scalar polar bounds. Unknown arithmetic in fixture near calls fails. Excel FFT and polar bounds and the COBOL fixture bounds are tightened. Ada f32 polar now uses the Rust f32 budget. This is a source-expression audit; it does not prove arbitrary programs equivalent. |
 
-Focused validation: all 31 Node regressions pass. Excel passed four replay tests, including 199 fixture rows.
+Focused validation: all 31 Node regressions, 74 Rust verification tests,
+five Rust polar tests and 12 page tests pass. The live audits report
+114 documents, 43 validation groups and 174 binding coefficients. Excel passed four replay tests, including 199 fixture rows.
 COBOL passed 783 cases across 72 exports with the tighter fixture limits.
 The full gate is reserved for merge tests. No grade is assigned.
 The unread-paper findings and `read = "none"` entries stay unchanged.

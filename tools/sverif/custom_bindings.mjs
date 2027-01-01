@@ -63,7 +63,7 @@ export function customReplayFaults(source, factors) {
     const epsilon = width === '32' ? 2 ** -23 : Number.EPSILON;
     const expression = instance[2].replace(/Long_Float \(Float'Epsilon\)/g, String(epsilon));
     count += 1;
-    if (arithmetic(expression) > (width === '32' ? 32 * epsilon : factors.polar)) faults.push(`polar f${width}: relative limit exceeds Rust`);
+    if (arithmetic(expression) > (width === '32' ? factors.polar_f32 * epsilon : factors.polar)) faults.push(`polar f${width}: relative limit exceeds Rust`);
   }
   return { count, faults };
 }

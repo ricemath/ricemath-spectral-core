@@ -8,7 +8,7 @@ import { arithmetic, argumentsOf, coefficient, declarations, expand } from './ex
 export const fixtureFactors = {
   dft_direct: 8, dft_direct_u: 16, fft: 16, fft_u: 32, rfft: 16,
   real_transform: 48, fftn: 16, transform_axes: 16,
-  fftfreq: 4, rfftfreq: 4, polar: 1e-14, hartley: 64, mdct: 64, walsh_hadamard: 8,
+  fftfreq: 4, rfftfreq: 4, polar: 1e-14, polar_f32: 32, hartley: 64, mdct: 64, walsh_hadamard: 8,
 };
 
 export function familyOf(source) {
@@ -120,7 +120,9 @@ export function corpusReplayAudit(root, specEntries) {
       factors[`${family}_u`] = Number(variance[1]);
     }
   }
-  factors.polar = Number(specEntries(readFileSync(resolve(root, 'spec/polar.yaml'), 'utf8'))[0].limit.split(' ')[0]);
+  const polarLimits = specEntries(readFileSync(resolve(root, 'spec/polar.yaml'), 'utf8'));
+  factors.polar = Number(polarLimits[0].limit.split(' ')[0]);
+  factors.polar_f32 = Number(polarLimits.find((entry) => /epsilon/.test(entry.limit)).limit.split(' ')[0]);
   const paths = testPaths(root).filter((path) => !path.startsWith('tests/') && !path.startsWith('tools/'));
   let count = 0;
   const faults = [];
