@@ -1,0 +1,6 @@
+namespace check
+
+/// Entry point for the replay comparison. It compares nothing yet.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("check: replay comparison not implemented\n")?
+}

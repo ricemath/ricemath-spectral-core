@@ -1,0 +1,21 @@
+namespace ricemath_spectral_core
+
+/// Why a function gave no result.
+@derive(Eq, Show)
+pub enum Error {
+    /// An argument breaks an input rule.
+    InvalidInput { name: str, reason: str }
+    /// A slice has the wrong length.
+    Length { name: str, expected: u64, found: u64 }
+    /// The result, or an exact intermediate value, does not fit in its type.
+    Overflow { function: str }
+}
+
+/// The text of the Rust Display form.
+pub fn Error.message(e: Error) -> str {
+    match e {
+        .InvalidInput { name, reason } => "$name: $reason"
+        .Length { name, expected, found } => "$name: length $found, expected $expected"
+        .Overflow { function } => "$function: the value does not fit"
+    }
+}
