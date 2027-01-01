@@ -1,0 +1,47 @@
+namespace check
+
+test "DFT replay keeps exact result bits" {
+    let args = Vec.new<str>()
+    args.push("3ff0000000000000,0000000000000000")
+    args.push("forward")
+    args.push("backward")
+    args.push("1")
+    assert eval("dft_direct", args)? == "3ff0000000000000,0000000000000000"
+    assert known("dft_direct_u_f32")
+    assert !known("dft_direct_nope")
+    let r = compare("dft_direct\t3ff0000000000000,0000000000000000\tforward\tbackward\t1\t3ff0000000000001,0000000000000000\n")
+    assert r.compared == 0u64
+    let found = false
+    for p in r.problems {
+        if p.contains("dft_direct differs: table") { found = true }
+    }
+    assert found
+}
+
+test "DFT replay rejects malformed arguments" {
+    let args = Vec.new<str>()
+    args.push("0000000000000000")
+    args.push("forward")
+    args.push("backward")
+    args.push("1")
+    let refused = try { eval("dft_direct", args)?
+        false
+    } catch { std.Malformed { .. } => true }
+    assert refused
+}
+
+test "DFT required coverage includes every precision and measured form" {
+    for name in ["dft_direct", "dft_direct_f32", "dft_direct_u", "dft_direct_u_f32"] {
+        let count = 0u64
+        for key in dft_required() {
+            if key.starts_with("${name}\t") { count += 1u64 }
+        }
+        assert count >= 3u64
+    }
+    let r = compare("")
+    let missing = 0u64
+    for p in r.problems {
+        if p.starts_with("missing case: dft_direct") { missing += 1u64 }
+    }
+    assert missing == dft_required().len()
+}
