@@ -10,7 +10,7 @@ mod oracle;
 
 use core::error::Error as _;
 use core::fmt::Write as _;
-use ricemath_spectral_core::{Complex, Error};
+use ricemath_spectral_core::{Complex, ComplexVariance, Error};
 use std::io::Write as _;
 
 const F64_CASES: [f64; 8] = [1.0, 2.0, -4.5, 0.1, 0.0, -0.0, f64::MAX, f64::MIN_POSITIVE];
@@ -115,6 +115,22 @@ fn main() -> Result<(), core::fmt::Error> {
     let mut t = String::new();
     writeln!(t, "Complex.zero\t{}", c64(Complex::ZERO))?;
     writeln!(t, "Complex_f32.zero\t{}", c32(Complex::ZERO))?;
+    let z64 = ComplexVariance::<f64>::ZERO;
+    writeln!(
+        t,
+        "ComplexVariance.zero\t{:016x},{:016x},{:016x}",
+        z64.re.to_bits(),
+        z64.im.to_bits(),
+        z64.covariance.to_bits()
+    )?;
+    let z32 = ComplexVariance::<f32>::ZERO;
+    writeln!(
+        t,
+        "ComplexVariance_f32.zero\t{:08x},{:08x},{:08x}",
+        z32.re.to_bits(),
+        z32.im.to_bits(),
+        z32.covariance.to_bits()
+    )?;
     let f64s: Vec<f64> = F64_CASES.iter().chain(&F64_EDGE).copied().collect();
     let f32s: Vec<f32> = F32_CASES.iter().chain(&F32_EDGE).copied().collect();
     for w in f64s.windows(2) {
