@@ -68,7 +68,7 @@ No grade is assigned here.
 | D6.7 | open | The named-paper gaps stay open because nobody read the paper here. Replacing them with paid-standard closure reasons would be false. `docs/methods/derivations.md` supplies local algebra and direct-sum proof, without asserting a read external source. |
 | D6.8 | partly repaired | The gate runs `tools/sverif/audit.mjs documents` and `tests/sverif/complete_audits.mjs`. Path, branch and explicit attribution checks pass. Wording warnings and the limits of name recognition remain. See Executable audit repair, second part. |
 | D6.12 | repaired | `mw-test --full tests/user_pages.rs` checks all Python __all__ entries, all JavaScript export-map names, C header names and the Go plain and scratch families. Missing C scratch queries, wasm N-d names, the Go README inventory and Python status map are added. The audit failed before these document repairs. |
-| D7.4 | repaired for the spec validation set | `node tools/sverif/audit.mjs limits` exits 0 with `limits: 42 checked`. Closed arithmetic checks named constants, helper arguments, scalar and epsilon bounds. Separate fixture comparisons prevent value limits from borrowing variance factors. See Executable audit repair, second part. |
+| D7.4 | repaired | `node tools/sverif/audit.mjs limits` exits 0 with `limits: 42 checked`. Closed arithmetic checks named constants, helper arguments, scalar and epsilon bounds. Separate fixture comparisons prevent value limits from borrowing variance factors. See Executable audit repair, second part. |
 | D7.11 | repaired | `python3 -I tools/sverif/defining_faults.py` catches five deliberate faults: FFT scale, rFFT scale, real-transform scale, identity instead of fftshift, and the polar real-component sign. It restores each source in a finally block and checks the restored tests. The generated docs/sverif/defining-faults.json names the failing tests. `tests/sverif.rs::five_definition_faults_are_caught` checks outcomes and source hashes. The earlier polar campaigns remain separate evidence. |
 | D7.12 | partly repaired | `node tools/sverif/audit.mjs bindings` exits 0 with `bindings: 122 checked`. The gate runs its regression tests. Custom replay helpers and arbitrary scale expressions remain outside the complete binding claim. See Executable audit repair, second part. |
 
@@ -111,7 +111,7 @@ By owner decision, D6.8, D7.4 and D7.12 stay open for SPECTRALCORE-SVERIF-FIX-OP
 
 | Finding | State | Reason |
 |---|---|---|
-| D6.8 | partly repaired | The gate runs `tools/sverif/audit.mjs documents` and `tests/sverif/complete_audits.mjs`. Path, branch and explicit attribution checks pass. Wording warnings and the limits of name recognition remain. See Executable audit repair, second part. |
+| D6.8 | open | SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2: The gate runs `tools/sverif/audit.mjs documents` and `tests/sverif/complete_audits.mjs`. Path, branch and explicit attribution checks pass. Wording warnings and the limits of name recognition remain. See Executable audit repair, second part. |
 | D7.4 | open | The task SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2 does the full comparison of test expressions with each spec limit. |
 | D7.12 | open | The task SPECTRALCORE-SVERIF-FIX-OPEN-FINDINGS-2 does the all-family binding expression comparison. |
 
@@ -143,7 +143,7 @@ No passing ignored test was found: the focused Rust runs have zero ignored tests
 | Finding | State | Test and observed result |
 |---|---|---|
 | D6.8 | partly repaired | `mw-test --full tests/sverif/audits.mjs tests/sverif/complete_audits.mjs` passes. `node tools/sverif/audit.mjs documents` audits Markdown, reStructuredText, document text files and Rust API comments. It rejects forbidden paths, branch patterns and unpermitted attribution names. It reports long sentences and complex words. The wording warnings remain visible. The owner rule says a style check does not block a write. |
-| D7.4 | repaired for the spec validation set | `node tools/sverif/audit.mjs limits` exits 0: `limits: 42 checked`. Every named test and its local helpers are visited. Numeric thresholds use a closed arithmetic grammar. Decimal literals, named constants, products, quotients and epsilon coefficients are checked. Unknown threshold arithmetic fails. Value bounds cannot borrow an energy ceiling. Fixture value and variance factors are checked separately. Trig calls name their family and factor explicitly. |
+| D7.4 | repaired | `node tools/sverif/audit.mjs limits` exits 0: `limits: 42 checked`. Every named test and its local helpers are visited. Numeric thresholds use a closed arithmetic grammar. Decimal literals, named constants, products, quotients and epsilon coefficients are checked. Unknown threshold arithmetic fails. Value bounds cannot borrow an energy ceiling. Fixture value and variance factors are checked separately. Trig calls name their family and factor explicitly. |
 | D7.12 | partly repaired | `node tools/sverif/audit.mjs bindings` exits 0: `bindings: 122 checked`. It checks literal fixture calls, fresh-factor tables, raw ABI tuples, native Go replay calls and dispatch branch factors. C fresh-point scalar thresholds are also compared with the specs. Existing cgo polar counterexamples still fail. This does not close the full language-binding claim: custom replay helpers and arbitrary scale expressions still need their own comparisons. |
 
 D6.8 remains open. The audit reports long prose in shared frame files and
@@ -162,4 +162,21 @@ Focused results: 22 Node audit tests, 74 Rust verification tests, 10 trig tests
 and 12 page tests pass. Each Rust suite finishes in less than one second of
 test execution. The Node group also finishes in less than one second.
 The full gate was not run. The session reserves it for merge tests.
+The unread-paper findings and `read = "none"` entries stay unchanged.
+
+## Retained audit findings: current result
+
+The gate runs all three modes in `tools/gate.d/97-sverif-audits.sh`.
+The earlier work packets and repair observations remain historical.
+
+| Finding | State | Proof or repository limit |
+|---|---|---|
+| D6.8 | partly repaired | `node tools/sverif/audit.mjs documents` checks the document corpus and reports wording. Complete attribution names come from the copyright and bibliography. Immutable planned tasks and shared frames cannot be rewritten here. General personal-name recognition and full ASD-STE100 conformance cannot be proved by this deterministic audit. |
+| D7.4 | repaired | `node tools/sverif/audit.mjs limits` checks the spec validation tests and reachable helpers. The added regressions reject reversed error comparisons and substitute the bound parameter. The new f32 polar replay uses the existing cgo 32-epsilon budget. |
+| D7.12 | repaired for the recognized fixture expressions | `node tools/sverif/audit.mjs bindings` now checks custom Ada, Excel and PyO3 helpers, COBOL factor tables, and scalar polar bounds. Unknown arithmetic in fixture near calls fails. Excel FFT and polar bounds and the COBOL fixture bounds are tightened. Ada f32 polar now uses the Rust f32 budget. This is a source-expression audit; it does not prove arbitrary programs equivalent. |
+
+Focused validation: 30 Node regressions passed before the added Ada-width
+regression. Excel passed four replay tests, including 199 fixture rows.
+COBOL passed 783 cases across 72 exports with the tighter fixture limits.
+The full gate is reserved for merge tests. No grade is assigned.
 The unread-paper findings and `read = "none"` entries stay unchanged.

@@ -350,7 +350,7 @@ package body Spectral_Suite is
 
    end Tests;
 
-   package F32 is new Tests (Float, "f32", 1.0E-4);
+   package F32 is new Tests (Float, "f32", 32.0 * Long_Float (Float'Epsilon));
    package F64 is new Tests (Long_Float, "f64", 1.0E-14);
 
    package Caller is new AUnit.Test_Caller (Fixture);

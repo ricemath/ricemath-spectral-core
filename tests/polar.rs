@@ -86,8 +86,13 @@ fn polar_f32_replays_the_fixtures() {
         let v: Vec<f32> = r.args.iter().map(|a| a.parse().unwrap()).collect();
         let p = polar(
             Complex::new(v[0], v[1]),
-            ComplexVariance { re: v[2], im: v[3], covariance: v[4] },
-        ).unwrap();
+            ComplexVariance {
+                re: v[2],
+                im: v[3],
+                covariance: v[4],
+            },
+        )
+        .unwrap();
         let expected: Vec<f64> = common::list(r.value);
         let got = [p.amplitude, p.amplitude_std_dev, p.phase, p.phase_std_dev];
         for (g, e) in got.into_iter().zip(expected) {
