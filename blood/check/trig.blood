@@ -1,0 +1,140 @@
+namespace check
+
+priv fn trig_known(name: str) -> bool {
+    let base = if name.ends_with("_f32") { name[0u64..name.len() - 4u64] } else { name }
+    base == "hartley" || base == "inverse_hartley" || base == "hartley_u" || base == "mdct"
+        || base == "imdct" || base == "mdct_u" || base == "imdct_u" || base == "walsh_hadamard"
+        || base == "inverse_walsh_hadamard" || base == "walsh_hadamard_u"
+        || base == "inverse_walsh_hadamard_u"
+}
+
+priv fn trig_norm(s: str) -> ricemath_spectral_core.Norm fails { std.Malformed } { dft_norm(s)? }
+
+priv fn trig_order(s: str) -> ricemath_spectral_core.WalshOrder fails { std.Malformed } {
+    if s == "natural" { .Natural } else if s == "sequency" { .Sequency } else { fail std.Malformed { at: 0 } }
+}
+
+priv fn trig_size(s: str) -> u64 fails { std.Malformed } {
+    let n = try { std.num.parse_u64(s)? } catch { _ => fail std.Malformed { at: 0 } }
+    // Reject malformed replay requests before allocating buffers.
+    if n > 0xfffffu64 { fail std.Malformed { at: 0 } }
+    n
+}
+
+priv fn trig_list64(s: str) -> Vec<f64> fails { std.Malformed } {
+    let out = Vec.new<f64>()
+    if s == "" { return out }
+    for p in s.split(",") { out.push(parse_f64(p)?) }
+    out
+}
+
+priv fn trig_eval64(base: str, a: Vec<str>) -> str fails { std.Malformed } {
+    let plain = base == "hartley" || base == "inverse_hartley"
+    let hu = base == "hartley_u"
+    let win = base == "mdct" || base == "imdct"
+    let winu = base == "mdct_u" || base == "imdct_u"
+    let wht = base == "walsh_hadamard" || base == "inverse_walsh_hadamard"
+    let measured = hu || winu || base == "walsh_hadamard_u" || base == "inverse_walsh_hadamard_u"
+    want(a, if plain { 3u64 } else if hu { 5u64 } else if win { 3u64 } else if winu { 5u64 } else if wht { 4u64 } else { 6u64 })?
+    let x = trig_list64(a[0])?
+    let sd = if measured { trig_list64(a[1])? } else { Vec.new<f64>() }
+    let at = if measured { 2u64 } else { 1u64 }
+    let window = if win || winu { trig_list64(a[at])? } else { Vec.new<f64>() }
+    let order = if wht || base.ends_with("_hadamard_u") { trig_order(a[at])? } else { .Natural }
+    let norm = if win || winu { .Backward }
+        else if plain || hu { trig_norm(a[at])? }
+        else { trig_norm(a[at + 1u64])? }
+    let tail = if plain || win { 1u64 } else if hu || winu { 3u64 } else if wht { 2u64 } else { 4u64 }
+    let out_at = if plain { 2u64 } else if win { 2u64 } else if hu { 3u64 } else if winu { 3u64 } else if wht { 3u64 } else { 4u64 }
+    let out = Vec.filled<f64>(trig_size(a[out_at])?, 0.0)
+    let std_out = Vec.filled<f64>(if measured { trig_size(a[out_at + 1u64])? } else { 0u64 }, 0.0)
+    let error = try {
+        if base == "hartley" { ricemath_spectral_core.hartley(x, norm, mut out)? }
+        else if base == "inverse_hartley" { ricemath_spectral_core.inverse_hartley(x, norm, mut out)? }
+        else if base == "hartley_u" { ricemath_spectral_core.hartley_u(x, sd, norm, mut out, mut std_out)? }
+        else if base == "mdct" { ricemath_spectral_core.mdct(x, window, mut out)? }
+        else if base == "imdct" { ricemath_spectral_core.imdct(x, window, mut out)? }
+        else if base == "mdct_u" { ricemath_spectral_core.mdct_u(x, sd, window, mut out, mut std_out)? }
+        else if base == "imdct_u" { ricemath_spectral_core.imdct_u(x, sd, window, mut out, mut std_out)? }
+        else if base == "walsh_hadamard" { ricemath_spectral_core.walsh_hadamard(x, order, norm, mut out)? }
+        else if base == "inverse_walsh_hadamard" { ricemath_spectral_core.inverse_walsh_hadamard(x, order, norm, mut out)? }
+        else if base == "walsh_hadamard_u" { ricemath_spectral_core.walsh_hadamard_u(x, sd, order, norm, mut out, mut std_out)? }
+        else { ricemath_spectral_core.inverse_walsh_hadamard_u(x, sd, order, norm, mut out, mut std_out)? }
+        ""
+    } catch {
+        ricemath_spectral_core.Error.InvalidInput { name, reason } => "error:${name}: ${reason}"
+        ricemath_spectral_core.Error.Length { name, expected, found } => "error:${name}: length ${found}, expected ${expected}"
+        ricemath_spectral_core.Error.Overflow { function } => "error:${function}: the value does not fit"
+    }
+    if error != "" { return error }
+    let parts = Vec.new<str>()
+    for v in out { parts.push(text_f64(v)) }
+    let text = std.text.join(parts, ",")
+    if measured {
+        let more = Vec.new<str>()
+        for v in std_out { more.push(text_f64(v)) }
+        text.push(";${std.text.join(more, ",")}")
+    }
+    text
+}
+
+priv fn trig_list32(s: str) -> Vec<f32> fails { std.Malformed } {
+    let out = Vec.new<f32>()
+    if s == "" { return out }
+    for p in s.split(",") { out.push(parse_f32(p)?) }
+    out
+}
+
+priv fn trig_eval32(base: str, a: Vec<str>) -> str fails { std.Malformed } {
+    let plain = base == "hartley" || base == "inverse_hartley"
+    let hu = base == "hartley_u"
+    let win = base == "mdct" || base == "imdct"
+    let winu = base == "mdct_u" || base == "imdct_u"
+    let wht = base == "walsh_hadamard" || base == "inverse_walsh_hadamard"
+    let measured = hu || winu || base == "walsh_hadamard_u" || base == "inverse_walsh_hadamard_u"
+    want(a, if plain { 3u64 } else if hu { 5u64 } else if win { 3u64 } else if winu { 5u64 } else if wht { 4u64 } else { 6u64 })?
+    let x = trig_list32(a[0])?
+    let sd = if measured { trig_list32(a[1])? } else { Vec.new<f32>() }
+    let at = if measured { 2u64 } else { 1u64 }
+    let window = if win || winu { trig_list32(a[at])? } else { Vec.new<f32>() }
+    let order = if wht || base.ends_with("_hadamard_u") { trig_order(a[at])? } else { .Natural }
+    let norm = if win || winu { .Backward }
+        else if plain || hu { trig_norm(a[at])? }
+        else { trig_norm(a[at + 1u64])? }
+    let tail = if plain || win { 1u64 } else if hu || winu { 3u64 } else if wht { 2u64 } else { 4u64 }
+    let out_at = if plain { 2u64 } else if win { 2u64 } else if hu { 3u64 } else if winu { 3u64 } else if wht { 3u64 } else { 4u64 }
+    let out = Vec.filled<f32>(trig_size(a[out_at])?, 0.0)
+    let std_out = Vec.filled<f32>(if measured { trig_size(a[out_at + 1u64])? } else { 0u64 }, 0.0)
+    let error = try {
+        if base == "hartley" { ricemath_spectral_core.hartley_f32(x, norm, mut out)? }
+        else if base == "inverse_hartley" { ricemath_spectral_core.inverse_hartley_f32(x, norm, mut out)? }
+        else if base == "hartley_u" { ricemath_spectral_core.hartley_u_f32(x, sd, norm, mut out, mut std_out)? }
+        else if base == "mdct" { ricemath_spectral_core.mdct_f32(x, window, mut out)? }
+        else if base == "imdct" { ricemath_spectral_core.imdct_f32(x, window, mut out)? }
+        else if base == "mdct_u" { ricemath_spectral_core.mdct_u_f32(x, sd, window, mut out, mut std_out)? }
+        else if base == "imdct_u" { ricemath_spectral_core.imdct_u_f32(x, sd, window, mut out, mut std_out)? }
+        else if base == "walsh_hadamard" { ricemath_spectral_core.walsh_hadamard_f32(x, order, norm, mut out)? }
+        else if base == "inverse_walsh_hadamard" { ricemath_spectral_core.inverse_walsh_hadamard_f32(x, order, norm, mut out)? }
+        else if base == "walsh_hadamard_u" { ricemath_spectral_core.walsh_hadamard_u_f32(x, sd, order, norm, mut out, mut std_out)? }
+        else { ricemath_spectral_core.inverse_walsh_hadamard_u_f32(x, sd, order, norm, mut out, mut std_out)? }
+        ""
+    } catch {
+        ricemath_spectral_core.Error.InvalidInput { name, reason } => "error:${name}: ${reason}"
+        ricemath_spectral_core.Error.Length { name, expected, found } => "error:${name}: length ${found}, expected ${expected}"
+        ricemath_spectral_core.Error.Overflow { function } => "error:${function}: the value does not fit"
+    }
+    if error != "" { return error }
+    let parts = Vec.new<str>()
+    for v in out { parts.push(text_f32(v)) }
+    let text = std.text.join(parts, ",")
+    if measured {
+        let more = Vec.new<str>()
+        for v in std_out { more.push(text_f32(v)) }
+        text.push(";${std.text.join(more, ",")}")
+    }
+    text
+}
+
+priv fn trig_eval(name: str, a: Vec<str>) -> str fails { std.Malformed } {
+    if name.ends_with("_f32") { trig_eval32(name[0u64..name.len() - 4u64], a)? } else { trig_eval64(name, a)? }
+}

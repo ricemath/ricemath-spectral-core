@@ -81,7 +81,7 @@ macro_rules! precision {
                 if s.len() == 1 {
                     s.to_vec()
                 } else {
-                    (0..x.len()).map(|i| s[i % 2]).collect()
+                    (0..x.len()).map(|i| s[(i + 1) % 2]).collect()
                 }
             }
 
