@@ -86,6 +86,8 @@ Names and keyword names are the Rust names. Choices are strings: `direction` is 
 - `next_fast_len(n)` and its iterator `iter_fast_len(start, stop)`: lengths that are products of 2, 3 and 5.
 - `polar(value, variance)`: amplitude and phase with standard uncertainties (first derivative). It raises an error for a value that is zero within its uncertainty.
 
+`polar` returns a `Polar` record with named fields for its values and uncertainties.
+
 ## Number types
 
 Float route: each name selects its number form from its real inputs. Python `float` uses
