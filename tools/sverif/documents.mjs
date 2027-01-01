@@ -6,8 +6,9 @@ export function permittedNames(root) {
   const folder = resolve(root, 'docs/bibliography/works.d');
   const works = readdirSync(folder).filter((name) => name.endsWith('.toml')).map((name) => readFileSync(resolve(folder, name), 'utf8')).join('\n');
   const holder = readFileSync(resolve(root, 'LICENSE-MIT'), 'utf8').match(/Copyright[^\n]+/)[0];
-  return new Set((holder + '\n' + [...works.matchAll(/^authors = (.+)$/gm)].map((m) => m[1]).join('\n'))
-    .match(/[A-Z][a-z]+/g));
+  const names = [...works.matchAll(/^authors = (.+)$/gm)].flatMap((match) => JSON.parse(match[1]));
+  names.push(holder.replace(/^Copyright \(c\) \d+ /, ''));
+  return new Set(names.map((name) => name.replace(/[.,]/g, '').toLowerCase().trim()));
 }
 
 export function proseFaults(path, source, permitted = new Set()) {
@@ -18,9 +19,9 @@ export function proseFaults(path, source, permitted = new Set()) {
     faults.push(`${path}: use simple words: ${match[0]}`);
   }
   // Attribution contexts distinguish people from technical names and headings.
-  for (const match of text.matchAll(/\b(?:[Ww]ritten by|[Aa]uthor(?:s)?[ \t]*:|[Mm]aintainer[ \t]*:|[Dd]eveloped by)[ \t]+([A-Z][\w.]*(?:[ ,]+[A-Z][\w.]*)+)/gm)) {
-    const names = match[1].match(/[A-Z][a-z]+/g) ?? [];
-    if (names.some((name) => !permitted.has(name))) faults.push(`${path}: unpermitted person: ${match[1]}`);
+  for (const match of text.matchAll(/\b(?:written by|authors?[ \t]*:|maintainer[ \t]*:|developed by)[ \t]+([^\n]+)/gi)) {
+    const name = match[1].replace(/[.,]/g, '').toLowerCase().trim();
+    if (!permitted.has(name)) faults.push(`${path}: unpermitted person: ${match[1]}`);
   }
   // A sentence is prose ending in a full stop. Tables, headings, lists of
   // symbols and work packet fields are structured data, not prose sentences.

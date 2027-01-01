@@ -2,7 +2,7 @@
 
 ## hartley
 
-Calculates `y[k] = s * sum_j x[j] (cos(2 pi j k / n) + sin(2 pi j k / n))` by the defining sum: two loops, `n^2` terms, with `j k` reduced modulo `n` before the angle. The scale `s` is 1 (backward norm), `1/n` (forward norm) or `1/sqrt(n)` (ortho). Errors: `x` empty or not finite; `out` of another length. This is a definition.
+Calculates `y[k] = s * sum_j x[j] (cos(2 pi j k / n) + sin(2 pi j k / n))` by the defining sum: two loops, `n^2` terms, with `j k` reduced modulo `n` before the angle. The scale `s` is 1 (backward norm), `1/n` (forward norm) or `1/sqrt(n)` (ortho). Errors: `x` empty or not finite. `out` of another length. This is a definition.
 
 ## inverse_hartley
 

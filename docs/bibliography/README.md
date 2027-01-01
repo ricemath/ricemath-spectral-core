@@ -4,7 +4,7 @@ Every public function shows its source and its method. A gap stays visible until
 
 ## Files
 
-- `works.toml`: one table for each work, such as `[brent1973]` (first author and year). Keys: `kind` (paper, book, standard, report, dataset, web, code), `authors`, `title`, `year`; when they exist `container`, `volume`, `issue`, `pages`, `publisher`, `edition`, `doi`, `url`; `checked` = where the data were checked and the date, or "no". Publication data are not proof that the work was read.
+- `works.toml`: one table for each work, such as `[brent1973]` (first author and year). Keys: `kind` (paper, book, standard, report, dataset, web, code), `authors`, `title`, `year`. when they exist `container`, `volume`, `issue`, `pages`, `publisher`, `edition`, `doi`, `url`. `checked` = where the data were checked and the date, or "no". Publication data are not proof that the work was read.
 - `functions.toml`: one table for each public function, `["name"]` or `["Type::method"]`; `["Type::*"]` covers the plain accessors of a type. Keys: `kind`, `method` = `docs/methods/<module>.md#<heading>`, `refs` = list of `{work, locator, read, via, role}`, `note`.
   - `read` is `direct`, `via` (then `via` is the key of the work that was read) or `none`.
   - `role` is formula, algorithm, constants, range or see-also.
@@ -16,11 +16,11 @@ Every public function shows its source and its method. A gap stays visible until
 
 ## Complete
 
-A function is complete when it is: definition or derived, with the definition or a full derivation in its method section; or another kind with one ref that has a locator and `read` direct or via; or same-as a complete function. Fitted coefficients cannot be derived. A work that nobody read has `read = "none"` and `locator = "missing"`.
+A function is complete when it is: definition or derived, with the definition or a full derivation in its method section. or another kind with one ref that has a locator and `read` direct or via. or same-as a complete function. Fitted coefficients cannot be derived. A work that nobody read has `read = "none"` and `locator = "missing"`.
 
 ## Rules for sources
 
-Owner decision of 2026-12-25. Use only public academic papers, government publications, and open source works whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard, a draft or a copy of one. A function whose only named source is a paid standard stays in the gap list with the reason "only a paid standard; closed by the owner's decision of 2026-12-25". Write "the formula is published in ...".
+Owner decision of 2026-12-25. Use only public academic papers, government publications, and open source works whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard, a draft or a copy of one. A function whose only named source is a paid standard stays in the gap list with the reason "only a paid standard. closed by the owner's decision of 2026-12-25". Write "the formula is published in ...".
 
 ## Commands
 

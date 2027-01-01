@@ -50,17 +50,24 @@ x = [1; 2; 3; 4];
 spectrum = ricemath.spectralcore.fft(x, 0, 0);
 fprintf('fft real: ');
 fprintf('%.12g ', real(spectrum));
-fprintf('\nfft imag: ');
+fprintf('
+fft imag: ');
 fprintf('%.12g ', imag(spectrum));
-fprintf('\nnext_fast_len(13): %.12g\n', ricemath.spectralcore.next_fast_len(13));
+fprintf('
+next_fast_len(13): %.12g
+', ricemath.spectralcore.next_fast_len(13));
 fprintf('fftfreq: ');
 fprintf('%.12g ', ricemath.spectralcore.fftfreq(0.5, 4));
 variance = struct('re', 0.01, 'im', 0.04, 'covariance', 0.005);
 p = ricemath.spectralcore.polar(3 + 4i, variance);
-fprintf('\npolar amplitude: %.12g, phase: %.12g\n', p.amplitude, p.phase);
+fprintf('
+polar amplitude: %.12g, phase: %.12g
+', p.amplitude, p.phase);
 [result, err] = ricemath_spectralcore_call('fft', 'out:c', 'Cii', x, 0, 9);
-fprintf('error: status %d, %s, argument %s\n', err.status, err.kind_name, err.argument);
-fprintf('result is empty: %d\n', isempty(result));
+fprintf('error: status %d, %s, argument %s
+', err.status, err.kind_name, err.argument);
+fprintf('result is empty: %d
+', isempty(result));
 ```
 
 The output is:
@@ -183,7 +190,7 @@ disp(out.')
 | `direction` | integer code | none | 0 forward, 1 inverse | As in the meaning: 0 forward, 1 inverse. |
 | `norm` | integer code | none | 0 backward, 1 ortho, 2 forward | As in the meaning: 0 backward, 1 ortho, 2 forward. |
 
-**Result:** out: struct with the C names of the results, with these fields; `out`: column vector, or struct re, im, covariance; `variance`: column vector, or struct re, im, covariance. In the C core: `out` has the same bits as the result of dft_direct. `variance[k]` holds the variance of the real part, the variance of the imaginary part and their covariance for bin `k`.
+**Result:** out: struct with the C names of the results, with these fields. `out`: column vector, or struct re, im, covariance. `variance`: column vector, or struct re, im, covariance. In the C core: `out` has the same bits as the result of dft_direct. `variance[k]` holds the variance of the real part, the variance of the imaginary part and their covariance for bin `k`.
 
 **Errors:**
 
@@ -363,7 +370,7 @@ disp(r.out.')
 | --- | --- | --- | --- | --- |
 | `n` | real array | count | transform length | Finite values; the C library checks them. |
 
-**Result:** out: number of scratch items (count), with the shape of the input.. In the C core: `n` items for the result, plus `n` items for a table of roots when `n` has only the factors 2, 3 and 5. Other lengths use the work of Bluestein's method instead. For 8 the result is 16; for 7 it is more than 7. The value saturates at `usize::MAX` when it does not fit.
+**Result:** out: number of scratch items (count), with the shape of the input.. In the C core: `n` items for the result, plus `n` items for a table of roots when `n` has only the factors 2, 3 and 5. Other lengths use the work of Bluestein's method instead. For 8 the result is 16. for 7 it is more than 7. The value saturates at `usize::MAX` when it does not fit.
 
 **Errors:**
 
@@ -399,7 +406,7 @@ disp(out)
 | `direction` | integer code | none | 0 forward, 1 inverse | As in the meaning: 0 forward, 1 inverse. |
 | `norm` | integer code | none | 0 backward, 1 ortho, 2 forward | As in the meaning: 0 backward, 1 ortho, 2 forward. |
 
-**Result:** out: struct with the C names of the results, with these fields; `out`: column vector, or struct re, im, covariance; `variance`: column vector, or struct re, im, covariance. In the C core: `out` has the same bits as the result of fft. `variance[k]` is exact. For `x = [1, 2]` with `std_dev = [3, 4]` and `Backward`, `variance[0].re` is 25.
+**Result:** out: struct with the C names of the results, with these fields. `out`: column vector, or struct re, im, covariance. `variance`: column vector, or struct re, im, covariance. In the C core: `out` has the same bits as the result of fft. `variance[k]` is exact. For `x = [1, 2]` with `std_dev = [3, 4]` and `Backward`, `variance[0].re` is 25.
 
 **Errors:**
 
@@ -542,7 +549,7 @@ disp(out)
 | `direction` | integer code | none | 0 forward, 1 inverse | As in the meaning: 0 forward, 1 inverse. |
 | `norm` | integer code | none | 0 backward, 1 ortho, 2 forward | As in the meaning: 0 backward, 1 ortho, 2 forward. |
 
-**Result:** out: struct with the C names of the results, with these fields; `out`: column vector, or struct re, im, covariance; `variance`: column vector, or struct re, im, covariance. In the C core: `out` has the same bits as the result of fftn. `variance` is exact. For a `2 × 2` array of `1, 2, 3, 4` with `std_dev` of 1 and both axes, `variance[0].re` is 4.
+**Result:** out: struct with the C names of the results, with these fields. `out`: column vector, or struct re, im, covariance. `variance`: column vector, or struct re, im, covariance. In the C core: `out` has the same bits as the result of fftn. `variance` is exact. For a `2 × 2` array of `1, 2, 3, 4` with `std_dev` of 1 and both axes, `variance[0].re` is 4.
 
 **Errors:**
 
@@ -865,7 +872,7 @@ disp(out.')
 | `norm` | integer code | none | 0 backward, 1 ortho, 2 forward | As in the meaning: 0 backward, 1 ortho, 2 forward. |
 | `out_len` | count | count | number of items of the result | Finite values; the C library checks them. |
 
-**Result:** out: struct with the C names of the results, with these fields; `out`: column vector, or struct re, im, covariance; `out_std_dev`: column vector, or struct re, im, covariance. In the C core: `out` has the same bits as the result of irfft. `out_std_dev` holds the exact standard uncertainty of each sample. For bins `[2, 1]`, `std_dev = [0.5]` and `Forward`, `out[0]` is 3 and `out_std_dev[0]` is the square root of 0.5.
+**Result:** out: struct with the C names of the results, with these fields. `out`: column vector, or struct re, im, covariance. `out_std_dev`: column vector, or struct re, im, covariance. In the C core: `out` has the same bits as the result of irfft. `out_std_dev` holds the exact standard uncertainty of each sample. For bins `[2, 1]`, `std_dev = [0.5]` and `Forward`, `out[0]` is 3 and `out_std_dev[0]` is the square root of 0.5.
 
 **Errors:**
 
@@ -1017,7 +1024,7 @@ out = ricemath.spectralcore.mdct([1; 2; 3; 4], ones(4, 1));
 | --- | --- | --- | --- | --- |
 | `n` | real array | count | length | Finite values; the C library checks them. |
 
-**Result:** out: the length (count), with the shape of the input.. In the C core: The smallest product of 2, 3 and 5 that is not below `n`. For 13 it is 15; for 1025 it is 1080.
+**Result:** out: the length (count), with the shape of the input.. In the C core: The smallest product of 2, 3 and 5 that is not below `n`. For 13 it is 15. for 1025 it is 1080.
 
 **Errors:**
 
@@ -1051,7 +1058,7 @@ disp(out)
 | `value` | array | any unit | complex value | Finite values; the C library checks them. |
 | `variance` | array | unit squared | struct with fields re, im, covariance: the variances of the real and imaginary part and their covariance | Finite values; the C library checks them. |
 
-**Result:** out: struct with the C field names, each with the shape of the input; `amplitude`: amplitude (unit of value); `amplitude_std_dev`: standard deviation of the amplitude (unit of value); `phase`: phase (radian); `phase_std_dev`: standard deviation of the phase (radian). In the C core: A `Polar` with `amplitude`, `amplitude_std_dev`, `phase` in radians from `-pi` to `pi`, and `phase_std_dev` in radians. For `3 + 4i` with variances `0.01` and covariance `0`, the amplitude is 5 and its standard uncertainty is 0.1.
+**Result:** out: struct with the C field names, each with the shape of the input. `amplitude`: amplitude (unit of value). `amplitude_std_dev`: standard deviation of the amplitude (unit of value). `phase`: phase (radian). `phase_std_dev`: standard deviation of the phase (radian). In the C core: A `Polar` with `amplitude`, `amplitude_std_dev`, `phase` in radians from `-pi` to `pi`, and `phase_std_dev` in radians. For `3 + 4i` with variances `0.01` and covariance `0`, the amplitude is 5 and its standard uncertainty is 0.1.
 
 **Errors:**
 
@@ -1064,7 +1071,8 @@ disp(out)
 ```matlab
 v = struct('re', 0.01, 'im', 0.04, 'covariance', 0.005);
 out = ricemath.spectralcore.polar(3 + 4i, v);
-fprintf('%.12g %.12g\n', out.amplitude, out.phase);
+fprintf('%.12g %.12g
+', out.amplitude, out.phase);
 ```
 
 ```text
@@ -1157,7 +1165,7 @@ disp(out.')
 | `kind` | integer code | none | code of the real transform 0 to 15: DCT 1 to 4, DST 1 to 4, DCT 5 to 8 (8 to 11), DST 5 to 8 (12 to 15) | As in the meaning: 0 to 15. |
 | `norm` | integer code | none | 0 backward, 1 ortho, 2 forward | As in the meaning: 0 backward, 1 ortho, 2 forward. |
 
-**Result:** out: struct with the C names of the results, with these fields; `out`: column vector, or struct re, im, covariance; `out_std_dev`: column vector, or struct re, im, covariance. In the C core: `out` has the same bits as real_transform. `std_out[k]` is the exact standard uncertainty of `out[k]`. Zero uncertainties give zero. For `[1, 2]` with `std_dev = [0]` and `Dct2` and `Ortho`, `std_out` is `[0, 0]`.
+**Result:** out: struct with the C names of the results, with these fields. `out`: column vector, or struct re, im, covariance. `out_std_dev`: column vector, or struct re, im, covariance. In the C core: `out` has the same bits as real_transform. `std_out[k]` is the exact standard uncertainty of `out[k]`. Zero uncertainties give zero. For `[1, 2]` with `std_dev = [0]` and `Dct2` and `Ortho`, `std_out` is `[0, 0]`.
 
 **Errors:**
 
@@ -1226,7 +1234,7 @@ disp(out.')
 | `std_dev` | real vector | none | standard uncertainty: one value, or one for each sample | Finite values; the C library checks them. |
 | `norm` | integer code | none | 0 backward, 1 ortho, 2 forward | As in the meaning: 0 backward, 1 ortho, 2 forward. |
 
-**Result:** out: struct with the C names of the results, with these fields; `out`: column vector, or struct re, im, covariance; `variance`: column vector, or struct re, im, covariance. In the C core: `out` has the same bits as the result of rfft. `variance` has one item for each bin and is exact. For `x = [1, 2]` and `std_dev = [0.5]`, `variance[0].re` is 0.5.
+**Result:** out: struct with the C names of the results, with these fields. `out`: column vector, or struct re, im, covariance. `variance`: column vector, or struct re, im, covariance. In the C core: `out` has the same bits as the result of rfft. `variance` has one item for each bin and is exact. For `x = [1, 2]` and `std_dev = [0.5]`, `variance[0].re` is 0.5.
 
 **Errors:**
 

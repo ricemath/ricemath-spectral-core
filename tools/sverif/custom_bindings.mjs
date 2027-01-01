@@ -51,5 +51,12 @@ export function customReplayFaults(source, factors) {
     const family = tag === 'dft' ? 'fft' : tag === 'dft_u' ? 'fft_u' : tag;
     check(family, args[2].replace(/(?:f64::EPSILON|eps)|scale/g, '1'));
   }
+  // Scalar polar assertions in the ABI replays use a component-relative rule.
+  // Read the literal coefficient; do not infer it from the test title alone.
+  if (/polar/i.test(source)) {
+    for (const match of source.matchAll(/(?:<=?|>=?)\s*([\d.eE+-]+)(?:_dp)?\s*\*\s*\(1(?:\.0)?(?:_dp)?\s*\+\s*(?:(?:Math\.)?[Aa]bs|abs)\(/g)) {
+      check('polar', match[1]);
+    }
+  }
   return { count, faults };
 }
