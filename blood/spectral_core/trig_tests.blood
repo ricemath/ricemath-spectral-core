@@ -1,0 +1,407 @@
+namespace ricemath_spectral_core
+
+priv fn close(a: f64, b: f64) -> bool {
+    let d = a - b
+    (if d < 0.0 { -d } else { d }) < 1.0e-5
+}
+
+priv fn run_hartley(x: [f64], norm: Norm, n: u64, inverse: bool, mut out: [f64]) -> str {
+    try {
+        if inverse { inverse_hartley(x, norm, mut out)? } else { hartley(x, norm, mut out)? }
+        "ok"
+    } catch {
+        Error.InvalidInput { name, reason } => "${name}: ${reason}"
+        Error.Length { name, expected, found } => "${name}: length ${found}, expected ${expected}"
+        Error.Overflow { function } => "${function}: the value does not fit"
+    }
+}
+
+priv fn run_hartley_u(x: [f64], sd: [f64], mut out: [f64], mut so: [f64]) -> str {
+    try {
+        hartley_u(x, sd, .Backward, mut out, mut so)?
+        "ok"
+    } catch {
+        Error.InvalidInput { name, reason } => "${name}: ${reason}"
+        Error.Length { name, expected, found } => "${name}: length ${found}, expected ${expected}"
+        Error.Overflow { function } => "${function}: the value does not fit"
+    }
+}
+
+priv fn run_mdct(x: [f64], w: [f64], inverse: bool, mut out: [f64]) -> str {
+    try {
+        if inverse { imdct(x, w, mut out)? } else { mdct(x, w, mut out)? }
+        "ok"
+    } catch {
+        Error.InvalidInput { name, reason } => "${name}: ${reason}"
+        Error.Length { name, expected, found } => "${name}: length ${found}, expected ${expected}"
+        Error.Overflow { function } => "${function}: the value does not fit"
+    }
+}
+
+priv fn run_mdct_u(x: [f64], sd: [f64], w: [f64], inverse: bool, mut out: [f64], mut so: [f64]) -> str {
+    try {
+        if inverse { imdct_u(x, sd, w, mut out, mut so)? } else { mdct_u(x, sd, w, mut out, mut so)? }
+        "ok"
+    } catch {
+        Error.InvalidInput { name, reason } => "${name}: ${reason}"
+        Error.Length { name, expected, found } => "${name}: length ${found}, expected ${expected}"
+        Error.Overflow { function } => "${function}: the value does not fit"
+    }
+}
+
+priv fn run_wht(x: [f64], order: WalshOrder, norm: Norm, inverse: bool, mut out: [f64]) -> str {
+    try {
+        if inverse { inverse_walsh_hadamard(x, order, norm, mut out)? } else { walsh_hadamard(x, order, norm, mut out)? }
+        "ok"
+    } catch {
+        Error.InvalidInput { name, reason } => "${name}: ${reason}"
+        Error.Length { name, expected, found } => "${name}: length ${found}, expected ${expected}"
+        Error.Overflow { function } => "${function}: the value does not fit"
+    }
+}
+
+priv fn run_wht_u(x: [f64], sd: [f64], inverse: bool, mut out: [f64], mut so: [f64]) -> str {
+    try {
+        if inverse { inverse_walsh_hadamard_u(x, sd, .Natural, .Backward, mut out, mut so)? }
+        else { walsh_hadamard_u(x, sd, .Natural, .Backward, mut out, mut so)? }
+        "ok"
+    } catch {
+        Error.InvalidInput { name, reason } => "${name}: ${reason}"
+        Error.Length { name, expected, found } => "${name}: length ${found}, expected ${expected}"
+        Error.Overflow { function } => "${function}: the value does not fit"
+    }
+}
+
+test "hartley normal case and inverse" {
+    let x = [1.0, 2.0, 3.0, 4.0]
+    let out = [0.0; 4]
+    assert run_hartley(x, .Backward, 4u64, false, mut out) == "ok"
+    assert close(out[0], 10.0) && close(out[1], -4.0) && close(out[2], -2.0) && close(out[3], 0.0)
+    let back = [0.0; 4]
+    assert run_hartley(out, .Backward, 4u64, true, mut back) == "ok"
+    for i in 0u64..4u64 { assert close(back[i], x[i]) }
+    assert run_hartley(x, .Ortho, 4u64, false, mut out) == "ok"
+    assert close(out[0], 5.0)
+    assert run_hartley(x, .Forward, 4u64, false, mut out) == "ok"
+    assert close(out[0], 2.5)
+}
+
+test "hartley error cases and check order" {
+    let out = [7.0; 2]
+    let bad = std.f64.from_bits(0x7ff8000000000000u64)
+    let inf = std.f64.from_bits(0x7ff0000000000000u64)
+    let empty: [f64; 0] = []
+    assert run_hartley(empty, .Backward, 0u64, false, mut out) == "x: length 0, expected 1"
+    assert run_hartley([1.0, 2.0], .Backward, 2u64, false, mut [0.0]) == "out: length 1, expected 2"
+    assert run_hartley([1.0, bad], .Backward, 2u64, false, mut out) == "x: must be finite"
+    assert run_hartley([inf, 1.0], .Backward, 2u64, true, mut out) == "x: must be finite"
+    assert out[0] == 7.0 && out[1] == 7.0
+}
+
+test "hartley uncertainty" {
+    let out = [0.0; 2]
+    let so = [0.0; 2]
+    assert run_hartley_u([1.0, 2.0], [0.5], mut out, mut so) == "ok"
+    assert close(out[0], 3.0) && close(out[1], -1.0)
+    assert close(so[0], 0.5 * std.f64.sqrt(2.0)) && close(so[1], 0.5 * std.f64.sqrt(2.0))
+    let nan = std.f64.from_bits(0x7ff8000000000000u64)
+    assert run_hartley_u([1.0, 2.0], [0.5, 0.5, 0.5], mut out, mut so) == "std_dev: length 3, expected 2"
+    assert run_hartley_u([1.0, 2.0], [-1.0], mut out, mut so) == "std_dev: must be finite and not negative"
+    assert run_hartley_u([1.0, 2.0], [nan], mut out, mut so) == "std_dev: must be finite and not negative"
+    assert run_hartley_u([1.0, 2.0], [0.5], mut out, mut [0.0]) == "std_out: length 1, expected 2"
+    assert run_hartley_u([1.0, nan], [0.5], mut out, mut so) == "x: must be finite"
+    assert run_hartley_u([1.0, 2.0], [0.5], mut [0.0], mut so) == "out: length 1, expected 2"
+}
+
+test "mdct and imdct normal cases" {
+    let out = [0.0; 1]
+    assert run_mdct([1.0, 2.0], [1.0, 1.0], false, mut out) == "ok"
+    assert close(out[0], -2.0)
+    let back = [0.0; 2]
+    assert run_mdct([1.0], [1.0, 1.0], true, mut [0.0; 2]) == "ok"
+    assert run_mdct([1.0], [1.0, 1.0], true, mut back) == "ok"
+    let zero = [0.0; 1]
+    assert run_mdct([0.0, 0.0, 0.0, 0.0], [1.0, 1.0, 1.0, 1.0], false, mut [0.0; 2]) == "ok"
+    assert zero[0] == 0.0
+}
+
+test "mdct and imdct error cases" {
+    let out = [0.0; 2]
+    let bad = std.f64.from_bits(0x7ff8000000000000u64)
+    let w4 = [1.0, 1.0, 1.0, 1.0]
+    let empty: [f64; 0] = []
+    assert run_mdct(empty, empty, false, mut empty) == "x: length must be even and not zero"
+    assert run_mdct([1.0, 2.0, 3.0], [1.0, 1.0, 1.0], false, mut [0.0]) == "x: length must be even and not zero"
+    assert run_mdct([1.0, 2.0, 3.0, 4.0], [1.0, 1.0], false, mut out) == "window: length 2, expected 4"
+    assert run_mdct([1.0, 2.0, 3.0, 4.0], w4, false, mut [0.0; 3]) == "out: length 3, expected 2"
+    assert run_mdct([1.0, bad, 3.0, 4.0], w4, false, mut out) == "x: must be finite"
+    assert run_mdct([1.0, 2.0, 3.0, 4.0], [1.0, bad, 1.0, 1.0], false, mut out) == "window: must be finite"
+    let big = std.f64.from_bits(0x7fefffffffffffffu64)
+    assert run_mdct([big, big, big, big], [big, big, big, big], false, mut out) == "mdct: the value does not fit"
+    assert run_mdct(empty, empty, true, mut empty) == "x: length must be even and not zero"
+    assert run_mdct([1.0, 2.0], [1.0, 1.0, 1.0], true, mut [0.0; 4]) == "window: length 3, expected 4"
+    assert run_mdct([1.0, 2.0], w4, true, mut [0.0; 3]) == "out: length 3, expected 4"
+    assert run_mdct([1.0, bad], w4, true, mut [0.0; 4]) == "x: must be finite"
+    assert run_mdct([big, big], w4, true, mut [0.0; 4]) == "imdct: the value does not fit"
+}
+
+test "mdct uncertainty" {
+    let out = [0.0; 1]
+    let so = [0.0; 1]
+    assert run_mdct_u([1.0, 2.0], [0.0], [1.0, 1.0], false, mut out, mut so) == "ok"
+    assert close(out[0], -2.0) && so[0] == 0.0
+    assert run_mdct_u([1.0, 2.0], [0.5], [1.0, 1.0], false, mut out, mut so) == "ok"
+    assert so[0] > 0.0
+    assert run_mdct_u([1.0, 2.0], [0.5], [1.0, 1.0], false, mut out, mut [0.0; 2]) == "std_out: length 2, expected 1"
+    assert run_mdct_u([1.0, 2.0], [-0.5], [1.0, 1.0], false, mut out, mut so) == "std_dev: must be finite and not negative"
+    let back = [0.0; 2]
+    let sb = [0.0; 2]
+    assert run_mdct_u([1.0], [0.5], [1.0, 1.0], true, mut back, mut sb) == "ok"
+    assert sb[0] >= 0.0 && sb[1] >= 0.0
+    assert run_mdct_u([1.0], [0.5], [1.0, 1.0], true, mut back, mut [0.0]) == "std_out: length 1, expected 2"
+    assert run_mdct_u([1.0], [0.5, 0.5], [1.0, 1.0], true, mut back, mut sb) == "std_dev: length 2, expected 1"
+}
+
+test "walsh hadamard normal cases" {
+    let x = [1.0, 2.0, 3.0, 4.0]
+    let out = [0.0; 4]
+    assert run_wht(x, .Natural, .Backward, false, mut out) == "ok"
+    assert out[0] == 10.0 && out[1] == -2.0 && out[2] == -4.0 && out[3] == 0.0
+    assert run_wht(x, .Sequency, .Backward, false, mut out) == "ok"
+    assert out[0] == 10.0 && out[1] == -4.0 && out[2] == 0.0 && out[3] == -2.0
+    let back = [0.0; 4]
+    for order in [WalshOrder.Natural, WalshOrder.Sequency] {
+        for norm in [Norm.Backward, Norm.Ortho, Norm.Forward] {
+            assert run_wht(x, order, norm, false, mut out) == "ok"
+            assert run_wht(out, order, norm, true, mut back) == "ok"
+            for i in 0u64..4u64 { assert close(back[i], x[i]) }
+        }
+    }
+}
+
+test "walsh hadamard error cases" {
+    let out = [7.0; 2]
+    let bad = std.f64.from_bits(0x7ff8000000000000u64)
+    let empty: [f64; 0] = []
+    assert run_wht(empty, .Natural, .Backward, false, mut empty) == "x: length 0, expected 1"
+    assert run_wht([1.0, 2.0, 3.0], .Natural, .Backward, false, mut [0.0; 3]) == "x: length must be a power of two"
+    assert run_wht([1.0, 2.0], .Natural, .Backward, true, mut [0.0]) == "out: length 1, expected 2"
+    assert run_wht([1.0, bad], .Sequency, .Ortho, false, mut out) == "x: must be finite"
+    assert out[0] == 7.0
+}
+
+test "walsh hadamard uncertainty" {
+    let out = [0.0; 2]
+    let so = [0.0; 2]
+    assert run_wht_u([1.0, 2.0], [3.0, 4.0], false, mut out, mut so) == "ok"
+    assert out[0] == 3.0 && out[1] == -1.0 && so[0] == 5.0 && so[1] == 5.0
+    assert run_wht_u([1.0, 2.0], [3.0, 4.0], true, mut out, mut so) == "ok"
+    assert close(so[0], 2.5)
+    assert run_wht_u([1.0, 2.0], [3.0], false, mut out, mut [0.0]) == "std_out: length 1, expected 2"
+    assert run_wht_u([1.0, 2.0], [-3.0], false, mut out, mut so) == "std_dev: must be finite and not negative"
+    assert run_wht_u([1.0, 2.0, 3.0], [3.0], false, mut [0.0; 3], mut [0.0; 3]) == "x: length must be a power of two"
+    assert run_wht_u([1.0, 2.0], [3.0, 4.0, 5.0], true, mut out, mut so) == "std_dev: length 3, expected 2"
+}
+
+priv fn close_f32(a: f32, b: f32) -> bool {
+    let d = a - b
+    (if d < 0.0 { -d } else { d }) < 1.0e-3
+}
+
+priv fn run_hartley_f32(x: [f32], norm: Norm, n: u64, inverse: bool, mut out: [f32]) -> str {
+    try {
+        if inverse { inverse_hartley_f32(x, norm, mut out)? } else { hartley_f32(x, norm, mut out)? }
+        "ok"
+    } catch {
+        Error.InvalidInput { name, reason } => "${name}: ${reason}"
+        Error.Length { name, expected, found } => "${name}: length ${found}, expected ${expected}"
+        Error.Overflow { function } => "${function}: the value does not fit"
+    }
+}
+
+priv fn run_hartley_u_f32(x: [f32], sd: [f32], mut out: [f32], mut so: [f32]) -> str {
+    try {
+        hartley_u_f32(x, sd, .Backward, mut out, mut so)?
+        "ok"
+    } catch {
+        Error.InvalidInput { name, reason } => "${name}: ${reason}"
+        Error.Length { name, expected, found } => "${name}: length ${found}, expected ${expected}"
+        Error.Overflow { function } => "${function}: the value does not fit"
+    }
+}
+
+priv fn run_mdct_f32(x: [f32], w: [f32], inverse: bool, mut out: [f32]) -> str {
+    try {
+        if inverse { imdct_f32(x, w, mut out)? } else { mdct_f32(x, w, mut out)? }
+        "ok"
+    } catch {
+        Error.InvalidInput { name, reason } => "${name}: ${reason}"
+        Error.Length { name, expected, found } => "${name}: length ${found}, expected ${expected}"
+        Error.Overflow { function } => "${function}: the value does not fit"
+    }
+}
+
+priv fn run_mdct_u_f32(x: [f32], sd: [f32], w: [f32], inverse: bool, mut out: [f32], mut so: [f32]) -> str {
+    try {
+        if inverse { imdct_u_f32(x, sd, w, mut out, mut so)? } else { mdct_u_f32(x, sd, w, mut out, mut so)? }
+        "ok"
+    } catch {
+        Error.InvalidInput { name, reason } => "${name}: ${reason}"
+        Error.Length { name, expected, found } => "${name}: length ${found}, expected ${expected}"
+        Error.Overflow { function } => "${function}: the value does not fit"
+    }
+}
+
+priv fn run_wht_f32(x: [f32], order: WalshOrder, norm: Norm, inverse: bool, mut out: [f32]) -> str {
+    try {
+        if inverse { inverse_walsh_hadamard_f32(x, order, norm, mut out)? } else { walsh_hadamard_f32(x, order, norm, mut out)? }
+        "ok"
+    } catch {
+        Error.InvalidInput { name, reason } => "${name}: ${reason}"
+        Error.Length { name, expected, found } => "${name}: length ${found}, expected ${expected}"
+        Error.Overflow { function } => "${function}: the value does not fit"
+    }
+}
+
+priv fn run_wht_u_f32(x: [f32], sd: [f32], inverse: bool, mut out: [f32], mut so: [f32]) -> str {
+    try {
+        if inverse { inverse_walsh_hadamard_u_f32(x, sd, .Natural, .Backward, mut out, mut so)? }
+        else { walsh_hadamard_u_f32(x, sd, .Natural, .Backward, mut out, mut so)? }
+        "ok"
+    } catch {
+        Error.InvalidInput { name, reason } => "${name}: ${reason}"
+        Error.Length { name, expected, found } => "${name}: length ${found}, expected ${expected}"
+        Error.Overflow { function } => "${function}: the value does not fit"
+    }
+}
+
+test "f32 hartley normal case and inverse" {
+    let x = [1.0, 2.0, 3.0, 4.0]
+    let out = [0.0; 4]
+    assert run_hartley_f32(x, .Backward, 4u64, false, mut out) == "ok"
+    assert close_f32(out[0], 10.0) && close_f32(out[1], -4.0) && close_f32(out[2], -2.0) && close_f32(out[3], 0.0)
+    let back = [0.0; 4]
+    assert run_hartley_f32(out, .Backward, 4u64, true, mut back) == "ok"
+    for i in 0u64..4u64 { assert close_f32(back[i], x[i]) }
+    assert run_hartley_f32(x, .Ortho, 4u64, false, mut out) == "ok"
+    assert close_f32(out[0], 5.0)
+    assert run_hartley_f32(x, .Forward, 4u64, false, mut out) == "ok"
+    assert close_f32(out[0], 2.5)
+}
+
+test "f32 hartley error cases and check order" {
+    let out = [7.0; 2]
+    let bad = std.f32.from_bits(0x7fc00000u32)
+    let inf = std.f32.from_bits(0x7f800000u32)
+    let empty: [f32; 0] = []
+    assert run_hartley_f32(empty, .Backward, 0u64, false, mut out) == "x: length 0, expected 1"
+    assert run_hartley_f32([1.0, 2.0], .Backward, 2u64, false, mut [0.0]) == "out: length 1, expected 2"
+    assert run_hartley_f32([1.0, bad], .Backward, 2u64, false, mut out) == "x: must be finite"
+    assert run_hartley_f32([inf, 1.0], .Backward, 2u64, true, mut out) == "x: must be finite"
+    assert out[0] == 7.0 && out[1] == 7.0
+}
+
+test "f32 hartley uncertainty" {
+    let out = [0.0; 2]
+    let so = [0.0; 2]
+    assert run_hartley_u_f32([1.0, 2.0], [0.5], mut out, mut so) == "ok"
+    assert close_f32(out[0], 3.0) && close_f32(out[1], -1.0)
+    assert close_f32(so[0], 0.5 * std.f32.sqrt(2.0)) && close_f32(so[1], 0.5 * std.f32.sqrt(2.0))
+    let nan = std.f32.from_bits(0x7fc00000u32)
+    assert run_hartley_u_f32([1.0, 2.0], [0.5, 0.5, 0.5], mut out, mut so) == "std_dev: length 3, expected 2"
+    assert run_hartley_u_f32([1.0, 2.0], [-1.0], mut out, mut so) == "std_dev: must be finite and not negative"
+    assert run_hartley_u_f32([1.0, 2.0], [nan], mut out, mut so) == "std_dev: must be finite and not negative"
+    assert run_hartley_u_f32([1.0, 2.0], [0.5], mut out, mut [0.0]) == "std_out: length 1, expected 2"
+    assert run_hartley_u_f32([1.0, nan], [0.5], mut out, mut so) == "x: must be finite"
+    assert run_hartley_u_f32([1.0, 2.0], [0.5], mut [0.0], mut so) == "out: length 1, expected 2"
+}
+
+test "f32 mdct and imdct normal cases" {
+    let out = [0.0; 1]
+    assert run_mdct_f32([1.0, 2.0], [1.0, 1.0], false, mut out) == "ok"
+    assert close_f32(out[0], -2.0)
+    let back = [0.0; 2]
+    assert run_mdct_f32([1.0], [1.0, 1.0], true, mut [0.0; 2]) == "ok"
+    assert run_mdct_f32([1.0], [1.0, 1.0], true, mut back) == "ok"
+    let zero = [0.0; 1]
+    assert run_mdct_f32([0.0, 0.0, 0.0, 0.0], [1.0, 1.0, 1.0, 1.0], false, mut [0.0; 2]) == "ok"
+    assert zero[0] == 0.0
+}
+
+test "f32 mdct and imdct error cases" {
+    let out = [0.0; 2]
+    let bad = std.f32.from_bits(0x7fc00000u32)
+    let w4 = [1.0, 1.0, 1.0, 1.0]
+    let empty: [f32; 0] = []
+    assert run_mdct_f32(empty, empty, false, mut empty) == "x: length must be even and not zero"
+    assert run_mdct_f32([1.0, 2.0, 3.0], [1.0, 1.0, 1.0], false, mut [0.0]) == "x: length must be even and not zero"
+    assert run_mdct_f32([1.0, 2.0, 3.0, 4.0], [1.0, 1.0], false, mut out) == "window: length 2, expected 4"
+    assert run_mdct_f32([1.0, 2.0, 3.0, 4.0], w4, false, mut [0.0; 3]) == "out: length 3, expected 2"
+    assert run_mdct_f32([1.0, bad, 3.0, 4.0], w4, false, mut out) == "x: must be finite"
+    assert run_mdct_f32([1.0, 2.0, 3.0, 4.0], [1.0, bad, 1.0, 1.0], false, mut out) == "window: must be finite"
+    let big = std.f32.from_bits(0x7f7fffffu32)
+    assert run_mdct_f32([big, big, big, big], [big, big, big, big], false, mut out) == "mdct: the value does not fit"
+    assert run_mdct_f32(empty, empty, true, mut empty) == "x: length must be even and not zero"
+    assert run_mdct_f32([1.0, 2.0], [1.0, 1.0, 1.0], true, mut [0.0; 4]) == "window: length 3, expected 4"
+    assert run_mdct_f32([1.0, 2.0], w4, true, mut [0.0; 3]) == "out: length 3, expected 4"
+    assert run_mdct_f32([1.0, bad], w4, true, mut [0.0; 4]) == "x: must be finite"
+    assert run_mdct_f32([big, big], w4, true, mut [0.0; 4]) == "imdct: the value does not fit"
+}
+
+test "f32 mdct uncertainty" {
+    let out = [0.0; 1]
+    let so = [0.0; 1]
+    assert run_mdct_u_f32([1.0, 2.0], [0.0], [1.0, 1.0], false, mut out, mut so) == "ok"
+    assert close_f32(out[0], -2.0) && so[0] == 0.0
+    assert run_mdct_u_f32([1.0, 2.0], [0.5], [1.0, 1.0], false, mut out, mut so) == "ok"
+    assert so[0] > 0.0
+    assert run_mdct_u_f32([1.0, 2.0], [0.5], [1.0, 1.0], false, mut out, mut [0.0; 2]) == "std_out: length 2, expected 1"
+    assert run_mdct_u_f32([1.0, 2.0], [-0.5], [1.0, 1.0], false, mut out, mut so) == "std_dev: must be finite and not negative"
+    let back = [0.0; 2]
+    let sb = [0.0; 2]
+    assert run_mdct_u_f32([1.0], [0.5], [1.0, 1.0], true, mut back, mut sb) == "ok"
+    assert sb[0] >= 0.0 && sb[1] >= 0.0
+    assert run_mdct_u_f32([1.0], [0.5], [1.0, 1.0], true, mut back, mut [0.0]) == "std_out: length 1, expected 2"
+    assert run_mdct_u_f32([1.0], [0.5, 0.5], [1.0, 1.0], true, mut back, mut sb) == "std_dev: length 2, expected 1"
+}
+
+test "f32 walsh hadamard normal cases" {
+    let x = [1.0, 2.0, 3.0, 4.0]
+    let out = [0.0; 4]
+    assert run_wht_f32(x, .Natural, .Backward, false, mut out) == "ok"
+    assert out[0] == 10.0 && out[1] == -2.0 && out[2] == -4.0 && out[3] == 0.0
+    assert run_wht_f32(x, .Sequency, .Backward, false, mut out) == "ok"
+    assert out[0] == 10.0 && out[1] == -4.0 && out[2] == 0.0 && out[3] == -2.0
+    let back = [0.0; 4]
+    for order in [WalshOrder.Natural, WalshOrder.Sequency] {
+        for norm in [Norm.Backward, Norm.Ortho, Norm.Forward] {
+            assert run_wht_f32(x, order, norm, false, mut out) == "ok"
+            assert run_wht_f32(out, order, norm, true, mut back) == "ok"
+            for i in 0u64..4u64 { assert close_f32(back[i], x[i]) }
+        }
+    }
+}
+
+test "f32 walsh hadamard error cases" {
+    let out = [7.0; 2]
+    let bad = std.f32.from_bits(0x7fc00000u32)
+    let empty: [f32; 0] = []
+    assert run_wht_f32(empty, .Natural, .Backward, false, mut empty) == "x: length 0, expected 1"
+    assert run_wht_f32([1.0, 2.0, 3.0], .Natural, .Backward, false, mut [0.0; 3]) == "x: length must be a power of two"
+    assert run_wht_f32([1.0, 2.0], .Natural, .Backward, true, mut [0.0]) == "out: length 1, expected 2"
+    assert run_wht_f32([1.0, bad], .Sequency, .Ortho, false, mut out) == "x: must be finite"
+    assert out[0] == 7.0
+}
+
+test "f32 walsh hadamard uncertainty" {
+    let out = [0.0; 2]
+    let so = [0.0; 2]
+    assert run_wht_u_f32([1.0, 2.0], [3.0, 4.0], false, mut out, mut so) == "ok"
+    assert out[0] == 3.0 && out[1] == -1.0 && so[0] == 5.0 && so[1] == 5.0
+    assert run_wht_u_f32([1.0, 2.0], [3.0, 4.0], true, mut out, mut so) == "ok"
+    assert close_f32(so[0], 2.5)
+    assert run_wht_u_f32([1.0, 2.0], [3.0], false, mut out, mut [0.0]) == "std_out: length 1, expected 2"
+    assert run_wht_u_f32([1.0, 2.0], [-3.0], false, mut out, mut so) == "std_dev: must be finite and not negative"
+    assert run_wht_u_f32([1.0, 2.0, 3.0], [3.0], false, mut [0.0; 3], mut [0.0; 3]) == "x: length must be a power of two"
+    assert run_wht_u_f32([1.0, 2.0], [3.0, 4.0, 5.0], true, mut out, mut so) == "std_dev: length 3, expected 2"
+}
