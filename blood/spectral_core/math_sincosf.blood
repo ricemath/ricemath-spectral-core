@@ -1,0 +1,92 @@
+// origin: FreeBSD /usr/src/lib/msun/src/s_sinf.c
+//
+// Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
+// Optimized by Bruce D. Evans.
+//
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+
+// Port of libm 0.2.16; operations, thresholds and constants retained.
+// Returns (sin(x), cos(x)).
+namespace ricemath_spectral_core
+
+// Small multiples of pi/2 rounded to double precision.
+priv const sincosf_PI_2: f64 = 0.5 * 3.1415926535897931160E+00
+priv const sincosf_S1PIO2: f64 = 1.0 * sincosf_PI_2 // 0x3FF921FB, 0x54442D18
+priv const sincosf_S2PIO2: f64 = 2.0 * sincosf_PI_2 // 0x400921FB, 0x54442D18
+priv const sincosf_S3PIO2: f64 = 3.0 * sincosf_PI_2 // 0x4012D97C, 0x7F3321D2
+priv const sincosf_S4PIO2: f64 = 4.0 * sincosf_PI_2 // 0x401921FB, 0x54442D18
+
+priv fn sincosf(x: f32) -> (f32, f32) {
+    let x64 = x.to_f64()
+    let sign = (x.to_bits() >> 31u32) != 0u32
+    let ix = x.to_bits() & 0x7fffffffu32
+
+    // |x| ~<= pi/4
+    if ix <= 0x3f490fdau32 {
+        // |x| < 2**-12
+        if ix < 0x39800000u32 { return (x, 1.0f32) }
+        return (k_sinf(x64), k_cosf(x64))
+    }
+
+    // |x| ~<= 5*pi/4
+    if ix <= 0x407b53d1u32 {
+        if ix <= 0x4016cbe3u32 {
+            // |x| ~<= 3pi/4
+            if sign {
+                return (-k_cosf(x64 + sincosf_S1PIO2), k_sinf(x64 + sincosf_S1PIO2))
+            } else {
+                return (k_cosf(sincosf_S1PIO2 - x64), k_sinf(sincosf_S1PIO2 - x64))
+            }
+        }
+        // -sin(x+c) is not correct if x+c could be 0: -0 vs +0
+        if sign {
+            return (-k_sinf(x64 + sincosf_S2PIO2), -k_cosf(x64 + sincosf_S2PIO2))
+        } else {
+            return (-k_sinf(x64 - sincosf_S2PIO2), -k_cosf(x64 - sincosf_S2PIO2))
+        }
+    }
+
+    // |x| ~<= 9*pi/4
+    if ix <= 0x40e231d5u32 {
+        if ix <= 0x40afeddfu32 {
+            // |x| ~<= 7*pi/4
+            if sign {
+                return (k_cosf(x64 + sincosf_S3PIO2), -k_sinf(x64 + sincosf_S3PIO2))
+            } else {
+                return (-k_cosf(x64 - sincosf_S3PIO2), k_sinf(x64 - sincosf_S3PIO2))
+            }
+        } else if sign {
+            return (k_sinf(x64 + sincosf_S4PIO2), k_cosf(x64 + sincosf_S4PIO2))
+        } else {
+            return (k_sinf(x64 - sincosf_S4PIO2), k_cosf(x64 - sincosf_S4PIO2))
+        }
+    }
+
+    // sin(Inf or NaN) is NaN
+    if ix >= 0x7f800000u32 {
+        let rv = x - x
+        return (rv, rv)
+    }
+
+    // general argument reduction needed
+    let r = rem_pio2f(x)
+    let s = k_sinf(r.1)
+    let c = k_cosf(r.1)
+    let n = r.0 & 3
+    if n == 0 {
+        (s, c)
+    } else if n == 1 {
+        (c, -s)
+    } else if n == 2 {
+        (-s, -c)
+    } else {
+        (-c, s)
+    }
+}
