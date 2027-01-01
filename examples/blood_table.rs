@@ -8,6 +8,9 @@
 #[path = "blood_support/oracle.rs"]
 mod oracle;
 
+#[path = "blood_support/dft.rs"]
+mod dft;
+
 use core::error::Error as _;
 use core::fmt::Write as _;
 use ricemath_spectral_core::{Complex, ComplexVariance, Error};
@@ -170,6 +173,7 @@ fn main() -> Result<(), core::fmt::Error> {
         debug_assert!(e.source().is_none());
         writeln!(t, "Error.message\t{fields}\t{e}")?;
     }
+    dft::append(&mut t)?;
     t.push_str(&String::from_utf8_lossy(&oracle::table()?));
     std::io::stdout()
         .lock()
