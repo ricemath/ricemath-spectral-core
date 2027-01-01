@@ -1,0 +1,53 @@
+namespace ricemath_spectral_core
+
+test "kernel zeros and subnormals" {
+    assert k_cos(0.0, 0.0) == 1.0
+    assert k_cosf(0.0) == 1.0f32
+    assert k_sin(0.0, 0.0, 0).to_bits() == 0u64
+    assert k_sinf(0.0).to_bits() == 0u32
+    let tiny = std.f64.from_bits(1u64)
+    assert k_cos(tiny, 0.0) == 1.0
+    assert k_sin(tiny, 0.0, 0).to_bits() == 1u64
+}
+
+test "reduction boundaries and exceptional entry paths" {
+    let negzero = std.f64.from_bits(0x8000000000000000u64)
+    assert negzero.to_bits() == 0x8000000000000000u64
+    // Trig callers return tiny x, including -0, without calling k_sin or rem_pio2.
+    // The caller returns negzero itself; kernel polynomial need not preserve it.
+    let inf = std.f64.from_bits(0x7ff0000000000000u64)
+    let nan = std.f64.from_bits(0x7ff8000000000000u64)
+    for x in [inf, -inf, nan] {
+        let r = rem_pio2(x)
+        assert r.0 == 0
+        assert r.1 != r.1
+        assert r.2 != r.2
+    }
+    // High-word branch thresholds are approximate; the source guarantees |y| < pi/2.
+    for b in [0x400f6a7au64, 0x4002d97cu64, 0x401c463bu64, 0x4015fdbcu64,
+              0x4012d97cu64, 0x401921fbu64, 0x413921fbu64, 0x3ff921fbu64] {
+        for d in [0u64, 1u64, 0xffffffffu64] {
+            let x = std.f64.from_bits((b << 32u64) + d)
+            let r = rem_pio2(x)
+            let s = rem_pio2(-x)
+            assert r.1 >= -1.570796327 && r.1 <= 1.570796327
+            assert s.0 == -r.0
+            assert s.1.to_bits() == (-r.1).to_bits()
+            assert s.2.to_bits() == (-r.2).to_bits()
+        }
+    }
+    let largest = std.f64.from_bits(0x7fefffffffffffffu64)
+    let r = rem_pio2(largest)
+    assert r.1 >= -1.570796327 && r.1 <= 1.570796327
+    for b in [0u32, 1u32, 0x80000000u32, 0x4dc90fdau32, 0x4dc90fdbu32,
+              0x4dc90fdcu32, 0x7f7fffffu32] {
+        let x = std.f32.from_bits(b)
+        let r = rem_pio2f(x)
+        assert r.1 >= -1.570796327 && r.1 <= 1.570796327
+    }
+    for b in [0x7f800000u32, 0xff800000u32, 0x7fc00000u32] {
+        let r = rem_pio2f(std.f32.from_bits(b))
+        assert r.0 == 0
+        assert r.1 != r.1
+    }
+}

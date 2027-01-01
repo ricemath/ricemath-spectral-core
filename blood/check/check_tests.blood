@@ -22,17 +22,27 @@ test "known names" {
 test "empty table misses every case" {
     let r = compare("")
     assert r.compared == 0u64
-    assert r.problems.len() == required().len()
+    assert r.problems.len() == required().len() + 1u64
 }
 
 test "unknown function and repeated row are problems" {
     let r = compare("Complex.nope\t1\t2\nComplex.zero\t0000000000000000,0000000000000000\nComplex.zero\t0000000000000000,0000000000000000\n")
     assert r.compared == 1u64
     // 1 unknown, 1 repeated, and every other case missing.
-    assert r.problems.len() == required().len() + 1u64
+    assert r.problems.len() == required().len() + 1u64 + 1u64
 }
 
 test "changed result bit is a problem" {
     let r = compare("Complex.zero\t0000000000000000,0000000000000001\n")
     assert r.compared == 0u64
+}
+
+test "kernel changed result bit has exact diagnostic" {
+    let r = compare("k_cos\t0000000000000000\t0000000000000000\t3ff0000000000001\n")
+    assert r.compared == 0u64
+    let found = false
+    for p in r.problems {
+        if p == "line 1: k_cos differs: table 3ff0000000000001, Blood 3ff0000000000000" { found = true }
+    }
+    assert found
 }

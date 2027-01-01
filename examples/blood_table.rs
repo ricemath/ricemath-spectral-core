@@ -5,6 +5,9 @@
 //! two floats with `,` between them, real part first. An integer is a decimal number.
 //! The result of `Error.message` is the text of the `Display` form.
 
+#[path = "blood_support/oracle.rs"]
+mod oracle;
+
 use core::error::Error as _;
 use core::fmt::Write as _;
 use ricemath_spectral_core::{Complex, Error};
@@ -151,6 +154,7 @@ fn main() -> Result<(), core::fmt::Error> {
         debug_assert!(e.source().is_none());
         writeln!(t, "Error.message\t{fields}\t{e}")?;
     }
+    t.push_str(&String::from_utf8_lossy(&oracle::table()?));
     std::io::stdout()
         .lock()
         .write_all(t.as_bytes())

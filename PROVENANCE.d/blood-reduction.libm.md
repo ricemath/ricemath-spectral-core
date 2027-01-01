@@ -1,0 +1,1 @@
+| libm 0.2.16, src/math/{k_cos,k_cosf,k_sin,k_sinf,rem_pio2_large,rem_pio2,rem_pio2f}.rs | MIT and retained Sun notices | Private Blood kernels, reduction and offline Rust reference; source from the locked Cargo package |
