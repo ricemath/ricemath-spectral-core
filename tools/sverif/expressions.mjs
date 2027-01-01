@@ -1,6 +1,6 @@
 // A closed arithmetic grammar for tolerance coefficients. Never execute input.
 export function arithmetic(source) {
-  const tokens = source.replace(/(\d)_(?=\d)/g, '$1').match(/\d+(?:\.\d*)?(?:e[+-]?\d+)?|[()+*/-]|\S/gi) ?? [];
+  const tokens = source.replace(/(\d)_(?=\d)/g, '$1').match(/\d+(?:\.\d*)?(?:e[+-]?\d+)?|\*\*|[()+*/-]|\S/gi) ?? [];
   let at = 0;
   const atom = () => {
     const token = tokens[at++];
@@ -11,7 +11,8 @@ export function arithmetic(source) {
     }
     if (token === '-') return -atom();
     if (!/^(?:\d+(?:\.\d*)?)(?:e[+-]?\d+)?$/i.test(token ?? '')) throw new Error(`unknown arithmetic: ${source}`);
-    return Number(token);
+    const value = Number(token);
+    return tokens[at] === '**' ? (at += 1, value ** atom()) : value;
   };
   const product = () => {
     let value = atom();
