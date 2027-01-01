@@ -49,7 +49,7 @@ validation:
     test: "tests/uncertain_trig_1.rs::mdct_u_and_imdct_u_match_the_response_of_each_input"
     limit: "1e-12 max(1, abs(expected)) for standard deviations; exact value bits"
     reason: "The analytic derivative is the coefficient of each input in the linear sum."
-    limit_code: "(a - b).abs() <= 1e-12 * b.abs().max(1.0)"
+    limit_code: "(a - b).abs() <= 1e-12 * scale"
 types:
   - "Float"
   - "Error"
