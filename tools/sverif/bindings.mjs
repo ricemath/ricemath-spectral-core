@@ -12,7 +12,7 @@ export const fixtureFactors = {
 
 export function familyOf(source) {
   const text = source.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase();
-  const aliases = { dft_u: 'dft_direct_u', dft: 'dft_direct', mixed: 'transform_axes', walsh: 'walsh_hadamard', wht: 'walsh_hadamard', real: 'real_transform' };
+  const aliases = { imdct: 'mdct', dft_u: 'dft_direct_u', dft: 'dft_direct', mixed: 'transform_axes', walsh: 'walsh_hadamard', wht: 'walsh_hadamard', real: 'real_transform' };
   for (const family of Object.keys(fixtureFactors).sort((a, b) => b.length - a.length)) {
     if (new RegExp(`(?<![a-z])${family}(?![a-z])`).test(text)) return family;
   }
