@@ -1,0 +1,1 @@
+- The Blood port of float, uncertainty, dft and kernel is checked together: the table replay, the Blood tests and the native-library checks pass, and `polar` stays `Not ported` because `atan2` is.
