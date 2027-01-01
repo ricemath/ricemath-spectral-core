@@ -28,12 +28,12 @@ macro_rules! precision {
     ($m:ident, $t:ty, $sfx:literal, $w:literal) => {
         mod $m {
             use super::{Error, NORMS, ORDERS};
-            use core::fmt::Write as _;
+            use super::{Norm, WalshOrder};
             use super::{
                 hartley, hartley_u, imdct, imdct_u, inverse_hartley, inverse_walsh_hadamard,
                 inverse_walsh_hadamard_u, mdct, mdct_u, walsh_hadamard, walsh_hadamard_u,
             };
-            use super::{Norm, WalshOrder};
+            use core::fmt::Write as _;
 
             const SAMPLES: [&[$t]; 5] = [
                 &[0.46875],
@@ -74,25 +74,44 @@ macro_rules! precision {
                 format!("{base}{}", $sfx)
             }
             fn window(n: usize) -> Vec<$t> {
-                (0..n).map(|i| [0.5, 1.0, 0.75, 0.25][i % 4]).collect()
+                [0.5, 1.0, 0.75, 0.25]
+                    .iter()
+                    .copied()
+                    .cycle()
+                    .take(n)
+                    .collect()
             }
             fn sd_for(x: &[$t], k: usize) -> Vec<$t> {
-                let s = SD[k];
+                let s = SD.get(k).copied().unwrap_or_default();
                 if s.len() == 1 {
                     s.to_vec()
                 } else {
-                    (0..x.len()).map(|i| s[(i + 1) % 2]).collect()
+                    s.iter().copied().cycle().skip(1).take(x.len()).collect()
                 }
             }
 
-            fn plain(t: &mut String, f: &str, x: &[$t], n: Norm, nn: &str, ol: usize, inv: bool) -> core::fmt::Result {
+            fn plain(
+                t: &mut String,
+                f: &str,
+                x: &[$t],
+                n: Norm,
+                nn: &str,
+                ol: usize,
+                inv: bool,
+            ) -> core::fmt::Result {
                 let mut out = vec![0.0; ol];
                 let r = if inv {
                     inverse_hartley(x, n, &mut out)
                 } else {
                     hartley(x, n, &mut out)
                 };
-                writeln!(t, "{}\t{}\t{nn}\t{ol}\t{}", name(f), list(x), text(r, &out, None))
+                writeln!(
+                    t,
+                    "{}\t{}\t{nn}\t{ol}\t{}",
+                    name(f),
+                    list(x),
+                    text(r, &out, None)
+                )
             }
 
             fn hartley_cases(t: &mut String) -> core::fmt::Result {
@@ -105,7 +124,16 @@ macro_rules! precision {
                         let sd = sd_for(x, k);
                         let (mut out, mut so) = (vec![0.0; x.len()], vec![0.0; x.len()]);
                         let r = hartley_u(x, &sd, Norm::Backward, &mut out, &mut so);
-                        writeln!(t, "{}\t{}\t{}\tbackward\t{}\t{}\t{}", name("hartley_u"), list(x), list(&sd), x.len(), x.len(), text(r, &out, Some(&so)))?;
+                        writeln!(
+                            t,
+                            "{}\t{}\t{}\tbackward\t{}\t{}\t{}",
+                            name("hartley_u"),
+                            list(x),
+                            list(&sd),
+                            x.len(),
+                            x.len(),
+                            text(r, &out, Some(&so))
+                        )?;
                     }
                 }
                 let x = SAMPLES[2];
@@ -115,10 +143,34 @@ macro_rules! precision {
                 plain(t, "inverse_hartley", &[], Norm::Ortho, "ortho", 0, true)?;
                 plain(t, "inverse_hartley", x, Norm::Ortho, "ortho", 5, true)?;
                 for b in bad {
-                    plain(t, "hartley", &[1.0, b], Norm::Backward, "backward", 2, false)?;
+                    plain(
+                        t,
+                        "hartley",
+                        &[1.0, b],
+                        Norm::Backward,
+                        "backward",
+                        2,
+                        false,
+                    )?;
                 }
-                plain(t, "hartley", &[<$t>::MAX, <$t>::MAX], Norm::Backward, "backward", 2, false)?;
-                plain(t, "hartley", &[<$t>::MIN_POSITIVE], Norm::Forward, "forward", 1, false)?;
+                plain(
+                    t,
+                    "hartley",
+                    &[<$t>::MAX, <$t>::MAX],
+                    Norm::Backward,
+                    "backward",
+                    2,
+                    false,
+                )?;
+                plain(
+                    t,
+                    "hartley",
+                    &[<$t>::MIN_POSITIVE],
+                    Norm::Forward,
+                    "forward",
+                    1,
+                    false,
+                )?;
                 plain(t, "hartley", &[-0.0], Norm::Ortho, "ortho", 1, false)?;
                 for (sd, so) in [
                     (vec![-1.0], 4),
@@ -131,25 +183,65 @@ macro_rules! precision {
                     let mut out = vec![0.0; 4];
                     let mut so_v = vec![0.0; so];
                     let r = hartley_u(x, &sd, Norm::Backward, &mut out, &mut so_v);
-                    writeln!(t, "{}\t{}\t{}\tbackward\t4\t{so}\t{}", name("hartley_u"), list(x), list(&sd), text(r, &out, Some(&so_v)))?;
+                    writeln!(
+                        t,
+                        "{}\t{}\t{}\tbackward\t4\t{so}\t{}",
+                        name("hartley_u"),
+                        list(x),
+                        list(&sd),
+                        text(r, &out, Some(&so_v))
+                    )?;
                 }
                 Ok(())
             }
 
-            fn mdct_case(t: &mut String, x: &[$t], w: &[$t], ol: usize, inv: bool) -> core::fmt::Result {
+            fn mdct_case(
+                t: &mut String,
+                x: &[$t],
+                w: &[$t],
+                ol: usize,
+                inv: bool,
+            ) -> core::fmt::Result {
                 let mut out = vec![0.0; ol];
-                let r = if inv { imdct(x, w, &mut out) } else { mdct(x, w, &mut out) };
-                writeln!(t, "{}\t{}\t{}\t{ol}\t{}", name(if inv { "imdct" } else { "mdct" }), list(x), list(w), text(r, &out, None))
+                let r = if inv {
+                    imdct(x, w, &mut out)
+                } else {
+                    mdct(x, w, &mut out)
+                };
+                writeln!(
+                    t,
+                    "{}\t{}\t{}\t{ol}\t{}",
+                    name(if inv { "imdct" } else { "mdct" }),
+                    list(x),
+                    list(w),
+                    text(r, &out, None)
+                )
             }
 
-            fn mdct_u_case(t: &mut String, x: &[$t], sd: &[$t], w: &[$t], ol: usize, so: usize, inv: bool) -> core::fmt::Result {
+            fn mdct_u_case(
+                t: &mut String,
+                x: &[$t],
+                sd: &[$t],
+                w: &[$t],
+                ol: usize,
+                so: usize,
+                inv: bool,
+            ) -> core::fmt::Result {
                 let (mut out, mut so_v) = (vec![0.0; ol], vec![0.0; so]);
                 let r = if inv {
                     imdct_u(x, sd, w, &mut out, &mut so_v)
                 } else {
                     mdct_u(x, sd, w, &mut out, &mut so_v)
                 };
-                writeln!(t, "{}\t{}\t{}\t{}\t{ol}\t{so}\t{}", name(if inv { "imdct_u" } else { "mdct_u" }), list(x), list(sd), list(w), text(r, &out, Some(&so_v)))
+                writeln!(
+                    t,
+                    "{}\t{}\t{}\t{}\t{ol}\t{so}\t{}",
+                    name(if inv { "imdct_u" } else { "mdct_u" }),
+                    list(x),
+                    list(sd),
+                    list(w),
+                    text(r, &out, Some(&so_v))
+                )
             }
 
             fn mdct_cases(t: &mut String) -> core::fmt::Result {
@@ -187,35 +279,89 @@ macro_rules! precision {
                 mdct_case(t, &[1.0, 2.0], &[1.0, bad[0], 1.0, 1.0], 4, true)?;
                 mdct_case(t, &[<$t>::MAX, <$t>::MAX], &window(4), 4, true)?;
                 mdct_case(t, &[0.0, -0.0], &window(4), 4, true)?;
-                for (sd, so) in [(vec![-1.0], 2), (vec![<$t>::NAN], 2), (vec![0.5, 0.5], 2), (vec![0.5], 1)] {
+                for (sd, so) in [
+                    (vec![-1.0], 2),
+                    (vec![<$t>::NAN], 2),
+                    (vec![0.5, 0.5], 2),
+                    (vec![0.5], 1),
+                ] {
                     mdct_u_case(t, x, &sd, &w, 2, so, false)?;
                 }
-                for (sd, so) in [(vec![-1.0], 4), (vec![<$t>::INFINITY], 4), (vec![0.5, 0.5, 0.5], 4), (vec![0.5], 3)] {
+                for (sd, so) in [
+                    (vec![-1.0], 4),
+                    (vec![<$t>::INFINITY], 4),
+                    (vec![0.5, 0.5, 0.5], 4),
+                    (vec![0.5], 3),
+                ] {
                     mdct_u_case(t, &[1.0, 2.0], &sd, &window(4), 4, so, true)?;
                 }
                 mdct_u_case(t, &[1.0, 2.0, 3.0], &[0.5], &window(3), 1, 1, false)?;
                 Ok(())
             }
 
-            fn wht_case(t: &mut String, x: &[$t], o: WalshOrder, on: &str, n: Norm, nn: &str, ol: usize, inv: bool) -> core::fmt::Result {
+            fn wht_case(
+                t: &mut String,
+                x: &[$t],
+                o: WalshOrder,
+                on: &str,
+                n: Norm,
+                nn: &str,
+                ol: usize,
+                inv: bool,
+            ) -> core::fmt::Result {
                 let mut out = vec![0.0; ol];
                 let r = if inv {
                     inverse_walsh_hadamard(x, o, n, &mut out)
                 } else {
                     walsh_hadamard(x, o, n, &mut out)
                 };
-                writeln!(t, "{}\t{}\t{on}\t{nn}\t{ol}\t{}", name(if inv { "inverse_walsh_hadamard" } else { "walsh_hadamard" }), list(x), text(r, &out, None))
+                writeln!(
+                    t,
+                    "{}\t{}\t{on}\t{nn}\t{ol}\t{}",
+                    name(if inv {
+                        "inverse_walsh_hadamard"
+                    } else {
+                        "walsh_hadamard"
+                    }),
+                    list(x),
+                    text(r, &out, None)
+                )
             }
 
-            #[expect(clippy::too_many_arguments, reason = "one argument for each column of a table line")]
-            fn wht_u_case(t: &mut String, x: &[$t], sd: &[$t], o: WalshOrder, on: &str, n: Norm, nn: &str, ol: usize, so: usize, inv: bool) -> core::fmt::Result {
+            #[expect(
+                clippy::too_many_arguments,
+                reason = "one argument for each column of a table line"
+            )]
+            fn wht_u_case(
+                t: &mut String,
+                x: &[$t],
+                sd: &[$t],
+                o: WalshOrder,
+                on: &str,
+                n: Norm,
+                nn: &str,
+                ol: usize,
+                so: usize,
+                inv: bool,
+            ) -> core::fmt::Result {
                 let (mut out, mut so_v) = (vec![0.0; ol], vec![0.0; so]);
                 let r = if inv {
                     inverse_walsh_hadamard_u(x, sd, o, n, &mut out, &mut so_v)
                 } else {
                     walsh_hadamard_u(x, sd, o, n, &mut out, &mut so_v)
                 };
-                writeln!(t, "{}\t{}\t{}\t{on}\t{nn}\t{ol}\t{so}\t{}", name(if inv { "inverse_walsh_hadamard_u" } else { "walsh_hadamard_u" }), list(x), list(sd), text(r, &out, Some(&so_v)))
+                writeln!(
+                    t,
+                    "{}\t{}\t{}\t{on}\t{nn}\t{ol}\t{so}\t{}",
+                    name(if inv {
+                        "inverse_walsh_hadamard_u"
+                    } else {
+                        "walsh_hadamard_u"
+                    }),
+                    list(x),
+                    list(sd),
+                    text(r, &out, Some(&so_v))
+                )
             }
 
             fn wht_cases(t: &mut String) -> core::fmt::Result {
@@ -230,7 +376,18 @@ macro_rules! precision {
                         for k in 0..2 {
                             let sd = sd_for(x, k);
                             for inv in [false, true] {
-                                wht_u_case(t, x, &sd, o, on, Norm::Ortho, "ortho", x.len(), x.len(), inv)?;
+                                wht_u_case(
+                                    t,
+                                    x,
+                                    &sd,
+                                    o,
+                                    on,
+                                    Norm::Ortho,
+                                    "ortho",
+                                    x.len(),
+                                    x.len(),
+                                    inv,
+                                )?;
                             }
                         }
                     }
@@ -244,8 +401,23 @@ macro_rules! precision {
                     wht_case(t, &[1.0, <$t>::NAN], o, on, n, nn, 2, inv)?;
                     wht_case(t, &[1.0, <$t>::INFINITY], o, on, n, nn, 2, inv)?;
                     wht_case(t, &[<$t>::MAX, <$t>::MAX], o, on, n, nn, 2, inv)?;
-                    wht_case(t, &[<$t>::MIN_POSITIVE, -0.0], WalshOrder::Sequency, "sequency", n, nn, 2, inv)?;
-                    for (sd, so) in [(vec![-1.0], 4), (vec![<$t>::NAN], 4), (vec![0.5, 0.5], 4), (vec![0.5], 3), (vec![<$t>::MAX], 4)] {
+                    wht_case(
+                        t,
+                        &[<$t>::MIN_POSITIVE, -0.0],
+                        WalshOrder::Sequency,
+                        "sequency",
+                        n,
+                        nn,
+                        2,
+                        inv,
+                    )?;
+                    for (sd, so) in [
+                        (vec![-1.0], 4),
+                        (vec![<$t>::NAN], 4),
+                        (vec![0.5, 0.5], 4),
+                        (vec![0.5], 3),
+                        (vec![<$t>::MAX], 4),
+                    ] {
                         wht_u_case(t, x, &sd, o, on, n, nn, 4, so, inv)?;
                     }
                     wht_u_case(t, SAMPLES[3], &[0.5], o, on, n, nn, 5, 5, inv)?;
