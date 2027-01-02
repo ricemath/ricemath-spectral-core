@@ -81,7 +81,7 @@ priv fn mixed_eval_u_64(a: Vec<str>) -> str fails { std.Malformed } {
     let variance = Vec.filled<ricemath_spectral_core.ComplexVariance>(fourier_size(a[6])?, ricemath_spectral_core.ComplexVariance.zero())
     let scratch = Vec.filled<ricemath_spectral_core.Complex>(fourier_size(a[7])?, ricemath_spectral_core.Complex.zero())
     let error = try {
-        ricemath_spectral_core.transform_axes_u_f32(x, sd, shape, kinds, norm, mut out, mut variance, mut scratch)?
+        ricemath_spectral_core.transform_axes_u(x, sd, shape, kinds, norm, mut out, mut variance, mut scratch)?
         ""
     } catch {
         e => "error:${ricemath_spectral_core.Error.message(e)}"
