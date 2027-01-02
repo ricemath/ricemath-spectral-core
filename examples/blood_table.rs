@@ -11,6 +11,9 @@ mod oracle;
 #[path = "blood_support/dft.rs"]
 mod dft;
 
+#[path = "blood_support/fourier.rs"]
+mod fourier;
+
 #[path = "blood_support/trig.rs"]
 mod trig;
 
@@ -178,6 +181,7 @@ fn main() -> Result<(), core::fmt::Error> {
     }
     dft::append(&mut t)?;
     trig::append(&mut t)?;
+    fourier::append(&mut t)?;
     t.push_str(&String::from_utf8_lossy(&oracle::table()?));
     std::io::stdout()
         .lock()
