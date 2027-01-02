@@ -84,22 +84,66 @@ pub fn irfftn_scratch_len(shape: [u64], axes: [u64]) -> u64 {
     if copy > std.u64.MAX - rest { std.u64.MAX } else { copy + rest }
 }
 
-/// One pass of the complex transform along one axis of data; scratch holds line, result, work.
-priv fn rn_pass(mut data: [Complex], n: u64, step: u64, direction: Direction, norm: Norm, scratch_len: u64) -> () fails { Error } {
+/// One pass of the complex transform along one axis of data; scratch[sbase..] holds line, result, work.
+priv fn rn_pass(mut data: [Complex], n: u64, step: u64, direction: Direction, norm: Norm, mut scratch: [Complex], sbase: u64) -> () fails { Error } {
+    let scratch_len = scratch.len() - sbase
     let need = if n > std.u64.MAX / 2u64 { std.u64.MAX } else { n * 2u64 }
     let w = fft_scratch_len(n)
     let expected = if need > std.u64.MAX - w { std.u64.MAX } else { need + w }
     if scratch_len < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
     if scratch_len - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
-    let line = Vec.filled<Complex>(n, Complex.zero())
-    let result = Vec.filled<Complex>(n, Complex.zero())
-    let work = Vec.filled<Complex>(scratch_len - n - n, Complex.zero())
+    let smooth = is_smooth(n)
+    let sc = Complex.new(factor(n, direction, norm), 0.0)
+    if smooth { fill_roots_at(mut scratch, sbase + 2u64 * n, n, direction) }
     for start in 0u64..data.len() {
         if (start / step) % n != 0u64 { continue }
-        for i in 0u64..n { line[i] = if start + i * step < data.len() { data[start + i * step] } else { Complex.zero() } }
-        fft(line, direction, norm, mut result, mut work)?
-        for i in 0u64..n {
-            if start + i * step < data.len() { data[start + i * step] = result[i] }
+        for i in 0u64..n { scratch[sbase + i] = if start + i * step < data.len() { data[start + i * step] } else { Complex.zero() } }
+        if smooth {
+            smooth_level_in_buf(mut scratch, sbase, 1u64, n, sbase + n, sbase + 2u64 * n, 1u64)
+            for k in 0u64..n {
+                let v = Complex.mul(scratch[sbase + n + k], sc)
+                if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+                    fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+                }
+                if start + k * step < data.len() { data[start + k * step] = v }
+            }
+        } else {
+            fft_in_buf(mut scratch, sbase, n, direction, norm, sbase + n, sbase + 2u64 * n)?
+            for i in 0u64..n {
+                if start + i * step < data.len() { data[start + i * step] = scratch[sbase + n + i] }
+            }
+        }
+    }
+}
+
+/// Same as rn_pass when data lives in scratch[0..data_len] and workspace starts at sbase.
+priv fn rn_pass_in_buf(mut buf: [Complex], data_len: u64, n: u64, step: u64, direction: Direction, norm: Norm, sbase: u64) -> () fails { Error } {
+    let scratch_len = buf.len() - sbase
+    let need = if n > std.u64.MAX / 2u64 { std.u64.MAX } else { n * 2u64 }
+    let w = fft_scratch_len(n)
+    let expected = if need > std.u64.MAX - w { std.u64.MAX } else { need + w }
+    if scratch_len < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
+    if scratch_len - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
+    let smooth = is_smooth(n)
+    let sc = Complex.new(factor(n, direction, norm), 0.0)
+    if smooth { fill_roots_at(mut buf, sbase + 2u64 * n, n, direction) }
+    for start in 0u64..data_len {
+        if (start / step) % n != 0u64 { continue }
+        for i in 0u64..n { buf[sbase + i] = if start + i * step < data_len { buf[start + i * step] } else { Complex.zero() } }
+        if smooth {
+            smooth_level_in_buf(mut buf, sbase, 1u64, n, sbase + n, sbase + 2u64 * n, 1u64)
+            for k in 0u64..n {
+                let v = Complex.mul(buf[sbase + n + k], sc)
+                if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+                    fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+                }
+                if start + k * step < data_len { buf[start + k * step] = v }
+            }
+        } else {
+            fft_in_buf(mut buf, sbase, n, direction, norm, sbase + n, sbase + 2u64 * n)?
+            for i in 0u64..n {
+                if start + i * step < data_len { buf[start + i * step] = buf[sbase + n + i] }
+            }
         }
     }
 }
@@ -123,26 +167,37 @@ pub fn rfftn(x: [f64], shape: [u64], axes: [u64], norm: Norm,
     let n = rn_len(shape, last, last, false)
     let m = n / 2u64 + 1u64
     let step = rn_step(shape, last, last, false)
-    let line = Vec.filled<Complex>(n, Complex.zero())
-    let result = Vec.filled<Complex>(n, Complex.zero())
-    let work = Vec.filled<Complex>(scratch.len() - n - n, Complex.zero())
+    let smooth = is_smooth(n)
+    let sc = Complex.new(factor(n, .Forward, norm), 0.0)
+    if smooth { fill_roots_at(mut scratch, 2u64 * n, n, .Forward) }
     for start in 0u64..total {
         if (start / step) % n != 0u64 { continue }
         for i in 0u64..n {
-            line[i] = Complex.new(if start + i * step < x.len() { x[start + i * step] } else { 0.0 }, 0.0)
+            scratch[i] = Complex.new(if start + i * step < x.len() { x[start + i * step] } else { 0.0 }, 0.0)
         }
-        fft(line, .Forward, norm, mut result, mut work)?
+        if smooth {
+            smooth_level_in_buf(mut scratch, 0u64, 1u64, n, n, 2u64 * n, 1u64)
+            for k in 0u64..n {
+                let v = Complex.mul(scratch[n + k], sc)
+                if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+                    fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+                }
+                scratch[n + k] = v
+            }
+        } else {
+            fft_in_buf(mut scratch, 0u64, n, .Forward, norm, n, 2u64 * n)?
+        }
         let at = start / (step * n) * (step * m) + start % step
         for k in 0u64..m {
             let edge = k == 0u64 || 2u64 * k == n
             if at + k * step < out.len() {
-                out[at + k * step] = Complex.new(result[k].re, if edge { 0.0 } else { result[k].im })
+                out[at + k * step] = Complex.new(scratch[n + k].re, if edge { 0.0 } else { scratch[n + k].im })
             }
         }
     }
     for i in 0u64..(axes.len() - 1u64) {
         let axis = axes[i]
-        rn_pass(mut out, rn_len(shape, last, axis, true), rn_step(shape, last, axis, true), .Forward, norm, scratch.len())?
+        rn_pass(mut out, rn_len(shape, last, axis, true), rn_step(shape, last, axis, true), .Forward, norm, mut scratch, 0u64)?
     }
 }
 
@@ -214,23 +269,75 @@ pub fn rfftn_u(x: [f64], std_dev: [f64], shape: [u64], axes: [u64], norm: Norm,
     let c = rn_scale(shape, axes, .Forward, norm)
     let half = 0.5
     let square = c * c
+    let nd = shape.len()
+    let dim_n = [1u64; 16]
+    let dim_hn = [1u64; 16]
+    let dim_step = [1u64; 16]
+    let dim_hstep = [1u64; 16]
+    let dim_mem = [false; 16]
+    let dim_uoff = [0u64; 16]
+    let units = [Complex.zero(); 64]
+    let ulen = 0u64
+    let fast = nd <= 16u64
+    if fast {
+        for d in 0u64..nd {
+            dim_n[d] = rn_len(shape, last, d, false)
+            dim_hn[d] = rn_len(shape, last, d, true)
+            dim_step[d] = rn_step(shape, last, d, false)
+            dim_hstep[d] = rn_step(shape, last, d, true)
+            let mem = false
+            for a in axes { if a == d { mem = true } }
+            dim_mem[d] = mem
+            if mem {
+                if ulen + dim_n[d] <= 64u64 {
+                    dim_uoff[d] = ulen
+                    for r in 0u64..dim_n[d] { units[ulen + r] = unit(r, dim_n[d], .Forward) }
+                    ulen = ulen + dim_n[d]
+                } else {
+                    fast = false
+                }
+            }
+        }
+    }
+    let kd_arr = [0u64; 16]
     for k in 0u64..variance.len() {
         let s = 0.0
-        let d = Complex.zero()
-        for j in 0u64..total {
-            let kp = rn_kernel(shape, axes, last, k, j, .Forward, 2u64)
-            if !kp.0 { continue }
-            let sd = if j < std_dev.len() { std_dev[j] } else { std_dev[0u64] }
-            let w = sd * sd
-            s = s + w
-            d = Complex.add(d, Complex.mul(kp.1, Complex.new(w, 0.0)))
+        let d_acc = Complex.zero()
+        if fast {
+            for dim in 0u64..nd { kd_arr[dim] = k / dim_hstep[dim] % dim_hn[dim] }
+            for j in 0u64..total {
+                let phase = Complex.new(1.0, 0.0)
+                let matched = for dim in 0u64..nd {
+                    let n = dim_n[dim]
+                    let jd = j / dim_step[dim] % n
+                    if dim_mem[dim] {
+                        phase = Complex.mul(phase, units[dim_uoff[dim] + (2u64 * kd_arr[dim] * jd) % n])
+                    } else if kd_arr[dim] != jd {
+                        break false
+                    }
+                } else { true }
+                if !matched { continue }
+                let sd = if j < std_dev.len() { std_dev[j] } else { std_dev[0u64] }
+                let w = sd * sd
+                s = s + w
+                d_acc = Complex.add(d_acc, Complex.mul(phase, Complex.new(w, 0.0)))
+            }
+        } else {
+            for j in 0u64..total {
+                let kp = rn_kernel(shape, axes, last, k, j, .Forward, 2u64)
+                if !kp.0 { continue }
+                let sd = if j < std_dev.len() { std_dev[j] } else { std_dev[0u64] }
+                let w = sd * sd
+                s = s + w
+                d_acc = Complex.add(d_acc, Complex.mul(kp.1, Complex.new(w, 0.0)))
+            }
         }
-        let a = s + d.re
-        let b = s - d.re
+        let a = s + d_acc.re
+        let b = s - d_acc.re
         variance[k] = ComplexVariance {
             re: if a > 0.0 { a * square * half } else { 0.0 },
             im: if b > 0.0 { b * square * half } else { 0.0 },
-            covariance: d.im * half * square,
+            covariance: d_acc.im * half * square,
         }
     }
     rfftn(x, shape, axes, norm, mut out, mut scratch)?
@@ -253,32 +360,42 @@ pub fn irfftn(x: [Complex], shape: [u64], axes: [u64], norm: Norm,
     let ok = true
     for v in x { if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) { ok = false } }
     rn_finite(ok)?
-    let copy = Vec.filled<Complex>(half, Complex.zero())
-    for i in 0u64..half { copy[i] = x[i] }
-    let rest_len = scratch.len() - half
+    for i in 0u64..half { scratch[i] = x[i] }
     for i in 0u64..(axes.len() - 1u64) {
         let axis = axes[i]
-        rn_pass(mut copy, rn_len(shape, last, axis, true), rn_step(shape, last, axis, true), .Inverse, norm, rest_len)?
+        rn_pass_in_buf(mut scratch, half, rn_len(shape, last, axis, true), rn_step(shape, last, axis, true), .Inverse, norm, half)?
     }
     let n = rn_len(shape, last, last, false)
     let m = n / 2u64 + 1u64
     let step = rn_step(shape, last, last, false)
-    let line = Vec.filled<Complex>(n, Complex.zero())
-    let result = Vec.filled<Complex>(n, Complex.zero())
-    let work = Vec.filled<Complex>(rest_len - n - n, Complex.zero())
+    let smooth = is_smooth(n)
+    let sc = Complex.new(factor(n, .Inverse, norm), 0.0)
+    if smooth { fill_roots_at(mut scratch, half + 2u64 * n, n, .Inverse) }
     for start in 0u64..half {
         if (start / step) % m != 0u64 { continue }
         for i in 0u64..n {
             let flip = 2u64 * i > n
             let k = if flip { n - i } else { i }
-            let v = if start + k * step < copy.len() { copy[start + k * step] } else { Complex.zero() }
-            line[i] = if k == 0u64 || 2u64 * k == n { Complex.new(v.re, 0.0) }
+            let v = if start + k * step < half { scratch[start + k * step] } else { Complex.zero() }
+            scratch[half + i] = if k == 0u64 || 2u64 * k == n { Complex.new(v.re, 0.0) }
                 else if flip { Complex.new(v.re, 0.0 - v.im) } else { v }
         }
-        fft(line, .Inverse, norm, mut result, mut work)?
-        let at = start / (step * m) * (step * n) + start % step
-        for i in 0u64..n {
-            if at + i * step < out.len() { out[at + i * step] = result[i].re }
+        if smooth {
+            smooth_level_in_buf(mut scratch, half, 1u64, n, half + n, half + 2u64 * n, 1u64)
+            let at = start / (step * m) * (step * n) + start % step
+            for i in 0u64..n {
+                let v = Complex.mul(scratch[half + n + i], sc)
+                if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+                    fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+                }
+                if at + i * step < out.len() { out[at + i * step] = v.re }
+            }
+        } else {
+            fft_in_buf(mut scratch, half, n, .Inverse, norm, half + n, half + 2u64 * n)?
+            let at = start / (step * m) * (step * n) + start % step
+            for i in 0u64..n {
+                if at + i * step < out.len() { out[at + i * step] = scratch[half + n + i].re }
+            }
         }
     }
 }
@@ -305,18 +422,72 @@ pub fn irfftn_u(x: [Complex], std_dev: [Complex], shape: [u64], axes: [u64], nor
     let n = rn_len(shape, last, last, false)
     let step = rn_step(shape, last, last, true)
     let c = rn_scale(shape, axes, .Inverse, norm)
+    let nd = shape.len()
+    let dim_n = [1u64; 16]
+    let dim_hn = [1u64; 16]
+    let dim_step = [1u64; 16]
+    let dim_hstep = [1u64; 16]
+    let dim_mem = [false; 16]
+    let dim_uoff = [0u64; 16]
+    let units = [Complex.zero(); 64]
+    let ulen = 0u64
+    let fast = nd <= 16u64
+    if fast {
+        for d in 0u64..nd {
+            dim_n[d] = rn_len(shape, last, d, false)
+            dim_hn[d] = rn_len(shape, last, d, true)
+            dim_step[d] = rn_step(shape, last, d, false)
+            dim_hstep[d] = rn_step(shape, last, d, true)
+            let mem = false
+            for a in axes { if a == d { mem = true } }
+            dim_mem[d] = mem
+            if mem {
+                if ulen + dim_n[d] <= 64u64 {
+                    dim_uoff[d] = ulen
+                    for r in 0u64..dim_n[d] { units[ulen + r] = unit(r, dim_n[d], .Inverse) }
+                    ulen = ulen + dim_n[d]
+                } else {
+                    fast = false
+                }
+            }
+        }
+    }
+    let jd_arr = [0u64; 16]
     for j in 0u64..out_std_dev.len() {
         let sum = 0.0
-        for k in 0u64..half {
-            let kp = rn_kernel(shape, axes, last, k, j, .Inverse, 1u64)
-            if !kp.0 { continue }
-            let p = kp.1
-            let kl = k / step % (n / 2u64 + 1u64)
-            let weight = if kl == 0u64 || 2u64 * kl == n { 1.0 } else { 2.0 }
-            let s = if k < std_dev.len() { std_dev[k] } else { std_dev[0u64] }
-            let a = s.re * p.re
-            let b = s.im * p.im
-            sum = sum + weight * weight * (a * a + b * b)
+        if fast {
+            for dim in 0u64..nd { jd_arr[dim] = j / dim_step[dim] % dim_n[dim] }
+            for k in 0u64..half {
+                let phase = Complex.new(1.0, 0.0)
+                let matched = for dim in 0u64..nd {
+                    let dn = dim_n[dim]
+                    let kd = k / dim_hstep[dim] % dim_hn[dim]
+                    if dim_mem[dim] {
+                        phase = Complex.mul(phase, units[dim_uoff[dim] + (kd * jd_arr[dim]) % dn])
+                    } else if kd != jd_arr[dim] {
+                        break false
+                    }
+                } else { true }
+                if !matched { continue }
+                let kl = k / step % (n / 2u64 + 1u64)
+                let weight = if kl == 0u64 || 2u64 * kl == n { 1.0 } else { 2.0 }
+                let s = if k < std_dev.len() { std_dev[k] } else { std_dev[0u64] }
+                let a = s.re * phase.re
+                let b = s.im * phase.im
+                sum = sum + weight * weight * (a * a + b * b)
+            }
+        } else {
+            for k in 0u64..half {
+                let kp = rn_kernel(shape, axes, last, k, j, .Inverse, 1u64)
+                if !kp.0 { continue }
+                let p = kp.1
+                let kl = k / step % (n / 2u64 + 1u64)
+                let weight = if kl == 0u64 || 2u64 * kl == n { 1.0 } else { 2.0 }
+                let s = if k < std_dev.len() { std_dev[k] } else { std_dev[0u64] }
+                let a = s.re * p.re
+                let b = s.im * p.im
+                sum = sum + weight * weight * (a * a + b * b)
+            }
         }
         out_std_dev[j] = c * std.f64.sqrt(sum)
     }
@@ -334,22 +505,65 @@ pub fn irfftn_u(x: [Complex], std_dev: [Complex], shape: [u64], axes: [u64], nor
 
 
 
-/// One pass of the complex transform along one axis of data; scratch holds line, result, work.
-priv fn rn_pass_f32(mut data: [Complex_f32], n: u64, step: u64, direction: Direction, norm: Norm, scratch_len: u64) -> () fails { Error } {
+/// One pass of the complex transform along one axis of data; scratch[sbase..] holds line, result, work.
+priv fn rn_pass_f32(mut data: [Complex_f32], n: u64, step: u64, direction: Direction, norm: Norm, mut scratch: [Complex_f32], sbase: u64) -> () fails { Error } {
+    let scratch_len = scratch.len() - sbase
     let need = if n > std.u64.MAX / 2u64 { std.u64.MAX } else { n * 2u64 }
     let w = fft_scratch_len(n)
     let expected = if need > std.u64.MAX - w { std.u64.MAX } else { need + w }
     if scratch_len < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
     if scratch_len - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
-    let line = Vec.filled<Complex_f32>(n, Complex_f32.zero())
-    let result = Vec.filled<Complex_f32>(n, Complex_f32.zero())
-    let work = Vec.filled<Complex_f32>(scratch_len - n - n, Complex_f32.zero())
+    let smooth = is_smooth(n)
+    let sc = Complex_f32.new(factor_f32(n, direction, norm), 0.0)
+    if smooth { fill_roots_at_f32(mut scratch, sbase + 2u64 * n, n, direction) }
     for start in 0u64..data.len() {
         if (start / step) % n != 0u64 { continue }
-        for i in 0u64..n { line[i] = if start + i * step < data.len() { data[start + i * step] } else { Complex_f32.zero() } }
-        fft_f32(line, direction, norm, mut result, mut work)?
-        for i in 0u64..n {
-            if start + i * step < data.len() { data[start + i * step] = result[i] }
+        for i in 0u64..n { scratch[sbase + i] = if start + i * step < data.len() { data[start + i * step] } else { Complex_f32.zero() } }
+        if smooth {
+            smooth_level_in_buf_f32(mut scratch, sbase, 1u64, n, sbase + n, sbase + 2u64 * n, 1u64)
+            for k in 0u64..n {
+                let v = Complex_f32.mul(scratch[sbase + n + k], sc)
+                if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+                    fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+                }
+                if start + k * step < data.len() { data[start + k * step] = v }
+            }
+        } else {
+            fft_in_buf_f32(mut scratch, sbase, n, direction, norm, sbase + n, sbase + 2u64 * n)?
+            for i in 0u64..n {
+                if start + i * step < data.len() { data[start + i * step] = scratch[sbase + n + i] }
+            }
+        }
+    }
+}
+
+priv fn rn_pass_in_buf_f32(mut buf: [Complex_f32], data_len: u64, n: u64, step: u64, direction: Direction, norm: Norm, sbase: u64) -> () fails { Error } {
+    let scratch_len = buf.len() - sbase
+    let need = if n > std.u64.MAX / 2u64 { std.u64.MAX } else { n * 2u64 }
+    let w = fft_scratch_len(n)
+    let expected = if need > std.u64.MAX - w { std.u64.MAX } else { need + w }
+    if scratch_len < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
+    if scratch_len - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
+    let smooth = is_smooth(n)
+    let sc = Complex_f32.new(factor_f32(n, direction, norm), 0.0)
+    if smooth { fill_roots_at_f32(mut buf, sbase + 2u64 * n, n, direction) }
+    for start in 0u64..data_len {
+        if (start / step) % n != 0u64 { continue }
+        for i in 0u64..n { buf[sbase + i] = if start + i * step < data_len { buf[start + i * step] } else { Complex_f32.zero() } }
+        if smooth {
+            smooth_level_in_buf_f32(mut buf, sbase, 1u64, n, sbase + n, sbase + 2u64 * n, 1u64)
+            for k in 0u64..n {
+                let v = Complex_f32.mul(buf[sbase + n + k], sc)
+                if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+                    fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+                }
+                if start + k * step < data_len { buf[start + k * step] = v }
+            }
+        } else {
+            fft_in_buf_f32(mut buf, sbase, n, direction, norm, sbase + n, sbase + 2u64 * n)?
+            for i in 0u64..n {
+                if start + i * step < data_len { buf[start + i * step] = buf[sbase + n + i] }
+            }
         }
     }
 }
@@ -373,26 +587,37 @@ pub fn rfftn_f32(x: [f32], shape: [u64], axes: [u64], norm: Norm,
     let n = rn_len(shape, last, last, false)
     let m = n / 2u64 + 1u64
     let step = rn_step(shape, last, last, false)
-    let line = Vec.filled<Complex_f32>(n, Complex_f32.zero())
-    let result = Vec.filled<Complex_f32>(n, Complex_f32.zero())
-    let work = Vec.filled<Complex_f32>(scratch.len() - n - n, Complex_f32.zero())
+    let smooth = is_smooth(n)
+    let sc = Complex_f32.new(factor_f32(n, .Forward, norm), 0.0)
+    if smooth { fill_roots_at_f32(mut scratch, 2u64 * n, n, .Forward) }
     for start in 0u64..total {
         if (start / step) % n != 0u64 { continue }
         for i in 0u64..n {
-            line[i] = Complex_f32.new(if start + i * step < x.len() { x[start + i * step] } else { 0.0 }, 0.0)
+            scratch[i] = Complex_f32.new(if start + i * step < x.len() { x[start + i * step] } else { 0.0 }, 0.0)
         }
-        fft_f32(line, .Forward, norm, mut result, mut work)?
+        if smooth {
+            smooth_level_in_buf_f32(mut scratch, 0u64, 1u64, n, n, 2u64 * n, 1u64)
+            for k in 0u64..n {
+                let v = Complex_f32.mul(scratch[n + k], sc)
+                if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+                    fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+                }
+                scratch[n + k] = v
+            }
+        } else {
+            fft_in_buf_f32(mut scratch, 0u64, n, .Forward, norm, n, 2u64 * n)?
+        }
         let at = start / (step * n) * (step * m) + start % step
         for k in 0u64..m {
             let edge = k == 0u64 || 2u64 * k == n
             if at + k * step < out.len() {
-                out[at + k * step] = Complex_f32.new(result[k].re, if edge { 0.0 } else { result[k].im })
+                out[at + k * step] = Complex_f32.new(scratch[n + k].re, if edge { 0.0 } else { scratch[n + k].im })
             }
         }
     }
     for i in 0u64..(axes.len() - 1u64) {
         let axis = axes[i]
-        rn_pass_f32(mut out, rn_len(shape, last, axis, true), rn_step(shape, last, axis, true), .Forward, norm, scratch.len())?
+        rn_pass_f32(mut out, rn_len(shape, last, axis, true), rn_step(shape, last, axis, true), .Forward, norm, mut scratch, 0u64)?
     }
 }
 
@@ -503,32 +728,42 @@ pub fn irfftn_f32(x: [Complex_f32], shape: [u64], axes: [u64], norm: Norm,
     let ok = true
     for v in x { if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) { ok = false } }
     rn_finite(ok)?
-    let copy = Vec.filled<Complex_f32>(half, Complex_f32.zero())
-    for i in 0u64..half { copy[i] = x[i] }
-    let rest_len = scratch.len() - half
+    for i in 0u64..half { scratch[i] = x[i] }
     for i in 0u64..(axes.len() - 1u64) {
         let axis = axes[i]
-        rn_pass_f32(mut copy, rn_len(shape, last, axis, true), rn_step(shape, last, axis, true), .Inverse, norm, rest_len)?
+        rn_pass_in_buf_f32(mut scratch, half, rn_len(shape, last, axis, true), rn_step(shape, last, axis, true), .Inverse, norm, half)?
     }
     let n = rn_len(shape, last, last, false)
     let m = n / 2u64 + 1u64
     let step = rn_step(shape, last, last, false)
-    let line = Vec.filled<Complex_f32>(n, Complex_f32.zero())
-    let result = Vec.filled<Complex_f32>(n, Complex_f32.zero())
-    let work = Vec.filled<Complex_f32>(rest_len - n - n, Complex_f32.zero())
+    let smooth = is_smooth(n)
+    let sc = Complex_f32.new(factor_f32(n, .Inverse, norm), 0.0)
+    if smooth { fill_roots_at_f32(mut scratch, half + 2u64 * n, n, .Inverse) }
     for start in 0u64..half {
         if (start / step) % m != 0u64 { continue }
         for i in 0u64..n {
             let flip = 2u64 * i > n
             let k = if flip { n - i } else { i }
-            let v = if start + k * step < copy.len() { copy[start + k * step] } else { Complex_f32.zero() }
-            line[i] = if k == 0u64 || 2u64 * k == n { Complex_f32.new(v.re, 0.0) }
+            let v = if start + k * step < half { scratch[start + k * step] } else { Complex_f32.zero() }
+            scratch[half + i] = if k == 0u64 || 2u64 * k == n { Complex_f32.new(v.re, 0.0) }
                 else if flip { Complex_f32.new(v.re, 0.0 - v.im) } else { v }
         }
-        fft_f32(line, .Inverse, norm, mut result, mut work)?
-        let at = start / (step * m) * (step * n) + start % step
-        for i in 0u64..n {
-            if at + i * step < out.len() { out[at + i * step] = result[i].re }
+        if smooth {
+            smooth_level_in_buf_f32(mut scratch, half, 1u64, n, half + n, half + 2u64 * n, 1u64)
+            let at = start / (step * m) * (step * n) + start % step
+            for i in 0u64..n {
+                let v = Complex_f32.mul(scratch[half + n + i], sc)
+                if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+                    fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+                }
+                if at + i * step < out.len() { out[at + i * step] = v.re }
+            }
+        } else {
+            fft_in_buf_f32(mut scratch, half, n, .Inverse, norm, half + n, half + 2u64 * n)?
+            let at = start / (step * m) * (step * n) + start % step
+            for i in 0u64..n {
+                if at + i * step < out.len() { out[at + i * step] = scratch[half + n + i].re }
+            }
         }
     }
 }

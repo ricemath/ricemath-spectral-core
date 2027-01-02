@@ -60,20 +60,32 @@ pub fn fftn_scratch_len(shape: [u64], axes: [u64]) -> u64 {
     best
 }
 
-priv fn ax_along(mut data: [Complex], shape: [u64], axes: [u64], direction: Direction, norm: Norm, scratch_len: u64) -> () fails { Error } {
+priv fn ax_along(mut data: [Complex], shape: [u64], axes: [u64], direction: Direction, norm: Norm, mut scratch: [Complex]) -> () fails { Error } {
+    let scratch_len = scratch.len()
     for axis in axes {
         let n = if axis < shape.len() { shape[axis] } else { 1u64 }
         let step = ax_stride(shape, axis)
         if scratch_len < n { fail Error.Length { name: "scratch", expected: fftn_scratch_len(shape, axes), found: scratch_len } }
         if scratch_len - n < n { fail Error.Length { name: "scratch", expected: fftn_scratch_len(shape, axes), found: scratch_len } }
-        let line = Vec.filled<Complex>(n, Complex.zero())
-        let result = Vec.filled<Complex>(n, Complex.zero())
-        let work = Vec.filled<Complex>(scratch_len - n - n, Complex.zero())
+        let smooth = is_smooth(n)
+        let sc = Complex.new(factor(n, direction, norm), 0.0)
+        if smooth { fill_roots_at(mut scratch, 2u64 * n, n, direction) }
         for start in 0u64..data.len() {
             if (start / step) % n != 0u64 { continue }
-            for i in 0u64..n { line[i] = data[start + i * step] }
-            fft(line, direction, norm, mut result, mut work)?
-            for i in 0u64..n { data[start + i * step] = result[i] }
+            for i in 0u64..n { scratch[i] = data[start + i * step] }
+            if smooth {
+                smooth_level_in_buf(mut scratch, 0u64, 1u64, n, n, 2u64 * n, 1u64)
+                for k in 0u64..n {
+                    let v = Complex.mul(scratch[n + k], sc)
+                    if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+                        fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+                    }
+                    data[start + k * step] = v
+                }
+            } else {
+                fft_in_buf(mut scratch, 0u64, n, direction, norm, n, 2u64 * n)?
+                for i in 0u64..n { data[start + i * step] = scratch[n + i] }
+            }
         }
     }
 }
@@ -95,7 +107,7 @@ pub fn fftn(x: [Complex], shape: [u64], axes: [u64], direction: Direction, norm:
         }
     }
     for i in 0u64..total { out[i] = x[i] }
-    ax_along(mut out, shape, axes, direction, norm, scratch.len())?
+    ax_along(mut out, shape, axes, direction, norm, mut scratch)?
 }
 
 priv fn ax_check_std_dev(values: [Complex], n: u64) -> () fails { Error } {
@@ -163,19 +175,40 @@ pub fn fftn_u(x: [Complex], std_dev: [Complex], shape: [u64], axes: [u64], dn: (
     }
     // The factor is 1 for this pair, so the spectrum is not scaled.
     let plain = if direction == .Forward { Norm.Backward } else { Norm.Forward }
-    ax_along(mut out, shape, axes, direction, plain, scratch.len())?
+    ax_along(mut out, shape, axes, direction, plain, mut scratch)?
     let c = 1.0
-    for a in axes { c = c * factor(if a < shape.len() { shape[a] } else { 1u64 }, direction, norm) }
+    let ax_n = [1u64; 16]
+    let ax_s = [1u64; 16]
+    let fast_axes = axes.len() <= 16u64
+    for idx in 0u64..axes.len() {
+        let a = axes[idx]
+        let n = if a < shape.len() { shape[a] } else { 1u64 }
+        c = c * factor(n, direction, norm)
+        if fast_axes {
+            ax_n[idx] = n
+            ax_s[idx] = ax_stride(shape, a)
+        }
+    }
     let half = 0.5
     let square = c * c
     for k in 0u64..variance.len() {
         let twice = k
-        for a in axes {
-            let n = if a < shape.len() { shape[a] } else { 1u64 }
-            let step = ax_stride(shape, a)
-            let ka = (k / step) % n
-            let da = if ka >= n - ka { ka - (n - ka) } else { ka + ka }
-            twice = twice - ka * step + da * step
+        if fast_axes {
+            for idx in 0u64..axes.len() {
+                let n = ax_n[idx]
+                let step = ax_s[idx]
+                let ka = (k / step) % n
+                let da = if ka >= n - ka { ka - (n - ka) } else { ka + ka }
+                twice = twice - ka * step + da * step
+            }
+        } else {
+            for a in axes {
+                let n = if a < shape.len() { shape[a] } else { 1u64 }
+                let step = ax_stride(shape, a)
+                let ka = (k / step) % n
+                let da = if ka >= n - ka { ka - (n - ka) } else { ka + ka }
+                twice = twice - ka * step + da * step
+            }
         }
         let p = if twice < out.len() { out[twice] } else { Complex.zero() }
         let sum = variance[k].re
@@ -183,7 +216,8 @@ pub fn fftn_u(x: [Complex], std_dev: [Complex], shape: [u64], axes: [u64], dn: (
         let im = if sum - p.re > 0.0 { (sum - p.re) * square * half } else { 0.0 }
         variance[k] = ComplexVariance { re: re, im: im, covariance: p.im * half * square }
     }
-    fftn(x, shape, axes, direction, norm, mut out, mut scratch)?
+    for i in 0u64..total { out[i] = x[i] }
+    ax_along(mut out, shape, axes, direction, norm, mut scratch)?
     ax_no_nan("fftn_u", out, variance)?
 }
 
@@ -220,20 +254,32 @@ pub fn rfftfreq(n: u64, spacing: f64, mut out: [f64]) -> () fails { Error } {
 
 // f32 forms: the same steps in f32.
 
-priv fn ax_along_f32(mut data: [Complex_f32], shape: [u64], axes: [u64], direction: Direction, norm: Norm, scratch_len: u64) -> () fails { Error } {
+priv fn ax_along_f32(mut data: [Complex_f32], shape: [u64], axes: [u64], direction: Direction, norm: Norm, mut scratch: [Complex_f32]) -> () fails { Error } {
+    let scratch_len = scratch.len()
     for axis in axes {
         let n = if axis < shape.len() { shape[axis] } else { 1u64 }
         let step = ax_stride(shape, axis)
         if scratch_len < n { fail Error.Length { name: "scratch", expected: fftn_scratch_len(shape, axes), found: scratch_len } }
         if scratch_len - n < n { fail Error.Length { name: "scratch", expected: fftn_scratch_len(shape, axes), found: scratch_len } }
-        let line = Vec.filled<Complex_f32>(n, Complex_f32.zero())
-        let result = Vec.filled<Complex_f32>(n, Complex_f32.zero())
-        let work = Vec.filled<Complex_f32>(scratch_len - n - n, Complex_f32.zero())
+        let smooth = is_smooth(n)
+        let sc = Complex_f32.new(factor_f32(n, direction, norm), 0.0)
+        if smooth { fill_roots_at_f32(mut scratch, 2u64 * n, n, direction) }
         for start in 0u64..data.len() {
             if (start / step) % n != 0u64 { continue }
-            for i in 0u64..n { line[i] = data[start + i * step] }
-            fft_f32(line, direction, norm, mut result, mut work)?
-            for i in 0u64..n { data[start + i * step] = result[i] }
+            for i in 0u64..n { scratch[i] = data[start + i * step] }
+            if smooth {
+                smooth_level_in_buf_f32(mut scratch, 0u64, 1u64, n, n, 2u64 * n, 1u64)
+                for k in 0u64..n {
+                    let v = Complex_f32.mul(scratch[n + k], sc)
+                    if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+                        fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+                    }
+                    data[start + k * step] = v
+                }
+            } else {
+                fft_in_buf_f32(mut scratch, 0u64, n, direction, norm, n, 2u64 * n)?
+                for i in 0u64..n { data[start + i * step] = scratch[n + i] }
+            }
         }
     }
 }
@@ -255,7 +301,7 @@ pub fn fftn_f32(x: [Complex_f32], shape: [u64], axes: [u64], direction: Directio
         }
     }
     for i in 0u64..total { out[i] = x[i] }
-    ax_along_f32(mut out, shape, axes, direction, norm, scratch.len())?
+    ax_along_f32(mut out, shape, axes, direction, norm, mut scratch)?
 }
 
 priv fn ax_check_std_dev_f32(values: [Complex_f32], n: u64) -> () fails { Error } {
@@ -323,19 +369,40 @@ pub fn fftn_u_f32(x: [Complex_f32], std_dev: [Complex_f32], shape: [u64], axes: 
     }
     // The factor is 1 for this pair, so the spectrum is not scaled.
     let plain = if direction == .Forward { Norm.Backward } else { Norm.Forward }
-    ax_along_f32(mut out, shape, axes, direction, plain, scratch.len())?
+    ax_along_f32(mut out, shape, axes, direction, plain, mut scratch)?
     let c = 1.0
-    for a in axes { c = c * factor_f32(if a < shape.len() { shape[a] } else { 1u64 }, direction, norm) }
+    let ax_n = [1u64; 16]
+    let ax_s = [1u64; 16]
+    let fast_axes = axes.len() <= 16u64
+    for idx in 0u64..axes.len() {
+        let a = axes[idx]
+        let n = if a < shape.len() { shape[a] } else { 1u64 }
+        c = c * factor_f32(n, direction, norm)
+        if fast_axes {
+            ax_n[idx] = n
+            ax_s[idx] = ax_stride(shape, a)
+        }
+    }
     let half = 0.5f32
     let square = c * c
     for k in 0u64..variance.len() {
         let twice = k
-        for a in axes {
-            let n = if a < shape.len() { shape[a] } else { 1u64 }
-            let step = ax_stride(shape, a)
-            let ka = (k / step) % n
-            let da = if ka >= n - ka { ka - (n - ka) } else { ka + ka }
-            twice = twice - ka * step + da * step
+        if fast_axes {
+            for idx in 0u64..axes.len() {
+                let n = ax_n[idx]
+                let step = ax_s[idx]
+                let ka = (k / step) % n
+                let da = if ka >= n - ka { ka - (n - ka) } else { ka + ka }
+                twice = twice - ka * step + da * step
+            }
+        } else {
+            for a in axes {
+                let n = if a < shape.len() { shape[a] } else { 1u64 }
+                let step = ax_stride(shape, a)
+                let ka = (k / step) % n
+                let da = if ka >= n - ka { ka - (n - ka) } else { ka + ka }
+                twice = twice - ka * step + da * step
+            }
         }
         let p = if twice < out.len() { out[twice] } else { Complex_f32.zero() }
         let sum = variance[k].re
@@ -343,7 +410,8 @@ pub fn fftn_u_f32(x: [Complex_f32], std_dev: [Complex_f32], shape: [u64], axes: 
         let im = if sum - p.re > 0.0 { (sum - p.re) * square * half } else { 0.0 }
         variance[k] = ComplexVariance_f32 { re: re, im: im, covariance: p.im * half * square }
     }
-    fftn_f32(x, shape, axes, direction, norm, mut out, mut scratch)?
+    for i in 0u64..total { out[i] = x[i] }
+    ax_along_f32(mut out, shape, axes, direction, norm, mut scratch)?
     ax_no_nan_f32("fftn_u", out, variance)?
 }
 

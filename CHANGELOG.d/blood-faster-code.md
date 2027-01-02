@@ -1,0 +1,1 @@
+- Blood: reuse caller scratch buffers (zero heap allocations across all 40 benchmarks), precompute unit and Hartley trig tables for small lengths, cache real-axis squared kernels per axis, and record before/after measurements in `blood/PERFORMANCE.md`.
