@@ -1,0 +1,7 @@
+# Worker notes for demand-3aa53a5ef51a4e7c871c7cd220f1b45f
+Task: SPECTRALCORE-BLOOD-9-FASTER-CODE-WITH-BLOOD-FEATURES-1 (Add offline Blood benchmarks and compile them in the Blood gate step).
+Plan:
+1. Read PLAN.md, blood guides, existing blood/ workspace, examples/blood_table.rs, blood/README.md, and tools/gate.d/*blood*.
+2. Design and add blood/bench/ workspace member covering up to 40 most-used public computing functions with fixed inputs from examples/blood_table.rs, and document any omissions in blood/PERFORMANCE.md.
+3. Update the Blood gate step in tools/gate.d/ to compile blood/bench/ with `blood check` offline and preserve forbidden-linkage and missing-blood checks.
+4. Run `python3 -I tools/parts.py --write`, `cargo test --workspace --offline -j 2 --no-fail-fast`, individual Blood/generator/page/coverage/lint checks, and verify all criteria.
