@@ -15,7 +15,7 @@ fn workspace_pins_the_compiler() {
         return;
     };
     assert!(
-        text.contains(r#"Workspace { members: ["spectral_core", "check"], toolchain: "0.0.25" }"#)
+        text.contains(r#"Workspace { members: ["spectral_core", "check", "example"], toolchain: "0.0.25" }"#)
     );
 }
 

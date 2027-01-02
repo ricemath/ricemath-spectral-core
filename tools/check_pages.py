@@ -31,6 +31,7 @@ FOLDERS = {
     "php": ("php/README.md",),
     "swift": ("swift/README.md",),
     "vb": ("vb/README.md",),
+    "blood": ("blood/README.md",),
 }
 PREP = "<!-- package: in preparation -->"
 PREP_PAGES = ("kotlin/README.md", "php/README.md", "swift/README.md", "vb/README.md")

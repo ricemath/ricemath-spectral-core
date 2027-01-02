@@ -2,6 +2,9 @@
 printf '\n== %s\n' "Blood package: check, test, lint, build and bit-for-bit replay"
 if ! command -v blood >/dev/null 2>&1; then echo "MISSING TOOL: blood" >&2; exit 1; fi
 
+python3 -I tools/check_blood_page.py --self-test
+python3 -I tools/check_blood_page.py names
+
 # Rules for the sources (manifest, version, capabilities, forbidden words).
 python3 -I - <<'PY'
 import re, sys
@@ -12,7 +15,7 @@ bad = []
 def code(text):
     return "\n".join(re.sub(r"//.*", "", l) for l in text.splitlines())
 ws = (root / "workspace.blood").read_text()
-if ws.strip() != 'Workspace { members: ["spectral_core", "check"], toolchain: "0.0.25" }':
+if ws.strip() != 'Workspace { members: ["spectral_core", "check", "example"], toolchain: "0.0.25" }':
     bad.append("blood/workspace.blood: workspace or compiler pin differs")
 lib = (root / "spectral_core/package.blood").read_text()
 cargo = re.search(r'(?m)^version\s*=\s*"([^"]+)"', Path("Cargo.toml").read_text())[1]
@@ -21,7 +24,7 @@ if lib.strip() != 'Package { name: "ricemath_spectral_core", version: "%s", caps
 if re.search(r"\b(deps|test_deps)\b", lib):
     bad.append("blood/spectral_core/package.blood: deps or test_deps")
 for p in root.rglob("package.blood"):
-    if re.search(r"\bffi\b", code(p.read_text())):
+    if re.search(r"\b(ffi|link|link_libs|libs)\b", code(p.read_text())):
         bad.append(f"{p}: ffi entry")
 banned = "exp exp2 expm1 ln log1p log2 log10 pow sin cos sin_cos tan asin acos atan atan2 sinh cosh tanh cbrt hypot erf erfc".split()
 call = re.compile(r"(?<![\w])(?:std\.\w+\.)?(" + "|".join(banned) + r")\s*\(")
@@ -85,6 +88,9 @@ if grep -Eq 'cached=[1-9]' target/blood/test.out; then echo "Blood: cached-only 
 want="picked=$count executed=$count passed=$count failed=0 skipped=0 refused=0"
 grep -Fq "$want" target/blood/test.out || { echo "Blood: test summary differs from: $want" >&2; exit 1; }
 blood_run lint
+blood_run build example.main -o "$PWD/target/blood/example"
+(ulimit -v 8388608 && BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 "$PWD/target/blood/example") > target/blood/example.out
+python3 -I tools/check_blood_page.py page target/blood/example.out
 blood_run build check.main -o "$PWD/target/blood/check"
 replay() { (ulimit -v 8388608 && BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 "$PWD/target/blood/check" "$1"); }
 replay target/blood/table.tsv > target/blood/replay.out
