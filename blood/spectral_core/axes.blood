@@ -28,11 +28,11 @@ priv fn ax_check_layout(shape: [u64], axes: [u64]) -> u64 fails { Error } {
 }
 
 priv fn ax_check_exact(name: str, expected: u64, found: u64) -> () fails { Error } {
-    if expected != found { fail Error.Length { name: name, expected: expected, found: found } }
+    if expected != found { fail Error.Length { name: name.clone(), expected: expected, found: found } }
 }
 
 priv fn ax_check_min(name: str, expected: u64, found: u64) -> () fails { Error } {
-    if found < expected { fail Error.Length { name: name, expected: expected, found: found } }
+    if found < expected { fail Error.Length { name: name.clone(), expected: expected, found: found } }
 }
 
 /// The distance in items between two neighbours along `axis`.
@@ -112,11 +112,11 @@ priv fn ax_check_std_dev(values: [Complex], n: u64) -> () fails { Error } {
 priv fn ax_no_nan(function: str, out: [Complex], variance: [ComplexVariance]) -> () fails { Error } {
     for v in variance {
         if v.re != v.re || v.im != v.im || v.covariance != v.covariance {
-            fail Error.Overflow { function: function }
+            fail Error.Overflow { function: function.clone() }
         }
     }
     for v in out {
-        if v.re != v.re || v.im != v.im { fail Error.Overflow { function: function } }
+        if v.re != v.re || v.im != v.im { fail Error.Overflow { function: function.clone() } }
     }
 }
 
@@ -188,7 +188,7 @@ pub fn fftn_u(x: [Complex], std_dev: [Complex], shape: [u64], axes: [u64], dn: (
 }
 
 priv fn ax_check_freq(n: u64, spacing: f64, name: str) -> () fails { Error } {
-    if n == 0u64 || n > 0xffffffffu64 { fail Error.Length { name: name, expected: 1u64, found: n } }
+    if n == 0u64 || n > 0xffffffffu64 { fail Error.Length { name: name.clone(), expected: 1u64, found: n } }
     if !std.f64.is_finite(spacing) || spacing == 0.0 {
         fail Error.InvalidInput { name: "spacing", reason: "must be finite and not zero" }
     }
@@ -272,11 +272,11 @@ priv fn ax_check_std_dev_f32(values: [Complex_f32], n: u64) -> () fails { Error 
 priv fn ax_no_nan_f32(function: str, out: [Complex_f32], variance: [ComplexVariance_f32]) -> () fails { Error } {
     for v in variance {
         if v.re != v.re || v.im != v.im || v.covariance != v.covariance {
-            fail Error.Overflow { function: function }
+            fail Error.Overflow { function: function.clone() }
         }
     }
     for v in out {
-        if v.re != v.re || v.im != v.im { fail Error.Overflow { function: function } }
+        if v.re != v.re || v.im != v.im { fail Error.Overflow { function: function.clone() } }
     }
 }
 
@@ -348,7 +348,7 @@ pub fn fftn_u_f32(x: [Complex_f32], std_dev: [Complex_f32], shape: [u64], axes: 
 }
 
 priv fn ax_check_freq_f32(n: u64, spacing: f32, name: str) -> () fails { Error } {
-    if n == 0u64 || n > 0xffffffffu64 { fail Error.Length { name: name, expected: 1u64, found: n } }
+    if n == 0u64 || n > 0xffffffffu64 { fail Error.Length { name: name.clone(), expected: 1u64, found: n } }
     if !std.f32.is_finite(spacing) || spacing == 0.0 {
         fail Error.InvalidInput { name: "spacing", reason: "must be finite and not zero" }
     }
@@ -384,9 +384,7 @@ priv fn ax_reverse<T>(mut x: [T], start: u64, step: u64, from: u64, to: u64) {
     loop {
         if a + 1u64 >= b { break }
         b = b - 1u64
-        let t = x[start + a * step]
-        x[start + a * step] = x[start + b * step]
-        x[start + b * step] = t
+        x.swap(start + a * step, start + b * step)
         a = a + 1u64
     }
 }
