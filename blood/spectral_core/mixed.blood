@@ -121,14 +121,17 @@ priv fn mx_turn(angle: f64) -> Complex {
     Complex.new(pair.1, -pair.0)
 }
 
-/// The work of a real transform of one part (0 real, 1 imaginary) of line into result.
-priv fn mx_real_with(n: u64, kind: RealKind, norm: Norm, line: [Complex], part: u64, mut result: [Complex], work_len: u64) -> () fails { Error } {
+/// The work of a real transform of one part (0 real, 1 imaginary) of line (at scratch[line_off..])
+/// into result (at scratch[res_off..]), using scratch[work_off..] as workspace.
+priv fn mx_real_with(n: u64, kind: RealKind, norm: Norm, mut scratch: [Complex], line_off: u64, part: u64,
+    res_off: u64, work_off: u64) -> () fails { Error } {
     let length = 2u64 * cos_denominator(n, kind)
+    let work_len = scratch.len() - work_off
     if work_len < length { fail Error.Length { name: "scratch", expected: cos_real_scratch_len(n, kind), found: 0u64 } }
     if work_len - length < length { fail Error.Length { name: "scratch", expected: cos_real_scratch_len(n, kind), found: 0u64 } }
-    let input = Vec.filled<Complex>(length, Complex.zero())
-    let spectrum = Vec.filled<Complex>(length, Complex.zero())
-    let work = Vec.filled<Complex>(work_len - length - length, Complex.zero())
+    let in_off = work_off
+    let sp_off = work_off + length
+    let fft_off = work_off + 2u64 * length
     let half = 0.5
     let a: f64 = 0.0
     let b: f64 = 0.0
@@ -142,21 +145,23 @@ priv fn mx_real_with(n: u64, kind: RealKind, norm: Norm, line: [Complex], part: 
     let sine = kind == .Dst1 || kind == .Dst2 || kind == .Dst3 || kind == .Dst4
     let angle = 3.141592653589793 / mx_real(cos_denominator(n, kind))
     for j in 0u64..n {
-        let item = line[j]
+        let item = scratch[line_off + j]
         let c = (if part == 0u64 { item.re } else { item.im }) * mx_weight(n, j, kind, norm)
-        input[j] = Complex.mul(Complex.new(c, 0.0), mx_turn(angle * mx_real(j) * b))
+        scratch[in_off + j] = Complex.mul(Complex.new(c, 0.0), mx_turn(angle * mx_real(j) * b))
     }
-    fft(input, .Forward, .Backward, mut spectrum, mut work)?
+    for j in n..length { scratch[in_off + j] = Complex.zero() }
+    fft_in_buf(mut scratch, in_off, length, .Forward, .Backward, sp_off, fft_off)?
     for k in 0u64..n {
         let q = k + offset
-        let sp = if q < spectrum.len() { spectrum[q] } else { Complex.zero() }
+        let sp = if q < length { scratch[sp_off + q] } else { Complex.zero() }
         let v = Complex.mul(sp, mx_turn(angle * a * (mx_real(q) + b)))
         let value = 2.0 * (if sine { -v.im } else { v.re }) * mx_scale(n, k, kind, norm)
-        if part == 0u64 { result[k].re = value } else { result[k].im = value }
+        if part == 0u64 { scratch[res_off + k].re = value } else { scratch[res_off + k].im = value }
     }
 }
 
-priv fn mx_along(mut data: [Complex], shape: [u64], kinds: [AxisKind], norm: Norm, scratch_len: u64) -> () fails { Error } {
+priv fn mx_along(mut data: [Complex], shape: [u64], kinds: [AxisKind], norm: Norm, mut scratch: [Complex]) -> () fails { Error } {
+    let scratch_len = scratch.len()
     for axis in 0u64..shape.len() {
         let n = shape[axis]
         let kind = kinds[axis]
@@ -166,24 +171,21 @@ priv fn mx_along(mut data: [Complex], shape: [u64], kinds: [AxisKind], norm: Nor
         if scratch_len < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
         if scratch_len - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
         if scratch_len - n - n < 2u64 * n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
-        let work_len = scratch_len - 4u64 * n
-        let line = Vec.filled<Complex>(n, Complex.zero())
-        let result = Vec.filled<Complex>(n, Complex.zero())
+        let work_off = 4u64 * n
         for start in 0u64..data.len() {
             if (start / step) % n != 0u64 { continue }
-            for i in 0u64..n { line[i] = data[start + i * step] }
+            for i in 0u64..n { scratch[i] = data[start + i * step] }
             match kind {
                 .None => {}
                 .Fourier { direction } => {
-                    let work = Vec.filled<Complex>(work_len, Complex.zero())
-                    fft(line, direction, norm, mut result, mut work)?
+                    fft_in_buf(mut scratch, 0u64, n, direction, norm, n, work_off)?
                 }
                 .Real { kind: k } => {
-                    mx_real_with(n, k, norm, line, 0u64, mut result, work_len)?
-                    mx_real_with(n, k, norm, line, 1u64, mut result, work_len)?
+                    mx_real_with(n, k, norm, mut scratch, 0u64, 0u64, n, work_off)?
+                    mx_real_with(n, k, norm, mut scratch, 0u64, 1u64, n, work_off)?
                 }
             }
-            for i in 0u64..n { data[start + i * step] = result[i] }
+            for i in 0u64..n { data[start + i * step] = scratch[n + i] }
         }
     }
 }
@@ -209,7 +211,7 @@ pub fn transform_axes(x: [Complex], shape: [u64], kinds: [AxisKind], norm: Norm,
         }
     }
     for i in 0u64..total { out[i] = x[i] }
-    mx_along(mut out, shape, kinds, norm, scratch.len())?
+    mx_along(mut out, shape, kinds, norm, mut scratch)?
 }
 
 // f32 forms: the same steps in f32.
@@ -243,14 +245,17 @@ priv fn mx_turn_f32(angle: f32) -> Complex_f32 {
     Complex_f32.new(pair.1, -pair.0)
 }
 
-/// The work of a real transform of one part (0 real, 1 imaginary) of line into result.
-priv fn mx_real_with_f32(n: u64, kind: RealKind, norm: Norm, line: [Complex_f32], part: u64, mut result: [Complex_f32], work_len: u64) -> () fails { Error } {
+/// The work of a real transform of one part (0 real, 1 imaginary) of line (at scratch[line_off..])
+/// into result (at scratch[res_off..]), using scratch[work_off..] as workspace.
+priv fn mx_real_with_f32(n: u64, kind: RealKind, norm: Norm, mut scratch: [Complex_f32], line_off: u64, part: u64,
+    res_off: u64, work_off: u64) -> () fails { Error } {
     let length = 2u64 * cos_denominator(n, kind)
+    let work_len = scratch.len() - work_off
     if work_len < length { fail Error.Length { name: "scratch", expected: cos_real_scratch_len(n, kind), found: 0u64 } }
     if work_len - length < length { fail Error.Length { name: "scratch", expected: cos_real_scratch_len(n, kind), found: 0u64 } }
-    let input = Vec.filled<Complex_f32>(length, Complex_f32.zero())
-    let spectrum = Vec.filled<Complex_f32>(length, Complex_f32.zero())
-    let work = Vec.filled<Complex_f32>(work_len - length - length, Complex_f32.zero())
+    let in_off = work_off
+    let sp_off = work_off + length
+    let fft_off = work_off + 2u64 * length
     let half = 0.5f32
     let a: f32 = 0.0f32
     let b: f32 = 0.0f32
@@ -264,21 +269,23 @@ priv fn mx_real_with_f32(n: u64, kind: RealKind, norm: Norm, line: [Complex_f32]
     let sine = kind == .Dst1 || kind == .Dst2 || kind == .Dst3 || kind == .Dst4
     let angle = 3.1415927f32 / mx_real_f32(cos_denominator(n, kind))
     for j in 0u64..n {
-        let item = line[j]
+        let item = scratch[line_off + j]
         let c = (if part == 0u64 { item.re } else { item.im }) * mx_weight_f32(n, j, kind, norm)
-        input[j] = Complex_f32.mul(Complex_f32.new(c, 0.0), mx_turn_f32(angle * mx_real_f32(j) * b))
+        scratch[in_off + j] = Complex_f32.mul(Complex_f32.new(c, 0.0), mx_turn_f32(angle * mx_real_f32(j) * b))
     }
-    fft_f32(input, .Forward, .Backward, mut spectrum, mut work)?
+    for j in n..length { scratch[in_off + j] = Complex_f32.zero() }
+    fft_in_buf_f32(mut scratch, in_off, length, .Forward, .Backward, sp_off, fft_off)?
     for k in 0u64..n {
         let q = k + offset
-        let sp = if q < spectrum.len() { spectrum[q] } else { Complex_f32.zero() }
+        let sp = if q < length { scratch[sp_off + q] } else { Complex_f32.zero() }
         let v = Complex_f32.mul(sp, mx_turn_f32(angle * a * (mx_real_f32(q) + b)))
         let value = 2.0f32 * (if sine { -v.im } else { v.re }) * mx_scale_f32(n, k, kind, norm)
-        if part == 0u64 { result[k].re = value } else { result[k].im = value }
+        if part == 0u64 { scratch[res_off + k].re = value } else { scratch[res_off + k].im = value }
     }
 }
 
-priv fn mx_along_f32(mut data: [Complex_f32], shape: [u64], kinds: [AxisKind], norm: Norm, scratch_len: u64) -> () fails { Error } {
+priv fn mx_along_f32(mut data: [Complex_f32], shape: [u64], kinds: [AxisKind], norm: Norm, mut scratch: [Complex_f32]) -> () fails { Error } {
+    let scratch_len = scratch.len()
     for axis in 0u64..shape.len() {
         let n = shape[axis]
         let kind = kinds[axis]
@@ -288,24 +295,21 @@ priv fn mx_along_f32(mut data: [Complex_f32], shape: [u64], kinds: [AxisKind], n
         if scratch_len < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
         if scratch_len - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
         if scratch_len - n - n < 2u64 * n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
-        let work_len = scratch_len - 4u64 * n
-        let line = Vec.filled<Complex_f32>(n, Complex_f32.zero())
-        let result = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+        let work_off = 4u64 * n
         for start in 0u64..data.len() {
             if (start / step) % n != 0u64 { continue }
-            for i in 0u64..n { line[i] = data[start + i * step] }
+            for i in 0u64..n { scratch[i] = data[start + i * step] }
             match kind {
                 .None => {}
                 .Fourier { direction } => {
-                    let work = Vec.filled<Complex_f32>(work_len, Complex_f32.zero())
-                    fft_f32(line, direction, norm, mut result, mut work)?
+                    fft_in_buf_f32(mut scratch, 0u64, n, direction, norm, n, work_off)?
                 }
                 .Real { kind: k } => {
-                    mx_real_with_f32(n, k, norm, line, 0u64, mut result, work_len)?
-                    mx_real_with_f32(n, k, norm, line, 1u64, mut result, work_len)?
+                    mx_real_with_f32(n, k, norm, mut scratch, 0u64, 0u64, n, work_off)?
+                    mx_real_with_f32(n, k, norm, mut scratch, 0u64, 1u64, n, work_off)?
                 }
             }
-            for i in 0u64..n { data[start + i * step] = result[i] }
+            for i in 0u64..n { data[start + i * step] = scratch[n + i] }
         }
     }
 }
@@ -331,7 +335,7 @@ pub fn transform_axes_f32(x: [Complex_f32], shape: [u64], kinds: [AxisKind], nor
         }
     }
     for i in 0u64..total { out[i] = x[i] }
-    mx_along_f32(mut out, shape, kinds, norm, scratch.len())?
+    mx_along_f32(mut out, shape, kinds, norm, mut scratch)?
 }
 
 // transform_axes_u: variance of the transform (f64 form).
