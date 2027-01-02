@@ -1,0 +1,123 @@
+namespace bench
+
+// Fixed inputs from examples/blood_support/realn.rs (shape [3, 4], axes [0, 1]).
+
+priv fn realn_spectrum9() -> [ricemath_spectral_core.Complex; 9] {
+    [
+        ricemath_spectral_core.Complex.new(-0.25, -0.5),
+        ricemath_spectral_core.Complex.new(1.5, 2.0),
+        ricemath_spectral_core.Complex.new(0.5, 1.0),
+        ricemath_spectral_core.Complex.new(-0.5, 0.0),
+        ricemath_spectral_core.Complex.new(1.25, -1.0),
+        ricemath_spectral_core.Complex.new(0.25, 1.5),
+        ricemath_spectral_core.Complex.new(-0.75, 0.5),
+        ricemath_spectral_core.Complex.new(1.0, -0.5),
+        ricemath_spectral_core.Complex.new(0.0, 2.0),
+    ]
+}
+
+pub fn bench_rfftn_scratch_len(mut b: std.perf.Bencher) -> u64 {
+    let shape = [3u64, 4u64]
+    let axes = [0u64, 1u64]
+    let acc: u64 = 0u64
+    while b.step() {
+        acc = acc.wrapping_add(ricemath_spectral_core.rfftn_scratch_len(shape, axes))
+    }
+    acc
+}
+
+pub fn bench_irfftn_scratch_len(mut b: std.perf.Bencher) -> u64 {
+    let shape = [3u64, 4u64]
+    let axes = [0u64, 1u64]
+    let acc: u64 = 0u64
+    while b.step() {
+        acc = acc.wrapping_add(ricemath_spectral_core.irfftn_scratch_len(shape, axes))
+    }
+    acc
+}
+
+pub fn bench_rfftn(mut b: std.perf.Bencher) -> u64 {
+    let x = fourier_reals12()
+    let shape = [3u64, 4u64]
+    let axes = [0u64, 1u64]
+    let out = [ricemath_spectral_core.Complex.zero(); 9]
+    let scratch = [ricemath_spectral_core.Complex.zero(); 16]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.rfftn(x, shape, axes, .Backward, mut out, mut scratch)?
+            1u64
+        } catch {
+            _ => 0u64
+        }
+        acc = acc.wrapping_add(ok).wrapping_add(out[0].re.to_bits()).wrapping_add(out[8].im.to_bits())
+    }
+    acc
+}
+
+pub fn bench_rfftn_u(mut b: std.perf.Bencher) -> u64 {
+    let x = fourier_reals12()
+    let sd = [0.5]
+    let shape = [3u64, 4u64]
+    let axes = [0u64, 1u64]
+    let out = [ricemath_spectral_core.Complex.zero(); 9]
+    let variance = [ricemath_spectral_core.ComplexVariance.zero(); 9]
+    let scratch = [ricemath_spectral_core.Complex.zero(); 16]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.rfftn_u(x, sd, shape, axes, .Backward, mut out, mut variance, mut scratch)?
+            1u64
+        } catch {
+            _ => 0u64
+        }
+        acc = acc
+            .wrapping_add(ok)
+            .wrapping_add(out[0].re.to_bits())
+            .wrapping_add(variance[0].re.to_bits())
+    }
+    acc
+}
+
+pub fn bench_irfftn(mut b: std.perf.Bencher) -> u64 {
+    let x = realn_spectrum9()
+    let shape = [3u64, 4u64]
+    let axes = [0u64, 1u64]
+    let out = [0.0; 12]
+    let scratch = [ricemath_spectral_core.Complex.zero(); 25]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.irfftn(x, shape, axes, .Backward, mut out, mut scratch)?
+            1u64
+        } catch {
+            _ => 0u64
+        }
+        acc = acc.wrapping_add(ok).wrapping_add(out[0].to_bits()).wrapping_add(out[11].to_bits())
+    }
+    acc
+}
+
+pub fn bench_irfftn_u(mut b: std.perf.Bencher) -> u64 {
+    let x = realn_spectrum9()
+    let sd = [ricemath_spectral_core.Complex.new(0.5, 0.25)]
+    let shape = [3u64, 4u64]
+    let axes = [0u64, 1u64]
+    let out = [0.0; 12]
+    let out_sd = [0.0; 12]
+    let scratch = [ricemath_spectral_core.Complex.zero(); 25]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.irfftn_u(x, sd, shape, axes, .Backward, mut out, mut out_sd, mut scratch)?
+            1u64
+        } catch {
+            _ => 0u64
+        }
+        acc = acc
+            .wrapping_add(ok)
+            .wrapping_add(out[0].to_bits())
+            .wrapping_add(out_sd[0].to_bits())
+    }
+    acc
+}
