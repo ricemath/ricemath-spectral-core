@@ -165,13 +165,17 @@ priv fn real_eval(name: str, a: Vec<str>) -> str fails { std.Malformed } {
     let rout = Vec.filled<f64>(if inverse { n1 } else { 0u64 }, 0.0)
     let rsd = Vec.filled<f64>(if name == "irfft_u" { n2 } else { 0u64 }, 0.0)
     let cout = Vec.filled<ricemath_spectral_core.Complex>(if inverse { 0u64 } else { n1 }, ricemath_spectral_core.Complex.zero())
+    let x0 = if inverse { fr_list("")? } else { fr_list(a[0])? }
+    let s0 = if name == "rfft_u" { fr_list(a[1])? } else { fr_list("")? }
+    let c0 = if inverse { fr_clist(a[0])? } else { fr_clist("")? }
+    let c1 = if name == "irfft_u" { fr_clist(a[1])? } else { fr_clist("")? }
     let error = try {
-        if name == "rfft" { ricemath_spectral_core.rfft(fr_list(a[0])?, norm, mut cout, mut scratch)? }
+        if name == "rfft" { ricemath_spectral_core.rfft(x0, norm, mut cout, mut scratch)? }
         else if name == "rfft_u" {
-            ricemath_spectral_core.rfft_u(fr_list(a[0])?, fr_list(a[1])?, norm, mut cout, mut variance, mut scratch)?
-        } else if name == "irfft" { ricemath_spectral_core.irfft(fr_clist(a[0])?, norm, mut rout, mut scratch)? }
+            ricemath_spectral_core.rfft_u(x0, s0, norm, mut cout, mut variance, mut scratch)?
+        } else if name == "irfft" { ricemath_spectral_core.irfft(c0, norm, mut rout, mut scratch)? }
         else {
-            ricemath_spectral_core.irfft_u(fr_clist(a[0])?, fr_clist(a[1])?, norm, mut rout, mut rsd, mut scratch)?
+            ricemath_spectral_core.irfft_u(c0, c1, norm, mut rout, mut rsd, mut scratch)?
         }
         ""
     } catch {
@@ -219,13 +223,17 @@ priv fn real_eval_f32(name: str, a: Vec<str>) -> str fails { std.Malformed } {
     let rout = Vec.filled<f32>(if inverse { n1 } else { 0u64 }, 0.0)
     let rsd = Vec.filled<f32>(if name == "irfft_u_f32" { n2 } else { 0u64 }, 0.0)
     let cout = Vec.filled<ricemath_spectral_core.Complex_f32>(if inverse { 0u64 } else { n1 }, ricemath_spectral_core.Complex_f32.zero())
+    let x0 = if inverse { fr_list_f32("")? } else { fr_list_f32(a[0])? }
+    let s0 = if name == "rfft_u_f32" { fr_list_f32(a[1])? } else { fr_list_f32("")? }
+    let c0 = if inverse { fr_clist_f32(a[0])? } else { fr_clist_f32("")? }
+    let c1 = if name == "irfft_u_f32" { fr_clist_f32(a[1])? } else { fr_clist_f32("")? }
     let error = try {
-        if name == "rfft_f32" { ricemath_spectral_core.rfft_f32(fr_list_f32(a[0])?, norm, mut cout, mut scratch)? }
+        if name == "rfft_f32" { ricemath_spectral_core.rfft_f32(x0, norm, mut cout, mut scratch)? }
         else if name == "rfft_u_f32" {
-            ricemath_spectral_core.rfft_u_f32(fr_list_f32(a[0])?, fr_list_f32(a[1])?, norm, mut cout, mut variance, mut scratch)?
-        } else if name == "irfft_f32" { ricemath_spectral_core.irfft_f32(fr_clist_f32(a[0])?, norm, mut rout, mut scratch)? }
+            ricemath_spectral_core.rfft_u_f32(x0, s0, norm, mut cout, mut variance, mut scratch)?
+        } else if name == "irfft_f32" { ricemath_spectral_core.irfft_f32(c0, norm, mut rout, mut scratch)? }
         else {
-            ricemath_spectral_core.irfft_u_f32(fr_clist_f32(a[0])?, fr_clist_f32(a[1])?, norm, mut rout, mut rsd, mut scratch)?
+            ricemath_spectral_core.irfft_u_f32(c0, c1, norm, mut rout, mut rsd, mut scratch)?
         }
         ""
     } catch {

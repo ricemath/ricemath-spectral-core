@@ -432,11 +432,11 @@ pub fn fft_u_f32(x: [Complex_f32], std_dev: [Complex_f32], direction: Direction,
 }
 
 priv fn fr_n(name: str, n: u64) -> () fails { Error } {
-    if n == 0u64 || n > 0xffffffffu64 { fail Error.Length { name: name, expected: 1u64, found: n } }
+    if n == 0u64 || n > 0xffffffffu64 { fail Error.Length { name: name.clone(), expected: 1u64, found: n } }
 }
 
 priv fn fr_exact(name: str, expected: u64, found: u64) -> () fails { Error } {
-    if expected != found { fail Error.Length { name: name, expected: expected, found: found } }
+    if expected != found { fail Error.Length { name: name.clone(), expected: expected, found: found } }
 }
 
 priv fn fr_scratch(n: u64, found: u64) -> () fails { Error } {
@@ -454,11 +454,11 @@ priv fn fr_finite_result(list: [Complex]) -> () fails { Error } {
 
 priv fn fr_std_dev(name: str, values: [Complex], n: u64) -> () fails { Error } {
     if values.len() != n && values.len() != 1u64 {
-        fail Error.Length { name: name, expected: n, found: values.len() }
+        fail Error.Length { name: name.clone(), expected: n, found: values.len() }
     }
     for s in values {
         if !std.f64.is_finite(s.re) || !std.f64.is_finite(s.im) || s.re < 0.0 || s.im < 0.0 {
-            fail Error.InvalidInput { name: name, reason: "must be finite and not negative" }
+            fail Error.InvalidInput { name: name.clone(), reason: "must be finite and not negative" }
         }
     }
 }
@@ -469,16 +469,16 @@ priv fn fr_parts(std_dev: [Complex], j: u64) -> (f64, f64) {
 }
 
 priv fn fr_nan(function: str, list: [f64]) -> () fails { Error } {
-    for v in list { if v != v { fail Error.Overflow { function: function } } }
+    for v in list { if v != v { fail Error.Overflow { function: function.clone() } } }
 }
 
 priv fn fr_nan_c(function: str, list: [Complex]) -> () fails { Error } {
-    for v in list { if v.re != v.re || v.im != v.im { fail Error.Overflow { function: function } } }
+    for v in list { if v.re != v.re || v.im != v.im { fail Error.Overflow { function: function.clone() } } }
 }
 
 priv fn fr_nan_v(function: str, list: [ComplexVariance]) -> () fails { Error } {
     for v in list {
-        if v.re != v.re || v.im != v.im || v.covariance != v.covariance { fail Error.Overflow { function: function } }
+        if v.re != v.re || v.im != v.im || v.covariance != v.covariance { fail Error.Overflow { function: function.clone() } }
     }
 }
 
@@ -657,11 +657,11 @@ priv fn fr_finite_result_f32(list: [Complex_f32]) -> () fails { Error } {
 
 priv fn fr_std_dev_f32(name: str, values: [Complex_f32], n: u64) -> () fails { Error } {
     if values.len() != n && values.len() != 1u64 {
-        fail Error.Length { name: name, expected: n, found: values.len() }
+        fail Error.Length { name: name.clone(), expected: n, found: values.len() }
     }
     for s in values {
         if !std.f32.is_finite(s.re) || !std.f32.is_finite(s.im) || s.re < 0.0 || s.im < 0.0 {
-            fail Error.InvalidInput { name: name, reason: "must be finite and not negative" }
+            fail Error.InvalidInput { name: name.clone(), reason: "must be finite and not negative" }
         }
     }
 }
@@ -672,16 +672,16 @@ priv fn fr_parts_f32(std_dev: [Complex_f32], j: u64) -> (f32, f32) {
 }
 
 priv fn fr_nan_f32(function: str, list: [f32]) -> () fails { Error } {
-    for v in list { if v != v { fail Error.Overflow { function: function } } }
+    for v in list { if v != v { fail Error.Overflow { function: function.clone() } } }
 }
 
 priv fn fr_nan_c_f32(function: str, list: [Complex_f32]) -> () fails { Error } {
-    for v in list { if v.re != v.re || v.im != v.im { fail Error.Overflow { function: function } } }
+    for v in list { if v.re != v.re || v.im != v.im { fail Error.Overflow { function: function.clone() } } }
 }
 
 priv fn fr_nan_v_f32(function: str, list: [ComplexVariance_f32]) -> () fails { Error } {
     for v in list {
-        if v.re != v.re || v.im != v.im || v.covariance != v.covariance { fail Error.Overflow { function: function } }
+        if v.re != v.re || v.im != v.im || v.covariance != v.covariance { fail Error.Overflow { function: function.clone() } }
     }
 }
 
