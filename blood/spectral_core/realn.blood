@@ -307,17 +307,15 @@ pub fn rfftn_u(x: [f64], std_dev: [f64], shape: [u64], axes: [u64], norm: Norm,
             for dim in 0u64..nd { kd_arr[dim] = k / dim_hstep[dim] % dim_hn[dim] }
             for j in 0u64..total {
                 let phase = Complex.new(1.0, 0.0)
-                let matched = true
-                for dim in 0u64..nd {
+                let matched = for dim in 0u64..nd {
                     let n = dim_n[dim]
                     let jd = j / dim_step[dim] % n
                     if dim_mem[dim] {
                         phase = Complex.mul(phase, units[dim_uoff[dim] + (2u64 * kd_arr[dim] * jd) % n])
                     } else if kd_arr[dim] != jd {
-                        matched = false
-                        break
+                        break false
                     }
-                }
+                } else { true }
                 if !matched { continue }
                 let sd = if j < std_dev.len() { std_dev[j] } else { std_dev[0u64] }
                 let w = sd * sd
@@ -461,17 +459,15 @@ pub fn irfftn_u(x: [Complex], std_dev: [Complex], shape: [u64], axes: [u64], nor
             for dim in 0u64..nd { jd_arr[dim] = j / dim_step[dim] % dim_n[dim] }
             for k in 0u64..half {
                 let phase = Complex.new(1.0, 0.0)
-                let matched = true
-                for dim in 0u64..nd {
+                let matched = for dim in 0u64..nd {
                     let dn = dim_n[dim]
                     let kd = k / dim_hstep[dim] % dim_hn[dim]
                     if dim_mem[dim] {
                         phase = Complex.mul(phase, units[dim_uoff[dim] + (kd * jd_arr[dim]) % dn])
                     } else if kd != jd_arr[dim] {
-                        matched = false
-                        break
+                        break false
                     }
-                }
+                } else { true }
                 if !matched { continue }
                 let kl = k / step % (n / 2u64 + 1u64)
                 let weight = if kl == 0u64 || 2u64 * kl == n { 1.0 } else { 2.0 }
