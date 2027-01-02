@@ -327,8 +327,9 @@ test "rfft_u error cases and check order" {
 }
 
 test "irfft normal case and ignored imaginary parts" {
+    let z: f64 = 0.0
     let x = [Complex.new(10.0, 0.0), Complex.new(-2.0, 2.0), Complex.new(-2.0, 0.0)]
-    let out: [f64] = [0.0; 4]
+    let out = [z; 4]
     let scratch = [Complex.zero(); 8]
     irfft(x, .Backward, mut out, mut scratch)?
     assert out[0] == 1.0 && out[1] == 2.0 && out[2] == 3.0 && out[3] == 4.0
@@ -339,9 +340,10 @@ test "irfft normal case and ignored imaginary parts" {
 }
 
 test "irfft error cases and check order" {
+    let z: f64 = 0.0
     let x = [Complex.new(1.0, 0.0), Complex.new(2.0, 0.0)]
     let empty: [f64; 0] = []
-    let out: [f64] = [0.0; 2]
+    let out = [z; 2]
     let scratch = [Complex.zero(); 4]
     let few = [Complex.zero()]
     let three = [Complex.new(1.0, 0.0); 3]
@@ -365,10 +367,11 @@ test "irfft error cases and check order" {
 }
 
 test "irfft_u normal case" {
+    let z: f64 = 0.0
     let x = [Complex.new(2.0, 0.0), Complex.new(1.0, 0.0)]
     let sd = [Complex.new(0.5, 0.0)]
-    let out: [f64] = [0.0; 2]
-    let osd: [f64] = [0.0; 2]
+    let out = [z; 2]
+    let osd = [z; 2]
     let scratch = [Complex.zero(); 4]
     irfft_u(x, sd, .Forward, mut out, mut osd, mut scratch)?
     assert out[0] == 3.0 && out[1] == 1.0
@@ -376,12 +379,13 @@ test "irfft_u normal case" {
 }
 
 test "irfft_u error cases and check order" {
+    let z: f64 = 0.0
     let x = [Complex.new(2.0, 0.0), Complex.new(1.0, 0.0)]
     let sd = [Complex.new(0.5, 0.0)]
     let empty: [f64; 0] = []
-    let out: [f64] = [0.0; 2]
-    let osd: [f64] = [0.0; 2]
-    let osd1: [f64] = [0.0; 1]
+    let out = [z; 2]
+    let osd = [z; 2]
+    let osd1 = [z; 1]
     let scratch = [Complex.zero(); 4]
     let few = [Complex.zero()]
     let three = [Complex.new(0.5, 0.0); 3]
@@ -509,8 +513,9 @@ test "rfft_u_f32 error cases and check order" {
 }
 
 test "irfft_f32 normal case and ignored imaginary parts" {
+    let z: f32 = 0.0
     let x = [Complex_f32.new(10.0, 0.0), Complex_f32.new(-2.0, 2.0), Complex_f32.new(-2.0, 0.0)]
-    let out: [f32] = [0.0; 4]
+    let out = [z; 4]
     let scratch = [Complex_f32.zero(); 8]
     irfft_f32(x, .Backward, mut out, mut scratch)?
     assert out[0] == 1.0 && out[1] == 2.0 && out[2] == 3.0 && out[3] == 4.0
@@ -521,9 +526,10 @@ test "irfft_f32 normal case and ignored imaginary parts" {
 }
 
 test "irfft_f32 error cases and check order" {
+    let z: f32 = 0.0
     let x = [Complex_f32.new(1.0, 0.0), Complex_f32.new(2.0, 0.0)]
     let empty: [f32; 0] = []
-    let out: [f32] = [0.0; 2]
+    let out = [z; 2]
     let scratch = [Complex_f32.zero(); 4]
     let few = [Complex_f32.zero()]
     let three = [Complex_f32.new(1.0, 0.0); 3]
@@ -547,10 +553,11 @@ test "irfft_f32 error cases and check order" {
 }
 
 test "irfft_u_f32 normal case" {
+    let z: f32 = 0.0
     let x = [Complex_f32.new(2.0, 0.0), Complex_f32.new(1.0, 0.0)]
     let sd = [Complex_f32.new(0.5, 0.0)]
-    let out: [f32] = [0.0; 2]
-    let osd: [f32] = [0.0; 2]
+    let out = [z; 2]
+    let osd = [z; 2]
     let scratch = [Complex_f32.zero(); 4]
     irfft_u_f32(x, sd, .Forward, mut out, mut osd, mut scratch)?
     assert out[0] == 3.0 && out[1] == 1.0
@@ -558,12 +565,13 @@ test "irfft_u_f32 normal case" {
 }
 
 test "irfft_u_f32 error cases and check order" {
+    let z: f32 = 0.0
     let x = [Complex_f32.new(2.0, 0.0), Complex_f32.new(1.0, 0.0)]
     let sd = [Complex_f32.new(0.5, 0.0)]
     let empty: [f32; 0] = []
-    let out: [f32] = [0.0; 2]
-    let osd: [f32] = [0.0; 2]
-    let osd1: [f32] = [0.0; 1]
+    let out = [z; 2]
+    let osd = [z; 2]
+    let osd1 = [z; 1]
     let scratch = [Complex_f32.zero(); 4]
     let few = [Complex_f32.zero()]
     let three = [Complex_f32.new(0.5, 0.0); 3]
