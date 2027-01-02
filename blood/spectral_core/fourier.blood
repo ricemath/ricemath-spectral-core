@@ -1,0 +1,283 @@
+namespace ricemath_spectral_core
+
+// src/fourier.rs: only fft_scratch_len and fft are ported here. The other public functions of
+// the module are ported by the Fourier module task. The private steps of src/kernel.rs that these
+// two need are here too. The work buffers of Bluestein's method are made inside the function.
+
+priv fn is_smooth(n: u64) -> bool {
+    let rest = n
+    for p in [2u64, 3u64, 5u64] {
+        while rest > 1u64 && rest % p == 0u64 { rest = rest / p }
+    }
+    rest <= 1u64
+}
+
+/// The length of the power of two that Bluestein's method uses. The caller limits n to 2^32 - 1.
+priv fn bluestein_len(n: u64) -> u64 {
+    let v = 2u64 * n - 1u64
+    let p = 1u64
+    while p < v { p = p * 2u64 }
+    p
+}
+
+priv fn flip(direction: Direction) -> Direction { if direction == .Forward { .Inverse } else { .Forward } }
+
+/// Items of scratch that the transform of length n needs besides the n items of a result.
+priv fn work_len(n: u64) -> u64 {
+    if is_smooth(n) { n } else if n == 0u64 || n >= 0x8000000000000000u64 || 2u64 * n - 1u64 > 0x8000000000000000u64 {
+        std.u64.MAX
+    } else {
+        let m = bluestein_len(n)
+        if m > std.u64.MAX / 4u64 { std.u64.MAX } else { m * 4u64 }
+    }
+}
+
+/// The length of the scratch slice that fft needs for n samples: n items, and the work of
+/// Bluestein's method when n has a prime factor above 5. The value saturates at the largest u64.
+/// Example: fft_scratch_len(8) is 16 (fourier_tests.blood).
+pub fn fft_scratch_len(n: u64) -> u64 {
+    let w = work_len(n)
+    if w > std.u64.MAX - n { std.u64.MAX } else { w + n }
+}
+
+priv fn root(index: u64, n: u64, direction: Direction) -> Complex {
+    let side: f64 = if direction == .Forward { -1.0 } else { 1.0 }
+    let four = index * 4u64
+    if index == 0u64 {
+        Complex.new(1.0, 0.0)
+    } else if index * 2u64 == n {
+        Complex.new(-1.0, 0.0)
+    } else if four == n {
+        Complex.new(0.0, side)
+    } else if four / 3u64 == n && four % 3u64 == 0u64 {
+        Complex.new(0.0, -side)
+    } else {
+        unit(index, n, direction)
+    }
+}
+
+priv fn radix(n: u64) -> u64 {
+    if n % 2u64 == 0u64 { 2u64 } else if n % 3u64 == 0u64 { 3u64 } else if n % 5u64 == 0u64 { 5u64 } else { 1u64 }
+}
+
+priv fn fill_roots(mut table: [Complex], direction: Direction) {
+    let n = table.len()
+    for i in 0u64..n { table[i] = root(i, n, direction) }
+}
+
+priv fn combine(mut out: [Complex], ooff: u64, m: u64, r: u64, table: [Complex], step: u64) {
+    let t = [Complex.zero(); 5]
+    for k in 0u64..m {
+        for j in 0u64..r {
+            t[j] = Complex.mul(out[ooff + j * m + k], table[j * k * step])
+        }
+        for q in 0u64..r {
+            let sum = Complex.zero()
+            for j in 0u64..r {
+                sum = Complex.add(sum, Complex.mul(t[j], table[((j * q) % r) * m * step]))
+            }
+            out[ooff + q * m + k] = sum
+        }
+    }
+}
+
+priv fn smooth_level(src: [Complex], soff: u64, sstride: u64, n: u64, mut out: [Complex], ooff: u64,
+    table: [Complex], step: u64) {
+    let r = radix(n)
+    if r == 1u64 {
+        out[ooff] = src[soff]
+        return
+    }
+    let m = n / r
+    for j in 0u64..r {
+        smooth_level(src, soff + j * sstride, sstride * r, m, mut out, ooff + j * m, table, step * r)
+    }
+    combine(mut out, ooff, m, r, table, step)
+}
+
+priv fn chirp(j: u64, n: u64, direction: Direction) -> Complex {
+    root(j * j % (2u64 * n), 2u64 * n, direction)
+}
+
+priv fn bluestein(src: [Complex], n: u64, direction: Direction, mut out: [Complex]) {
+    // The work buffers are made here: the length of the scratch slice is checked by the caller.
+    let m = bluestein_len(n)
+    let p = Vec.filled<Complex>(m, Complex.zero())
+    let q = Vec.filled<Complex>(m, Complex.zero())
+    let r = Vec.filled<Complex>(m, Complex.zero())
+    let table = Vec.filled<Complex>(m, Complex.zero())
+    for j in 0u64..n { p[j] = Complex.mul(src[j], chirp(j, n, direction)) }
+    fill_roots(mut table, direction)
+    smooth_level(p, 0u64, 1u64, m, mut q, 0u64, table, 1u64)
+    for j in 0u64..m { p[j] = Complex.zero() }
+    for j in 0u64..n {
+        let c0 = chirp(j, n, direction)
+        let c = Complex.new(c0.re, -c0.im)
+        p[j] = c
+        p[(m - j) % m] = c
+    }
+    smooth_level(p, 0u64, 1u64, m, mut r, 0u64, table, 1u64)
+    for i in 0u64..m { q[i] = Complex.mul(q[i], r[i]) }
+    fill_roots(mut table, flip(direction))
+    smooth_level(q, 0u64, 1u64, m, mut p, 0u64, table, 1u64)
+    let scale = Complex.new(1.0 / real(m), 0.0)
+    for k in 0u64..n {
+        out[k] = Complex.mul(Complex.mul(p[k], scale), chirp(k, n, direction))
+    }
+}
+
+priv fn transform(src: [Complex], n: u64, direction: Direction, mut out: [Complex]) {
+    if is_smooth(n) {
+        let table = Vec.filled<Complex>(n, Complex.zero())
+        fill_roots(mut table, direction)
+        smooth_level(src, 0u64, 1u64, n, mut out, 0u64, table, 1u64)
+    } else {
+        bluestein(src, n, direction, mut out)
+    }
+}
+
+/// Finds which frequencies a list of complex samples contains, for a list of any length.
+/// Checks, in order: length of x (1 to 2^32 - 1), length of out, finite x, length of scratch.
+/// Fails with InvalidInput for a result beyond the float range. After that error out is not trusted.
+/// Example: [1, 2, 4] forward/backward gives 7 at bin 0 (fourier_tests.blood).
+pub fn fft(x: [Complex], direction: Direction, norm: Norm, mut out: [Complex], mut scratch: [Complex]) -> () fails { Error } {
+    let n = x.len()
+    if n == 0u64 || n > 0xffffffffu64 { fail Error.Length { name: "x", expected: 1u64, found: n } }
+    if out.len() != n { fail Error.Length { name: "out", expected: n, found: out.len() } }
+    for v in x {
+        if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    let expected = fft_scratch_len(n)
+    if scratch.len() < expected { fail Error.Length { name: "scratch", expected: expected, found: scratch.len() } }
+    transform(x, n, direction, mut out)
+    let c = Complex.new(factor(n, direction, norm), 0.0)
+    for k in 0u64..n { out[k] = Complex.mul(out[k], c) }
+    for v in out {
+        if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+        }
+    }
+}
+
+priv fn root_f32(index: u64, n: u64, direction: Direction) -> Complex_f32 {
+    let side: f32 = if direction == .Forward { -1.0 } else { 1.0 }
+    let four = index * 4u64
+    if index == 0u64 {
+        Complex_f32.new(1.0, 0.0)
+    } else if index * 2u64 == n {
+        Complex_f32.new(-1.0, 0.0)
+    } else if four == n {
+        Complex_f32.new(0.0, side)
+    } else if four / 3u64 == n && four % 3u64 == 0u64 {
+        Complex_f32.new(0.0, -side)
+    } else {
+        unit_f32(index, n, direction)
+    }
+}
+
+priv fn radix_f32(n: u64) -> u64 {
+    if n % 2u64 == 0u64 { 2u64 } else if n % 3u64 == 0u64 { 3u64 } else if n % 5u64 == 0u64 { 5u64 } else { 1u64 }
+}
+
+priv fn fill_roots_f32(mut table: [Complex_f32], direction: Direction) {
+    let n = table.len()
+    for i in 0u64..n { table[i] = root_f32(i, n, direction) }
+}
+
+priv fn combine_f32(mut out: [Complex_f32], ooff: u64, m: u64, r: u64, table: [Complex_f32], step: u64) {
+    let t = [Complex_f32.zero(); 5]
+    for k in 0u64..m {
+        for j in 0u64..r {
+            t[j] = Complex_f32.mul(out[ooff + j * m + k], table[j * k * step])
+        }
+        for q in 0u64..r {
+            let sum = Complex_f32.zero()
+            for j in 0u64..r {
+                sum = Complex_f32.add(sum, Complex_f32.mul(t[j], table[((j * q) % r) * m * step]))
+            }
+            out[ooff + q * m + k] = sum
+        }
+    }
+}
+
+priv fn smooth_level_f32(src: [Complex_f32], soff: u64, sstride: u64, n: u64, mut out: [Complex_f32], ooff: u64,
+    table: [Complex_f32], step: u64) {
+    let r = radix_f32(n)
+    if r == 1u64 {
+        out[ooff] = src[soff]
+        return
+    }
+    let m = n / r
+    for j in 0u64..r {
+        smooth_level_f32(src, soff + j * sstride, sstride * r, m, mut out, ooff + j * m, table, step * r)
+    }
+    combine_f32(mut out, ooff, m, r, table, step)
+}
+
+priv fn chirp_f32(j: u64, n: u64, direction: Direction) -> Complex_f32 {
+    root_f32(j * j % (2u64 * n), 2u64 * n, direction)
+}
+
+priv fn bluestein_f32(src: [Complex_f32], n: u64, direction: Direction, mut out: [Complex_f32]) {
+    // The work buffers are made here: the length of the scratch slice is checked by the caller.
+    let m = bluestein_len(n)
+    let p = Vec.filled<Complex_f32>(m, Complex_f32.zero())
+    let q = Vec.filled<Complex_f32>(m, Complex_f32.zero())
+    let r = Vec.filled<Complex_f32>(m, Complex_f32.zero())
+    let table = Vec.filled<Complex_f32>(m, Complex_f32.zero())
+    for j in 0u64..n { p[j] = Complex_f32.mul(src[j], chirp_f32(j, n, direction)) }
+    fill_roots_f32(mut table, direction)
+    smooth_level_f32(p, 0u64, 1u64, m, mut q, 0u64, table, 1u64)
+    for j in 0u64..m { p[j] = Complex_f32.zero() }
+    for j in 0u64..n {
+        let c0 = chirp_f32(j, n, direction)
+        let c = Complex_f32.new(c0.re, -c0.im)
+        p[j] = c
+        p[(m - j) % m] = c
+    }
+    smooth_level_f32(p, 0u64, 1u64, m, mut r, 0u64, table, 1u64)
+    for i in 0u64..m { q[i] = Complex_f32.mul(q[i], r[i]) }
+    fill_roots_f32(mut table, flip(direction))
+    smooth_level_f32(q, 0u64, 1u64, m, mut p, 0u64, table, 1u64)
+    let scale = Complex_f32.new(1.0 / real_f32(m), 0.0)
+    for k in 0u64..n {
+        out[k] = Complex_f32.mul(Complex_f32.mul(p[k], scale), chirp_f32(k, n, direction))
+    }
+}
+
+priv fn transform_f32(src: [Complex_f32], n: u64, direction: Direction, mut out: [Complex_f32]) {
+    if is_smooth(n) {
+        let table = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+        fill_roots_f32(mut table, direction)
+        smooth_level_f32(src, 0u64, 1u64, n, mut out, 0u64, table, 1u64)
+    } else {
+        bluestein_f32(src, n, direction, mut out)
+    }
+}
+
+/// The f32 form of fft: it computes in f32. Finds which frequencies a list of complex samples contains, for a list of any length.
+/// Checks, in order: length of x (1 to 2^32 - 1), length of out, finite x, length of scratch.
+/// Fails with InvalidInput for a result beyond the float range. After that error out is not trusted.
+/// Example: [1, 2, 4] forward/backward gives 7 at bin 0 (fourier_tests.blood).
+pub fn fft_f32(x: [Complex_f32], direction: Direction, norm: Norm, mut out: [Complex_f32], mut scratch: [Complex_f32]) -> () fails { Error } {
+    let n = x.len()
+    if n == 0u64 || n > 0xffffffffu64 { fail Error.Length { name: "x", expected: 1u64, found: n } }
+    if out.len() != n { fail Error.Length { name: "out", expected: n, found: out.len() } }
+    for v in x {
+        if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    let expected = fft_scratch_len(n)
+    if scratch.len() < expected { fail Error.Length { name: "scratch", expected: expected, found: scratch.len() } }
+    transform_f32(x, n, direction, mut out)
+    let c = Complex_f32.new(factor_f32(n, direction, norm), 0.0)
+    for k in 0u64..n { out[k] = Complex_f32.mul(out[k], c) }
+    for v in out {
+        if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+        }
+    }
+}

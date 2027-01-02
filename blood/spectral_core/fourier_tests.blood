@@ -1,0 +1,110 @@
+namespace ricemath_spectral_core
+
+test "fft_scratch_len values" {
+    assert fft_scratch_len(0u64) == 0u64
+    assert fft_scratch_len(1u64) == 2u64
+    assert fft_scratch_len(8u64) == 16u64
+    assert fft_scratch_len(7u64) == 71u64
+    assert fft_scratch_len(13u64) == 141u64
+    assert fft_scratch_len(4294967297u64) == 73014444033u64
+    assert fft_scratch_len(0x4000000000000000u64) == 0x8000000000000000u64
+    assert fft_scratch_len(std.u64.MAX) == std.u64.MAX
+}
+
+test "fft normal case, radix and Bluestein lengths" {
+    let x = [Complex.new(1.0, 0.0), Complex.new(2.0, 0.0), Complex.new(4.0, 0.0)]
+    let out = [Complex.zero(); 3]
+    let scratch = [Complex.zero(); 6]
+    fft(x, .Forward, .Backward, mut out, mut scratch)?
+    assert out[0].re == 7.0 && out[0].im == 0.0
+    let back = [Complex.zero(); 3]
+    fft(out, .Inverse, .Backward, mut back, mut scratch)?
+    assert std.f64.abs(back[0].re - 1.0) < 1e-5 && std.f64.abs(back[2].re - 4.0) < 1e-5
+    // Length 7 has a prime factor above 5: Bluestein's method.
+    let y = [Complex.new(1.0, 0.0); 7]
+    let o7 = [Complex.zero(); 7]
+    let s7 = [Complex.zero(); 71]
+    fft(y, .Forward, .Backward, mut o7, mut s7)?
+    assert std.f64.abs(o7[0].re - 7.0) < 1e-5 && std.f64.abs(o7[3].re) < 1e-5
+    // Length 1 and 2 are exact.
+    let one = [Complex.new(-2.0, 3.0)]
+    let o1 = [Complex.zero()]
+    fft(one, .Forward, .Ortho, mut o1, mut s7)?
+    assert o1[0].re == -2.0 && o1[0].im == 3.0
+}
+
+test "fft error cases and check order" {
+    let x = [Complex.new(1.0, 0.0); 2]
+    let empty: [Complex; 0] = []
+    let out = [Complex.zero(); 2]
+    let short = [Complex.zero()]
+    let scratch = [Complex.zero(); 4]
+    let few = [Complex.zero(); 1]
+    let bad = [Complex.new(1.0, 0.0), Complex.new(std.f64.from_bits(0x7ff8000000000000u64), 0.0)]
+    let big = [Complex.new(std.f64.from_bits(0x7fefffffffffffffu64), 0.0); 2]
+    let e = try { fft(empty, .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "x:1:0"
+    let e = try { fft(x, .Forward, .Backward, mut short, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "out:2:1"
+    // A bad value comes before a short scratch slice.
+    let e = try { fft(bad, .Forward, .Backward, mut out, mut few)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:must be finite"
+    let e = try { fft(x, .Forward, .Backward, mut out, mut few)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "scratch:4:1"
+    let e = try { fft(big, .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:the result is beyond the float range"
+}
+
+test "fft_f32 normal case, radix and Bluestein lengths" {
+    let x = [Complex_f32.new(1.0, 0.0), Complex_f32.new(2.0, 0.0), Complex_f32.new(4.0, 0.0)]
+    let out = [Complex_f32.zero(); 3]
+    let scratch = [Complex_f32.zero(); 6]
+    fft_f32(x, .Forward, .Backward, mut out, mut scratch)?
+    assert out[0].re == 7.0 && out[0].im == 0.0
+    let back = [Complex_f32.zero(); 3]
+    fft_f32(out, .Inverse, .Backward, mut back, mut scratch)?
+    assert std.f32.abs(back[0].re - 1.0) < 1e-5 && std.f32.abs(back[2].re - 4.0) < 1e-5
+    // Length 7 has a prime factor above 5: Bluestein's method.
+    let y = [Complex_f32.new(1.0, 0.0); 7]
+    let o7 = [Complex_f32.zero(); 7]
+    let s7 = [Complex_f32.zero(); 71]
+    fft_f32(y, .Forward, .Backward, mut o7, mut s7)?
+    assert std.f32.abs(o7[0].re - 7.0) < 1e-5 && std.f32.abs(o7[3].re) < 1e-5
+    // Length 1 and 2 are exact.
+    let one = [Complex_f32.new(-2.0, 3.0)]
+    let o1 = [Complex_f32.zero()]
+    fft_f32(one, .Forward, .Ortho, mut o1, mut s7)?
+    assert o1[0].re == -2.0 && o1[0].im == 3.0
+}
+
+test "fft_f32 error cases and check order" {
+    let x = [Complex_f32.new(1.0, 0.0); 2]
+    let empty: [Complex_f32; 0] = []
+    let out = [Complex_f32.zero(); 2]
+    let short = [Complex_f32.zero()]
+    let scratch = [Complex_f32.zero(); 4]
+    let few = [Complex_f32.zero(); 1]
+    let bad = [Complex_f32.new(1.0, 0.0), Complex_f32.new(std.f32.from_bits(0x7fc00000u32), 0.0)]
+    let big = [Complex_f32.new(std.f32.from_bits(0x7f7fffffu32), 0.0); 2]
+    let e = try { fft_f32(empty, .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "x:1:0"
+    let e = try { fft_f32(x, .Forward, .Backward, mut short, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "out:2:1"
+    // A bad value comes before a short scratch slice.
+    let e = try { fft_f32(bad, .Forward, .Backward, mut out, mut few)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:must be finite"
+    let e = try { fft_f32(x, .Forward, .Backward, mut out, mut few)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "scratch:4:1"
+    let e = try { fft_f32(big, .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:the result is beyond the float range"
+}
