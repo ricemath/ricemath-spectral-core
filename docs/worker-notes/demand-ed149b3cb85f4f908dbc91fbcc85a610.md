@@ -5,3 +5,4 @@
 - blood check ok; running blood test + replay
 - blood test 115 pass, lint ok, replay ok; running cargo test workspace + gen checks
 - 2027-01-02T04:00:06Z launcher: no commit for 60 s; 273 s elapsed. Files changed so far: blood/check/mixed.blood, blood/check/mixed_cases.blood, blood/spectral_core/mixed.blood, blood/spectral_core/mixed_tests.blood, docs/worker-notes/demand-ed149b3cb85f4f908dbc91fbcc85a610.md, examples/blood_support/mixed.rs.
+- all done: cargo test ok, gen checks ok, clippy ok. final.
