@@ -1,7 +1,8 @@
 //! Embedded replay inputs for the functions of `mixed`. Results are always computed by the Rust library.
 use core::fmt::Write as _;
 use ricemath_spectral_core::{
-    AxisKind, Complex, Direction, Norm, RealKind, transform_axes, transform_axes_scratch_len,
+    AxisKind, Complex, ComplexVariance, Direction, Norm, RealKind, fft_batch_scratch_len,
+    transform_axes, transform_axes_scratch_len, transform_axes_u,
 };
 
 const NORMS: [(Norm, &str); 3] = [
@@ -184,6 +185,87 @@ macro_rules! precision {
                 Ok(())
             }
 
+
+            pub(super) fn uncertain(t: &mut String) -> core::fmt::Result {
+                for (i, (shape, kinds)) in LAYOUTS.iter().enumerate() {
+                    let n: usize = shape.iter().product();
+                    for (m, mn) in NORMS {
+                        let s = transform_axes_scratch_len(shape, kinds);
+                        let sd: Vec<Complex<$t>> = if i % 2 == 0 {
+                            vec![Complex::new(0.5, 0.25)]
+                        } else {
+                            (0..n)
+                                .map(|j| Complex::new(sample(j).0.abs() * 0.5, sample(j).1.abs()))
+                                .collect()
+                        };
+                        u_line(t, (&signal(n), &sd), (shape, kinds), (mn, m), (n, n, s))?;
+                    }
+                }
+                let x = signal(4);
+                let one = [Complex::new(1.0, 0.0)];
+                let lay: (&[usize], &[AxisKind]) = (&[2, 2], &[FWD, NONE]);
+                let s = transform_axes_scratch_len(lay.0, lay.1);
+                let ok = ("backward", Norm::Backward);
+                let sd3 = [Complex::new(1.0, 0.0); 3];
+                let neg = [Complex::new(-1.0, 0.0)];
+                let nan = [Complex::new(1.0, <$t>::NAN)];
+                let mut bad = signal(4);
+                if let Some(v) = bad.get_mut(1) {
+                    *v = Complex::new(<$t>::NAN, 0.0);
+                }
+                let big = [Complex::new(<$t>::MAX, 0.0); 4];
+                let huge = [Complex::new(<$t>::MAX, <$t>::MAX)];
+                u_line(t, (&x, &one), lay, ok, (4, 4, s))?;
+                u_line(t, (&x, &one), (&[2, 2], &[FWD]), ok, (4, 4, s))?;
+                u_line(t, (&x, &sd3), lay, ok, (4, 4, s))?;
+                u_line(t, (&x, &neg), lay, ok, (4, 4, s))?;
+                u_line(t, (&x, &nan), lay, ok, (4, 4, s))?;
+                u_line(t, (&x, &one), lay, ok, (4, 3, s))?;
+                u_line(t, (&x, &one), lay, ok, (4, 4, 3))?;
+                u_line(t, (&x, &one), lay, ok, (3, 4, s))?;
+                u_line(t, (x.get(..3).unwrap_or(&[]), &one), lay, ok, (4, 4, s))?;
+                u_line(t, (&bad, &one), lay, ok, (4, 4, s))?;
+                u_line(t, (&x, &one), (&[2, 2], &[NONE, AxisKind::Real(RealKind::Dct5)]), ok, (4, 4, s))?;
+                u_line(t, (&[], &one), (&[4_294_967_296], &[FWD]), ok, (0, 0, 0))?;
+                u_line(t, (&big, &one), lay, ok, (4, 4, s))?;
+                u_line(t, (&x, &huge), lay, ok, (4, 4, s))?;
+                Ok(())
+            }
+
+            fn u_line(
+                t: &mut String,
+                (x, sd): (&[Complex<$t>], &[Complex<$t>]),
+                (shape, kinds): (&[usize], &[AxisKind]),
+                (mn, m): (&str, Norm),
+                (out_len, var_len, scratch_len): (usize, usize, usize),
+            ) -> core::fmt::Result {
+                let mut out = vec![Complex::<$t>::ZERO; out_len];
+                let mut var = vec![ComplexVariance::<$t>::ZERO; var_len];
+                let mut scratch = vec![Complex::<$t>::ZERO; scratch_len];
+                let value = match transform_axes_u(
+                    x, sd, shape, kinds, m, &mut out, &mut var, &mut scratch,
+                ) {
+                    Err(e) => format!("error:{e}"),
+                    Ok(()) => format!(
+                        "{};{}",
+                        cx(&out),
+                        var.iter()
+                            .flat_map(|v| [hx(v.re), hx(v.im), hx(v.covariance)])
+                            .collect::<Vec<_>>()
+                            .join(",")
+                    ),
+                };
+                writeln!(
+                    t,
+                    "transform_axes_u{}\t{}\t{}\t{}\t{}\t{mn}\t{out_len}\t{var_len}\t{scratch_len}\t{value}",
+                    $suffix,
+                    cx(x),
+                    cx(sd),
+                    list(shape),
+                    kinds_text(kinds)
+                )
+            }
+
             fn line(
                 t: &mut String,
                 x: &[Complex<$t>],
@@ -216,5 +298,31 @@ precision!(f32_lines, f32, "8", "_f32");
 /// Appends the lines of this module.
 pub(super) fn append(t: &mut String) -> core::fmt::Result {
     f64_lines::transforms(t)?;
-    f32_lines::transforms(t)
+    f32_lines::transforms(t)?;
+    f64_lines::uncertain(t)?;
+    f32_lines::uncertain(t)?;
+    batch_lens(t)
+}
+
+/// The lines of `fft_batch_scratch_len`: the offsets and the length.
+fn batch_lens(t: &mut String) -> core::fmt::Result {
+    let cases: [&[usize]; 8] = [
+        &[0, 2, 7],
+        &[0, 0, 0],
+        &[5, 2, 6],
+        &[],
+        &[3],
+        &[0, 1],
+        &[0, 8, 9],
+        &[0, 4_294_967_295, 4_294_967_296],
+    ];
+    for offsets in cases {
+        writeln!(
+            t,
+            "fft_batch_scratch_len\t{}\t{}",
+            list(offsets),
+            fft_batch_scratch_len(offsets)
+        )?;
+    }
+    Ok(())
 }
