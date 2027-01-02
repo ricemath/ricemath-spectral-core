@@ -8,7 +8,7 @@ priv fn realn_known(name: str) -> bool {
 priv fn realn_eval_64(base: str, a: Vec<str>) -> str fails { std.Malformed } {
     let unc = base == "rfftn_u" || base == "irfftn_u"
     let inv = base == "irfftn" || base == "irfftn_u"
-    want(a, if unc { 9u64 } else { 7u64 })?
+    want(a, if unc { 8u64 } else { 6u64 })?
     let k = if unc { 1u64 } else { 0u64 }
     let xr = if inv { Vec.new<f64>() } else { axes_floats64(a[0])? }
     let xc = if inv { dft_list64(a[0])? } else { Vec.new<ricemath_spectral_core.Complex>() }
@@ -54,7 +54,7 @@ priv fn realn_eval_64(base: str, a: Vec<str>) -> str fails { std.Malformed } {
 priv fn realn_eval_32(base: str, a: Vec<str>) -> str fails { std.Malformed } {
     let unc = base == "rfftn_u" || base == "irfftn_u"
     let inv = base == "irfftn" || base == "irfftn_u"
-    want(a, if unc { 9u64 } else { 7u64 })?
+    want(a, if unc { 8u64 } else { 6u64 })?
     let k = if unc { 1u64 } else { 0u64 }
     let xr = if inv { Vec.new<f32>() } else { axes_floats32(a[0])? }
     let xc = if inv { dft_list32(a[0])? } else { Vec.new<ricemath_spectral_core.Complex_f32>() }
