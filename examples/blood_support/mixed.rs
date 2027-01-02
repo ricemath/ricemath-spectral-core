@@ -163,7 +163,7 @@ precision!(f64_lines, f64, "16", "");
 precision!(f32_lines, f32, "8", "_f32");
 
 /// Appends the lines of this module.
-pub(crate) fn append(t: &mut String) -> core::fmt::Result {
+pub(super) fn append(t: &mut String) -> core::fmt::Result {
     f64_lines::transforms(t)?;
     f32_lines::transforms(t)
 }
