@@ -1,0 +1,199 @@
+namespace check
+
+priv fn axes_known(name: str) -> bool {
+    name == "fftn_scratch_len" || name == "fftn" || name == "fftn_f32" || name == "fftn_u" || name == "fftn_u_f32"
+        || name == "fftfreq" || name == "fftfreq_f32" || name == "rfftfreq" || name == "rfftfreq_f32"
+        || name == "fftshift" || name == "fftshift_f32" || name == "ifftshift" || name == "ifftshift_f32"
+}
+
+priv fn axes_nums(s: str) -> Vec<u64> fails { std.Malformed } {
+    let out = Vec.new<u64>()
+    if s == "" { return out }
+    for p in s.split(",") {
+        out.push(try { std.num.parse_u64(p)? } catch { _ => fail std.Malformed { at: 0 } })
+    }
+    out
+}
+
+priv fn axes_eval64(base: str, a: Vec<str>) -> str fails { std.Malformed } {
+    let mut_fn = base == "fftn_u"
+    want(a, if mut_fn { 9u64 } else { 7u64 })?
+    let k = if mut_fn { 1u64 } else { 0u64 }
+    let x = dft_list64(a[0])?
+    let sd = if mut_fn { dft_list64(a[1])? } else { Vec.new<ricemath_spectral_core.Complex>() }
+    let shape = axes_nums(a[1u64 + k])?
+    let axes = axes_nums(a[2u64 + k])?
+    let direction = dft_direction(a[3u64 + k])?
+    let norm = dft_norm(a[4u64 + k])?
+    let out = Vec.filled<ricemath_spectral_core.Complex>(fourier_size(a[5u64 + k])?, ricemath_spectral_core.Complex.zero())
+    let variance = Vec.filled<ricemath_spectral_core.ComplexVariance>(if mut_fn { fourier_size(a[7])? } else { 0u64 }, ricemath_spectral_core.ComplexVariance.zero())
+    let scratch = Vec.filled<ricemath_spectral_core.Complex>(fourier_size(a[6u64 + k + k])?, ricemath_spectral_core.Complex.zero())
+    let error = try {
+        if mut_fn { ricemath_spectral_core.fftn_u(x, sd, shape, axes, (direction, norm), mut out, mut variance, mut scratch)? }
+        else { ricemath_spectral_core.fftn(x, shape, axes, direction, norm, mut out, mut scratch)? }
+        ""
+    } catch {
+        e => "error:${ricemath_spectral_core.Error.message(e)}"
+    }
+    if error != "" { return error }
+    let parts = Vec.new<str>()
+    for z in out { parts.push(text_c64(z)) }
+    let text = std.text.join(parts, ",")
+    if mut_fn {
+        let vs = Vec.new<str>()
+        for z in variance { vs.push("${text_f64(z.re)},${text_f64(z.im)},${text_f64(z.covariance)}") }
+        text.push(";${std.text.join(vs, ",")}")
+    }
+    text
+}
+
+priv fn axes_floats64(s: str) -> Vec<f64> fails { std.Malformed } {
+    let out = Vec.new<f64>()
+    if s == "" { return out }
+    for p in s.split(",") { out.push(parse_f64(p)?) }
+    out
+}
+
+priv fn axes_text64(v: Vec<f64>) -> str {
+    let parts = Vec.new<str>()
+    for z in v { parts.push(text_f64(z)) }
+    std.text.join(parts, ",")
+}
+
+priv fn axes_eval_freq64(base: str, a: Vec<str>) -> str fails { std.Malformed } {
+    want(a, if base == "fftfreq" { 2u64 } else { 3u64 })?
+    let rfft = base == "rfftfreq"
+    let spacing = parse_f64(a[if rfft { 1u64 } else { 0u64 }])?
+    let n = try { std.num.parse_u64(a[if rfft { 0u64 } else { 1u64 }])? } catch { _ => fail std.Malformed { at: 0 } }
+    let len = if rfft { fourier_size(a[2])? } else { fourier_size(a[1])? }
+    let out = Vec.filled<f64>(len, 0.0)
+    let error = try {
+        if rfft { ricemath_spectral_core.rfftfreq(n, spacing, mut out)? }
+        else { ricemath_spectral_core.fftfreq(spacing, mut out)? }
+        ""
+    } catch {
+        e => "error:${ricemath_spectral_core.Error.message(e)}"
+    }
+    if error != "" { return error }
+    axes_text64(out)
+}
+
+priv fn axes_eval_shift64(base: str, a: Vec<str>) -> str fails { std.Malformed } {
+    want(a, 3u64)?
+    let x = axes_floats64(a[0])?
+    let shape = axes_nums(a[1])?
+    let axes = axes_nums(a[2])?
+    let error = try {
+        if base == "fftshift" { ricemath_spectral_core.fftshift(mut x, shape, axes)? }
+        else { ricemath_spectral_core.ifftshift(mut x, shape, axes)? }
+        ""
+    } catch {
+        e => "error:${ricemath_spectral_core.Error.message(e)}"
+    }
+    if error != "" { return error }
+    axes_text64(x)
+}
+
+priv fn axes_eval32(base: str, a: Vec<str>) -> str fails { std.Malformed } {
+    let mut_fn = base == "fftn_u"
+    want(a, if mut_fn { 9u64 } else { 7u64 })?
+    let k = if mut_fn { 1u64 } else { 0u64 }
+    let x = dft_list32(a[0])?
+    let sd = if mut_fn { dft_list32(a[1])? } else { Vec.new<ricemath_spectral_core.Complex_f32>() }
+    let shape = axes_nums(a[1u64 + k])?
+    let axes = axes_nums(a[2u64 + k])?
+    let direction = dft_direction(a[3u64 + k])?
+    let norm = dft_norm(a[4u64 + k])?
+    let out = Vec.filled<ricemath_spectral_core.Complex_f32>(fourier_size(a[5u64 + k])?, ricemath_spectral_core.Complex_f32.zero())
+    let variance = Vec.filled<ricemath_spectral_core.ComplexVariance_f32>(if mut_fn { fourier_size(a[7])? } else { 0u64 }, ricemath_spectral_core.ComplexVariance_f32.zero())
+    let scratch = Vec.filled<ricemath_spectral_core.Complex_f32>(fourier_size(a[6u64 + k + k])?, ricemath_spectral_core.Complex_f32.zero())
+    let error = try {
+        if mut_fn { ricemath_spectral_core.fftn_u_f32(x, sd, shape, axes, (direction, norm), mut out, mut variance, mut scratch)? }
+        else { ricemath_spectral_core.fftn_f32(x, shape, axes, direction, norm, mut out, mut scratch)? }
+        ""
+    } catch {
+        e => "error:${ricemath_spectral_core.Error.message(e)}"
+    }
+    if error != "" { return error }
+    let parts = Vec.new<str>()
+    for z in out { parts.push(text_c32(z)) }
+    let text = std.text.join(parts, ",")
+    if mut_fn {
+        let vs = Vec.new<str>()
+        for z in variance { vs.push("${text_f32(z.re)},${text_f32(z.im)},${text_f32(z.covariance)}") }
+        text.push(";${std.text.join(vs, ",")}")
+    }
+    text
+}
+
+priv fn axes_floats32(s: str) -> Vec<f32> fails { std.Malformed } {
+    let out = Vec.new<f32>()
+    if s == "" { return out }
+    for p in s.split(",") { out.push(parse_f32(p)?) }
+    out
+}
+
+priv fn axes_text32(v: Vec<f32>) -> str {
+    let parts = Vec.new<str>()
+    for z in v { parts.push(text_f32(z)) }
+    std.text.join(parts, ",")
+}
+
+priv fn axes_eval_freq32(base: str, a: Vec<str>) -> str fails { std.Malformed } {
+    want(a, if base == "fftfreq" { 2u64 } else { 3u64 })?
+    let rfft = base == "rfftfreq"
+    let spacing = parse_f32(a[if rfft { 1u64 } else { 0u64 }])?
+    let n = try { std.num.parse_u64(a[if rfft { 0u64 } else { 1u64 }])? } catch { _ => fail std.Malformed { at: 0 } }
+    let len = if rfft { fourier_size(a[2])? } else { fourier_size(a[1])? }
+    let out = Vec.filled<f32>(len, 0.0f32)
+    let error = try {
+        if rfft { ricemath_spectral_core.rfftfreq_f32(n, spacing, mut out)? }
+        else { ricemath_spectral_core.fftfreq_f32(spacing, mut out)? }
+        ""
+    } catch {
+        e => "error:${ricemath_spectral_core.Error.message(e)}"
+    }
+    if error != "" { return error }
+    axes_text32(out)
+}
+
+priv fn axes_eval_shift32(base: str, a: Vec<str>) -> str fails { std.Malformed } {
+    want(a, 3u64)?
+    let x = axes_floats32(a[0])?
+    let shape = axes_nums(a[1])?
+    let axes = axes_nums(a[2])?
+    let error = try {
+        if base == "fftshift" { ricemath_spectral_core.fftshift_f32(mut x, shape, axes)? }
+        else { ricemath_spectral_core.ifftshift_f32(mut x, shape, axes)? }
+        ""
+    } catch {
+        e => "error:${ricemath_spectral_core.Error.message(e)}"
+    }
+    if error != "" { return error }
+    axes_text32(x)
+}
+
+priv fn axes_eval(name: str, a: Vec<str>) -> str fails { std.Malformed } {
+    if name == "fftn_scratch_len" {
+        want(a, 2u64)?
+        "${ricemath_spectral_core.fftn_scratch_len(axes_nums(a[0])?, axes_nums(a[1])?)}"
+    } else if name == "fftn" || name == "fftn_u" {
+        axes_eval64(name, a)?
+    } else if name == "fftn_f32" {
+        axes_eval32("fftn", a)?
+    } else if name == "fftn_u_f32" {
+        axes_eval32("fftn_u", a)?
+    } else if name == "fftfreq" || name == "rfftfreq" {
+        axes_eval_freq64(name, a)?
+    } else if name == "fftfreq_f32" {
+        axes_eval_freq32("fftfreq", a)?
+    } else if name == "rfftfreq_f32" {
+        axes_eval_freq32("rfftfreq", a)?
+    } else if name == "fftshift" || name == "ifftshift" {
+        axes_eval_shift64(name, a)?
+    } else if name == "fftshift_f32" {
+        axes_eval_shift32("fftshift", a)?
+    } else {
+        axes_eval_shift32("ifftshift", a)?
+    }
+}
