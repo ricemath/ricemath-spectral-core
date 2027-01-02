@@ -232,3 +232,367 @@ test "fft_u_f32 error cases and check order" {
         "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
     assert e == "x:the result is beyond the float range"
 }
+
+test "rfft normal case" {
+    let x: [f64] = [1.0, 2.0, 3.0, 4.0]
+    let out = [Complex.zero(); 3]
+    let scratch = [Complex.zero(); 8]
+    rfft(x, .Backward, mut out, mut scratch)?
+    assert out[0].re == 10.0 && out[0].im == 0.0
+    assert out[1].re == -2.0 && out[1].im == 2.0
+    assert out[2].re == -2.0 && out[2].im == 0.0
+    // Length 7 has a prime factor above 5: Bluestein's method.
+    let y: [f64] = [1.0; 7]
+    let o7 = [Complex.zero(); 4]
+    let s7 = [Complex.zero(); 71]
+    rfft(y, .Backward, mut o7, mut s7)?
+    assert std.f64.abs(o7[0].re - 7.0) < 1e-4 && std.f64.abs(o7[3].re) < 1e-4 && o7[0].im == 0.0
+}
+
+test "rfft error cases and check order" {
+    let x: [f64] = [1.0, 2.0]
+    let empty: [f64; 0] = []
+    let out = [Complex.zero(); 2]
+    let short = [Complex.zero()]
+    let scratch = [Complex.zero(); 4]
+    let few = [Complex.zero()]
+    let bad: [f64] = [1.0, std.f64.from_bits(0x7ff8000000000000u64)]
+    let big: [f64] = [std.f64.from_bits(0x7fefffffffffffffu64); 2]
+    let e = try { rfft(empty, .Backward, mut out, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "x:1:0"
+    let e = try { rfft(x, .Backward, mut short, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "out:2:1"
+    let e = try { rfft(bad, .Backward, mut out, mut few)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:must be finite"
+    let e = try { rfft(x, .Backward, mut out, mut few)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "scratch:4:1"
+    let e = try { rfft(big, .Backward, mut out, mut scratch)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:the result is beyond the float range"
+}
+
+test "rfft_u normal case" {
+    let x: [f64] = [1.0, 2.0]
+    let sd: [f64] = [0.5]
+    let out = [Complex.zero(); 2]
+    let var = [ComplexVariance.zero(); 2]
+    let scratch = [Complex.zero(); 4]
+    rfft_u(x, sd, .Backward, mut out, mut var, mut scratch)?
+    assert var[0].re == 0.5
+    assert out[0].re == 3.0 && out[1].re == -1.0 && out[1].im == 0.0
+}
+
+test "rfft_u error cases and check order" {
+    let x: [f64] = [1.0, 2.0]
+    let sd: [f64] = [0.5, 0.5]
+    let empty: [f64; 0] = []
+    let three: [f64] = [1.0; 3]
+    let neg: [f64] = [-1.0, 1.0]
+    let out = [Complex.zero(); 2]
+    let short = [Complex.zero()]
+    let var = [ComplexVariance.zero(); 2]
+    let var1 = [ComplexVariance.zero(); 1]
+    let scratch = [Complex.zero(); 4]
+    let few = [Complex.zero()]
+    let bad: [f64] = [1.0, std.f64.from_bits(0x7ff8000000000000u64)]
+    let big: [f64] = [std.f64.from_bits(0x7fefffffffffffffu64); 2]
+    let e = try { rfft_u(empty, sd, .Backward, mut out, mut var, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "x:1:0"
+    let e = try { rfft_u(x, three, .Backward, mut out, mut var, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "std_dev:2:3"
+    let e = try { rfft_u(x, neg, .Backward, mut out, mut var, mut scratch)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "std_dev:must be finite and not negative"
+    let e = try { rfft_u(x, sd, .Backward, mut out, mut var1, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "variance:2:1"
+    let e = try { rfft_u(x, sd, .Backward, mut short, mut var, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "out:2:1"
+    let e = try { rfft_u(x, sd, .Backward, mut out, mut var, mut few)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "scratch:4:1"
+    let e = try { rfft_u(bad, sd, .Backward, mut out, mut var, mut scratch)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:must be finite"
+    let e = try { rfft_u(big, sd, .Backward, mut out, mut var, mut scratch)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:the result is beyond the float range"
+}
+
+test "irfft normal case and ignored imaginary parts" {
+    let x = [Complex.new(10.0, 0.0), Complex.new(-2.0, 2.0), Complex.new(-2.0, 0.0)]
+    let out: [f64] = [0.0; 4]
+    let scratch = [Complex.zero(); 8]
+    irfft(x, .Backward, mut out, mut scratch)?
+    assert out[0] == 1.0 && out[1] == 2.0 && out[2] == 3.0 && out[3] == 4.0
+    // The last bin of an even length counts once and its imaginary part is not used.
+    let y = [Complex.new(1.0, 5.0), Complex.new(2.0, 1.0), Complex.new(3.0, 9.0)]
+    irfft(y, .Forward, mut out, mut scratch)?
+    assert out[0] == 8.0 && out[1] == -4.0 && out[2] == 0.0 && out[3] == 0.0
+}
+
+test "irfft error cases and check order" {
+    let x = [Complex.new(1.0, 0.0), Complex.new(2.0, 0.0)]
+    let empty: [f64; 0] = []
+    let out: [f64] = [0.0; 2]
+    let scratch = [Complex.zero(); 4]
+    let few = [Complex.zero()]
+    let three = [Complex.new(1.0, 0.0); 3]
+    let bad = [Complex.new(1.0, 0.0), Complex.new(std.f64.from_bits(0x7ff8000000000000u64), 0.0)]
+    let big = [Complex.new(std.f64.from_bits(0x7fefffffffffffffu64), 0.0); 2]
+    let e = try { irfft(x, .Backward, mut empty, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "out:1:0"
+    let e = try { irfft(three, .Backward, mut out, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "x:2:3"
+    let e = try { irfft(bad, .Backward, mut out, mut few)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:must be finite"
+    let e = try { irfft(x, .Backward, mut out, mut few)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "scratch:4:1"
+    let e = try { irfft(big, .Backward, mut out, mut scratch)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:the result is beyond the float range"
+}
+
+test "irfft_u normal case" {
+    let x = [Complex.new(2.0, 0.0), Complex.new(1.0, 0.0)]
+    let sd = [Complex.new(0.5, 0.0)]
+    let out: [f64] = [0.0; 2]
+    let osd: [f64] = [0.0; 2]
+    let scratch = [Complex.zero(); 4]
+    irfft_u(x, sd, .Forward, mut out, mut osd, mut scratch)?
+    assert out[0] == 3.0 && out[1] == 1.0
+    assert std.f64.abs(osd[0] - 0.70710678) < 1e-4
+}
+
+test "irfft_u error cases and check order" {
+    let x = [Complex.new(2.0, 0.0), Complex.new(1.0, 0.0)]
+    let sd = [Complex.new(0.5, 0.0)]
+    let empty: [f64; 0] = []
+    let out: [f64] = [0.0; 2]
+    let osd: [f64] = [0.0; 2]
+    let osd1: [f64] = [0.0; 1]
+    let scratch = [Complex.zero(); 4]
+    let few = [Complex.zero()]
+    let three = [Complex.new(0.5, 0.0); 3]
+    let neg = [Complex.new(-1.0, 0.0)]
+    let x3 = [Complex.new(1.0, 0.0); 3]
+    let bad = [Complex.new(1.0, 0.0), Complex.new(std.f64.from_bits(0x7ff8000000000000u64), 0.0)]
+    let big = [Complex.new(std.f64.from_bits(0x7fefffffffffffffu64), 0.0); 2]
+    let e = try { irfft_u(x, sd, .Forward, mut empty, mut osd, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "out:1:0"
+    let e = try { irfft_u(x, three, .Forward, mut out, mut osd, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "std_dev:2:3"
+    let e = try { irfft_u(x, neg, .Forward, mut out, mut osd, mut scratch)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "std_dev:must be finite and not negative"
+    let e = try { irfft_u(x, sd, .Forward, mut out, mut osd1, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "out_std_dev:2:1"
+    let e = try { irfft_u(x3, sd, .Forward, mut out, mut osd, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "x:2:3"
+    let e = try { irfft_u(x, sd, .Forward, mut out, mut osd, mut few)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "scratch:4:1"
+    let e = try { irfft_u(bad, sd, .Forward, mut out, mut osd, mut scratch)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:must be finite"
+    let e = try { irfft_u(big, sd, .Forward, mut out, mut osd, mut scratch)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:the result is beyond the float range"
+}
+
+test "rfft_f32 normal case" {
+    let x: [f32] = [1.0, 2.0, 3.0, 4.0]
+    let out = [Complex_f32.zero(); 3]
+    let scratch = [Complex_f32.zero(); 8]
+    rfft_f32(x, .Backward, mut out, mut scratch)?
+    assert out[0].re == 10.0 && out[0].im == 0.0
+    assert out[1].re == -2.0 && out[1].im == 2.0
+    assert out[2].re == -2.0 && out[2].im == 0.0
+    // Length 7 has a prime factor above 5: Bluestein's method.
+    let y: [f32] = [1.0; 7]
+    let o7 = [Complex_f32.zero(); 4]
+    let s7 = [Complex_f32.zero(); 71]
+    rfft_f32(y, .Backward, mut o7, mut s7)?
+    assert std.f32.abs(o7[0].re - 7.0) < 1e-4 && std.f32.abs(o7[3].re) < 1e-4 && o7[0].im == 0.0
+}
+
+test "rfft_f32 error cases and check order" {
+    let x: [f32] = [1.0, 2.0]
+    let empty: [f32; 0] = []
+    let out = [Complex_f32.zero(); 2]
+    let short = [Complex_f32.zero()]
+    let scratch = [Complex_f32.zero(); 4]
+    let few = [Complex_f32.zero()]
+    let bad: [f32] = [1.0, std.f32.from_bits(0x7fc00000u32)]
+    let big: [f32] = [std.f32.from_bits(0x7f7fffffu32); 2]
+    let e = try { rfft_f32(empty, .Backward, mut out, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "x:1:0"
+    let e = try { rfft_f32(x, .Backward, mut short, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "out:2:1"
+    let e = try { rfft_f32(bad, .Backward, mut out, mut few)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:must be finite"
+    let e = try { rfft_f32(x, .Backward, mut out, mut few)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "scratch:4:1"
+    let e = try { rfft_f32(big, .Backward, mut out, mut scratch)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:the result is beyond the float range"
+}
+
+test "rfft_u_f32 normal case" {
+    let x: [f32] = [1.0, 2.0]
+    let sd: [f32] = [0.5]
+    let out = [Complex_f32.zero(); 2]
+    let var = [ComplexVariance_f32.zero(); 2]
+    let scratch = [Complex_f32.zero(); 4]
+    rfft_u_f32(x, sd, .Backward, mut out, mut var, mut scratch)?
+    assert var[0].re == 0.5
+    assert out[0].re == 3.0 && out[1].re == -1.0 && out[1].im == 0.0
+}
+
+test "rfft_u_f32 error cases and check order" {
+    let x: [f32] = [1.0, 2.0]
+    let sd: [f32] = [0.5, 0.5]
+    let empty: [f32; 0] = []
+    let three: [f32] = [1.0; 3]
+    let neg: [f32] = [-1.0, 1.0]
+    let out = [Complex_f32.zero(); 2]
+    let short = [Complex_f32.zero()]
+    let var = [ComplexVariance_f32.zero(); 2]
+    let var1 = [ComplexVariance_f32.zero(); 1]
+    let scratch = [Complex_f32.zero(); 4]
+    let few = [Complex_f32.zero()]
+    let bad: [f32] = [1.0, std.f32.from_bits(0x7fc00000u32)]
+    let big: [f32] = [std.f32.from_bits(0x7f7fffffu32); 2]
+    let e = try { rfft_u_f32(empty, sd, .Backward, mut out, mut var, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "x:1:0"
+    let e = try { rfft_u_f32(x, three, .Backward, mut out, mut var, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "std_dev:2:3"
+    let e = try { rfft_u_f32(x, neg, .Backward, mut out, mut var, mut scratch)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "std_dev:must be finite and not negative"
+    let e = try { rfft_u_f32(x, sd, .Backward, mut out, mut var1, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "variance:2:1"
+    let e = try { rfft_u_f32(x, sd, .Backward, mut short, mut var, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "out:2:1"
+    let e = try { rfft_u_f32(x, sd, .Backward, mut out, mut var, mut few)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "scratch:4:1"
+    let e = try { rfft_u_f32(bad, sd, .Backward, mut out, mut var, mut scratch)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:must be finite"
+    let e = try { rfft_u_f32(big, sd, .Backward, mut out, mut var, mut scratch)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:the result is beyond the float range"
+}
+
+test "irfft_f32 normal case and ignored imaginary parts" {
+    let x = [Complex_f32.new(10.0, 0.0), Complex_f32.new(-2.0, 2.0), Complex_f32.new(-2.0, 0.0)]
+    let out: [f32] = [0.0; 4]
+    let scratch = [Complex_f32.zero(); 8]
+    irfft_f32(x, .Backward, mut out, mut scratch)?
+    assert out[0] == 1.0 && out[1] == 2.0 && out[2] == 3.0 && out[3] == 4.0
+    // The last bin of an even length counts once and its imaginary part is not used.
+    let y = [Complex_f32.new(1.0, 5.0), Complex_f32.new(2.0, 1.0), Complex_f32.new(3.0, 9.0)]
+    irfft_f32(y, .Forward, mut out, mut scratch)?
+    assert out[0] == 8.0 && out[1] == -4.0 && out[2] == 0.0 && out[3] == 0.0
+}
+
+test "irfft_f32 error cases and check order" {
+    let x = [Complex_f32.new(1.0, 0.0), Complex_f32.new(2.0, 0.0)]
+    let empty: [f32; 0] = []
+    let out: [f32] = [0.0; 2]
+    let scratch = [Complex_f32.zero(); 4]
+    let few = [Complex_f32.zero()]
+    let three = [Complex_f32.new(1.0, 0.0); 3]
+    let bad = [Complex_f32.new(1.0, 0.0), Complex_f32.new(std.f32.from_bits(0x7fc00000u32), 0.0)]
+    let big = [Complex_f32.new(std.f32.from_bits(0x7f7fffffu32), 0.0); 2]
+    let e = try { irfft_f32(x, .Backward, mut empty, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "out:1:0"
+    let e = try { irfft_f32(three, .Backward, mut out, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "x:2:3"
+    let e = try { irfft_f32(bad, .Backward, mut out, mut few)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:must be finite"
+    let e = try { irfft_f32(x, .Backward, mut out, mut few)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "scratch:4:1"
+    let e = try { irfft_f32(big, .Backward, mut out, mut scratch)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:the result is beyond the float range"
+}
+
+test "irfft_u_f32 normal case" {
+    let x = [Complex_f32.new(2.0, 0.0), Complex_f32.new(1.0, 0.0)]
+    let sd = [Complex_f32.new(0.5, 0.0)]
+    let out: [f32] = [0.0; 2]
+    let osd: [f32] = [0.0; 2]
+    let scratch = [Complex_f32.zero(); 4]
+    irfft_u_f32(x, sd, .Forward, mut out, mut osd, mut scratch)?
+    assert out[0] == 3.0 && out[1] == 1.0
+    assert std.f32.abs(osd[0] - 0.70710678) < 1e-4
+}
+
+test "irfft_u_f32 error cases and check order" {
+    let x = [Complex_f32.new(2.0, 0.0), Complex_f32.new(1.0, 0.0)]
+    let sd = [Complex_f32.new(0.5, 0.0)]
+    let empty: [f32; 0] = []
+    let out: [f32] = [0.0; 2]
+    let osd: [f32] = [0.0; 2]
+    let osd1: [f32] = [0.0; 1]
+    let scratch = [Complex_f32.zero(); 4]
+    let few = [Complex_f32.zero()]
+    let three = [Complex_f32.new(0.5, 0.0); 3]
+    let neg = [Complex_f32.new(-1.0, 0.0)]
+    let x3 = [Complex_f32.new(1.0, 0.0); 3]
+    let bad = [Complex_f32.new(1.0, 0.0), Complex_f32.new(std.f32.from_bits(0x7fc00000u32), 0.0)]
+    let big = [Complex_f32.new(std.f32.from_bits(0x7f7fffffu32), 0.0); 2]
+    let e = try { irfft_u_f32(x, sd, .Forward, mut empty, mut osd, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "out:1:0"
+    let e = try { irfft_u_f32(x, three, .Forward, mut out, mut osd, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "std_dev:2:3"
+    let e = try { irfft_u_f32(x, neg, .Forward, mut out, mut osd, mut scratch)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "std_dev:must be finite and not negative"
+    let e = try { irfft_u_f32(x, sd, .Forward, mut out, mut osd1, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "out_std_dev:2:1"
+    let e = try { irfft_u_f32(x3, sd, .Forward, mut out, mut osd, mut scratch)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "x:2:3"
+    let e = try { irfft_u_f32(x, sd, .Forward, mut out, mut osd, mut few)?
+        "" } catch { Error.Length { name, expected, found } => "${name}:$expected:$found", _ => ? }
+    assert e == "scratch:4:1"
+    let e = try { irfft_u_f32(bad, sd, .Forward, mut out, mut osd, mut scratch)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:must be finite"
+    let e = try { irfft_u_f32(big, sd, .Forward, mut out, mut osd, mut scratch)?
+        "" } catch { Error.InvalidInput { name, reason } => "${name}:$reason", _ => ? }
+    assert e == "x:the result is beyond the float range"
+}
