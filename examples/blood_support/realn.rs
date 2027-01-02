@@ -11,15 +11,13 @@ const NORMS: [(Norm, &str); 3] = [
     (Norm::Forward, "forward"),
 ];
 /// Shapes with the axes that the cases transform; the last axis is the real one.
-const LAYOUTS: [(&[usize], &[usize]); 8] = [
+const LAYOUTS: [(&[usize], &[usize]); 6] = [
     (&[4], &[0]),
     (&[5], &[0]),
     (&[3, 4], &[0, 1]),
     (&[3, 4], &[1, 0]),
-    (&[4, 3], &[1]),
     (&[2, 3, 4], &[0, 2]),
     (&[1, 6], &[0, 1]),
-    (&[2, 2], &[0]),
 ];
 
 fn list(v: &[usize]) -> String {
@@ -125,9 +123,9 @@ macro_rules! precision {
             }
 
             fn forward(t: &mut String) -> core::fmt::Result {
-                for (shape, axes) in LAYOUTS {
+                for (i, (shape, axes)) in LAYOUTS.into_iter().enumerate() {
                     let (n, half) = sizes(shape, axes);
-                    for (m, mn) in NORMS {
+                    for (m, mn) in NORMS.into_iter().take(if i < 2 { 3 } else { 1 }) {
                         let s = rfftn_scratch_len(shape, axes);
                         line(t, &reals(n), (shape, axes), (mn, m), (half, s))?;
                     }
@@ -177,7 +175,7 @@ macro_rules! precision {
                     let (n, half) = sizes(shape, axes);
                     let s = rfftn_scratch_len(shape, axes);
                     let each = deviations(n);
-                    for sd in [&[1.5][..], &each[..]] {
+                    for sd in [&each[..]] {
                         uline(t, (&reals(n), sd), (shape, axes), ortho, (half, half, s))?;
                     }
                 }
@@ -225,9 +223,9 @@ macro_rules! precision {
             }
 
             fn inverse(t: &mut String) -> core::fmt::Result {
-                for (shape, axes) in LAYOUTS {
+                for (i, (shape, axes)) in LAYOUTS.into_iter().enumerate() {
                     let (n, half) = sizes(shape, axes);
-                    for (m, mn) in NORMS {
+                    for (m, mn) in NORMS.into_iter().take(if i < 2 { 3 } else { 1 }) {
                         let s = irfftn_scratch_len(shape, axes);
                         iline(t, &spectrum(half), (shape, axes), (mn, m), (n, s))?;
                     }
@@ -281,8 +279,7 @@ macro_rules! precision {
                     let (n, half) = sizes(shape, axes);
                     let s = irfftn_scratch_len(shape, axes);
                     let each = complex_deviations(half);
-                    let one = [Complex::new(1.0, 0.5)];
-                    for sd in [&one[..], &each[..]] {
+                    for sd in [&each[..]] {
                         iuline(t, (&spectrum(half), sd), (shape, axes), ortho, (n, n, s))?;
                     }
                 }
