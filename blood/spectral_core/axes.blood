@@ -418,3 +418,15 @@ pub fn fftshift<T>(mut x: [T], shape: [u64], axes: [u64]) -> () fails { Error } 
 pub fn ifftshift<T>(mut x: [T], shape: [u64], axes: [u64]) -> () fails { Error } {
     ax_roll(mut x, shape, axes, true)?
 }
+
+/// fftshift for f32 lists.
+/// Example: see axes_tests.blood.
+pub fn fftshift_f32(mut x: [f32], shape: [u64], axes: [u64]) -> () fails { Error } {
+    ax_roll(mut x, shape, axes, false)?
+}
+
+/// ifftshift for f32 lists.
+/// Example: see axes_tests.blood.
+pub fn ifftshift_f32(mut x: [f32], shape: [u64], axes: [u64]) -> () fails { Error } {
+    ax_roll(mut x, shape, axes, true)?
+}
