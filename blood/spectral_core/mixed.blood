@@ -1,0 +1,335 @@
+namespace ricemath_spectral_core
+
+// src/mixed.rs: the first two public functions in declaration order are ported:
+// transform_axes_scratch_len and transform_axes (f64 form and _f32 form). AxisKind is a type, not a
+// function. The later functions (transform_axes_u, fft_batch_scratch_len, fft_batch, fft_batch_u)
+// belong to a later task.
+// Not ported: transform_axes_u, fft_batch_scratch_len, fft_batch, fft_batch_u: a later task of the chain.
+
+/// The transform along one axis.
+@derive(Copy, Eq, Show)
+pub enum AxisKind {
+    /// No transform: the axis stays as it is.
+    None,
+    /// The complex Fourier transform in the given direction.
+    Fourier { direction: Direction },
+    /// A cosine or sine transform. The real and the imaginary part go through it one by one.
+    Real { kind: RealKind },
+}
+
+priv fn mx_real(i: u64) -> f64 { (if i > 0xffffffffu64 { 0xffffffffu64 } else { i }).to_f64() }
+
+priv fn mx_real_f32(i: u64) -> f32 { (if i > 0xffffffffu64 { 0xffffffffu64 } else { i }).to_f32() }
+
+/// Checks the sample count and the Fourier length of a real transform of n samples.
+priv fn mx_check_real_length(n: u64, kind: RealKind) -> () fails { Error } {
+    if cos_extended(kind) {
+        fail Error.InvalidInput { name: "kinds", reason: "cosine and sine types V to VIII are not supported on axes" }
+    }
+    let minimum = if kind == .Dct1 { 2u64 } else { 1u64 }
+    if n < minimum { fail Error.Length { name: "shape", expected: minimum, found: n } }
+    let d = cos_denominator(n, kind)
+    if d > std.u64.MAX / 2u64 { fail Error.Overflow { function: "real_transform" } }
+    if d * 2u64 > 0xffffffffu64 {
+        fail Error.InvalidInput { name: "shape", reason: "Fourier length must fit in 32 bits" }
+    }
+}
+
+priv fn mx_check_layout(shape: [u64], kinds: [AxisKind]) -> u64 fails { Error } {
+    if shape.len() != kinds.len() {
+        fail Error.Length { name: "kinds", expected: shape.len(), found: kinds.len() }
+    }
+    let total = 1u64
+    for i in 0u64..shape.len() {
+        let n = shape[i]
+        if n == 0u64 || n > 0xffffffffu64 {
+            fail Error.InvalidInput { name: "shape", reason: "each length must be from 1 to 2^32 - 1" }
+        }
+        match kinds[i] {
+            .Real { kind } => { mx_check_real_length(n, kind)? }
+            _ => {}
+        }
+        if total > std.u64.MAX / n { fail Error.Overflow { function: "shape" } }
+        total = total * n
+    }
+    total
+}
+
+priv fn mx_exact(name: str, expected: u64, found: u64) -> () fails { Error } {
+    if expected != found { fail Error.Length { name: name.clone(), expected: expected, found: found } }
+}
+
+/// The work of one line of an axis, without the lines.
+priv fn mx_work_len(n: u64, kind: AxisKind) -> u64 {
+    match kind {
+        .None => 0u64
+        .Fourier { direction } => fft_scratch_len(n)
+        .Real { kind: k } => cos_real_scratch_len(n, k)
+    }
+}
+
+/// The length of the scratch slice that transform_axes needs: four lines and the work of one
+/// line, for the axis that needs the most. An axis with no transform needs nothing. A kinds list
+/// of the wrong length counts the axes that it has. The value saturates at the largest u64.
+/// Example: transform_axes_scratch_len([3, 4], [None, Fourier Forward]) is at least 16 (mixed_tests.blood).
+pub fn transform_axes_scratch_len(shape: [u64], kinds: [AxisKind]) -> u64 {
+    let best = 0u64
+    let count = if shape.len() < kinds.len() { shape.len() } else { kinds.len() }
+    for i in 0u64..count {
+        if kinds[i] != .None {
+            let n = shape[i]
+            let v = cos_sat_add(cos_sat_mul(n, 4u64), mx_work_len(n, kinds[i]))
+            if v > best { best = v }
+        }
+    }
+    best
+}
+
+/// The distance in items between two neighbours along axis.
+priv fn mx_stride(shape: [u64], axis: u64) -> u64 {
+    let p = 1u64
+    for i in (axis + 1u64)..shape.len() { p = p * shape[i] }
+    p
+}
+
+priv fn mx_weight(n: u64, j: u64, kind: RealKind, norm: Norm) -> f64 {
+    let endpoint = if kind == .Dct1 { j == 0u64 || j == n - 1u64 }
+        else if kind == .Dct3 { j == 0u64 }
+        else if kind == .Dst3 { j == n - 1u64 }
+        else { false }
+    if endpoint {
+        if norm == .Ortho { std.f64.sqrt(0.5) } else { 0.5 }
+    } else { 1.0 }
+}
+
+priv fn mx_scale(n: u64, k: u64, kind: RealKind, norm: Norm) -> f64 {
+    let length = mx_real(2u64 * cos_denominator(n, kind))
+    if norm == .Backward { 1.0 }
+    else if norm == .Forward { 1.0 / length }
+    else {
+        let endpoint = if kind == .Dct1 { k == 0u64 || k == n - 1u64 }
+            else if kind == .Dct2 { k == 0u64 }
+            else if kind == .Dst2 { k == n - 1u64 }
+            else { false }
+        let correction = if endpoint { std.f64.sqrt(2.0) } else { 1.0 }
+        1.0 / (std.f64.sqrt(length) * correction)
+    }
+}
+
+priv fn mx_turn(angle: f64) -> Complex {
+    let pair = sincos(angle)
+    Complex.new(pair.1, -pair.0)
+}
+
+/// The work of a real transform of one part (0 real, 1 imaginary) of line into result.
+priv fn mx_real_with(n: u64, kind: RealKind, norm: Norm, line: [Complex], part: u64, mut result: [Complex], work_len: u64) -> () fails { Error } {
+    let length = 2u64 * cos_denominator(n, kind)
+    if work_len < length { fail Error.Length { name: "scratch", expected: cos_real_scratch_len(n, kind), found: 0u64 } }
+    if work_len - length < length { fail Error.Length { name: "scratch", expected: cos_real_scratch_len(n, kind), found: 0u64 } }
+    let input = Vec.filled<Complex>(length, Complex.zero())
+    let spectrum = Vec.filled<Complex>(length, Complex.zero())
+    let work = Vec.filled<Complex>(work_len - length - length, Complex.zero())
+    let half = 0.5
+    let a = 0.0
+    let b = 0.0
+    let offset = 0u64
+    if kind == .Dct2 { a = half }
+    else if kind == .Dct3 { b = half }
+    else if kind == .Dct4 || kind == .Dst4 { a = half; b = half }
+    else if kind == .Dst1 { a = 1.0; offset = 1u64 }
+    else if kind == .Dst2 { a = half; offset = 1u64 }
+    else if kind == .Dst3 { a = 1.0; b = half }
+    let sine = kind == .Dst1 || kind == .Dst2 || kind == .Dst3 || kind == .Dst4
+    let angle = 3.141592653589793 / mx_real(cos_denominator(n, kind))
+    for j in 0u64..n {
+        let item = line[j]
+        let c = (if part == 0u64 { item.re } else { item.im }) * mx_weight(n, j, kind, norm)
+        input[j] = Complex.mul(Complex.new(c, 0.0), mx_turn(angle * mx_real(j) * b))
+    }
+    fft(input, .Forward, .Backward, mut spectrum, mut work)?
+    for k in 0u64..n {
+        let q = k + offset
+        let sp = if q < spectrum.len() { spectrum[q] } else { Complex.zero() }
+        let v = Complex.mul(sp, mx_turn(angle * a * (mx_real(q) + b)))
+        let value = 2.0 * (if sine { -v.im } else { v.re }) * mx_scale(n, k, kind, norm)
+        if part == 0u64 { result[k].re = value } else { result[k].im = value }
+    }
+}
+
+priv fn mx_along(mut data: [Complex], shape: [u64], kinds: [AxisKind], norm: Norm, scratch_len: u64) -> () fails { Error } {
+    for axis in 0u64..shape.len() {
+        let n = shape[axis]
+        let kind = kinds[axis]
+        if kind == .None { continue }
+        let step = mx_stride(shape, axis)
+        let expected = transform_axes_scratch_len(shape, kinds)
+        if scratch_len < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
+        if scratch_len - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
+        if scratch_len - n - n < 2u64 * n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
+        let work_len = scratch_len - 4u64 * n
+        let line = Vec.filled<Complex>(n, Complex.zero())
+        let result = Vec.filled<Complex>(n, Complex.zero())
+        for start in 0u64..data.len() {
+            if (start / step) % n != 0u64 { continue }
+            for i in 0u64..n { line[i] = data[start + i * step] }
+            match kind {
+                .None => {}
+                .Fourier { direction } => {
+                    let work = Vec.filled<Complex>(work_len, Complex.zero())
+                    fft(line, direction, norm, mut result, mut work)?
+                }
+                .Real { kind: k } => {
+                    mx_real_with(n, k, norm, line, 0u64, mut result, work_len)?
+                    mx_real_with(n, k, norm, line, 1u64, mut result, work_len)?
+                }
+            }
+            for i in 0u64..n { data[start + i * step] = result[i] }
+        }
+    }
+}
+
+/// Applies a different transform on each axis of an array (see transform_axes_scratch_len).
+/// A Fourier axis uses fft with norm, a real axis transforms the real and the imaginary part
+/// one by one, None leaves the axis as it is; the axes go in index order. Fails with InvalidInput
+/// naming shape, kinds or x, Length naming kinds, shape, x, out or scratch, and Overflow for too
+/// many items. Each error from the layout rules leaves out unchanged.
+/// Example: [1, 2, 3, 4] of shape [2, 2] with Fourier and Dct2 gives 20 first (mixed_tests.blood).
+pub fn transform_axes(x: [Complex], shape: [u64], kinds: [AxisKind], norm: Norm,
+    mut out: [Complex], mut scratch: [Complex]) -> () fails { Error } {
+    let total = mx_check_layout(shape, kinds)?
+    mx_exact("x", total, x.len())?
+    mx_exact("out", total, out.len())?
+    let expected = transform_axes_scratch_len(shape, kinds)
+    if scratch.len() < expected {
+        fail Error.Length { name: "scratch", expected: expected, found: scratch.len() }
+    }
+    for v in x {
+        if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    for i in 0u64..total { out[i] = x[i] }
+    mx_along(mut out, shape, kinds, norm, scratch.len())?
+}
+
+// f32 forms: the same steps in f32.
+
+priv fn mx_weight_f32(n: u64, j: u64, kind: RealKind, norm: Norm) -> f32 {
+    let endpoint = if kind == .Dct1 { j == 0u64 || j == n - 1u64 }
+        else if kind == .Dct3 { j == 0u64 }
+        else if kind == .Dst3 { j == n - 1u64 }
+        else { false }
+    if endpoint {
+        if norm == .Ortho { std.f32.sqrt(0.5f32) } else { 0.5f32 }
+    } else { 1.0 }
+}
+
+priv fn mx_scale_f32(n: u64, k: u64, kind: RealKind, norm: Norm) -> f32 {
+    let length = mx_real_f32(2u64 * cos_denominator(n, kind))
+    if norm == .Backward { 1.0 }
+    else if norm == .Forward { 1.0 / length }
+    else {
+        let endpoint = if kind == .Dct1 { k == 0u64 || k == n - 1u64 }
+            else if kind == .Dct2 { k == 0u64 }
+            else if kind == .Dst2 { k == n - 1u64 }
+            else { false }
+        let correction = if endpoint { std.f32.sqrt(2.0f32) } else { 1.0 }
+        1.0 / (std.f32.sqrt(length) * correction)
+    }
+}
+
+priv fn mx_turn_f32(angle: f32) -> Complex_f32 {
+    let pair = sincosf(angle)
+    Complex_f32.new(pair.1, -pair.0)
+}
+
+/// The work of a real transform of one part (0 real, 1 imaginary) of line into result.
+priv fn mx_real_with_f32(n: u64, kind: RealKind, norm: Norm, line: [Complex_f32], part: u64, mut result: [Complex_f32], work_len: u64) -> () fails { Error } {
+    let length = 2u64 * cos_denominator(n, kind)
+    if work_len < length { fail Error.Length { name: "scratch", expected: cos_real_scratch_len(n, kind), found: 0u64 } }
+    if work_len - length < length { fail Error.Length { name: "scratch", expected: cos_real_scratch_len(n, kind), found: 0u64 } }
+    let input = Vec.filled<Complex_f32>(length, Complex_f32.zero())
+    let spectrum = Vec.filled<Complex_f32>(length, Complex_f32.zero())
+    let work = Vec.filled<Complex_f32>(work_len - length - length, Complex_f32.zero())
+    let half = 0.5f32
+    let a = 0.0
+    let b = 0.0
+    let offset = 0u64
+    if kind == .Dct2 { a = half }
+    else if kind == .Dct3 { b = half }
+    else if kind == .Dct4 || kind == .Dst4 { a = half; b = half }
+    else if kind == .Dst1 { a = 1.0; offset = 1u64 }
+    else if kind == .Dst2 { a = half; offset = 1u64 }
+    else if kind == .Dst3 { a = 1.0; b = half }
+    let sine = kind == .Dst1 || kind == .Dst2 || kind == .Dst3 || kind == .Dst4
+    let angle = 3.1415927f32 / mx_real_f32(cos_denominator(n, kind))
+    for j in 0u64..n {
+        let item = line[j]
+        let c = (if part == 0u64 { item.re } else { item.im }) * mx_weight_f32(n, j, kind, norm)
+        input[j] = Complex_f32.mul(Complex_f32.new(c, 0.0), mx_turn_f32(angle * mx_real_f32(j) * b))
+    }
+    fft_f32(input, .Forward, .Backward, mut spectrum, mut work)?
+    for k in 0u64..n {
+        let q = k + offset
+        let sp = if q < spectrum.len() { spectrum[q] } else { Complex_f32.zero() }
+        let v = Complex_f32.mul(sp, mx_turn_f32(angle * a * (mx_real_f32(q) + b)))
+        let value = 2.0f32 * (if sine { -v.im } else { v.re }) * mx_scale_f32(n, k, kind, norm)
+        if part == 0u64 { result[k].re = value } else { result[k].im = value }
+    }
+}
+
+priv fn mx_along_f32(mut data: [Complex_f32], shape: [u64], kinds: [AxisKind], norm: Norm, scratch_len: u64) -> () fails { Error } {
+    for axis in 0u64..shape.len() {
+        let n = shape[axis]
+        let kind = kinds[axis]
+        if kind == .None { continue }
+        let step = mx_stride(shape, axis)
+        let expected = transform_axes_scratch_len(shape, kinds)
+        if scratch_len < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
+        if scratch_len - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
+        if scratch_len - n - n < 2u64 * n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
+        let work_len = scratch_len - 4u64 * n
+        let line = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+        let result = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+        for start in 0u64..data.len() {
+            if (start / step) % n != 0u64 { continue }
+            for i in 0u64..n { line[i] = data[start + i * step] }
+            match kind {
+                .None => {}
+                .Fourier { direction } => {
+                    let work = Vec.filled<Complex_f32>(work_len, Complex_f32.zero())
+                    fft_f32(line, direction, norm, mut result, mut work)?
+                }
+                .Real { kind: k } => {
+                    mx_real_with_f32(n, k, norm, line, 0u64, mut result, work_len)?
+                    mx_real_with_f32(n, k, norm, line, 1u64, mut result, work_len)?
+                }
+            }
+            for i in 0u64..n { data[start + i * step] = result[i] }
+        }
+    }
+}
+
+/// Applies a different transform on each axis of an array (see transform_axes_scratch_len).
+/// A Fourier axis uses fft with norm, a real axis transforms the real and the imaginary part
+/// one by one, None leaves the axis as it is; the axes go in index order. Fails with InvalidInput
+/// naming shape, kinds or x, Length naming kinds, shape, x, out or scratch, and Overflow for too
+/// many items. Each error from the layout rules leaves out unchanged.
+/// Example: [1, 2, 3, 4] of shape [2, 2] with Fourier and Dct2 gives 20 first (mixed_tests.blood).
+pub fn transform_axes_f32(x: [Complex_f32], shape: [u64], kinds: [AxisKind], norm: Norm,
+    mut out: [Complex_f32], mut scratch: [Complex_f32]) -> () fails { Error } {
+    let total = mx_check_layout(shape, kinds)?
+    mx_exact("x", total, x.len())?
+    mx_exact("out", total, out.len())?
+    let expected = transform_axes_scratch_len(shape, kinds)
+    if scratch.len() < expected {
+        fail Error.Length { name: "scratch", expected: expected, found: scratch.len() }
+    }
+    for v in x {
+        if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    for i in 0u64..total { out[i] = x[i] }
+    mx_along_f32(mut out, shape, kinds, norm, scratch.len())?
+}

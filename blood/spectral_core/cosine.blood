@@ -1,0 +1,36 @@
+namespace ricemath_spectral_core
+
+// src/cosine.rs: only the type RealKind and the private steps that src/mixed.rs needs are ported
+// here. The public functions of src/cosine.rs are not ported yet.
+// Not ported: real_scratch_len, real_transform, inverse_real_transform, real_transform_u: a later task of the chain.
+
+/// The cosine or sine transform of one axis.
+@derive(Copy, Eq, Show)
+pub enum RealKind { Dct1, Dct2, Dct3, Dct4, Dst1, Dst2, Dst3, Dst4, Dct5, Dct6, Dct7, Dct8, Dst5, Dst6, Dst7, Dst8 }
+
+/// True for types V to VIII, which use the defining sum and no scratch.
+priv fn cos_extended(kind: RealKind) -> bool {
+    kind == .Dct5 || kind == .Dct6 || kind == .Dct7 || kind == .Dct8
+        || kind == .Dst5 || kind == .Dst6 || kind == .Dst7 || kind == .Dst8
+}
+
+priv fn cos_denominator(n: u64, kind: RealKind) -> u64 {
+    if kind == .Dct1 { if n == 0u64 { 0u64 } else { n - 1u64 } }
+    else if kind == .Dst1 { if n == std.u64.MAX { n } else { n + 1u64 } }
+    else { n }
+}
+
+priv fn cos_sat_mul(a: u64, b: u64) -> u64 {
+    if a != 0u64 && b > std.u64.MAX / a { std.u64.MAX } else { a * b }
+}
+
+priv fn cos_sat_add(a: u64, b: u64) -> u64 {
+    if a > std.u64.MAX - b { std.u64.MAX } else { a + b }
+}
+
+/// Complex items of scratch needed by a real transform of n samples (private here).
+priv fn cos_real_scratch_len(n: u64, kind: RealKind) -> u64 {
+    if cos_extended(kind) { return 0u64 }
+    let length = cos_sat_mul(cos_denominator(n, kind), 2u64)
+    cos_sat_add(cos_sat_mul(length, 2u64), fft_scratch_len(length))
+}
