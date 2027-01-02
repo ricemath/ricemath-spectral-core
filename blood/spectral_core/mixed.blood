@@ -2,9 +2,8 @@ namespace ricemath_spectral_core
 
 // src/mixed.rs: the first two public functions in declaration order are ported:
 // transform_axes_scratch_len and transform_axes (f64 form and _f32 form). AxisKind is a type, not a
-// function. The later functions (transform_axes_u, fft_batch_scratch_len, fft_batch, fft_batch_u)
-// belong to a later task.
-// Not ported: transform_axes_u, fft_batch_scratch_len, fft_batch, fft_batch_u: a later task of the chain.
+// function. The third and fourth functions (transform_axes_u, fft_batch_scratch_len) follow.
+// Not ported: fft_batch, fft_batch_u: a later task of the chain.
 
 /// The transform along one axis.
 @derive(Copy, Eq, Show)
@@ -332,4 +331,364 @@ pub fn transform_axes_f32(x: [Complex_f32], shape: [u64], kinds: [AxisKind], nor
     }
     for i in 0u64..total { out[i] = x[i] }
     mx_along_f32(mut out, shape, kinds, norm, scratch.len())?
+}
+
+// transform_axes_u: variance of the transform (f64 form).
+priv fn mx_unit(index: u64, n: u64, direction: Direction) -> Complex {
+    let turns = if index > n / 2u64 {
+        -((n - index).to_f64() / n.to_f64())
+    } else { index.to_f64() / n.to_f64() }
+    let pair = sincos(6.283185307179586 * turns)
+    Complex.new(pair.1, if direction == .Forward { -pair.0 } else { pair.0 })
+}
+
+priv fn mx_factor(n: u64, direction: Direction, norm: Norm) -> f64 {
+    if (norm == .Backward && direction == .Inverse) || (norm == .Forward && direction == .Forward) {
+        1.0 / n.to_f64()
+    } else if norm == .Ortho { 1.0 / std.f64.sqrt(n.to_f64()) } else { 1.0 }
+}
+
+/// The column j of the kernel of a real transform of n samples: the output of a unit input at j.
+priv fn mx_kernel(n: u64, kind: RealKind, norm: Norm, column: u64, work_len: u64) -> Vec<f64> fails { Error } {
+    let length = 2u64 * cos_denominator(n, kind)
+    if work_len < length { fail Error.Length { name: "scratch", expected: cos_real_scratch_len(n, kind), found: 0u64 } }
+    if work_len - length < length { fail Error.Length { name: "scratch", expected: cos_real_scratch_len(n, kind), found: 0u64 } }
+    let input = Vec.filled<Complex>(length, Complex.zero())
+    let spectrum = Vec.filled<Complex>(length, Complex.zero())
+    let work = Vec.filled<Complex>(work_len - length - length, Complex.zero())
+    let half = 0.5
+    let a: f64 = 0.0
+    let b: f64 = 0.0
+    let offset = 0u64
+    if kind == .Dct2 { a = half }
+    else if kind == .Dct3 { b = half }
+    else if kind == .Dct4 || kind == .Dst4 { a = half; b = half }
+    else if kind == .Dst1 { a = 1.0; offset = 1u64 }
+    else if kind == .Dst2 { a = half; offset = 1u64 }
+    else if kind == .Dst3 { a = 1.0; b = half }
+    let sine = kind == .Dst1 || kind == .Dst2 || kind == .Dst3 || kind == .Dst4
+    let angle = 3.141592653589793 / mx_real(cos_denominator(n, kind))
+    for j in 0u64..n {
+        let c = (if j == column { 1.0 } else { 0.0 }) * mx_weight(n, j, kind, norm)
+        input[j] = Complex.mul(Complex.new(c, 0.0), mx_turn(angle * mx_real(j) * b))
+    }
+    fft(input, .Forward, .Backward, mut spectrum, mut work)?
+    let result = Vec.filled<f64>(n, 0.0)
+    for k in 0u64..n {
+        let q = k + offset
+        let sp = if q < spectrum.len() { spectrum[q] } else { Complex.zero() }
+        let v = Complex.mul(sp, mx_turn(angle * a * (mx_real(q) + b)))
+        result[k] = 2.0 * (if sine { -v.im } else { v.re }) * mx_scale(n, k, kind, norm)
+    }
+    result
+}
+
+/// Adds the square of the Fourier kernel column j times s and d to the outputs.
+priv fn mx_fourier_square(j: u64, n: u64, direction: Direction, norm: Norm, s: f64, d: Complex, mut s_out: [Complex], mut d_out: [Complex]) {
+    let f = mx_factor(n, direction, norm)
+    let f2 = f * f
+    for k in 0u64..n {
+        let m = (j * k) % n
+        let w = mx_unit((m + m) % n, n, direction)
+        s_out[k].re = s_out[k].re + f2 * s
+        d_out[k] = Complex.add(d_out[k], Complex.mul(Complex.mul(w, d), Complex.new(f2, 0.0)))
+    }
+}
+
+/// Sends S and D through the squares of the kernel of each axis.
+priv fn mx_squares_along(mut data: [ComplexVariance], shape: [u64], kinds: [AxisKind], norm: Norm, scratch_len: u64) -> () fails { Error } {
+    for axis in 0u64..shape.len() {
+        let n = shape[axis]
+        let kind = kinds[axis]
+        if kind == .None { continue }
+        let step = mx_stride(shape, axis)
+        let expected = transform_axes_scratch_len(shape, kinds)
+        if scratch_len < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
+        if scratch_len - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
+        if scratch_len - n - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
+        if scratch_len - n - n - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
+        let work_len = scratch_len - 4u64 * n
+        let s_in = Vec.filled<Complex>(n, Complex.zero())
+        let d_in = Vec.filled<Complex>(n, Complex.zero())
+        let s_out = Vec.filled<Complex>(n, Complex.zero())
+        let d_out = Vec.filled<Complex>(n, Complex.zero())
+        for start in 0u64..data.len() {
+            if (start / step) % n != 0u64 { continue }
+            for i in 0u64..n {
+                let v = data[start + i * step]
+                s_in[i] = Complex.new(v.re, 0.0)
+                d_in[i] = Complex.new(v.im, v.covariance)
+            }
+            for i in 0u64..n {
+                s_out[i] = Complex.zero()
+                d_out[i] = Complex.zero()
+            }
+            for j in 0u64..n {
+                let s = s_in[j].re
+                let d = d_in[j]
+                match kind {
+                    .None => {}
+                    .Fourier { direction } => {
+                        mx_fourier_square(j, n, direction, norm, s, d, mut s_out, mut d_out)
+                    }
+                    .Real { kind: k } => {
+                        let column = mx_kernel(n, k, norm, j, work_len)?
+                        for i in 0u64..n {
+                            let square = column[i] * column[i]
+                            s_out[i].re = s_out[i].re + square * s
+                            d_out[i] = Complex.add(d_out[i], Complex.new(square * d.re, square * d.im))
+                        }
+                    }
+                }
+            }
+            for i in 0u64..n {
+                data[start + i * step] = ComplexVariance { re: s_out[i].re, im: d_out[i].re, covariance: d_out[i].im }
+            }
+        }
+    }
+}
+
+/// Does the work of transform_axes and also gives the variance of each result. std_dev has one
+/// item for each sample, or one item for all. Fails with the errors of transform_axes, and with
+/// Length or InvalidInput naming std_dev, Length naming variance, and Overflow for a NaN result.
+/// Example: see mixed_tests.blood.
+pub fn transform_axes_u(x: [Complex], std_dev: [Complex], shape: [u64], kinds: [AxisKind], norm: Norm,
+    mut out: [Complex], mut variance: [ComplexVariance], mut scratch: [Complex]) -> () fails { Error } {
+    let total = mx_check_layout(shape, kinds)?
+    mx_exact("x", total, x.len())?
+    mx_exact("out", total, out.len())?
+    if std_dev.len() != total && std_dev.len() != 1u64 {
+        fail Error.Length { name: "std_dev", expected: total, found: std_dev.len() }
+    }
+    for s in std_dev {
+        if !std.f64.is_finite(s.re) || !std.f64.is_finite(s.im) || s.re < 0.0 || s.im < 0.0 {
+            fail Error.InvalidInput { name: "std_dev", reason: "must be finite and not negative" }
+        }
+    }
+    mx_exact("variance", total, variance.len())?
+    let expected = transform_axes_scratch_len(shape, kinds)
+    if scratch.len() < expected {
+        fail Error.Length { name: "scratch", expected: expected, found: scratch.len() }
+    }
+    for v in x {
+        if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    // The three fields hold S, Re D and Im D until the end.
+    for j in 0u64..total {
+        let s = if j < std_dev.len() { std_dev[j] } else { std_dev[0u64] }
+        let p = s.re * s.re
+        let q = s.im * s.im
+        variance[j] = ComplexVariance { re: p + q, im: p - q, covariance: 0.0 }
+    }
+    mx_squares_along(mut variance, shape, kinds, norm, scratch.len())?
+    let half = 0.5
+    for j in 0u64..total {
+        let v = variance[j]
+        let re = v.re + v.im
+        let im = v.re - v.im
+        variance[j] = ComplexVariance {
+            re: if re > 0.0 { re * half } else { 0.0 },
+            im: if im > 0.0 { im * half } else { 0.0 },
+            covariance: v.covariance * half
+        }
+    }
+    transform_axes(x, shape, kinds, norm, mut out, mut scratch)?
+    for v in variance {
+        if v.re != v.re || v.im != v.im || v.covariance != v.covariance {
+            fail Error.Overflow { function: "transform_axes_u" }
+        }
+    }
+    for v in out {
+        if v.re != v.re || v.im != v.im { fail Error.Overflow { function: "transform_axes_u" } }
+    }
+}
+
+// transform_axes_u_f32: the same steps in f32.
+priv fn mx_unit_f32(index: u64, n: u64, direction: Direction) -> Complex_f32 {
+    let turns = if index > n / 2u64 {
+        -((n - index).to_f32() / n.to_f32())
+    } else { index.to_f32() / n.to_f32() }
+    let pair = sincosf(6.2831855f32 * turns)
+    Complex_f32.new(pair.1, if direction == .Forward { -pair.0 } else { pair.0 })
+}
+
+priv fn mx_factor_f32(n: u64, direction: Direction, norm: Norm) -> f32 {
+    if (norm == .Backward && direction == .Inverse) || (norm == .Forward && direction == .Forward) {
+        1.0f32 / n.to_f32()
+    } else if norm == .Ortho { 1.0f32 / std.f32.sqrt(n.to_f32()) } else { 1.0f32 }
+}
+
+/// The column j of the kernel of a real transform of n samples: the output of a unit input at j.
+priv fn mx_kernel_f32(n: u64, kind: RealKind, norm: Norm, column: u64, work_len: u64) -> Vec<f32> fails { Error } {
+    let length = 2u64 * cos_denominator(n, kind)
+    if work_len < length { fail Error.Length { name: "scratch", expected: cos_real_scratch_len(n, kind), found: 0u64 } }
+    if work_len - length < length { fail Error.Length { name: "scratch", expected: cos_real_scratch_len(n, kind), found: 0u64 } }
+    let input = Vec.filled<Complex_f32>(length, Complex_f32.zero())
+    let spectrum = Vec.filled<Complex_f32>(length, Complex_f32.zero())
+    let work = Vec.filled<Complex_f32>(work_len - length - length, Complex_f32.zero())
+    let half = 0.5f32
+    let a: f32 = 0.0f32
+    let b: f32 = 0.0f32
+    let offset = 0u64
+    if kind == .Dct2 { a = half }
+    else if kind == .Dct3 { b = half }
+    else if kind == .Dct4 || kind == .Dst4 { a = half; b = half }
+    else if kind == .Dst1 { a = 1.0f32; offset = 1u64 }
+    else if kind == .Dst2 { a = half; offset = 1u64 }
+    else if kind == .Dst3 { a = 1.0f32; b = half }
+    let sine = kind == .Dst1 || kind == .Dst2 || kind == .Dst3 || kind == .Dst4
+    let angle = 3.1415927f32 / mx_real_f32(cos_denominator(n, kind))
+    for j in 0u64..n {
+        let c = (if j == column { 1.0f32 } else { 0.0f32 }) * mx_weight_f32(n, j, kind, norm)
+        input[j] = Complex_f32.mul(Complex_f32.new(c, 0.0f32), mx_turn_f32(angle * mx_real_f32(j) * b))
+    }
+    fft_f32(input, .Forward, .Backward, mut spectrum, mut work)?
+    let result = Vec.filled<f32>(n, 0.0f32)
+    for k in 0u64..n {
+        let q = k + offset
+        let sp = if q < spectrum.len() { spectrum[q] } else { Complex_f32.zero() }
+        let v = Complex_f32.mul(sp, mx_turn_f32(angle * a * (mx_real_f32(q) + b)))
+        result[k] = 2.0f32 * (if sine { -v.im } else { v.re }) * mx_scale_f32(n, k, kind, norm)
+    }
+    result
+}
+
+/// Adds the square of the Fourier kernel column j times s and d to the outputs.
+priv fn mx_fourier_square_f32(j: u64, n: u64, direction: Direction, norm: Norm, s: f32, d: Complex_f32, mut s_out: [Complex_f32], mut d_out: [Complex_f32]) {
+    let f = mx_factor_f32(n, direction, norm)
+    let f2 = f * f
+    for k in 0u64..n {
+        let m = (j * k) % n
+        let w = mx_unit_f32((m + m) % n, n, direction)
+        s_out[k].re = s_out[k].re + f2 * s
+        d_out[k] = Complex_f32.add(d_out[k], Complex_f32.mul(Complex_f32.mul(w, d), Complex_f32.new(f2, 0.0f32)))
+    }
+}
+
+/// Sends S and D through the squares of the kernel of each axis.
+priv fn mx_squares_along_f32(mut data: [ComplexVariance_f32], shape: [u64], kinds: [AxisKind], norm: Norm, scratch_len: u64) -> () fails { Error } {
+    for axis in 0u64..shape.len() {
+        let n = shape[axis]
+        let kind = kinds[axis]
+        if kind == .None { continue }
+        let step = mx_stride(shape, axis)
+        let expected = transform_axes_scratch_len(shape, kinds)
+        if scratch_len < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
+        if scratch_len - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
+        if scratch_len - n - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
+        if scratch_len - n - n - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
+        let work_len = scratch_len - 4u64 * n
+        let s_in = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+        let d_in = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+        let s_out = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+        let d_out = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+        for start in 0u64..data.len() {
+            if (start / step) % n != 0u64 { continue }
+            for i in 0u64..n {
+                let v = data[start + i * step]
+                s_in[i] = Complex_f32.new(v.re, 0.0f32)
+                d_in[i] = Complex_f32.new(v.im, v.covariance)
+            }
+            for i in 0u64..n {
+                s_out[i] = Complex_f32.zero()
+                d_out[i] = Complex_f32.zero()
+            }
+            for j in 0u64..n {
+                let s = s_in[j].re
+                let d = d_in[j]
+                match kind {
+                    .None => {}
+                    .Fourier { direction } => {
+                        mx_fourier_square_f32(j, n, direction, norm, s, d, mut s_out, mut d_out)
+                    }
+                    .Real { kind: k } => {
+                        let column = mx_kernel_f32(n, k, norm, j, work_len)?
+                        for i in 0u64..n {
+                            let square = column[i] * column[i]
+                            s_out[i].re = s_out[i].re + square * s
+                            d_out[i] = Complex_f32.add(d_out[i], Complex_f32.new(square * d.re, square * d.im))
+                        }
+                    }
+                }
+            }
+            for i in 0u64..n {
+                data[start + i * step] = ComplexVariance_f32 { re: s_out[i].re, im: d_out[i].re, covariance: d_out[i].im }
+            }
+        }
+    }
+}
+
+/// Does the work of transform_axes_f32 and also gives the variance of each result. std_dev has one
+/// item for each sample, or one item for all. Fails with the errors of transform_axes_f32, and with
+/// Length or InvalidInput naming std_dev, Length naming variance, and Overflow for a NaN result.
+/// Example: see mixed_tests.blood.
+pub fn transform_axes_u_f32(x: [Complex_f32], std_dev: [Complex_f32], shape: [u64], kinds: [AxisKind], norm: Norm,
+    mut out: [Complex_f32], mut variance: [ComplexVariance_f32], mut scratch: [Complex_f32]) -> () fails { Error } {
+    let total = mx_check_layout(shape, kinds)?
+    mx_exact("x", total, x.len())?
+    mx_exact("out", total, out.len())?
+    if std_dev.len() != total && std_dev.len() != 1u64 {
+        fail Error.Length { name: "std_dev", expected: total, found: std_dev.len() }
+    }
+    for s in std_dev {
+        if !std.f32.is_finite(s.re) || !std.f32.is_finite(s.im) || s.re < 0.0f32 || s.im < 0.0f32 {
+            fail Error.InvalidInput { name: "std_dev", reason: "must be finite and not negative" }
+        }
+    }
+    mx_exact("variance", total, variance.len())?
+    let expected = transform_axes_scratch_len(shape, kinds)
+    if scratch.len() < expected {
+        fail Error.Length { name: "scratch", expected: expected, found: scratch.len() }
+    }
+    for v in x {
+        if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    // The three fields hold S, Re D and Im D until the end.
+    for j in 0u64..total {
+        let s = if j < std_dev.len() { std_dev[j] } else { std_dev[0u64] }
+        let p = s.re * s.re
+        let q = s.im * s.im
+        variance[j] = ComplexVariance_f32 { re: p + q, im: p - q, covariance: 0.0f32 }
+    }
+    mx_squares_along_f32(mut variance, shape, kinds, norm, scratch.len())?
+    let half = 0.5f32
+    for j in 0u64..total {
+        let v = variance[j]
+        let re = v.re + v.im
+        let im = v.re - v.im
+        variance[j] = ComplexVariance_f32 {
+            re: if re > 0.0f32 { re * half } else { 0.0f32 },
+            im: if im > 0.0f32 { im * half } else { 0.0f32 },
+            covariance: v.covariance * half
+        }
+    }
+    transform_axes_f32(x, shape, kinds, norm, mut out, mut scratch)?
+    for v in variance {
+        if v.re != v.re || v.im != v.im || v.covariance != v.covariance {
+            fail Error.Overflow { function: "transform_axes_u" }
+        }
+    }
+    for v in out {
+        if v.re != v.re || v.im != v.im { fail Error.Overflow { function: "transform_axes_u" } }
+    }
+}
+
+/// The length of the scratch slice that fft_batch and fft_batch_u need: the scratch of the longest
+/// row. It saturates at the largest u64; a falling list counts the rows that it has.
+/// Example: fft_batch_scratch_len([0, 2, 7]) is fft_scratch_len(5) (mixed_tests.blood).
+pub fn fft_batch_scratch_len(offsets: [u64]) -> u64 {
+    let best = 0u64
+    if offsets.len() < 2u64 { return best }
+    for i in 0u64..(offsets.len() - 1u64) {
+        let a = offsets[i]
+        let b = offsets[i + 1u64]
+        let n = if b > a { b - a } else { 0u64 }
+        let v = if n == 0u64 { 0u64 } else { fft_scratch_len(n) }
+        if v > best { best = v }
+    }
+    best
 }
