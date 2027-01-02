@@ -273,6 +273,30 @@ priv fn transform_at(src: [Complex], soff: u64, n: u64, direction: Direction, mu
     }
 }
 
+priv fn fft_in_buf(mut buf: [Complex], xoff: u64, n: u64, direction: Direction, norm: Norm, ooff: u64,
+    sbase: u64) -> () fails { Error } {
+    if is_smooth(n) {
+        fill_roots_at(mut buf, sbase, n, direction)
+        smooth_level_in_buf(mut buf, xoff, 1u64, n, ooff, sbase, 1u64)
+    } else {
+        let m = bluestein_len(n)
+        for j in 0u64..n { buf[sbase + j] = Complex.mul(buf[xoff + j], chirp(j, n, direction)) }
+        bluestein_convolve(mut buf, n, direction, sbase)
+        let scale = Complex.new(1.0 / real(m), 0.0)
+        for k in 0u64..n {
+            buf[ooff + k] = Complex.mul(Complex.mul(buf[sbase + k], scale), chirp(k, n, direction))
+        }
+    }
+    let c = Complex.new(factor(n, direction, norm), 0.0)
+    for k in 0u64..n { buf[ooff + k] = Complex.mul(buf[ooff + k], c) }
+    for k in 0u64..n {
+        let v = buf[ooff + k]
+        if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+        }
+    }
+}
+
 priv fn fft_slice(x: [Complex], xoff: u64, n: u64, direction: Direction, norm: Norm, mut out: [Complex], ooff: u64,
     mut scratch: [Complex], sbase: u64) -> () fails { Error } {
     transform_at(x, xoff, n, direction, mut out, ooff, mut scratch, sbase)
@@ -490,6 +514,30 @@ priv fn transform_at_f32(src: [Complex_f32], soff: u64, n: u64, direction: Direc
         smooth_level_at_f32(src, soff, 1u64, n, mut out, ooff, scratch, sbase, 1u64)
     } else {
         bluestein_at_f32(src, soff, n, direction, mut out, ooff, mut scratch, sbase)
+    }
+}
+
+priv fn fft_in_buf_f32(mut buf: [Complex_f32], xoff: u64, n: u64, direction: Direction, norm: Norm, ooff: u64,
+    sbase: u64) -> () fails { Error } {
+    if is_smooth(n) {
+        fill_roots_at_f32(mut buf, sbase, n, direction)
+        smooth_level_in_buf_f32(mut buf, xoff, 1u64, n, ooff, sbase, 1u64)
+    } else {
+        let m = bluestein_len(n)
+        for j in 0u64..n { buf[sbase + j] = Complex_f32.mul(buf[xoff + j], chirp_f32(j, n, direction)) }
+        bluestein_convolve_f32(mut buf, n, direction, sbase)
+        let scale = Complex_f32.new(1.0 / real_f32(m), 0.0)
+        for k in 0u64..n {
+            buf[ooff + k] = Complex_f32.mul(Complex_f32.mul(buf[sbase + k], scale), chirp_f32(k, n, direction))
+        }
+    }
+    let c = Complex_f32.new(factor_f32(n, direction, norm), 0.0)
+    for k in 0u64..n { buf[ooff + k] = Complex_f32.mul(buf[ooff + k], c) }
+    for k in 0u64..n {
+        let v = buf[ooff + k]
+        if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+        }
     }
 }
 
