@@ -1,7 +1,8 @@
 namespace check
 
 priv fn fourier_known(name: str) -> bool {
-    name == "fft" || name == "fft_f32" || name == "fft_scratch_len"
+    name == "fft" || name == "fft_f32" || name == "fft_scratch_len" || name == "next_fast_len"
+        || name == "fft_u" || name == "fft_u_f32"
 }
 
 priv fn fourier_size(s: str) -> u64 fails { std.Malformed } {
@@ -53,10 +54,71 @@ priv fn fourier_eval32(a: Vec<str>) -> str fails { std.Malformed } {
     std.text.join(parts, ",")
 }
 
+priv fn fourier_u(a: Vec<str>) -> str fails { std.Malformed } {
+    want(a, 7u64)?
+    let x = dft_list64(a[0])?
+    let sd = dft_list64(a[1])?
+    let direction = dft_direction(a[2])?
+    let norm = dft_norm(a[3])?
+    let out = Vec.filled<ricemath_spectral_core.Complex>(fourier_size(a[4])?, ricemath_spectral_core.Complex.zero())
+    let variance = Vec.filled<ricemath_spectral_core.ComplexVariance>(fourier_size(a[5])?, ricemath_spectral_core.ComplexVariance.zero())
+    let scratch = Vec.filled<ricemath_spectral_core.Complex>(fourier_size(a[6])?, ricemath_spectral_core.Complex.zero())
+    let error = try {
+        ricemath_spectral_core.fft_u(x, sd, direction, norm, mut out, mut variance, mut scratch)?
+        ""
+    } catch {
+        ricemath_spectral_core.Error.InvalidInput { name, reason } => "error:${name}: ${reason}"
+        ricemath_spectral_core.Error.Length { name, expected, found } => "error:${name}: length ${found}, expected ${expected}"
+        ricemath_spectral_core.Error.Overflow { function } => "error:${function}: the value does not fit"
+    }
+    if error != "" { return error }
+    let parts = Vec.new<str>()
+    for z in out { parts.push(text_c64(z)) }
+    let vs = Vec.new<str>()
+    for z in variance { vs.push("${text_f64(z.re)},${text_f64(z.im)},${text_f64(z.covariance)}") }
+    "${std.text.join(parts, ",")};${std.text.join(vs, ",")}"
+}
+
+priv fn fourier_u_f32(a: Vec<str>) -> str fails { std.Malformed } {
+    want(a, 7u64)?
+    let x = dft_list32(a[0])?
+    let sd = dft_list32(a[1])?
+    let direction = dft_direction(a[2])?
+    let norm = dft_norm(a[3])?
+    let out = Vec.filled<ricemath_spectral_core.Complex_f32>(fourier_size(a[4])?, ricemath_spectral_core.Complex_f32.zero())
+    let variance = Vec.filled<ricemath_spectral_core.ComplexVariance_f32>(fourier_size(a[5])?, ricemath_spectral_core.ComplexVariance_f32.zero())
+    let scratch = Vec.filled<ricemath_spectral_core.Complex_f32>(fourier_size(a[6])?, ricemath_spectral_core.Complex_f32.zero())
+    let error = try {
+        ricemath_spectral_core.fft_u_f32(x, sd, direction, norm, mut out, mut variance, mut scratch)?
+        ""
+    } catch {
+        ricemath_spectral_core.Error.InvalidInput { name, reason } => "error:${name}: ${reason}"
+        ricemath_spectral_core.Error.Length { name, expected, found } => "error:${name}: length ${found}, expected ${expected}"
+        ricemath_spectral_core.Error.Overflow { function } => "error:${function}: the value does not fit"
+    }
+    if error != "" { return error }
+    let parts = Vec.new<str>()
+    for z in out { parts.push(text_c32(z)) }
+    let vs = Vec.new<str>()
+    for z in variance { vs.push("${text_f32(z.re)},${text_f32(z.im)},${text_f32(z.covariance)}") }
+    "${std.text.join(parts, ",")};${std.text.join(vs, ",")}"
+}
+
 priv fn fourier_eval(name: str, a: Vec<str>) -> str fails { std.Malformed } {
     if name == "fft_scratch_len" {
         want(a, 1u64)?
         let n = try { std.num.parse_u64(a[0])? } catch { _ => fail std.Malformed { at: 0 } }
         "${ricemath_spectral_core.fft_scratch_len(n)}"
+    } else if name == "next_fast_len" {
+        want(a, 1u64)?
+        let n = try { std.num.parse_u64(a[0])? } catch { _ => fail std.Malformed { at: 0 } }
+        try {
+            "${ricemath_spectral_core.next_fast_len(n)?}"
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { name, reason } => "error:${name}: ${reason}"
+            ricemath_spectral_core.Error.Length { name, expected, found } => "error:${name}: length ${found}, expected ${expected}"
+            ricemath_spectral_core.Error.Overflow { function } => "error:${function}: the value does not fit"
+        }
+    } else if name == "fft_u" { fourier_u(a)? } else if name == "fft_u_f32" { fourier_u_f32(a)?
     } else if name == "fft_f32" { fourier_eval32(a)? } else { fourier_eval64(a)? }
 }
