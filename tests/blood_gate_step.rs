@@ -1,6 +1,7 @@
 //! The Blood gate step: its source rules and the scope entry. The crate file has no blood/ folder.
 use std::path::Path;
 
+#[cfg(test)]
 fn read(path: &str) -> Option<String> {
     if !Path::new("blood").is_dir() {
         println!("blood/ is absent: test ends early");
@@ -74,7 +75,10 @@ fn bench_suite_has_40_benchmarks_and_performance_page() {
         "Complex.add",
         "Error.message",
     ] {
-        assert!(perf.contains(omitted), "missing omission in PERFORMANCE.md: {omitted}");
+        assert!(
+            perf.contains(omitted),
+            "missing omission in PERFORMANCE.md: {omitted}"
+        );
     }
 }
 
