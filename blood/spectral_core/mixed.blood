@@ -353,14 +353,17 @@ priv fn mx_factor(n: u64, direction: Direction, norm: Norm) -> f64 {
     } else if norm == .Ortho { 1.0 / std.f64.sqrt(n.to_f64()) } else { 1.0 }
 }
 
-/// The column j of the kernel of a real transform of n samples: the output of a unit input at j.
-priv fn mx_kernel(n: u64, kind: RealKind, norm: Norm, column: u64, work_len: u64) -> Vec<f64> fails { Error } {
+/// Computes column `column` of the squared real kernel into `out_sq[out_off..out_off+n]`,
+/// using `scratch[work_off..]` as workspace.
+priv fn mx_kernel_sq_col(n: u64, kind: RealKind, norm: Norm, column: u64, mut scratch: [Complex], work_off: u64,
+    mut out_sq: [f64], out_off: u64) -> () fails { Error } {
     let length = 2u64 * cos_denominator(n, kind)
+    let work_len = scratch.len() - work_off
     if work_len < length { fail Error.Length { name: "scratch", expected: cos_real_scratch_len(n, kind), found: 0u64 } }
     if work_len - length < length { fail Error.Length { name: "scratch", expected: cos_real_scratch_len(n, kind), found: 0u64 } }
-    let input = Vec.filled<Complex>(length, Complex.zero())
-    let spectrum = Vec.filled<Complex>(length, Complex.zero())
-    let work = Vec.filled<Complex>(work_len - length - length, Complex.zero())
+    let in_off = work_off
+    let sp_off = work_off + length
+    let fft_off = work_off + 2u64 * length
     let half = 0.5
     let a: f64 = 0.0
     let b: f64 = 0.0
@@ -373,35 +376,56 @@ priv fn mx_kernel(n: u64, kind: RealKind, norm: Norm, column: u64, work_len: u64
     else if kind == .Dst3 { a = 1.0; b = half }
     let sine = kind == .Dst1 || kind == .Dst2 || kind == .Dst3 || kind == .Dst4
     let angle = 3.141592653589793 / mx_real(cos_denominator(n, kind))
-    for j in 0u64..n {
-        let c = (if j == column { 1.0 } else { 0.0 }) * mx_weight(n, j, kind, norm)
-        input[j] = Complex.mul(Complex.new(c, 0.0), mx_turn(angle * mx_real(j) * b))
-    }
-    fft(input, .Forward, .Backward, mut spectrum, mut work)?
-    let result = Vec.filled<f64>(n, 0.0)
+    for j in 0u64..length { scratch[in_off + j] = Complex.zero() }
+    let c = mx_weight(n, column, kind, norm)
+    scratch[in_off + column] = Complex.mul(Complex.new(c, 0.0), mx_turn(angle * mx_real(column) * b))
+    fft_in_buf(mut scratch, in_off, length, .Forward, .Backward, sp_off, fft_off)?
     for k in 0u64..n {
         let q = k + offset
-        let sp = if q < spectrum.len() { spectrum[q] } else { Complex.zero() }
+        let sp = if q < length { scratch[sp_off + q] } else { Complex.zero() }
         let v = Complex.mul(sp, mx_turn(angle * a * (mx_real(q) + b)))
-        result[k] = 2.0 * (if sine { -v.im } else { v.re }) * mx_scale(n, k, kind, norm)
+        let val = 2.0 * (if sine { -v.im } else { v.re }) * mx_scale(n, k, kind, norm)
+        out_sq[out_off + k] = val * val
     }
-    result
 }
 
-/// Adds the square of the Fourier kernel column j times s and d to the outputs.
-priv fn mx_fourier_square(j: u64, n: u64, direction: Direction, norm: Norm, s: f64, d: Complex, mut s_out: [Complex], mut d_out: [Complex]) {
-    let f = mx_factor(n, direction, norm)
-    let f2 = f * f
-    for k in 0u64..n {
-        let m = (j * k) % n
-        let w = mx_unit((m + m) % n, n, direction)
-        s_out[k].re = s_out[k].re + f2 * s
-        d_out[k] = Complex.add(d_out[k], Complex.mul(Complex.mul(w, d), Complex.new(f2, 0.0)))
+priv fn mx_apply_real_sq(mut data: [ComplexVariance], n: u64, step: u64, ksq: [f64], mut scratch: [Complex]) {
+    let s_in_off = 0u64
+    let d_in_off = n
+    let s_out_off = 2u64 * n
+    let d_out_off = 3u64 * n
+    for start in 0u64..data.len() {
+        if (start / step) % n != 0u64 { continue }
+        for i in 0u64..n {
+            let v = data[start + i * step]
+            scratch[s_in_off + i] = Complex.new(v.re, 0.0)
+            scratch[d_in_off + i] = Complex.new(v.im, v.covariance)
+            scratch[s_out_off + i] = Complex.zero()
+            scratch[d_out_off + i] = Complex.zero()
+        }
+        for j in 0u64..n {
+            let s = scratch[s_in_off + j].re
+            let d = scratch[d_in_off + j]
+            let col = j * n
+            for i in 0u64..n {
+                let square = ksq[col + i]
+                scratch[s_out_off + i].re = scratch[s_out_off + i].re + square * s
+                scratch[d_out_off + i] = Complex.add(scratch[d_out_off + i], Complex.new(square * d.re, square * d.im))
+            }
+        }
+        for i in 0u64..n {
+            data[start + i * step] = ComplexVariance {
+                re: scratch[s_out_off + i].re,
+                im: scratch[d_out_off + i].re,
+                covariance: scratch[d_out_off + i].im,
+            }
+        }
     }
 }
 
 /// Sends S and D through the squares of the kernel of each axis.
-priv fn mx_squares_along(mut data: [ComplexVariance], shape: [u64], kinds: [AxisKind], norm: Norm, scratch_len: u64) -> () fails { Error } {
+priv fn mx_squares_along(mut data: [ComplexVariance], shape: [u64], kinds: [AxisKind], norm: Norm, mut scratch: [Complex]) -> () fails { Error } {
+    let scratch_len = scratch.len()
     for axis in 0u64..shape.len() {
         let n = shape[axis]
         let kind = kinds[axis]
@@ -412,42 +436,56 @@ priv fn mx_squares_along(mut data: [ComplexVariance], shape: [u64], kinds: [Axis
         if scratch_len - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
         if scratch_len - n - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
         if scratch_len - n - n - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
-        let work_len = scratch_len - 4u64 * n
-        let s_in = Vec.filled<Complex>(n, Complex.zero())
-        let d_in = Vec.filled<Complex>(n, Complex.zero())
-        let s_out = Vec.filled<Complex>(n, Complex.zero())
-        let d_out = Vec.filled<Complex>(n, Complex.zero())
-        for start in 0u64..data.len() {
-            if (start / step) % n != 0u64 { continue }
-            for i in 0u64..n {
-                let v = data[start + i * step]
-                s_in[i] = Complex.new(v.re, 0.0)
-                d_in[i] = Complex.new(v.im, v.covariance)
-            }
-            for i in 0u64..n {
-                s_out[i] = Complex.zero()
-                d_out[i] = Complex.zero()
-            }
-            for j in 0u64..n {
-                let s = s_in[j].re
-                let d = d_in[j]
-                match kind {
-                    .None => {}
-                    .Fourier { direction } => {
-                        mx_fourier_square(j, n, direction, norm, s, d, mut s_out, mut d_out)
+        let work_off = 4u64 * n
+        match kind {
+            .None => {}
+            .Fourier { direction } => {
+                let f = mx_factor(n, direction, norm)
+                let f2 = f * f
+                let f2c = Complex.new(f2, 0.0)
+                for m in 0u64..n { scratch[work_off + m] = mx_unit(m, n, direction) }
+                let s_in_off = 0u64
+                let d_in_off = n
+                let s_out_off = 2u64 * n
+                let d_out_off = 3u64 * n
+                for start in 0u64..data.len() {
+                    if (start / step) % n != 0u64 { continue }
+                    for i in 0u64..n {
+                        let v = data[start + i * step]
+                        scratch[s_in_off + i] = Complex.new(v.re, 0.0)
+                        scratch[d_in_off + i] = Complex.new(v.im, v.covariance)
+                        scratch[s_out_off + i] = Complex.zero()
+                        scratch[d_out_off + i] = Complex.zero()
                     }
-                    .Real { kind: k } => {
-                        let column = mx_kernel(n, k, norm, j, work_len)?
-                        for i in 0u64..n {
-                            let square = column[i] * column[i]
-                            s_out[i].re = s_out[i].re + square * s
-                            d_out[i] = Complex.add(d_out[i], Complex.new(square * d.re, square * d.im))
+                    for j in 0u64..n {
+                        let s = scratch[s_in_off + j].re
+                        let d = scratch[d_in_off + j]
+                        for k in 0u64..n {
+                            let m = (j * k) % n
+                            let w = scratch[work_off + (m + m) % n]
+                            scratch[s_out_off + k].re = scratch[s_out_off + k].re + f2 * s
+                            scratch[d_out_off + k] = Complex.add(scratch[d_out_off + k], Complex.mul(Complex.mul(w, d), f2c))
+                        }
+                    }
+                    for i in 0u64..n {
+                        data[start + i * step] = ComplexVariance {
+                            re: scratch[s_out_off + i].re,
+                            im: scratch[d_out_off + i].re,
+                            covariance: scratch[d_out_off + i].im,
                         }
                     }
                 }
             }
-            for i in 0u64..n {
-                data[start + i * step] = ComplexVariance { re: s_out[i].re, im: d_out[i].re, covariance: d_out[i].im }
+            .Real { kind: k } => {
+                if n <= 16u64 {
+                    let ksq = [0.0f64; 256]
+                    for j in 0u64..n { mx_kernel_sq_col(n, k, norm, j, mut scratch, work_off, mut ksq, j * n)? }
+                    mx_apply_real_sq(mut data, n, step, ksq, mut scratch)
+                } else {
+                    let ksq = Vec.filled<f64>(n * n, 0.0)
+                    for j in 0u64..n { mx_kernel_sq_col(n, k, norm, j, mut scratch, work_off, mut ksq, j * n)? }
+                    mx_apply_real_sq(mut data, n, step, ksq, mut scratch)
+                }
             }
         }
     }
@@ -487,7 +525,7 @@ pub fn transform_axes_u(x: [Complex], std_dev: [Complex], shape: [u64], kinds: [
         let q = s.im * s.im
         variance[j] = ComplexVariance { re: p + q, im: p - q, covariance: 0.0 }
     }
-    mx_squares_along(mut variance, shape, kinds, norm, scratch.len())?
+    mx_squares_along(mut variance, shape, kinds, norm, mut scratch)?
     let half = 0.5
     for j in 0u64..total {
         let v = variance[j]
@@ -499,7 +537,8 @@ pub fn transform_axes_u(x: [Complex], std_dev: [Complex], shape: [u64], kinds: [
             covariance: v.covariance * half
         }
     }
-    transform_axes(x, shape, kinds, norm, mut out, mut scratch)?
+    for i in 0u64..total { out[i] = x[i] }
+    mx_along(mut out, shape, kinds, norm, mut scratch)?
     for v in variance {
         if v.re != v.re || v.im != v.im || v.covariance != v.covariance {
             fail Error.Overflow { function: "transform_axes_u" }
@@ -525,14 +564,17 @@ priv fn mx_factor_f32(n: u64, direction: Direction, norm: Norm) -> f32 {
     } else if norm == .Ortho { 1.0f32 / std.f32.sqrt(n.to_f32()) } else { 1.0f32 }
 }
 
-/// The column j of the kernel of a real transform of n samples: the output of a unit input at j.
-priv fn mx_kernel_f32(n: u64, kind: RealKind, norm: Norm, column: u64, work_len: u64) -> Vec<f32> fails { Error } {
+/// Computes column `column` of the squared real kernel into `out_sq[out_off..out_off+n]`,
+/// using `scratch[work_off..]` as workspace.
+priv fn mx_kernel_sq_col_f32(n: u64, kind: RealKind, norm: Norm, column: u64, mut scratch: [Complex_f32], work_off: u64,
+    mut out_sq: [f32], out_off: u64) -> () fails { Error } {
     let length = 2u64 * cos_denominator(n, kind)
+    let work_len = scratch.len() - work_off
     if work_len < length { fail Error.Length { name: "scratch", expected: cos_real_scratch_len(n, kind), found: 0u64 } }
     if work_len - length < length { fail Error.Length { name: "scratch", expected: cos_real_scratch_len(n, kind), found: 0u64 } }
-    let input = Vec.filled<Complex_f32>(length, Complex_f32.zero())
-    let spectrum = Vec.filled<Complex_f32>(length, Complex_f32.zero())
-    let work = Vec.filled<Complex_f32>(work_len - length - length, Complex_f32.zero())
+    let in_off = work_off
+    let sp_off = work_off + length
+    let fft_off = work_off + 2u64 * length
     let half = 0.5f32
     let a: f32 = 0.0f32
     let b: f32 = 0.0f32
@@ -545,35 +587,56 @@ priv fn mx_kernel_f32(n: u64, kind: RealKind, norm: Norm, column: u64, work_len:
     else if kind == .Dst3 { a = 1.0f32; b = half }
     let sine = kind == .Dst1 || kind == .Dst2 || kind == .Dst3 || kind == .Dst4
     let angle = 3.1415927f32 / mx_real_f32(cos_denominator(n, kind))
-    for j in 0u64..n {
-        let c = (if j == column { 1.0f32 } else { 0.0f32 }) * mx_weight_f32(n, j, kind, norm)
-        input[j] = Complex_f32.mul(Complex_f32.new(c, 0.0f32), mx_turn_f32(angle * mx_real_f32(j) * b))
-    }
-    fft_f32(input, .Forward, .Backward, mut spectrum, mut work)?
-    let result = Vec.filled<f32>(n, 0.0f32)
+    for j in 0u64..length { scratch[in_off + j] = Complex_f32.zero() }
+    let c = mx_weight_f32(n, column, kind, norm)
+    scratch[in_off + column] = Complex_f32.mul(Complex_f32.new(c, 0.0f32), mx_turn_f32(angle * mx_real_f32(column) * b))
+    fft_in_buf_f32(mut scratch, in_off, length, .Forward, .Backward, sp_off, fft_off)?
     for k in 0u64..n {
         let q = k + offset
-        let sp = if q < spectrum.len() { spectrum[q] } else { Complex_f32.zero() }
+        let sp = if q < length { scratch[sp_off + q] } else { Complex_f32.zero() }
         let v = Complex_f32.mul(sp, mx_turn_f32(angle * a * (mx_real_f32(q) + b)))
-        result[k] = 2.0f32 * (if sine { -v.im } else { v.re }) * mx_scale_f32(n, k, kind, norm)
+        let val = 2.0f32 * (if sine { -v.im } else { v.re }) * mx_scale_f32(n, k, kind, norm)
+        out_sq[out_off + k] = val * val
     }
-    result
 }
 
-/// Adds the square of the Fourier kernel column j times s and d to the outputs.
-priv fn mx_fourier_square_f32(j: u64, n: u64, direction: Direction, norm: Norm, s: f32, d: Complex_f32, mut s_out: [Complex_f32], mut d_out: [Complex_f32]) {
-    let f = mx_factor_f32(n, direction, norm)
-    let f2 = f * f
-    for k in 0u64..n {
-        let m = (j * k) % n
-        let w = mx_unit_f32((m + m) % n, n, direction)
-        s_out[k].re = s_out[k].re + f2 * s
-        d_out[k] = Complex_f32.add(d_out[k], Complex_f32.mul(Complex_f32.mul(w, d), Complex_f32.new(f2, 0.0f32)))
+priv fn mx_apply_real_sq_f32(mut data: [ComplexVariance_f32], n: u64, step: u64, ksq: [f32], mut scratch: [Complex_f32]) {
+    let s_in_off = 0u64
+    let d_in_off = n
+    let s_out_off = 2u64 * n
+    let d_out_off = 3u64 * n
+    for start in 0u64..data.len() {
+        if (start / step) % n != 0u64 { continue }
+        for i in 0u64..n {
+            let v = data[start + i * step]
+            scratch[s_in_off + i] = Complex_f32.new(v.re, 0.0f32)
+            scratch[d_in_off + i] = Complex_f32.new(v.im, v.covariance)
+            scratch[s_out_off + i] = Complex_f32.zero()
+            scratch[d_out_off + i] = Complex_f32.zero()
+        }
+        for j in 0u64..n {
+            let s = scratch[s_in_off + j].re
+            let d = scratch[d_in_off + j]
+            let col = j * n
+            for i in 0u64..n {
+                let square = ksq[col + i]
+                scratch[s_out_off + i].re = scratch[s_out_off + i].re + square * s
+                scratch[d_out_off + i] = Complex_f32.add(scratch[d_out_off + i], Complex_f32.new(square * d.re, square * d.im))
+            }
+        }
+        for i in 0u64..n {
+            data[start + i * step] = ComplexVariance_f32 {
+                re: scratch[s_out_off + i].re,
+                im: scratch[d_out_off + i].re,
+                covariance: scratch[d_out_off + i].im,
+            }
+        }
     }
 }
 
 /// Sends S and D through the squares of the kernel of each axis.
-priv fn mx_squares_along_f32(mut data: [ComplexVariance_f32], shape: [u64], kinds: [AxisKind], norm: Norm, scratch_len: u64) -> () fails { Error } {
+priv fn mx_squares_along_f32(mut data: [ComplexVariance_f32], shape: [u64], kinds: [AxisKind], norm: Norm, mut scratch: [Complex_f32]) -> () fails { Error } {
+    let scratch_len = scratch.len()
     for axis in 0u64..shape.len() {
         let n = shape[axis]
         let kind = kinds[axis]
@@ -584,42 +647,56 @@ priv fn mx_squares_along_f32(mut data: [ComplexVariance_f32], shape: [u64], kind
         if scratch_len - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
         if scratch_len - n - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
         if scratch_len - n - n - n < n { fail Error.Length { name: "scratch", expected: expected, found: scratch_len } }
-        let work_len = scratch_len - 4u64 * n
-        let s_in = Vec.filled<Complex_f32>(n, Complex_f32.zero())
-        let d_in = Vec.filled<Complex_f32>(n, Complex_f32.zero())
-        let s_out = Vec.filled<Complex_f32>(n, Complex_f32.zero())
-        let d_out = Vec.filled<Complex_f32>(n, Complex_f32.zero())
-        for start in 0u64..data.len() {
-            if (start / step) % n != 0u64 { continue }
-            for i in 0u64..n {
-                let v = data[start + i * step]
-                s_in[i] = Complex_f32.new(v.re, 0.0f32)
-                d_in[i] = Complex_f32.new(v.im, v.covariance)
-            }
-            for i in 0u64..n {
-                s_out[i] = Complex_f32.zero()
-                d_out[i] = Complex_f32.zero()
-            }
-            for j in 0u64..n {
-                let s = s_in[j].re
-                let d = d_in[j]
-                match kind {
-                    .None => {}
-                    .Fourier { direction } => {
-                        mx_fourier_square_f32(j, n, direction, norm, s, d, mut s_out, mut d_out)
+        let work_off = 4u64 * n
+        match kind {
+            .None => {}
+            .Fourier { direction } => {
+                let f = mx_factor_f32(n, direction, norm)
+                let f2 = f * f
+                let f2c = Complex_f32.new(f2, 0.0f32)
+                for m in 0u64..n { scratch[work_off + m] = mx_unit_f32(m, n, direction) }
+                let s_in_off = 0u64
+                let d_in_off = n
+                let s_out_off = 2u64 * n
+                let d_out_off = 3u64 * n
+                for start in 0u64..data.len() {
+                    if (start / step) % n != 0u64 { continue }
+                    for i in 0u64..n {
+                        let v = data[start + i * step]
+                        scratch[s_in_off + i] = Complex_f32.new(v.re, 0.0f32)
+                        scratch[d_in_off + i] = Complex_f32.new(v.im, v.covariance)
+                        scratch[s_out_off + i] = Complex_f32.zero()
+                        scratch[d_out_off + i] = Complex_f32.zero()
                     }
-                    .Real { kind: k } => {
-                        let column = mx_kernel_f32(n, k, norm, j, work_len)?
-                        for i in 0u64..n {
-                            let square = column[i] * column[i]
-                            s_out[i].re = s_out[i].re + square * s
-                            d_out[i] = Complex_f32.add(d_out[i], Complex_f32.new(square * d.re, square * d.im))
+                    for j in 0u64..n {
+                        let s = scratch[s_in_off + j].re
+                        let d = scratch[d_in_off + j]
+                        for k in 0u64..n {
+                            let m = (j * k) % n
+                            let w = scratch[work_off + (m + m) % n]
+                            scratch[s_out_off + k].re = scratch[s_out_off + k].re + f2 * s
+                            scratch[d_out_off + k] = Complex_f32.add(scratch[d_out_off + k], Complex_f32.mul(Complex_f32.mul(w, d), f2c))
+                        }
+                    }
+                    for i in 0u64..n {
+                        data[start + i * step] = ComplexVariance_f32 {
+                            re: scratch[s_out_off + i].re,
+                            im: scratch[d_out_off + i].re,
+                            covariance: scratch[d_out_off + i].im,
                         }
                     }
                 }
             }
-            for i in 0u64..n {
-                data[start + i * step] = ComplexVariance_f32 { re: s_out[i].re, im: d_out[i].re, covariance: d_out[i].im }
+            .Real { kind: k } => {
+                if n <= 16u64 {
+                    let ksq = [0.0f32; 256]
+                    for j in 0u64..n { mx_kernel_sq_col_f32(n, k, norm, j, mut scratch, work_off, mut ksq, j * n)? }
+                    mx_apply_real_sq_f32(mut data, n, step, ksq, mut scratch)
+                } else {
+                    let ksq = Vec.filled<f32>(n * n, 0.0f32)
+                    for j in 0u64..n { mx_kernel_sq_col_f32(n, k, norm, j, mut scratch, work_off, mut ksq, j * n)? }
+                    mx_apply_real_sq_f32(mut data, n, step, ksq, mut scratch)
+                }
             }
         }
     }
@@ -659,7 +736,7 @@ pub fn transform_axes_u_f32(x: [Complex_f32], std_dev: [Complex_f32], shape: [u6
         let q = s.im * s.im
         variance[j] = ComplexVariance_f32 { re: p + q, im: p - q, covariance: 0.0f32 }
     }
-    mx_squares_along_f32(mut variance, shape, kinds, norm, scratch.len())?
+    mx_squares_along_f32(mut variance, shape, kinds, norm, mut scratch)?
     let half = 0.5f32
     for j in 0u64..total {
         let v = variance[j]
@@ -671,7 +748,8 @@ pub fn transform_axes_u_f32(x: [Complex_f32], std_dev: [Complex_f32], shape: [u6
             covariance: v.covariance * half
         }
     }
-    transform_axes_f32(x, shape, kinds, norm, mut out, mut scratch)?
+    for i in 0u64..total { out[i] = x[i] }
+    mx_along_f32(mut out, shape, kinds, norm, mut scratch)?
     for v in variance {
         if v.re != v.re || v.im != v.im || v.covariance != v.covariance {
             fail Error.Overflow { function: "transform_axes_u" }
@@ -745,11 +823,7 @@ pub fn fft_batch(x: [Complex], offsets: [u64], direction: Direction, norm: Norm,
         let a = offsets[i]
         let n = offsets[i + 1u64] - a
         if n == 0u64 { continue }
-        let r = Vec.filled<Complex>(n, Complex.zero())
-        let o = Vec.filled<Complex>(n, Complex.zero())
-        for j in 0u64..n { r[j] = x[a + j] }
-        fft(r, direction, norm, mut o, mut scratch)?
-        for j in 0u64..n { out[a + j] = o[j] }
+        fft_slice(x, a, n, direction, norm, mut out, a, mut scratch, 0u64)?
     }
 }
 
@@ -779,22 +853,12 @@ pub fn fft_batch_u(x: [Complex], std_dev: [Complex], offsets: [u64], direction: 
             fail Error.InvalidInput { name: "x", reason: "must be finite" }
         }
     }
+    let sd_one = std_dev.len() == 1u64
     for i in 0u64..(offsets.len() - 1u64) {
         let a = offsets[i]
         let n = offsets[i + 1u64] - a
         if n == 0u64 { continue }
-        let r = Vec.filled<Complex>(n, Complex.zero())
-        let s = Vec.filled<Complex>(if std_dev.len() == 1u64 { 1u64 } else { n }, Complex.zero())
-        let o = Vec.filled<Complex>(n, Complex.zero())
-        let v = Vec.filled<ComplexVariance>(n, ComplexVariance.zero())
-        for j in 0u64..n { r[j] = x[a + j] }
-        if std_dev.len() == 1u64 { s[0u64] = std_dev[0u64] }
-        else { for j in 0u64..n { s[j] = std_dev[a + j] } }
-        fft_u(r, s, direction, norm, mut o, mut v, mut scratch)?
-        for j in 0u64..n {
-            out[a + j] = o[j]
-            variance[a + j] = v[j]
-        }
+        fft_u_slice(x, a, std_dev, a, sd_one, n, direction, norm, mut out, a, mut variance, a, mut scratch, 0u64)?
     }
 }
 
@@ -816,11 +880,7 @@ pub fn fft_batch_f32(x: [Complex_f32], offsets: [u64], direction: Direction, nor
         let a = offsets[i]
         let n = offsets[i + 1u64] - a
         if n == 0u64 { continue }
-        let r = Vec.filled<Complex_f32>(n, Complex_f32.zero())
-        let o = Vec.filled<Complex_f32>(n, Complex_f32.zero())
-        for j in 0u64..n { r[j] = x[a + j] }
-        fft_f32(r, direction, norm, mut o, mut scratch)?
-        for j in 0u64..n { out[a + j] = o[j] }
+        fft_slice_f32(x, a, n, direction, norm, mut out, a, mut scratch, 0u64)?
     }
 }
 
@@ -847,21 +907,11 @@ pub fn fft_batch_u_f32(x: [Complex_f32], std_dev: [Complex_f32], offsets: [u64],
             fail Error.InvalidInput { name: "x", reason: "must be finite" }
         }
     }
+    let sd_one = std_dev.len() == 1u64
     for i in 0u64..(offsets.len() - 1u64) {
         let a = offsets[i]
         let n = offsets[i + 1u64] - a
         if n == 0u64 { continue }
-        let r = Vec.filled<Complex_f32>(n, Complex_f32.zero())
-        let s = Vec.filled<Complex_f32>(if std_dev.len() == 1u64 { 1u64 } else { n }, Complex_f32.zero())
-        let o = Vec.filled<Complex_f32>(n, Complex_f32.zero())
-        let v = Vec.filled<ComplexVariance_f32>(n, ComplexVariance_f32.zero())
-        for j in 0u64..n { r[j] = x[a + j] }
-        if std_dev.len() == 1u64 { s[0u64] = std_dev[0u64] }
-        else { for j in 0u64..n { s[j] = std_dev[a + j] } }
-        fft_u_f32(r, s, direction, norm, mut o, mut v, mut scratch)?
-        for j in 0u64..n {
-            out[a + j] = o[j]
-            variance[a + j] = v[j]
-        }
+        fft_u_slice_f32(x, a, std_dev, a, sd_one, n, direction, norm, mut out, a, mut variance, a, mut scratch, 0u64)?
     }
 }
