@@ -1,0 +1,1 @@
+- The Blood library ports `fft_batch` and `fft_batch_u` of the mixed module (f64 and f32), with native tests and replay lines; all six public functions of `mixed` now match the Rust table.
