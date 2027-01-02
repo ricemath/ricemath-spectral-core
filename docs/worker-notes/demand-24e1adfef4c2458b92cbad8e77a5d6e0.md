@@ -1,1 +1,0 @@
-- gate red: cargo fmt diff in examples/blood_support/mixed.rs; fixed with cargo fmt
