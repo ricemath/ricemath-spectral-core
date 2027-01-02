@@ -16,7 +16,7 @@ priv fn trig_window8() -> [f64; 8] {
 
 pub fn bench_hartley(mut b: std.perf.Bencher) -> u64 {
     let x = trig_samples8()
-    let out = [0.0; 8]
+    let out = [0.0f64; 8]
     let acc: u64 = 0u64
     while b.step() {
         let ok = try {
@@ -32,7 +32,7 @@ pub fn bench_hartley(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_inverse_hartley(mut b: std.perf.Bencher) -> u64 {
     let x = trig_samples8()
-    let out = [0.0; 8]
+    let out = [0.0f64; 8]
     let acc: u64 = 0u64
     while b.step() {
         let ok = try {
@@ -48,9 +48,9 @@ pub fn bench_inverse_hartley(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_hartley_u(mut b: std.perf.Bencher) -> u64 {
     let x = trig_samples8()
-    let sd = [0.25]
-    let out = [0.0; 8]
-    let std_out = [0.0; 8]
+    let sd = [0.25f64]
+    let out = [0.0f64; 8]
+    let std_out = [0.0f64; 8]
     let acc: u64 = 0u64
     while b.step() {
         let ok = try {
@@ -70,7 +70,7 @@ pub fn bench_hartley_u(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_mdct(mut b: std.perf.Bencher) -> u64 {
     let x = trig_samples8()
     let w = trig_window8()
-    let out = [0.0; 4]
+    let out = [0.0f64; 4]
     let acc: u64 = 0u64
     while b.step() {
         let ok = try {
@@ -87,7 +87,7 @@ pub fn bench_mdct(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_imdct(mut b: std.perf.Bencher) -> u64 {
     let x = trig_samples4()
     let w = trig_window8()
-    let out = [0.0; 8]
+    let out = [0.0f64; 8]
     let acc: u64 = 0u64
     while b.step() {
         let ok = try {
@@ -103,10 +103,10 @@ pub fn bench_imdct(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_mdct_u(mut b: std.perf.Bencher) -> u64 {
     let x = trig_samples8()
-    let sd = [0.25]
+    let sd = [0.25f64]
     let w = trig_window8()
-    let out = [0.0; 4]
-    let std_out = [0.0; 4]
+    let out = [0.0f64; 4]
+    let std_out = [0.0f64; 4]
     let acc: u64 = 0u64
     while b.step() {
         let ok = try {
@@ -125,10 +125,10 @@ pub fn bench_mdct_u(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_imdct_u(mut b: std.perf.Bencher) -> u64 {
     let x = trig_samples4()
-    let sd = [0.25]
+    let sd = [0.25f64]
     let w = trig_window8()
-    let out = [0.0; 8]
-    let std_out = [0.0; 8]
+    let out = [0.0f64; 8]
+    let std_out = [0.0f64; 8]
     let acc: u64 = 0u64
     while b.step() {
         let ok = try {
@@ -147,7 +147,7 @@ pub fn bench_imdct_u(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_walsh_hadamard(mut b: std.perf.Bencher) -> u64 {
     let x = trig_samples8()
-    let out = [0.0; 8]
+    let out = [0.0f64; 8]
     let acc: u64 = 0u64
     while b.step() {
         let ok = try {
@@ -163,7 +163,7 @@ pub fn bench_walsh_hadamard(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_inverse_walsh_hadamard(mut b: std.perf.Bencher) -> u64 {
     let x = trig_samples8()
-    let out = [0.0; 8]
+    let out = [0.0f64; 8]
     let acc: u64 = 0u64
     while b.step() {
         let ok = try {
@@ -179,9 +179,9 @@ pub fn bench_inverse_walsh_hadamard(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_walsh_hadamard_u(mut b: std.perf.Bencher) -> u64 {
     let x = trig_samples8()
-    let sd = [0.25]
-    let out = [0.0; 8]
-    let std_out = [0.0; 8]
+    let sd = [0.25f64]
+    let out = [0.0f64; 8]
+    let std_out = [0.0f64; 8]
     let acc: u64 = 0u64
     while b.step() {
         let ok = try {
@@ -200,9 +200,9 @@ pub fn bench_walsh_hadamard_u(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_inverse_walsh_hadamard_u(mut b: std.perf.Bencher) -> u64 {
     let x = trig_samples8()
-    let sd = [0.25]
-    let out = [0.0; 8]
-    let std_out = [0.0; 8]
+    let sd = [0.25f64]
+    let out = [0.0f64; 8]
+    let std_out = [0.0f64; 8]
     let acc: u64 = 0u64
     while b.step() {
         let ok = try {

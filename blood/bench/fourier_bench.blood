@@ -116,7 +116,7 @@ pub fn bench_rfft(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_rfft_u(mut b: std.perf.Bencher) -> u64 {
     let x = fourier_reals12()
-    let sd = [0.5]
+    let sd = [0.5f64]
     let out = [ricemath_spectral_core.Complex.zero(); 7]
     let variance = [ricemath_spectral_core.ComplexVariance.zero(); 7]
     let scratch = [ricemath_spectral_core.Complex.zero(); 24]
@@ -138,7 +138,7 @@ pub fn bench_rfft_u(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_irfft(mut b: std.perf.Bencher) -> u64 {
     let x = fourier_half7()
-    let out = [0.0; 12]
+    let out = [0.0f64; 12]
     let scratch = [ricemath_spectral_core.Complex.zero(); 24]
     let acc: u64 = 0u64
     while b.step() {
@@ -156,8 +156,8 @@ pub fn bench_irfft(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_irfft_u(mut b: std.perf.Bencher) -> u64 {
     let x = fourier_half7()
     let sd = [ricemath_spectral_core.Complex.new(0.5, 0.25)]
-    let out = [0.0; 12]
-    let out_sd = [0.0; 12]
+    let out = [0.0f64; 12]
+    let out_sd = [0.0f64; 12]
     let scratch = [ricemath_spectral_core.Complex.zero(); 24]
     let acc: u64 = 0u64
     while b.step() {

@@ -7,3 +7,4 @@ Plan:
 4. Run `python3 -I tools/parts.py --write`, `cargo test --workspace --offline -j 2 --no-fail-fast`, individual Blood/generator/page/coverage/lint checks, and verify all criteria.
 - 2027-01-02T07:29:50Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: docs/worker-notes/demand-3aa53a5ef51a4e7c871c7cd220f1b45f.md.
 - Turn 8-9: Added blood/bench/ (package.blood + 6 benchmark modules with 40 bench_* functions), updated blood/workspace.blood, wrote blood/PERFORMANCE.md, updated tools/gate.d/70-blood.sh. Next: run parts.py --write and test 70-blood.sh.
+- Turn 11: Fixed 21 untyped_literal float array suffixes (`f64`) in blood/bench/*.blood. Next: re-run tools/gate.d/70-blood.sh and verify blood check + lint + tests + replay.
