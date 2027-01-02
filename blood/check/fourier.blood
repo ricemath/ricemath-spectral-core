@@ -1,0 +1,62 @@
+namespace check
+
+priv fn fourier_known(name: str) -> bool {
+    name == "fft" || name == "fft_f32" || name == "fft_scratch_len"
+}
+
+priv fn fourier_size(s: str) -> u64 fails { std.Malformed } {
+    let n = try { std.num.parse_u64(s)? } catch { _ => fail std.Malformed { at: 0 } }
+    // Reject malformed replay requests before allocating buffers.
+    if n > 0xfffffu64 { fail std.Malformed { at: 0 } }
+    n
+}
+
+priv fn fourier_eval64(a: Vec<str>) -> str fails { std.Malformed } {
+    want(a, 5u64)?
+    let x = dft_list64(a[0])?
+    let direction = dft_direction(a[1])?
+    let norm = dft_norm(a[2])?
+    let out = Vec.filled<ricemath_spectral_core.Complex>(fourier_size(a[3])?, ricemath_spectral_core.Complex.zero())
+    let scratch = Vec.filled<ricemath_spectral_core.Complex>(fourier_size(a[4])?, ricemath_spectral_core.Complex.zero())
+    let error = try {
+        ricemath_spectral_core.fft(x, direction, norm, mut out, mut scratch)?
+        ""
+    } catch {
+        ricemath_spectral_core.Error.InvalidInput { name, reason } => "error:${name}: ${reason}"
+        ricemath_spectral_core.Error.Length { name, expected, found } => "error:${name}: length ${found}, expected ${expected}"
+        ricemath_spectral_core.Error.Overflow { function } => "error:${function}: the value does not fit"
+    }
+    if error != "" { return error }
+    let parts = Vec.new<str>()
+    for z in out { parts.push(text_c64(z)) }
+    std.text.join(parts, ",")
+}
+
+priv fn fourier_eval32(a: Vec<str>) -> str fails { std.Malformed } {
+    want(a, 5u64)?
+    let x = dft_list32(a[0])?
+    let direction = dft_direction(a[1])?
+    let norm = dft_norm(a[2])?
+    let out = Vec.filled<ricemath_spectral_core.Complex_f32>(fourier_size(a[3])?, ricemath_spectral_core.Complex_f32.zero())
+    let scratch = Vec.filled<ricemath_spectral_core.Complex_f32>(fourier_size(a[4])?, ricemath_spectral_core.Complex_f32.zero())
+    let error = try {
+        ricemath_spectral_core.fft_f32(x, direction, norm, mut out, mut scratch)?
+        ""
+    } catch {
+        ricemath_spectral_core.Error.InvalidInput { name, reason } => "error:${name}: ${reason}"
+        ricemath_spectral_core.Error.Length { name, expected, found } => "error:${name}: length ${found}, expected ${expected}"
+        ricemath_spectral_core.Error.Overflow { function } => "error:${function}: the value does not fit"
+    }
+    if error != "" { return error }
+    let parts = Vec.new<str>()
+    for z in out { parts.push(text_c32(z)) }
+    std.text.join(parts, ",")
+}
+
+priv fn fourier_eval(name: str, a: Vec<str>) -> str fails { std.Malformed } {
+    if name == "fft_scratch_len" {
+        want(a, 1u64)?
+        let n = try { std.num.parse_u64(a[0])? } catch { _ => fail std.Malformed { at: 0 } }
+        "${ricemath_spectral_core.fft_scratch_len(n)}"
+    } else if name == "fft_f32" { fourier_eval32(a)? } else { fourier_eval64(a)? }
+}

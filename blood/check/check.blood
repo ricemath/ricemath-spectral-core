@@ -69,7 +69,7 @@ pub fn known(name: str) -> bool {
         || name == "Complex_f32.new" || name == "Complex.add" || name == "Complex.sub"
         || name == "Complex.mul" || name == "Complex_f32.add" || name == "Complex_f32.sub"
         || name == "Complex_f32.mul" || name == "Error.message" || name == "ComplexVariance.zero"
-        || name == "ComplexVariance_f32.zero" || math_known(name) || dft_known(name) || trig_known(name)
+        || name == "ComplexVariance_f32.zero" || math_known(name) || dft_known(name) || trig_known(name) || fourier_known(name)
 }
 
 priv fn error_text(a: Vec<str>) -> str fails { std.Malformed } {
@@ -100,6 +100,8 @@ pub fn eval(name: str, a: Vec<str>) -> str fails { std.Malformed } {
         dft_eval(name, a)?
     } else if trig_known(name) {
         trig_eval(name, a)?
+    } else if fourier_known(name) {
+        fourier_eval(name, a)?
     } else if math_known(name) {
         math_eval(name, a)?
     } else if name == "Complex.zero" {
