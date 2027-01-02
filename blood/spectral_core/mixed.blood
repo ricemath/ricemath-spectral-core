@@ -2,8 +2,9 @@ namespace ricemath_spectral_core
 
 // src/mixed.rs: the first two public functions in declaration order are ported:
 // transform_axes_scratch_len and transform_axes (f64 form and _f32 form). AxisKind is a type, not a
-// function. The third and fourth functions (transform_axes_u, fft_batch_scratch_len) follow.
-// Not ported: fft_batch, fft_batch_u: a later task of the chain.
+// function. The third and fourth functions (transform_axes_u, fft_batch_scratch_len) and the fifth
+// and sixth (fft_batch, fft_batch_u, each with an _f32 form) complete the module. Every public
+// function of src/mixed.rs is ported; no function is left out.
 
 /// The transform along one axis.
 @derive(Copy, Eq, Show)
@@ -691,4 +692,172 @@ pub fn fft_batch_scratch_len(offsets: [u64]) -> u64 {
         if v > best { best = v }
     }
     best
+}
+
+/// Checks the offsets of a batch against the length of x. Returns the longest row.
+priv fn mx_check_offsets(offsets: [u64], total: u64) -> u64 fails { Error } {
+    if offsets.len() == 0u64 || offsets[0u64] != 0u64 {
+        fail Error.InvalidInput { name: "offsets", reason: "must start with 0" }
+    }
+    if offsets[offsets.len() - 1u64] != total {
+        fail Error.InvalidInput { name: "offsets", reason: "the last offset must be the length of x" }
+    }
+    let longest = 0u64
+    for i in 0u64..(offsets.len() - 1u64) {
+        let a = offsets[i]
+        let b = offsets[i + 1u64]
+        if b < a { fail Error.InvalidInput { name: "offsets", reason: "must not fall" } }
+        if b - a > 0xffffffffu64 {
+            fail Error.InvalidInput { name: "offsets", reason: "a row is longer than 2^32 - 1" }
+        }
+        if b - a > longest { longest = b - a }
+    }
+    longest
+}
+
+/// The scratch length that a batch of longest row `longest` needs.
+priv fn mx_batch_expected(offsets: [u64], longest: u64) -> u64 {
+    if longest == 0u64 { 0u64 } else { fft_batch_scratch_len(offsets) }
+}
+
+/// The Fourier transform of each row of a batch of rows of unequal length. Row i is
+/// x[offsets[i]..offsets[i + 1]]. Each row has the bits of fft on that row alone.
+/// Fails with InvalidInput naming offsets or x, and Length naming out or scratch.
+/// Example: see mixed_tests.blood.
+pub fn fft_batch(x: [Complex], offsets: [u64], direction: Direction, norm: Norm,
+    mut out: [Complex], mut scratch: [Complex]) -> () fails { Error } {
+    let longest = mx_check_offsets(offsets, x.len())?
+    mx_exact("out", x.len(), out.len())?
+    let expected = mx_batch_expected(offsets, longest)
+    if scratch.len() < expected {
+        fail Error.Length { name: "scratch", expected: expected, found: scratch.len() }
+    }
+    for v in x {
+        if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    for i in 0u64..(offsets.len() - 1u64) {
+        let a = offsets[i]
+        let n = offsets[i + 1u64] - a
+        if n == 0u64 { continue }
+        let r = Vec.filled<Complex>(n, Complex.zero())
+        let o = Vec.filled<Complex>(n, Complex.zero())
+        for j in 0u64..n { r[j] = x[a + j] }
+        fft(r, direction, norm, mut o, mut scratch)?
+        for j in 0u64..n { out[a + j] = o[j] }
+    }
+}
+
+/// Does the work of fft_batch and also gives the variance of each result. std_dev has one item
+/// for each sample, or one item for all. Fails with the errors of fft_batch, and with Length or
+/// InvalidInput naming std_dev, and Length naming variance.
+/// Example: see mixed_tests.blood.
+pub fn fft_batch_u(x: [Complex], std_dev: [Complex], offsets: [u64], direction: Direction, norm: Norm,
+    mut out: [Complex], mut variance: [ComplexVariance], mut scratch: [Complex]) -> () fails { Error } {
+    let longest = mx_check_offsets(offsets, x.len())?
+    mx_exact("out", x.len(), out.len())?
+    if std_dev.len() != x.len() && std_dev.len() != 1u64 {
+        fail Error.Length { name: "std_dev", expected: x.len(), found: std_dev.len() }
+    }
+    for s in std_dev {
+        if !std.f64.is_finite(s.re) || !std.f64.is_finite(s.im) || s.re < 0.0 || s.im < 0.0 {
+            fail Error.InvalidInput { name: "std_dev", reason: "must be finite and not negative" }
+        }
+    }
+    mx_exact("variance", x.len(), variance.len())?
+    let expected = mx_batch_expected(offsets, longest)
+    if scratch.len() < expected {
+        fail Error.Length { name: "scratch", expected: expected, found: scratch.len() }
+    }
+    for v in x {
+        if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    for i in 0u64..(offsets.len() - 1u64) {
+        let a = offsets[i]
+        let n = offsets[i + 1u64] - a
+        if n == 0u64 { continue }
+        let r = Vec.filled<Complex>(n, Complex.zero())
+        let s = Vec.filled<Complex>(if std_dev.len() == 1u64 { 1u64 } else { n }, Complex.zero())
+        let o = Vec.filled<Complex>(n, Complex.zero())
+        let v = Vec.filled<ComplexVariance>(n, ComplexVariance.zero())
+        for j in 0u64..n { r[j] = x[a + j] }
+        if std_dev.len() == 1u64 { s[0u64] = std_dev[0u64] }
+        else { for j in 0u64..n { s[j] = std_dev[a + j] } }
+        fft_u(r, s, direction, norm, mut o, mut v, mut scratch)?
+        for j in 0u64..n {
+            out[a + j] = o[j]
+            variance[a + j] = v[j]
+        }
+    }
+}
+
+/// The f32 form of fft_batch: the same steps with fft_f32.
+pub fn fft_batch_f32(x: [Complex_f32], offsets: [u64], direction: Direction, norm: Norm,
+    mut out: [Complex_f32], mut scratch: [Complex_f32]) -> () fails { Error } {
+    let longest = mx_check_offsets(offsets, x.len())?
+    mx_exact("out", x.len(), out.len())?
+    let expected = mx_batch_expected(offsets, longest)
+    if scratch.len() < expected {
+        fail Error.Length { name: "scratch", expected: expected, found: scratch.len() }
+    }
+    for v in x {
+        if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    for i in 0u64..(offsets.len() - 1u64) {
+        let a = offsets[i]
+        let n = offsets[i + 1u64] - a
+        if n == 0u64 { continue }
+        let r = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+        let o = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+        for j in 0u64..n { r[j] = x[a + j] }
+        fft_f32(r, direction, norm, mut o, mut scratch)?
+        for j in 0u64..n { out[a + j] = o[j] }
+    }
+}
+
+/// The f32 form of fft_batch_u: the same steps with fft_u_f32.
+pub fn fft_batch_u_f32(x: [Complex_f32], std_dev: [Complex_f32], offsets: [u64], direction: Direction, norm: Norm,
+    mut out: [Complex_f32], mut variance: [ComplexVariance_f32], mut scratch: [Complex_f32]) -> () fails { Error } {
+    let longest = mx_check_offsets(offsets, x.len())?
+    mx_exact("out", x.len(), out.len())?
+    if std_dev.len() != x.len() && std_dev.len() != 1u64 {
+        fail Error.Length { name: "std_dev", expected: x.len(), found: std_dev.len() }
+    }
+    for s in std_dev {
+        if !std.f32.is_finite(s.re) || !std.f32.is_finite(s.im) || s.re < 0.0f32 || s.im < 0.0f32 {
+            fail Error.InvalidInput { name: "std_dev", reason: "must be finite and not negative" }
+        }
+    }
+    mx_exact("variance", x.len(), variance.len())?
+    let expected = mx_batch_expected(offsets, longest)
+    if scratch.len() < expected {
+        fail Error.Length { name: "scratch", expected: expected, found: scratch.len() }
+    }
+    for v in x {
+        if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    for i in 0u64..(offsets.len() - 1u64) {
+        let a = offsets[i]
+        let n = offsets[i + 1u64] - a
+        if n == 0u64 { continue }
+        let r = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+        let s = Vec.filled<Complex_f32>(if std_dev.len() == 1u64 { 1u64 } else { n }, Complex_f32.zero())
+        let o = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+        let v = Vec.filled<ComplexVariance_f32>(n, ComplexVariance_f32.zero())
+        for j in 0u64..n { r[j] = x[a + j] }
+        if std_dev.len() == 1u64 { s[0u64] = std_dev[0u64] }
+        else { for j in 0u64..n { s[j] = std_dev[a + j] } }
+        fft_u_f32(r, s, direction, norm, mut o, mut v, mut scratch)?
+        for j in 0u64..n {
+            out[a + j] = o[j]
+            variance[a + j] = v[j]
+        }
+    }
 }

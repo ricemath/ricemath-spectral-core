@@ -1,8 +1,9 @@
 //! Embedded replay inputs for the functions of `mixed`. Results are always computed by the Rust library.
 use core::fmt::Write as _;
 use ricemath_spectral_core::{
-    AxisKind, Complex, ComplexVariance, Direction, Norm, RealKind, fft_batch_scratch_len,
-    transform_axes, transform_axes_scratch_len, transform_axes_u,
+    AxisKind, Complex, ComplexVariance, Direction, Norm, RealKind, fft_batch,
+    fft_batch_scratch_len, fft_batch_u, transform_axes, transform_axes_scratch_len,
+    transform_axes_u,
 };
 
 const NORMS: [(Norm, &str); 3] = [
@@ -266,6 +267,114 @@ macro_rules! precision {
                 )
             }
 
+            fn dir_name(d: Direction) -> &'static str {
+                if d == Direction::Forward { "forward" } else { "inverse" }
+            }
+
+            pub(super) fn batches(t: &mut String) -> core::fmt::Result {
+                let x = signal(9);
+                let sd_all: Vec<Complex<$t>> = (0..9)
+                    .map(|j| Complex::new(sample(j).0.abs() * 0.5, sample(j).1.abs()))
+                    .collect();
+                let one = [Complex::new(0.5, 0.25)];
+                let rows: [&[usize]; 5] = [&[0, 2, 2, 9], &[0, 9], &[0, 4, 5, 9], &[0, 0, 9], &[0, 1, 2, 3, 9]];
+                for offs in rows {
+                    let s = fft_batch_scratch_len(offs);
+                    for (m, mn) in NORMS {
+                        for d in [Direction::Forward, Direction::Inverse] {
+                            b_line(t, &x, offs, (d, (mn, m)), (9, s))?;
+                        }
+                        let sd: &[Complex<$t>] = if offs.len() % 2 == 0 { &one } else { &sd_all };
+                        bu_line(t, (&x, sd), offs, (Direction::Forward, (mn, m)), (9, 9, s))?;
+                    }
+                }
+                let ok = (Direction::Forward, ("backward", Norm::Backward));
+                let s = fft_batch_scratch_len(&[0, 4, 9]);
+                let mut bad = signal(9);
+                if let Some(v) = bad.get_mut(2) {
+                    *v = Complex::new(<$t>::NAN, 0.0);
+                }
+                let bads: [&[usize]; 5] = [&[1, 9], &[0, 8], &[5, 2, 9], &[0, 6, 4, 9], &[]];
+                for offs in bads {
+                    b_line(t, &x, offs, ok, (9, s))?;
+                }
+                b_line(t, &x, &[0, 4, 9], ok, (8, s))?;
+                b_line(t, &x, &[0, 4, 9], ok, (9, 1))?;
+                b_line(t, &bad, &[0, 4, 9], ok, (9, s))?;
+                b_line(t, &[], &[0, 0], ok, (0, 0))?;
+                b_line(t, &[], &[0], ok, (0, 0))?;
+                let neg = [Complex::new(-1.0, 0.0)];
+                let nan = [Complex::new(1.0, <$t>::NAN)];
+                let sd2 = [Complex::new(1.0, 0.0); 2];
+                let hi = [Complex::new(<$t>::MAX, 0.0); 9];
+                let v9 = (&x[..], &one[..]);
+                bu_line(t, v9, &[1, 9], ok, (9, 9, s))?;
+                bu_line(t, v9, &[0, 4, 9], ok, (8, 9, s))?;
+                bu_line(t, (&x, &sd2), &[0, 4, 9], ok, (9, 9, s))?;
+                bu_line(t, (&x, &neg), &[0, 4, 9], ok, (9, 9, s))?;
+                bu_line(t, (&x, &nan), &[0, 4, 9], ok, (9, 9, s))?;
+                bu_line(t, v9, &[0, 4, 9], ok, (9, 8, s))?;
+                bu_line(t, v9, &[0, 4, 9], ok, (9, 9, 1))?;
+                bu_line(t, (&bad, &one), &[0, 4, 9], ok, (9, 9, s))?;
+                bu_line(t, (&hi, &one), &[0, 4, 9], ok, (9, 9, s))?;
+                Ok(())
+            }
+
+            fn b_line(
+                t: &mut String,
+                x: &[Complex<$t>],
+                offs: &[usize],
+                (d, (mn, m)): (Direction, (&str, Norm)),
+                (out_len, scratch_len): (usize, usize),
+            ) -> core::fmt::Result {
+                let mut out = vec![Complex::<$t>::ZERO; out_len];
+                let mut scratch = vec![Complex::<$t>::ZERO; scratch_len];
+                let value = match fft_batch(x, offs, d, m, &mut out, &mut scratch) {
+                    Err(e) => format!("error:{e}"),
+                    Ok(()) => cx(&out),
+                };
+                writeln!(
+                    t,
+                    "fft_batch{}\t{}\t{}\t{}\t{mn}\t{out_len}\t{scratch_len}\t{value}",
+                    $suffix,
+                    cx(x),
+                    list(offs),
+                    dir_name(d)
+                )
+            }
+
+            fn bu_line(
+                t: &mut String,
+                (x, sd): (&[Complex<$t>], &[Complex<$t>]),
+                offs: &[usize],
+                (d, (mn, m)): (Direction, (&str, Norm)),
+                (out_len, var_len, scratch_len): (usize, usize, usize),
+            ) -> core::fmt::Result {
+                let mut out = vec![Complex::<$t>::ZERO; out_len];
+                let mut var = vec![ComplexVariance::<$t>::ZERO; var_len];
+                let mut scratch = vec![Complex::<$t>::ZERO; scratch_len];
+                let value = match fft_batch_u(x, sd, offs, d, m, &mut out, &mut var, &mut scratch) {
+                    Err(e) => format!("error:{e}"),
+                    Ok(()) => format!(
+                        "{};{}",
+                        cx(&out),
+                        var.iter()
+                            .flat_map(|v| [hx(v.re), hx(v.im), hx(v.covariance)])
+                            .collect::<Vec<_>>()
+                            .join(",")
+                    ),
+                };
+                writeln!(
+                    t,
+                    "fft_batch_u{}\t{}\t{}\t{}\t{}\t{mn}\t{out_len}\t{var_len}\t{scratch_len}\t{value}",
+                    $suffix,
+                    cx(x),
+                    cx(sd),
+                    list(offs),
+                    dir_name(d)
+                )
+            }
+
             fn line(
                 t: &mut String,
                 x: &[Complex<$t>],
@@ -301,6 +410,8 @@ pub(super) fn append(t: &mut String) -> core::fmt::Result {
     f32_lines::transforms(t)?;
     f64_lines::uncertain(t)?;
     f32_lines::uncertain(t)?;
+    f64_lines::batches(t)?;
+    f32_lines::batches(t)?;
     batch_lens(t)
 }
 

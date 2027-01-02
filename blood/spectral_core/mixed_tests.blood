@@ -195,3 +195,83 @@ test "fft_batch_scratch_len values and edge cases" {
     assert fft_batch_scratch_len([0u64, 1u64]) == fft_scratch_len(1u64)
     assert fft_batch_scratch_len([0u64, 8u64, 9u64]) == fft_scratch_len(8u64)
 }
+
+test "fft_batch normal case, empty row and errors" {
+    let x = [Complex.new(1.0, 0.0), Complex.new(2.0, 0.0), Complex.new(3.0, 0.0)]
+    let offsets = [0u64, 2u64, 2u64, 3u64]
+    let out = [Complex.zero(); 3]
+    let scratch = [Complex.zero(); 64]
+    assert fft_batch_scratch_len(offsets) <= 64u64
+    fft_batch(x, offsets, .Forward, .Backward, mut out, mut scratch)?
+    assert out[0].re == 3.0 && out[1].re == -1.0 && out[2].re == 3.0
+    let e1 = try { fft_batch(x, [1u64, 3u64], .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e1 == "offsets: must start with 0"
+    let e2 = try { fft_batch(x, [0u64, 2u64], .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e2 == "offsets: the last offset must be the length of x"
+    let e3 = try { fft_batch(x, [0u64, 2u64, 1u64, 3u64], .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e3 == "offsets: must not fall"
+    let short = [Complex.zero(); 2]
+    let e4 = try { fft_batch(x, offsets, .Forward, .Backward, mut short, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e4 == "out: length 2, expected 3"
+    let tiny = [Complex.zero(); 1]
+    let e5 = try { fft_batch(x, offsets, .Forward, .Backward, mut out, mut tiny)?
+        "" } catch { e => Error.message(e) }
+    assert e5 == "scratch: length 1, expected ${fft_batch_scratch_len(offsets)}"
+    let nan = [Complex.new(std.f64.NAN, 0.0), Complex.new(2.0, 0.0), Complex.new(3.0, 0.0)]
+    let e6 = try { fft_batch(nan, offsets, .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e6 == "x: must be finite"
+}
+
+test "fft_batch_f32 normal and error cases" {
+    let x = [Complex_f32.new(1.0f32, 0.0f32), Complex_f32.new(2.0f32, 0.0f32), Complex_f32.new(3.0f32, 0.0f32)]
+    let offsets = [0u64, 2u64, 2u64, 3u64]
+    let out = [Complex_f32.zero(); 3]
+    let scratch = [Complex_f32.zero(); 64]
+    fft_batch_f32(x, offsets, .Forward, .Backward, mut out, mut scratch)?
+    assert out[0].re == 3.0f32 && out[1].re == -1.0f32 && out[2].re == 3.0f32
+    let e1 = try { fft_batch_f32(x, [1u64, 3u64], .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e1 == "offsets: must start with 0"
+}
+
+test "fft_batch_u normal case and error cases" {
+    let x = [Complex.new(1.0, 0.0), Complex.new(2.0, 0.0)]
+    let one = [Complex.new(1.0, 0.0)]
+    let out = [Complex.zero(); 2]
+    let variance = [ComplexVariance.zero(); 2]
+    let scratch = [Complex.zero(); 64]
+    fft_batch_u(x, one, [0u64, 2u64], .Forward, .Backward, mut out, mut variance, mut scratch)?
+    assert variance[0].re == 2.0
+    assert out[0].re == 3.0
+    let e1 = try { fft_batch_u(x, [Complex.new(-1.0, 0.0)], [0u64, 2u64], .Forward, .Backward, mut out, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e1 == "std_dev: must be finite and not negative"
+    let e2 = try { fft_batch_u(x, [one[0u64], one[0u64], one[0u64]], [0u64, 2u64], .Forward, .Backward, mut out, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e2 == "std_dev: length 3, expected 2"
+    let short = [ComplexVariance.zero(); 1]
+    let e3 = try { fft_batch_u(x, one, [0u64, 2u64], .Forward, .Backward, mut out, mut short, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e3 == "variance: length 1, expected 2"
+    let e4 = try { fft_batch_u(x, one, [0u64, 1u64], .Forward, .Backward, mut out, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e4 == "offsets: the last offset must be the length of x"
+}
+
+test "fft_batch_u_f32 normal and error cases" {
+    let x = [Complex_f32.new(1.0f32, 0.0f32), Complex_f32.new(2.0f32, 0.0f32)]
+    let one = [Complex_f32.new(1.0f32, 0.0f32)]
+    let out = [Complex_f32.zero(); 2]
+    let variance = [ComplexVariance_f32.zero(); 2]
+    let scratch = [Complex_f32.zero(); 64]
+    fft_batch_u_f32(x, one, [0u64, 2u64], .Forward, .Backward, mut out, mut variance, mut scratch)?
+    assert variance[0].re == 2.0f32
+    let e1 = try { fft_batch_u_f32(x, [Complex_f32.new(-1.0f32, 0.0f32)], [0u64, 2u64], .Forward, .Backward, mut out, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e1 == "std_dev: must be finite and not negative"
+}

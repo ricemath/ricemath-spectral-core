@@ -3,6 +3,7 @@ namespace check
 priv fn mixed_known(name: str) -> bool {
     name == "transform_axes_scratch_len" || name == "transform_axes" || name == "transform_axes_f32"
         || name == "transform_axes_u" || name == "transform_axes_u_f32" || name == "fft_batch_scratch_len"
+        || name == "fft_batch" || name == "fft_batch_f32" || name == "fft_batch_u" || name == "fft_batch_u_f32"
 }
 
 priv fn mixed_kind(s: str) -> ricemath_spectral_core.AxisKind fails { std.Malformed } {
@@ -122,6 +123,98 @@ priv fn mixed_eval_u_32(a: Vec<str>) -> str fails { std.Malformed } {
     text
 }
 
+priv fn mixed_batch_64(a: Vec<str>) -> str fails { std.Malformed } {
+    want(a, 6u64)?
+    let x = dft_list64(a[0])?
+    let offsets = axes_nums(a[1])?
+    let direction = dft_direction(a[2])?
+    let norm = dft_norm(a[3])?
+    let out = Vec.filled<ricemath_spectral_core.Complex>(fourier_size(a[4])?, ricemath_spectral_core.Complex.zero())
+    let scratch = Vec.filled<ricemath_spectral_core.Complex>(fourier_size(a[5])?, ricemath_spectral_core.Complex.zero())
+    let error = try {
+        ricemath_spectral_core.fft_batch(x, offsets, direction, norm, mut out, mut scratch)?
+        ""
+    } catch {
+        e => "error:${ricemath_spectral_core.Error.message(e)}"
+    }
+    if error != "" { return error }
+    let parts = Vec.new<str>()
+    for z in out { parts.push(text_c64(z)) }
+    std.text.join(parts, ",")
+}
+
+priv fn mixed_batch_32(a: Vec<str>) -> str fails { std.Malformed } {
+    want(a, 6u64)?
+    let x = dft_list32(a[0])?
+    let offsets = axes_nums(a[1])?
+    let direction = dft_direction(a[2])?
+    let norm = dft_norm(a[3])?
+    let out = Vec.filled<ricemath_spectral_core.Complex_f32>(fourier_size(a[4])?, ricemath_spectral_core.Complex_f32.zero())
+    let scratch = Vec.filled<ricemath_spectral_core.Complex_f32>(fourier_size(a[5])?, ricemath_spectral_core.Complex_f32.zero())
+    let error = try {
+        ricemath_spectral_core.fft_batch_f32(x, offsets, direction, norm, mut out, mut scratch)?
+        ""
+    } catch {
+        e => "error:${ricemath_spectral_core.Error.message(e)}"
+    }
+    if error != "" { return error }
+    let parts = Vec.new<str>()
+    for z in out { parts.push(text_c32(z)) }
+    std.text.join(parts, ",")
+}
+
+priv fn mixed_batch_u_64(a: Vec<str>) -> str fails { std.Malformed } {
+    want(a, 8u64)?
+    let x = dft_list64(a[0])?
+    let sd = dft_list64(a[1])?
+    let offsets = axes_nums(a[2])?
+    let direction = dft_direction(a[3])?
+    let norm = dft_norm(a[4])?
+    let out = Vec.filled<ricemath_spectral_core.Complex>(fourier_size(a[5])?, ricemath_spectral_core.Complex.zero())
+    let variance = Vec.filled<ricemath_spectral_core.ComplexVariance>(fourier_size(a[6])?, ricemath_spectral_core.ComplexVariance.zero())
+    let scratch = Vec.filled<ricemath_spectral_core.Complex>(fourier_size(a[7])?, ricemath_spectral_core.Complex.zero())
+    let error = try {
+        ricemath_spectral_core.fft_batch_u(x, sd, offsets, direction, norm, mut out, mut variance, mut scratch)?
+        ""
+    } catch {
+        e => "error:${ricemath_spectral_core.Error.message(e)}"
+    }
+    if error != "" { return error }
+    let parts = Vec.new<str>()
+    for z in out { parts.push(text_c64(z)) }
+    let text = std.text.join(parts, ",")
+    let vs = Vec.new<str>()
+    for z in variance { vs.push("${text_f64(z.re)},${text_f64(z.im)},${text_f64(z.covariance)}") }
+    text.push(";${std.text.join(vs, ",")}")
+    text
+}
+
+priv fn mixed_batch_u_32(a: Vec<str>) -> str fails { std.Malformed } {
+    want(a, 8u64)?
+    let x = dft_list32(a[0])?
+    let sd = dft_list32(a[1])?
+    let offsets = axes_nums(a[2])?
+    let direction = dft_direction(a[3])?
+    let norm = dft_norm(a[4])?
+    let out = Vec.filled<ricemath_spectral_core.Complex_f32>(fourier_size(a[5])?, ricemath_spectral_core.Complex_f32.zero())
+    let variance = Vec.filled<ricemath_spectral_core.ComplexVariance_f32>(fourier_size(a[6])?, ricemath_spectral_core.ComplexVariance_f32.zero())
+    let scratch = Vec.filled<ricemath_spectral_core.Complex_f32>(fourier_size(a[7])?, ricemath_spectral_core.Complex_f32.zero())
+    let error = try {
+        ricemath_spectral_core.fft_batch_u_f32(x, sd, offsets, direction, norm, mut out, mut variance, mut scratch)?
+        ""
+    } catch {
+        e => "error:${ricemath_spectral_core.Error.message(e)}"
+    }
+    if error != "" { return error }
+    let parts = Vec.new<str>()
+    for z in out { parts.push(text_c32(z)) }
+    let text = std.text.join(parts, ",")
+    let vs = Vec.new<str>()
+    for z in variance { vs.push("${text_f32(z.re)},${text_f32(z.im)},${text_f32(z.covariance)}") }
+    text.push(";${std.text.join(vs, ",")}")
+    text
+}
+
 priv fn mixed_eval(name: str, a: Vec<str>) -> str fails { std.Malformed } {
     if name == "transform_axes_scratch_len" {
         want(a, 2u64)?
@@ -129,6 +222,14 @@ priv fn mixed_eval(name: str, a: Vec<str>) -> str fails { std.Malformed } {
     } else if name == "fft_batch_scratch_len" {
         want(a, 1u64)?
         "${ricemath_spectral_core.fft_batch_scratch_len(axes_nums(a[0])?)}"
+    } else if name == "fft_batch" {
+        mixed_batch_64(a)?
+    } else if name == "fft_batch_f32" {
+        mixed_batch_32(a)?
+    } else if name == "fft_batch_u" {
+        mixed_batch_u_64(a)?
+    } else if name == "fft_batch_u_f32" {
+        mixed_batch_u_32(a)?
     } else if name == "transform_axes_u" {
         mixed_eval_u_64(a)?
     } else if name == "transform_axes_u_f32" {
