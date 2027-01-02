@@ -185,7 +185,7 @@ priv fn mixed_batch_u_64(a: Vec<str>) -> str fails { std.Malformed } {
     let text = std.text.join(parts, ",")
     let vs = Vec.new<str>()
     for z in variance { vs.push("${text_f64(z.re)},${text_f64(z.im)},${text_f64(z.covariance)}") }
-    text.push(";${std.text.join(vs, \",\")}")
+    text.push(";${std.text.join(vs, ",")}")
     text
 }
 
@@ -211,7 +211,7 @@ priv fn mixed_batch_u_32(a: Vec<str>) -> str fails { std.Malformed } {
     let text = std.text.join(parts, ",")
     let vs = Vec.new<str>()
     for z in variance { vs.push("${text_f32(z.re)},${text_f32(z.im)},${text_f32(z.covariance)}") }
-    text.push(";${std.text.join(vs, \",\")}")
+    text.push(";${std.text.join(vs, ",")}")
     text
 }
 
