@@ -34,12 +34,6 @@ fn list(v: &[usize]) -> String {
         .join(",")
 }
 
-fn sample(i: usize) -> (f64, f64) {
-    let a = f64::from(u32::try_from((i * 7 + 3) % 11).unwrap_or(0)) * 0.25 - 1.0;
-    let b = f64::from(u32::try_from((i * 5 + 1) % 7).unwrap_or(0)) * 0.5 - 1.0;
-    (a, b)
-}
-
 /// Writes the lines of one precision: the helpers take the type, the digit count and the name.
 macro_rules! precision {
     ($m:ident, $t:ty, $hex:literal, $suffix:literal) => {
@@ -68,17 +62,20 @@ macro_rules! precision {
                 v.iter().map(|&a| hx(a)).collect::<Vec<_>>().join(",")
             }
 
-            #[expect(clippy::cast_possible_truncation, reason = "sample values fit f32")]
-            fn signal(n: usize) -> Vec<Complex<$t>> {
-                (0..n)
-                    .map(|i| Complex::new(sample(i).0 as $t, sample(i).1 as $t))
-                    .collect()
+            /// A sample `i` of a test signal; the values are exact in both widths.
+            fn sample(i: usize) -> ($t, $t) {
+                let a = <$t>::from(u8::try_from((i * 7 + 3) % 11).unwrap_or(0)) * 0.25 - 1.0;
+                let b = <$t>::from(u8::try_from((i * 5 + 1) % 7).unwrap_or(0)) * 0.5 - 1.0;
+                (a, b)
             }
 
-            #[expect(clippy::cast_possible_truncation, reason = "sample values fit f32")]
+            fn signal(n: usize) -> Vec<Complex<$t>> {
+                (0..n).map(|i| Complex::new(sample(i).0, sample(i).1)).collect()
+            }
+
             fn deviations(n: usize) -> Vec<Complex<$t>> {
                 (0..n)
-                    .map(|i| Complex::new((sample(i).0.abs() + 0.25) as $t, (sample(i).1.abs()) as $t))
+                    .map(|i| Complex::new(sample(i).0.abs() + 0.25, sample(i).1.abs()))
                     .collect()
             }
 
@@ -224,7 +221,6 @@ macro_rules! precision {
                     let value = rfftfreq(n, spacing, &mut out).map_or_else(|e| format!("error:{e}"), |()| fx(&out));
                     writeln!(t, "rfftfreq{}\t{n}\t{}\t{n}\t{value}", $suffix, hx(spacing))?;
                 }
-                let mut out = vec![0.0; 4];
                 for (name, n, len) in [("fftfreq", 0_usize, 0_usize), ("rfftfreq", 0, 1), ("rfftfreq", 4, 4)] {
                     let mut o: Vec<$t> = vec![0.0; len];
                     let r = if name == "fftfreq" { fftfreq(1.0, &mut o) } else { rfftfreq(n, 1.0, &mut o) };
@@ -235,7 +231,6 @@ macro_rules! precision {
                         writeln!(t, "rfftfreq{}\t{n}\t{}\t{len}\t{value}", $suffix, hx(1.0))?;
                     }
                 }
-                out.clear();
                 shifts(t)
             }
 
