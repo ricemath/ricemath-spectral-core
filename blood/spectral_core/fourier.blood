@@ -93,33 +93,49 @@ priv fn root(index: u64, n: u64, direction: Direction) -> Complex {
     }
 }
 
+@inline
 priv fn radix(n: u64) -> u64 {
     if n % 2u64 == 0u64 { 2u64 } else if n % 3u64 == 0u64 { 3u64 } else if n % 5u64 == 0u64 { 5u64 } else { 1u64 }
 }
 
-priv fn fill_roots(mut table: [Complex], direction: Direction) {
-    let n = table.len()
-    for i in 0u64..n { table[i] = root(i, n, direction) }
+priv fn fill_roots_at(mut table: [Complex], toff: u64, n: u64, direction: Direction) {
+    for i in 0u64..n { table[toff + i] = root(i, n, direction) }
 }
 
-priv fn combine(mut out: [Complex], ooff: u64, m: u64, r: u64, table: [Complex], step: u64) {
+priv fn combine_at(mut out: [Complex], ooff: u64, m: u64, r: u64, table: [Complex], toff: u64, step: u64) {
     let t = [Complex.zero(); 5]
     for k in 0u64..m {
         for j in 0u64..r {
-            t[j] = Complex.mul(out[ooff + j * m + k], table[j * k * step])
+            t[j] = Complex.mul(out[ooff + j * m + k], table[toff + j * k * step])
         }
         for q in 0u64..r {
             let sum = Complex.zero()
             for j in 0u64..r {
-                sum = Complex.add(sum, Complex.mul(t[j], table[((j * q) % r) * m * step]))
+                sum = Complex.add(sum, Complex.mul(t[j], table[toff + ((j * q) % r) * m * step]))
             }
             out[ooff + q * m + k] = sum
         }
     }
 }
 
-priv fn smooth_level(src: [Complex], soff: u64, sstride: u64, n: u64, mut out: [Complex], ooff: u64,
-    table: [Complex], step: u64) {
+priv fn combine_in_buf(mut buf: [Complex], ooff: u64, m: u64, r: u64, toff: u64, step: u64) {
+    let t = [Complex.zero(); 5]
+    for k in 0u64..m {
+        for j in 0u64..r {
+            t[j] = Complex.mul(buf[ooff + j * m + k], buf[toff + j * k * step])
+        }
+        for q in 0u64..r {
+            let sum = Complex.zero()
+            for j in 0u64..r {
+                sum = Complex.add(sum, Complex.mul(t[j], buf[toff + ((j * q) % r) * m * step]))
+            }
+            buf[ooff + q * m + k] = sum
+        }
+    }
+}
+
+priv fn smooth_level_at(src: [Complex], soff: u64, sstride: u64, n: u64, mut out: [Complex], ooff: u64,
+    table: [Complex], toff: u64, step: u64) {
     let r = radix(n)
     if r == 1u64 {
         out[ooff] = src[soff]
@@ -127,49 +143,146 @@ priv fn smooth_level(src: [Complex], soff: u64, sstride: u64, n: u64, mut out: [
     }
     let m = n / r
     for j in 0u64..r {
-        smooth_level(src, soff + j * sstride, sstride * r, m, mut out, ooff + j * m, table, step * r)
+        smooth_level_at(src, soff + j * sstride, sstride * r, m, mut out, ooff + j * m, table, toff, step * r)
     }
-    combine(mut out, ooff, m, r, table, step)
+    combine_at(mut out, ooff, m, r, table, toff, step)
+}
+
+priv fn smooth_level_in_buf(mut buf: [Complex], soff: u64, sstride: u64, n: u64, ooff: u64,
+    toff: u64, step: u64) {
+    let r = radix(n)
+    if r == 1u64 {
+        buf[ooff] = buf[soff]
+        return
+    }
+    let m = n / r
+    for j in 0u64..r {
+        smooth_level_in_buf(mut buf, soff + j * sstride, sstride * r, m, ooff + j * m, toff, step * r)
+    }
+    combine_in_buf(mut buf, ooff, m, r, toff, step)
+}
+
+priv fn smooth_level_real_in_buf(src: [f64], soff: u64, sstride: u64, n: u64, mut buf: [Complex], ooff: u64,
+    toff: u64, step: u64) {
+    let r = radix(n)
+    if r == 1u64 {
+        buf[ooff] = Complex.new(src[soff], 0.0)
+        return
+    }
+    let m = n / r
+    for j in 0u64..r {
+        smooth_level_real_in_buf(src, soff + j * sstride, sstride * r, m, mut buf, ooff + j * m, toff, step * r)
+    }
+    combine_in_buf(mut buf, ooff, m, r, toff, step)
+}
+
+priv fn smooth_level_sd2_in_buf(sd: [f64], soff: u64, sstride: u64, n: u64, mut buf: [Complex], ooff: u64,
+    toff: u64, step: u64) {
+    let r = radix(n)
+    if r == 1u64 {
+        let s = if soff < sd.len() { sd[soff] } else { sd[0u64] }
+        buf[ooff] = Complex.new(s * s, 0.0)
+        return
+    }
+    let m = n / r
+    for j in 0u64..r {
+        smooth_level_sd2_in_buf(sd, soff + j * sstride, sstride * r, m, mut buf, ooff + j * m, toff, step * r)
+    }
+    combine_in_buf(mut buf, ooff, m, r, toff, step)
+}
+
+priv fn smooth_level_irfft_in_buf(x: [Complex], total_n: u64, soff: u64, sstride: u64, n: u64, mut buf: [Complex], ooff: u64,
+    toff: u64, step: u64) {
+    let r = radix(n)
+    if r == 1u64 {
+        buf[ooff] = fr_whole(x, total_n, soff)
+        return
+    }
+    let m = n / r
+    for j in 0u64..r {
+        smooth_level_irfft_in_buf(x, total_n, soff + j * sstride, sstride * r, m, mut buf, ooff + j * m, toff, step * r)
+    }
+    combine_in_buf(mut buf, ooff, m, r, toff, step)
+}
+
+priv fn smooth_level_irfft_diff_in_buf(sd: [Complex], total_n: u64, soff: u64, sstride: u64, n: u64, mut buf: [Complex], ooff: u64,
+    toff: u64, step: u64) {
+    let r = radix(n)
+    if r == 1u64 {
+        if soff > 0u64 && 2u64 * soff < total_n {
+            let pq = fr_parts(sd, soff)
+            buf[ooff] = Complex.new(2.0 * (pq.0 - pq.1), 0.0)
+        } else {
+            buf[ooff] = Complex.zero()
+        }
+        return
+    }
+    let m = n / r
+    for j in 0u64..r {
+        smooth_level_irfft_diff_in_buf(sd, total_n, soff + j * sstride, sstride * r, m, mut buf, ooff + j * m, toff, step * r)
+    }
+    combine_in_buf(mut buf, ooff, m, r, toff, step)
 }
 
 priv fn chirp(j: u64, n: u64, direction: Direction) -> Complex {
     root(j * j % (2u64 * n), 2u64 * n, direction)
 }
 
-priv fn bluestein(src: [Complex], n: u64, direction: Direction, mut out: [Complex]) {
-    // The work buffers are made here: the length of the scratch slice is checked by the caller.
+/// Runs Bluestein convolution assuming scratch[sbase..sbase+m] holds p = src * chirp (zero-padded to m).
+/// Leaves the unchirped inverse-FFT result in scratch[sbase..sbase+n].
+priv fn bluestein_convolve(mut scratch: [Complex], n: u64, direction: Direction, sbase: u64) {
     let m = bluestein_len(n)
-    let p = Vec.filled<Complex>(m, Complex.zero())
-    let q = Vec.filled<Complex>(m, Complex.zero())
-    let r = Vec.filled<Complex>(m, Complex.zero())
-    let table = Vec.filled<Complex>(m, Complex.zero())
-    for j in 0u64..n { p[j] = Complex.mul(src[j], chirp(j, n, direction)) }
-    fill_roots(mut table, direction)
-    smooth_level(p, 0u64, 1u64, m, mut q, 0u64, table, 1u64)
-    for j in 0u64..m { p[j] = Complex.zero() }
+    let p_off = sbase
+    let q_off = sbase + m
+    let r_off = sbase + 2u64 * m
+    let t_off = sbase + 3u64 * m
+    for j in n..m { scratch[p_off + j] = Complex.zero() }
+    fill_roots_at(mut scratch, t_off, m, direction)
+    smooth_level_in_buf(mut scratch, p_off, 1u64, m, q_off, t_off, 1u64)
+    for j in 0u64..m { scratch[p_off + j] = Complex.zero() }
     for j in 0u64..n {
         let c0 = chirp(j, n, direction)
         let c = Complex.new(c0.re, -c0.im)
-        p[j] = c
-        p[(m - j) % m] = c
+        scratch[p_off + j] = c
+        scratch[p_off + (m - j) % m] = c
     }
-    smooth_level(p, 0u64, 1u64, m, mut r, 0u64, table, 1u64)
-    for i in 0u64..m { q[i] = Complex.mul(q[i], r[i]) }
-    fill_roots(mut table, flip(direction))
-    smooth_level(q, 0u64, 1u64, m, mut p, 0u64, table, 1u64)
+    smooth_level_in_buf(mut scratch, p_off, 1u64, m, r_off, t_off, 1u64)
+    for i in 0u64..m { scratch[q_off + i] = Complex.mul(scratch[q_off + i], scratch[r_off + i]) }
+    fill_roots_at(mut scratch, t_off, m, flip(direction))
+    smooth_level_in_buf(mut scratch, q_off, 1u64, m, p_off, t_off, 1u64)
+}
+
+priv fn bluestein_at(src: [Complex], soff: u64, n: u64, direction: Direction, mut out: [Complex], ooff: u64,
+    mut scratch: [Complex], sbase: u64) {
+    let m = bluestein_len(n)
+    for j in 0u64..n { scratch[sbase + j] = Complex.mul(src[soff + j], chirp(j, n, direction)) }
+    bluestein_convolve(mut scratch, n, direction, sbase)
     let scale = Complex.new(1.0 / real(m), 0.0)
     for k in 0u64..n {
-        out[k] = Complex.mul(Complex.mul(p[k], scale), chirp(k, n, direction))
+        out[ooff + k] = Complex.mul(Complex.mul(scratch[sbase + k], scale), chirp(k, n, direction))
     }
 }
 
-priv fn transform(src: [Complex], n: u64, direction: Direction, mut out: [Complex]) {
+priv fn transform_at(src: [Complex], soff: u64, n: u64, direction: Direction, mut out: [Complex], ooff: u64,
+    mut scratch: [Complex], sbase: u64) {
     if is_smooth(n) {
-        let table = Vec.filled<Complex>(n, Complex.zero())
-        fill_roots(mut table, direction)
-        smooth_level(src, 0u64, 1u64, n, mut out, 0u64, table, 1u64)
+        fill_roots_at(mut scratch, sbase, n, direction)
+        smooth_level_at(src, soff, 1u64, n, mut out, ooff, scratch, sbase, 1u64)
     } else {
-        bluestein(src, n, direction, mut out)
+        bluestein_at(src, soff, n, direction, mut out, ooff, mut scratch, sbase)
+    }
+}
+
+priv fn fft_slice(x: [Complex], xoff: u64, n: u64, direction: Direction, norm: Norm, mut out: [Complex], ooff: u64,
+    mut scratch: [Complex], sbase: u64) -> () fails { Error } {
+    transform_at(x, xoff, n, direction, mut out, ooff, mut scratch, sbase)
+    let c = Complex.new(factor(n, direction, norm), 0.0)
+    for k in 0u64..n { out[ooff + k] = Complex.mul(out[ooff + k], c) }
+    for k in 0u64..n {
+        let v = out[ooff + k]
+        if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+        }
     }
 }
 
@@ -188,14 +301,7 @@ pub fn fft(x: [Complex], direction: Direction, norm: Norm, mut out: [Complex], m
     }
     let expected = fft_scratch_len(n)
     if scratch.len() < expected { fail Error.Length { name: "scratch", expected: expected, found: scratch.len() } }
-    transform(x, n, direction, mut out)
-    let c = Complex.new(factor(n, direction, norm), 0.0)
-    for k in 0u64..n { out[k] = Complex.mul(out[k], c) }
-    for v in out {
-        if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
-            fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
-        }
-    }
+    fft_slice(x, 0u64, n, direction, norm, mut out, 0u64, mut scratch, 0u64)?
 }
 
 priv fn root_f32(index: u64, n: u64, direction: Direction) -> Complex_f32 {
@@ -214,83 +320,189 @@ priv fn root_f32(index: u64, n: u64, direction: Direction) -> Complex_f32 {
     }
 }
 
-priv fn radix_f32(n: u64) -> u64 {
-    if n % 2u64 == 0u64 { 2u64 } else if n % 3u64 == 0u64 { 3u64 } else if n % 5u64 == 0u64 { 5u64 } else { 1u64 }
+priv fn fill_roots_at_f32(mut table: [Complex_f32], toff: u64, n: u64, direction: Direction) {
+    for i in 0u64..n { table[toff + i] = root_f32(i, n, direction) }
 }
 
-priv fn fill_roots_f32(mut table: [Complex_f32], direction: Direction) {
-    let n = table.len()
-    for i in 0u64..n { table[i] = root_f32(i, n, direction) }
-}
-
-priv fn combine_f32(mut out: [Complex_f32], ooff: u64, m: u64, r: u64, table: [Complex_f32], step: u64) {
+priv fn combine_at_f32(mut out: [Complex_f32], ooff: u64, m: u64, r: u64, table: [Complex_f32], toff: u64, step: u64) {
     let t = [Complex_f32.zero(); 5]
     for k in 0u64..m {
         for j in 0u64..r {
-            t[j] = Complex_f32.mul(out[ooff + j * m + k], table[j * k * step])
+            t[j] = Complex_f32.mul(out[ooff + j * m + k], table[toff + j * k * step])
         }
         for q in 0u64..r {
             let sum = Complex_f32.zero()
             for j in 0u64..r {
-                sum = Complex_f32.add(sum, Complex_f32.mul(t[j], table[((j * q) % r) * m * step]))
+                sum = Complex_f32.add(sum, Complex_f32.mul(t[j], table[toff + ((j * q) % r) * m * step]))
             }
             out[ooff + q * m + k] = sum
         }
     }
 }
 
-priv fn smooth_level_f32(src: [Complex_f32], soff: u64, sstride: u64, n: u64, mut out: [Complex_f32], ooff: u64,
-    table: [Complex_f32], step: u64) {
-    let r = radix_f32(n)
+priv fn combine_in_buf_f32(mut buf: [Complex_f32], ooff: u64, m: u64, r: u64, toff: u64, step: u64) {
+    let t = [Complex_f32.zero(); 5]
+    for k in 0u64..m {
+        for j in 0u64..r {
+            t[j] = Complex_f32.mul(buf[ooff + j * m + k], buf[toff + j * k * step])
+        }
+        for q in 0u64..r {
+            let sum = Complex_f32.zero()
+            for j in 0u64..r {
+                sum = Complex_f32.add(sum, Complex_f32.mul(t[j], buf[toff + ((j * q) % r) * m * step]))
+            }
+            buf[ooff + q * m + k] = sum
+        }
+    }
+}
+
+priv fn smooth_level_at_f32(src: [Complex_f32], soff: u64, sstride: u64, n: u64, mut out: [Complex_f32], ooff: u64,
+    table: [Complex_f32], toff: u64, step: u64) {
+    let r = radix(n)
     if r == 1u64 {
         out[ooff] = src[soff]
         return
     }
     let m = n / r
     for j in 0u64..r {
-        smooth_level_f32(src, soff + j * sstride, sstride * r, m, mut out, ooff + j * m, table, step * r)
+        smooth_level_at_f32(src, soff + j * sstride, sstride * r, m, mut out, ooff + j * m, table, toff, step * r)
     }
-    combine_f32(mut out, ooff, m, r, table, step)
+    combine_at_f32(mut out, ooff, m, r, table, toff, step)
+}
+
+priv fn smooth_level_in_buf_f32(mut buf: [Complex_f32], soff: u64, sstride: u64, n: u64, ooff: u64,
+    toff: u64, step: u64) {
+    let r = radix(n)
+    if r == 1u64 {
+        buf[ooff] = buf[soff]
+        return
+    }
+    let m = n / r
+    for j in 0u64..r {
+        smooth_level_in_buf_f32(mut buf, soff + j * sstride, sstride * r, m, ooff + j * m, toff, step * r)
+    }
+    combine_in_buf_f32(mut buf, ooff, m, r, toff, step)
+}
+
+priv fn smooth_level_real_in_buf_f32(src: [f32], soff: u64, sstride: u64, n: u64, mut buf: [Complex_f32], ooff: u64,
+    toff: u64, step: u64) {
+    let r = radix(n)
+    if r == 1u64 {
+        buf[ooff] = Complex_f32.new(src[soff], 0.0)
+        return
+    }
+    let m = n / r
+    for j in 0u64..r {
+        smooth_level_real_in_buf_f32(src, soff + j * sstride, sstride * r, m, mut buf, ooff + j * m, toff, step * r)
+    }
+    combine_in_buf_f32(mut buf, ooff, m, r, toff, step)
+}
+
+priv fn smooth_level_sd2_in_buf_f32(sd: [f32], soff: u64, sstride: u64, n: u64, mut buf: [Complex_f32], ooff: u64,
+    toff: u64, step: u64) {
+    let r = radix(n)
+    if r == 1u64 {
+        let s = if soff < sd.len() { sd[soff] } else { sd[0u64] }
+        buf[ooff] = Complex_f32.new(s * s, 0.0)
+        return
+    }
+    let m = n / r
+    for j in 0u64..r {
+        smooth_level_sd2_in_buf_f32(sd, soff + j * sstride, sstride * r, m, mut buf, ooff + j * m, toff, step * r)
+    }
+    combine_in_buf_f32(mut buf, ooff, m, r, toff, step)
+}
+
+priv fn smooth_level_irfft_in_buf_f32(x: [Complex_f32], total_n: u64, soff: u64, sstride: u64, n: u64, mut buf: [Complex_f32], ooff: u64,
+    toff: u64, step: u64) {
+    let r = radix(n)
+    if r == 1u64 {
+        buf[ooff] = fr_whole_f32(x, total_n, soff)
+        return
+    }
+    let m = n / r
+    for j in 0u64..r {
+        smooth_level_irfft_in_buf_f32(x, total_n, soff + j * sstride, sstride * r, m, mut buf, ooff + j * m, toff, step * r)
+    }
+    combine_in_buf_f32(mut buf, ooff, m, r, toff, step)
+}
+
+priv fn smooth_level_irfft_diff_in_buf_f32(sd: [Complex_f32], total_n: u64, soff: u64, sstride: u64, n: u64, mut buf: [Complex_f32], ooff: u64,
+    toff: u64, step: u64) {
+    let r = radix(n)
+    if r == 1u64 {
+        if soff > 0u64 && 2u64 * soff < total_n {
+            let pq = fr_parts_f32(sd, soff)
+            buf[ooff] = Complex_f32.new(2.0f32 * (pq.0 - pq.1), 0.0)
+        } else {
+            buf[ooff] = Complex_f32.zero()
+        }
+        return
+    }
+    let m = n / r
+    for j in 0u64..r {
+        smooth_level_irfft_diff_in_buf_f32(sd, total_n, soff + j * sstride, sstride * r, m, mut buf, ooff + j * m, toff, step * r)
+    }
+    combine_in_buf_f32(mut buf, ooff, m, r, toff, step)
 }
 
 priv fn chirp_f32(j: u64, n: u64, direction: Direction) -> Complex_f32 {
     root_f32(j * j % (2u64 * n), 2u64 * n, direction)
 }
 
-priv fn bluestein_f32(src: [Complex_f32], n: u64, direction: Direction, mut out: [Complex_f32]) {
-    // The work buffers are made here: the length of the scratch slice is checked by the caller.
+priv fn bluestein_convolve_f32(mut scratch: [Complex_f32], n: u64, direction: Direction, sbase: u64) {
     let m = bluestein_len(n)
-    let p = Vec.filled<Complex_f32>(m, Complex_f32.zero())
-    let q = Vec.filled<Complex_f32>(m, Complex_f32.zero())
-    let r = Vec.filled<Complex_f32>(m, Complex_f32.zero())
-    let table = Vec.filled<Complex_f32>(m, Complex_f32.zero())
-    for j in 0u64..n { p[j] = Complex_f32.mul(src[j], chirp_f32(j, n, direction)) }
-    fill_roots_f32(mut table, direction)
-    smooth_level_f32(p, 0u64, 1u64, m, mut q, 0u64, table, 1u64)
-    for j in 0u64..m { p[j] = Complex_f32.zero() }
+    let p_off = sbase
+    let q_off = sbase + m
+    let r_off = sbase + 2u64 * m
+    let t_off = sbase + 3u64 * m
+    for j in n..m { scratch[p_off + j] = Complex_f32.zero() }
+    fill_roots_at_f32(mut scratch, t_off, m, direction)
+    smooth_level_in_buf_f32(mut scratch, p_off, 1u64, m, q_off, t_off, 1u64)
+    for j in 0u64..m { scratch[p_off + j] = Complex_f32.zero() }
     for j in 0u64..n {
         let c0 = chirp_f32(j, n, direction)
         let c = Complex_f32.new(c0.re, -c0.im)
-        p[j] = c
-        p[(m - j) % m] = c
+        scratch[p_off + j] = c
+        scratch[p_off + (m - j) % m] = c
     }
-    smooth_level_f32(p, 0u64, 1u64, m, mut r, 0u64, table, 1u64)
-    for i in 0u64..m { q[i] = Complex_f32.mul(q[i], r[i]) }
-    fill_roots_f32(mut table, flip(direction))
-    smooth_level_f32(q, 0u64, 1u64, m, mut p, 0u64, table, 1u64)
+    smooth_level_in_buf_f32(mut scratch, p_off, 1u64, m, r_off, t_off, 1u64)
+    for i in 0u64..m { scratch[q_off + i] = Complex_f32.mul(scratch[q_off + i], scratch[r_off + i]) }
+    fill_roots_at_f32(mut scratch, t_off, m, flip(direction))
+    smooth_level_in_buf_f32(mut scratch, q_off, 1u64, m, p_off, t_off, 1u64)
+}
+
+priv fn bluestein_at_f32(src: [Complex_f32], soff: u64, n: u64, direction: Direction, mut out: [Complex_f32], ooff: u64,
+    mut scratch: [Complex_f32], sbase: u64) {
+    let m = bluestein_len(n)
+    for j in 0u64..n { scratch[sbase + j] = Complex_f32.mul(src[soff + j], chirp_f32(j, n, direction)) }
+    bluestein_convolve_f32(mut scratch, n, direction, sbase)
     let scale = Complex_f32.new(1.0 / real_f32(m), 0.0)
     for k in 0u64..n {
-        out[k] = Complex_f32.mul(Complex_f32.mul(p[k], scale), chirp_f32(k, n, direction))
+        out[ooff + k] = Complex_f32.mul(Complex_f32.mul(scratch[sbase + k], scale), chirp_f32(k, n, direction))
     }
 }
 
-priv fn transform_f32(src: [Complex_f32], n: u64, direction: Direction, mut out: [Complex_f32]) {
+priv fn transform_at_f32(src: [Complex_f32], soff: u64, n: u64, direction: Direction, mut out: [Complex_f32], ooff: u64,
+    mut scratch: [Complex_f32], sbase: u64) {
     if is_smooth(n) {
-        let table = Vec.filled<Complex_f32>(n, Complex_f32.zero())
-        fill_roots_f32(mut table, direction)
-        smooth_level_f32(src, 0u64, 1u64, n, mut out, 0u64, table, 1u64)
+        fill_roots_at_f32(mut scratch, sbase, n, direction)
+        smooth_level_at_f32(src, soff, 1u64, n, mut out, ooff, scratch, sbase, 1u64)
     } else {
-        bluestein_f32(src, n, direction, mut out)
+        bluestein_at_f32(src, soff, n, direction, mut out, ooff, mut scratch, sbase)
+    }
+}
+
+priv fn fft_slice_f32(x: [Complex_f32], xoff: u64, n: u64, direction: Direction, norm: Norm, mut out: [Complex_f32], ooff: u64,
+    mut scratch: [Complex_f32], sbase: u64) -> () fails { Error } {
+    transform_at_f32(x, xoff, n, direction, mut out, ooff, mut scratch, sbase)
+    let c = Complex_f32.new(factor_f32(n, direction, norm), 0.0)
+    for k in 0u64..n { out[ooff + k] = Complex_f32.mul(out[ooff + k], c) }
+    for k in 0u64..n {
+        let v = out[ooff + k]
+        if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+        }
     }
 }
 
@@ -309,14 +521,7 @@ pub fn fft_f32(x: [Complex_f32], direction: Direction, norm: Norm, mut out: [Com
     }
     let expected = fft_scratch_len(n)
     if scratch.len() < expected { fail Error.Length { name: "scratch", expected: expected, found: scratch.len() } }
-    transform_f32(x, n, direction, mut out)
-    let c = Complex_f32.new(factor_f32(n, direction, norm), 0.0)
-    for k in 0u64..n { out[k] = Complex_f32.mul(out[k], c) }
-    for v in out {
-        if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
-            fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
-        }
-    }
+    fft_slice_f32(x, 0u64, n, direction, norm, mut out, 0u64, mut scratch, 0u64)?
 }
 
 /// The variance of each result of fft, and the result itself. std_dev has one item for each sample or
