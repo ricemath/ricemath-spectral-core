@@ -1,1 +1,0 @@
-- The Blood cosine port waits for the Blood Fourier module; the combined trig replay and the Blood gate checks stay green.
