@@ -73,6 +73,13 @@ macro_rules! precision {
                 (0..n).map(|i| Complex::new(sample(i).0, sample(i).1)).collect()
             }
 
+            fn with_nan(v: Vec<Complex<$t>>, at: usize) -> Vec<Complex<$t>> {
+                v.into_iter()
+                    .enumerate()
+                    .map(|(i, c)| if i == at { Complex::new(<$t>::NAN, 0.0) } else { c })
+                    .collect()
+            }
+
             fn deviations(n: usize) -> Vec<Complex<$t>> {
                 (0..n)
                     .map(|i| Complex::new(sample(i).0.abs() + 0.25, sample(i).1.abs()))
@@ -92,19 +99,15 @@ macro_rules! precision {
                     }
                 }
                 let x = signal(12);
-                let bad = {
-                    let mut v = signal(12);
-                    v[3] = Complex::new(<$t>::NAN, 0.0);
-                    v
-                };
+                let bad = with_nan(signal(12), 3);
                 let s = fftn_scratch_len(&[3, 4], &[0, 1]);
-                let ok = ((("forward", f)), (("backward", b)));
+                let ok = (("forward", f), ("backward", b));
                 line(t, &x, (&[3, 4], &[0, 0]), ok, (12, s))?;
                 line(t, &x, (&[3, 4], &[2]), ok, (12, s))?;
                 line(t, &x, (&[3, 0], &[0]), ok, (12, s))?;
                 line(t, &x, (&[4_294_967_296], &[0]), ok, (0, 0))?;
                 line(t, &[], (&[1 << 31, 1 << 31, 1 << 31], &[]), ok, (0, 0))?;
-                line(t, &x[..11], (&[3, 4], &[0]), ok, (12, s))?;
+                line(t, x.get(..11).unwrap_or(&[]), (&[3, 4], &[0]), ok, (12, s))?;
                 line(t, &x, (&[3, 4], &[0]), ok, (11, s))?;
                 line(t, &x, (&[3, 4], &[0, 1]), ok, (12, 3))?;
                 line(t, &bad, (&[3, 4], &[0]), ok, (12, s))?;
@@ -167,8 +170,7 @@ macro_rules! precision {
                 uline(t, (&x, &sd), (&[2, 2], &[0]), (ok, bk), (4, 3, s))?;
                 uline(t, (&x, &sd), (&[2, 2], &[0]), (ok, bk), (3, 4, s))?;
                 uline(t, (&x, &sd), (&[2, 2], &[0, 1]), (ok, bk), (4, 4, 2))?;
-                let mut bad = signal(4);
-                bad[1] = Complex::new(<$t>::NAN, 0.0);
+                let bad = with_nan(signal(4), 1);
                 uline(t, (&bad, &sd), (&[2, 2], &[0]), (ok, bk), (4, 4, s))
             }
 
