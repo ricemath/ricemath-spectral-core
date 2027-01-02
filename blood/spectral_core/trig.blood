@@ -1,0 +1,549 @@
+// Port of src/trig.rs: the Hartley transform, the MDCT and the Walsh-Hadamard transform.
+// The f32 functions end in _f32 and compute in f32 with the f forms of the libm port.
+namespace ricemath_spectral_core
+
+/// Order of the Walsh-Hadamard outputs.
+@derive(Copy, Eq, Show)
+pub enum WalshOrder { Natural, Sequency }
+
+priv fn real(i: u64) -> f64 { (if i > 0xffffffffu64 { 0xffffffffu64 } else { i }).to_f64() }
+
+priv fn pi_value() -> f64 { 3.141592653589793 }
+
+priv fn exact(name: str, expected: u64, found: u64) -> () fails { Error } {
+    if expected != found { fail Error.Length { name: name.clone(), expected: expected, found: found } }
+}
+
+priv fn finite(name: str, x: [f64]) -> () fails { Error } {
+    for v in x {
+        if !std.f64.is_finite(v) { fail Error.InvalidInput { name: name.clone(), reason: "must be finite" } }
+    }
+}
+
+priv fn check_std_dev(values: [f64], n: u64) -> () fails { Error } {
+    if values.len() != n && values.len() != 1u64 {
+        fail Error.Length { name: "std_dev", expected: n, found: values.len() }
+    }
+    for v in values {
+        if !std.f64.is_finite(v) || v < 0.0 {
+            fail Error.InvalidInput { name: "std_dev", reason: "must be finite and not negative" }
+        }
+    }
+}
+
+priv fn no_nan(function: str, a: [f64], b: [f64]) -> () fails { Error } {
+    for v in a { if v != v { fail Error.Overflow { function: function.clone() } } }
+    for v in b { if v != v { fail Error.Overflow { function: function.clone() } } }
+}
+
+priv fn sd_at(sd: [f64], j: u64) -> f64 {
+    if j < sd.len() { sd[j] } else if sd.len() > 0u64 { sd[0] } else { 0.0 }
+}
+
+priv fn angle(u: u64, v: u64, m: u64) -> f64 fails { Error } {
+    if u != 0u64 && v > 0xffffffffffffffffu64 / u { fail Error.Overflow { function: "trig" } }
+    let r = (u * v) % (4u64 * m)
+    pi_value() * real(r) / real(2u64 * m)
+}
+
+priv fn check_trig(x: [f64], out: [f64]) -> () fails { Error } {
+    if x.len() == 0u64 { fail Error.Length { name: "x", expected: 1u64, found: 0u64 } }
+    exact("out", x.len(), out.len())?
+    finite("x", x)?
+}
+
+priv fn hartley_core(x: [f64], sd: [f64], measured: bool, norm: Norm, inverse: bool, mut out: [f64]) -> () {
+    let n = x.len()
+    let sc = if norm == .Ortho { 1.0 / std.f64.sqrt(real(n)) }
+        else if (norm == .Backward && inverse) || (norm == .Forward && !inverse) { 1.0 / real(n) }
+        else { 1.0 }
+    for k in 0u64..n {
+        let sum = 0.0
+        let var = 0.0
+        for j in 0u64..n {
+            let t = pi_value() * real(2u64 * ((j * k) % n)) / real(n)
+            let p = sincos(t)
+            sum = sum + x[j] * (p.1 + p.0)
+            if measured {
+                let d = sd_at(sd, j) * (p.1 + p.0)
+                var = var + d * d
+            }
+        }
+        out[k] = (if measured { std.f64.sqrt(var) } else { sum }) * sc
+    }
+}
+
+/// Discrete Hartley transform by the defining sum. Fails when x is empty or not finite, or out has another length.
+pub fn hartley(x: [f64], norm: Norm, mut out: [f64]) -> () fails { Error } {
+    check_trig(x, out)?
+    hartley_core(x, [], false, norm, false, mut out)
+}
+
+/// Inverse of hartley: the same sum with the scale of the other direction.
+pub fn inverse_hartley(x: [f64], norm: Norm, mut out: [f64]) -> () fails { Error } {
+    check_trig(x, out)?
+    hartley_core(x, [], false, norm, true, mut out)
+}
+
+/// hartley with the exact standard uncertainty of each result.
+pub fn hartley_u(x: [f64], std_dev: [f64], norm: Norm, mut out: [f64], mut std_out: [f64]) -> () fails { Error } {
+    check_std_dev(std_dev, x.len())?
+    exact("std_out", x.len(), std_out.len())?
+    check_trig(x, out)?
+    hartley_core(x, [], false, norm, false, mut out)
+    hartley_core(x, std_dev, true, norm, false, mut std_out)
+    no_nan("hartley_u", std_out, out)?
+}
+
+priv fn check_mdct(n2: u64, window: [f64], x: [f64], out: [f64], x_name: str, out_len: u64) -> () fails { Error } {
+    if n2 == 0u64 || n2 % 2u64 != 0u64 {
+        fail Error.InvalidInput { name: x_name.clone(), reason: "length must be even and not zero" }
+    }
+    exact("window", n2, window.len())?
+    exact("out", out_len, out.len())?
+    finite(x_name, x)?
+    finite("window", window)?
+}
+
+/// MDCT of a block of 2N samples to N coefficients, with the caller's window.
+pub fn mdct(x: [f64], window: [f64], mut out: [f64]) -> () fails { Error } {
+    check_mdct(x.len(), window, x, out, "x", x.len() / 2u64)?
+    let n = x.len() / 2u64
+    for k in 0u64..out.len() {
+        let sum = 0.0
+        for i in 0u64..x.len() {
+            let t = angle(2u64 * i + 1u64 + n, 2u64 * k + 1u64, 2u64 * n)?
+            sum = sum + x[i] * window[i] * cos(t)
+        }
+        out[k] = sum
+    }
+    no_nan("mdct", out, [])?
+}
+
+/// Inverse MDCT of N coefficients to a block of 2N samples.
+pub fn imdct(x: [f64], window: [f64], mut out: [f64]) -> () fails { Error } {
+    let n = x.len()
+    check_mdct(2u64 * n, window, x, out, "x", 2u64 * n)?
+    let scale = 2.0 / real(n)
+    for i in 0u64..out.len() {
+        let sum = 0.0
+        for k in 0u64..n {
+            let t = angle(2u64 * i + 1u64 + n, 2u64 * k + 1u64, 2u64 * n)?
+            sum = sum + x[k] * cos(t)
+        }
+        out[i] = sum * window[i] * scale
+    }
+    no_nan("imdct", out, [])?
+}
+
+priv fn rev_bits(v: u64, bits: u64) -> u64 {
+    let r = 0u64
+    for i in 0u64..bits { r = (r << 1u64) | ((v >> i) & 1u64) }
+    r
+}
+
+priv fn row(s: u64, bits: u64, sequency: bool, inverse: bool) -> u64 {
+    if !sequency { return s }
+    if inverse {
+        let g = rev_bits(s, bits)
+        let sh = g >> 1u64
+        while sh != 0u64 {
+            g = g ^ sh
+            sh = sh >> 1u64
+        }
+        g
+    } else {
+        rev_bits(s ^ (s >> 1u64), bits)
+    }
+}
+
+priv fn permute(mut out: [f64], bits: u64, inverse: bool) -> () {
+    for i in 0u64..out.len() {
+        let j = row(i, bits, true, inverse)
+        while j > i { j = row(j, bits, true, inverse) }
+        if j >= i {
+            let cur = i
+            loop {
+                let next = row(cur, bits, true, inverse)
+                if next == i { break }
+                let tmp = out[cur]
+                out[cur] = out[next]
+                out[next] = tmp
+                cur = next
+            }
+        }
+    }
+}
+
+priv fn wht_scale(n: u64, norm: Norm, inverse: bool) -> f64 {
+    if norm == .Ortho { 1.0 / std.f64.sqrt(real(n)) }
+    else if (norm == .Backward && inverse) || (norm == .Forward && !inverse) { 1.0 / real(n) }
+    else { 1.0 }
+}
+
+priv fn wht_run(x: [f64], order: WalshOrder, norm: Norm, inverse: bool, mut out: [f64]) -> () fails { Error } {
+    check_trig(x, out)?
+    let n = x.len()
+    if (n & (n - 1u64)) != 0u64 {
+        fail Error.InvalidInput { name: "x", reason: "length must be a power of two" }
+    }
+    let bits = 0u64
+    while (1u64 << bits) < n { bits = bits + 1u64 }
+    let seq = order == .Sequency
+    for i in 0u64..n { out[i] = x[i] }
+    if seq && inverse { permute(mut out, bits, true) }
+    let h = 1u64
+    while h < n {
+        let start = 0u64
+        while start < n {
+            for q in 0u64..h {
+                let a = out[start + q]
+                let b = out[start + h + q]
+                out[start + q] = a + b
+                out[start + h + q] = a - b
+            }
+            start = start + 2u64 * h
+        }
+        h = h * 2u64
+    }
+    if seq && !inverse { permute(mut out, bits, false) }
+    let sc = wht_scale(n, norm, inverse)
+    for i in 0u64..n { out[i] = out[i] * sc }
+}
+
+priv fn wht_std(x_len: u64, std_dev: [f64], norm: Norm, inverse: bool, mut std_out: [f64]) -> () fails { Error } {
+    check_std_dev(std_dev, x_len)?
+    exact("std_out", x_len, std_out.len())?
+    let var = 0.0
+    for j in 0u64..x_len {
+        let d = sd_at(std_dev, j)
+        var = var + d * d
+    }
+    let s = std.f64.sqrt(var) * wht_scale(x_len, norm, inverse)
+    for i in 0u64..std_out.len() { std_out[i] = s }
+}
+
+/// Walsh-Hadamard transform in natural or sequency order.
+pub fn walsh_hadamard(x: [f64], order: WalshOrder, norm: Norm, mut out: [f64]) -> () fails { Error } {
+    wht_run(x, order, norm, false, mut out)?
+}
+
+/// Inverse of walsh_hadamard: the same order and norm.
+pub fn inverse_walsh_hadamard(x: [f64], order: WalshOrder, norm: Norm, mut out: [f64]) -> () fails { Error } {
+    wht_run(x, order, norm, true, mut out)?
+}
+
+/// walsh_hadamard with the exact standard uncertainty of each result.
+pub fn walsh_hadamard_u(x: [f64], std_dev: [f64], order: WalshOrder, norm: Norm, mut out: [f64], mut std_out: [f64]) -> () fails { Error } {
+    check_std_dev(std_dev, x.len())?
+    exact("std_out", x.len(), std_out.len())?
+    wht_run(x, order, norm, false, mut out)?
+    wht_std(x.len(), std_dev, norm, false, mut std_out)?
+    no_nan("walsh_hadamard_u", std_out, [])?
+}
+
+/// inverse_walsh_hadamard with the exact standard uncertainty of each result.
+pub fn inverse_walsh_hadamard_u(x: [f64], std_dev: [f64], order: WalshOrder, norm: Norm, mut out: [f64], mut std_out: [f64]) -> () fails { Error } {
+    check_std_dev(std_dev, x.len())?
+    exact("std_out", x.len(), std_out.len())?
+    wht_run(x, order, norm, true, mut out)?
+    wht_std(x.len(), std_dev, norm, true, mut std_out)?
+    no_nan("inverse_walsh_hadamard_u", std_out, [])?
+}
+
+/// mdct with the exact standard uncertainty of each coefficient.
+pub fn mdct_u(x: [f64], std_dev: [f64], window: [f64], mut out: [f64], mut std_out: [f64]) -> () fails { Error } {
+    check_std_dev(std_dev, x.len())?
+    exact("std_out", x.len() / 2u64, std_out.len())?
+    mdct(x, window, mut out)?
+    let n = x.len() / 2u64
+    for k in 0u64..std_out.len() {
+        let var = 0.0
+        for i in 0u64..x.len() {
+            let t = angle(2u64 * i + 1u64 + n, 2u64 * k + 1u64, 2u64 * n)?
+            let d = sd_at(std_dev, i) * window[i] * cos(t)
+            var = var + d * d
+        }
+        std_out[k] = std.f64.sqrt(var)
+    }
+    no_nan("mdct_u", std_out, [])?
+}
+
+/// imdct with the exact standard uncertainty of each sample.
+pub fn imdct_u(x: [f64], std_dev: [f64], window: [f64], mut out: [f64], mut std_out: [f64]) -> () fails { Error } {
+    check_std_dev(std_dev, x.len())?
+    exact("std_out", 2u64 * x.len(), std_out.len())?
+    imdct(x, window, mut out)?
+    let n = x.len()
+    let scale = 2.0 / real(n)
+    for i in 0u64..std_out.len() {
+        let var = 0.0
+        for k in 0u64..n {
+            let t = angle(2u64 * i + 1u64 + n, 2u64 * k + 1u64, 2u64 * n)?
+            let d = sd_at(std_dev, k) * cos(t)
+            var = var + d * d
+        }
+        std_out[i] = std.f64.sqrt(var) * std.f64.sqrt(window[i] * window[i]) * scale
+    }
+    no_nan("imdct_u", std_out, [])?
+}
+
+priv fn real_f32(i: u64) -> f32 { (if i > 0xffffffffu64 { 0xffffffffu64 } else { i }).to_f64().to_f32() }
+
+priv fn pi_value_f32() -> f32 {
+    let p: f64 = 3.141592653589793
+    p.to_f32()
+}
+
+priv fn finite_f32(name: str, x: [f32]) -> () fails { Error } {
+    for v in x {
+        if !std.f32.is_finite(v) { fail Error.InvalidInput { name: name.clone(), reason: "must be finite" } }
+    }
+}
+
+priv fn check_std_dev_f32(values: [f32], n: u64) -> () fails { Error } {
+    if values.len() != n && values.len() != 1u64 {
+        fail Error.Length { name: "std_dev", expected: n, found: values.len() }
+    }
+    for v in values {
+        if !std.f32.is_finite(v) || v < 0.0 {
+            fail Error.InvalidInput { name: "std_dev", reason: "must be finite and not negative" }
+        }
+    }
+}
+
+priv fn no_nan_f32(function: str, a: [f32], b: [f32]) -> () fails { Error } {
+    for v in a { if v != v { fail Error.Overflow { function: function.clone() } } }
+    for v in b { if v != v { fail Error.Overflow { function: function.clone() } } }
+}
+
+priv fn sd_at_f32(sd: [f32], j: u64) -> f32 {
+    if j < sd.len() { sd[j] } else if sd.len() > 0u64 { sd[0] } else { 0.0 }
+}
+
+priv fn angle_f32(u: u64, v: u64, m: u64) -> f32 fails { Error } {
+    if u != 0u64 && v > 0xffffffffffffffffu64 / u { fail Error.Overflow { function: "trig" } }
+    let r = (u * v) % (4u64 * m)
+    pi_value_f32() * real_f32(r) / real_f32(2u64 * m)
+}
+
+priv fn check_trig_f32(x: [f32], out: [f32]) -> () fails { Error } {
+    if x.len() == 0u64 { fail Error.Length { name: "x", expected: 1u64, found: 0u64 } }
+    exact("out", x.len(), out.len())?
+    finite_f32("x", x)?
+}
+
+priv fn hartley_core_f32(x: [f32], sd: [f32], measured: bool, norm: Norm, inverse: bool, mut out: [f32]) -> () {
+    let n = x.len()
+    let sc = if norm == .Ortho { 1.0 / std.f32.sqrt(real_f32(n)) }
+        else if (norm == .Backward && inverse) || (norm == .Forward && !inverse) { 1.0 / real_f32(n) }
+        else { 1.0 }
+    for k in 0u64..n {
+        let sum = 0.0
+        let var = 0.0
+        for j in 0u64..n {
+            let t = pi_value_f32() * real_f32(2u64 * ((j * k) % n)) / real_f32(n)
+            let p = sincosf(t)
+            sum = sum + x[j] * (p.1 + p.0)
+            if measured {
+                let d = sd_at_f32(sd, j) * (p.1 + p.0)
+                var = var + d * d
+            }
+        }
+        out[k] = (if measured { std.f32.sqrt(var) } else { sum }) * sc
+    }
+}
+
+/// Discrete Hartley transform by the defining sum. Fails when x is empty or not finite, or out has another length.
+pub fn hartley_f32(x: [f32], norm: Norm, mut out: [f32]) -> () fails { Error } {
+    check_trig_f32(x, out)?
+    hartley_core_f32(x, [], false, norm, false, mut out)
+}
+
+/// Inverse of hartley: the same sum with the scale of the other direction.
+pub fn inverse_hartley_f32(x: [f32], norm: Norm, mut out: [f32]) -> () fails { Error } {
+    check_trig_f32(x, out)?
+    hartley_core_f32(x, [], false, norm, true, mut out)
+}
+
+/// hartley with the exact standard uncertainty of each result.
+pub fn hartley_u_f32(x: [f32], std_dev: [f32], norm: Norm, mut out: [f32], mut std_out: [f32]) -> () fails { Error } {
+    check_std_dev_f32(std_dev, x.len())?
+    exact("std_out", x.len(), std_out.len())?
+    check_trig_f32(x, out)?
+    hartley_core_f32(x, [], false, norm, false, mut out)
+    hartley_core_f32(x, std_dev, true, norm, false, mut std_out)
+    no_nan_f32("hartley_u", std_out, out)?
+}
+
+priv fn check_mdct_f32(n2: u64, window: [f32], x: [f32], out: [f32], x_name: str, out_len: u64) -> () fails { Error } {
+    if n2 == 0u64 || n2 % 2u64 != 0u64 {
+        fail Error.InvalidInput { name: x_name.clone(), reason: "length must be even and not zero" }
+    }
+    exact("window", n2, window.len())?
+    exact("out", out_len, out.len())?
+    finite_f32(x_name, x)?
+    finite_f32("window", window)?
+}
+
+/// MDCT of a block of 2N samples to N coefficients, with the caller's window.
+pub fn mdct_f32(x: [f32], window: [f32], mut out: [f32]) -> () fails { Error } {
+    check_mdct_f32(x.len(), window, x, out, "x", x.len() / 2u64)?
+    let n = x.len() / 2u64
+    for k in 0u64..out.len() {
+        let sum = 0.0
+        for i in 0u64..x.len() {
+            let t = angle_f32(2u64 * i + 1u64 + n, 2u64 * k + 1u64, 2u64 * n)?
+            sum = sum + x[i] * window[i] * cosf(t)
+        }
+        out[k] = sum
+    }
+    no_nan_f32("mdct", out, [])?
+}
+
+/// Inverse MDCT of N coefficients to a block of 2N samples.
+pub fn imdct_f32(x: [f32], window: [f32], mut out: [f32]) -> () fails { Error } {
+    let n = x.len()
+    check_mdct_f32(2u64 * n, window, x, out, "x", 2u64 * n)?
+    let scale = 2.0 / real_f32(n)
+    for i in 0u64..out.len() {
+        let sum = 0.0
+        for k in 0u64..n {
+            let t = angle_f32(2u64 * i + 1u64 + n, 2u64 * k + 1u64, 2u64 * n)?
+            sum = sum + x[k] * cosf(t)
+        }
+        out[i] = sum * window[i] * scale
+    }
+    no_nan_f32("imdct", out, [])?
+}
+
+priv fn permute_f32(mut out: [f32], bits: u64, inverse: bool) -> () {
+    for i in 0u64..out.len() {
+        let j = row(i, bits, true, inverse)
+        while j > i { j = row(j, bits, true, inverse) }
+        if j >= i {
+            let cur = i
+            loop {
+                let next = row(cur, bits, true, inverse)
+                if next == i { break }
+                let tmp = out[cur]
+                out[cur] = out[next]
+                out[next] = tmp
+                cur = next
+            }
+        }
+    }
+}
+
+priv fn wht_scale_f32(n: u64, norm: Norm, inverse: bool) -> f32 {
+    if norm == .Ortho { 1.0 / std.f32.sqrt(real_f32(n)) }
+    else if (norm == .Backward && inverse) || (norm == .Forward && !inverse) { 1.0 / real_f32(n) }
+    else { 1.0 }
+}
+
+priv fn wht_run_f32(x: [f32], order: WalshOrder, norm: Norm, inverse: bool, mut out: [f32]) -> () fails { Error } {
+    check_trig_f32(x, out)?
+    let n = x.len()
+    if (n & (n - 1u64)) != 0u64 {
+        fail Error.InvalidInput { name: "x", reason: "length must be a power of two" }
+    }
+    let bits = 0u64
+    while (1u64 << bits) < n { bits = bits + 1u64 }
+    let seq = order == .Sequency
+    for i in 0u64..n { out[i] = x[i] }
+    if seq && inverse { permute_f32(mut out, bits, true) }
+    let h = 1u64
+    while h < n {
+        let start = 0u64
+        while start < n {
+            for q in 0u64..h {
+                let a = out[start + q]
+                let b = out[start + h + q]
+                out[start + q] = a + b
+                out[start + h + q] = a - b
+            }
+            start = start + 2u64 * h
+        }
+        h = h * 2u64
+    }
+    if seq && !inverse { permute_f32(mut out, bits, false) }
+    let sc = wht_scale_f32(n, norm, inverse)
+    for i in 0u64..n { out[i] = out[i] * sc }
+}
+
+priv fn wht_std_f32(x_len: u64, std_dev: [f32], norm: Norm, inverse: bool, mut std_out: [f32]) -> () fails { Error } {
+    check_std_dev_f32(std_dev, x_len)?
+    exact("std_out", x_len, std_out.len())?
+    let var = 0.0
+    for j in 0u64..x_len {
+        let d = sd_at_f32(std_dev, j)
+        var = var + d * d
+    }
+    let s = std.f32.sqrt(var) * wht_scale_f32(x_len, norm, inverse)
+    for i in 0u64..std_out.len() { std_out[i] = s }
+}
+
+/// Walsh-Hadamard transform in natural or sequency order.
+pub fn walsh_hadamard_f32(x: [f32], order: WalshOrder, norm: Norm, mut out: [f32]) -> () fails { Error } {
+    wht_run_f32(x, order, norm, false, mut out)?
+}
+
+/// Inverse of walsh_hadamard: the same order and norm.
+pub fn inverse_walsh_hadamard_f32(x: [f32], order: WalshOrder, norm: Norm, mut out: [f32]) -> () fails { Error } {
+    wht_run_f32(x, order, norm, true, mut out)?
+}
+
+/// walsh_hadamard with the exact standard uncertainty of each result.
+pub fn walsh_hadamard_u_f32(x: [f32], std_dev: [f32], order: WalshOrder, norm: Norm, mut out: [f32], mut std_out: [f32]) -> () fails { Error } {
+    check_std_dev_f32(std_dev, x.len())?
+    exact("std_out", x.len(), std_out.len())?
+    wht_run_f32(x, order, norm, false, mut out)?
+    wht_std_f32(x.len(), std_dev, norm, false, mut std_out)?
+    no_nan_f32("walsh_hadamard_u", std_out, [])?
+}
+
+/// inverse_walsh_hadamard with the exact standard uncertainty of each result.
+pub fn inverse_walsh_hadamard_u_f32(x: [f32], std_dev: [f32], order: WalshOrder, norm: Norm, mut out: [f32], mut std_out: [f32]) -> () fails { Error } {
+    check_std_dev_f32(std_dev, x.len())?
+    exact("std_out", x.len(), std_out.len())?
+    wht_run_f32(x, order, norm, true, mut out)?
+    wht_std_f32(x.len(), std_dev, norm, true, mut std_out)?
+    no_nan_f32("inverse_walsh_hadamard_u", std_out, [])?
+}
+
+/// mdct with the exact standard uncertainty of each coefficient.
+pub fn mdct_u_f32(x: [f32], std_dev: [f32], window: [f32], mut out: [f32], mut std_out: [f32]) -> () fails { Error } {
+    check_std_dev_f32(std_dev, x.len())?
+    exact("std_out", x.len() / 2u64, std_out.len())?
+    mdct_f32(x, window, mut out)?
+    let n = x.len() / 2u64
+    for k in 0u64..std_out.len() {
+        let var = 0.0
+        for i in 0u64..x.len() {
+            let t = angle_f32(2u64 * i + 1u64 + n, 2u64 * k + 1u64, 2u64 * n)?
+            let d = sd_at_f32(std_dev, i) * window[i] * cosf(t)
+            var = var + d * d
+        }
+        std_out[k] = std.f32.sqrt(var)
+    }
+    no_nan_f32("mdct_u", std_out, [])?
+}
+
+/// imdct with the exact standard uncertainty of each sample.
+pub fn imdct_u_f32(x: [f32], std_dev: [f32], window: [f32], mut out: [f32], mut std_out: [f32]) -> () fails { Error } {
+    check_std_dev_f32(std_dev, x.len())?
+    exact("std_out", 2u64 * x.len(), std_out.len())?
+    imdct_f32(x, window, mut out)?
+    let n = x.len()
+    let scale = 2.0 / real_f32(n)
+    for i in 0u64..std_out.len() {
+        let var = 0.0
+        for k in 0u64..n {
+            let t = angle_f32(2u64 * i + 1u64 + n, 2u64 * k + 1u64, 2u64 * n)?
+            let d = sd_at_f32(std_dev, k) * cosf(t)
+            var = var + d * d
+        }
+        std_out[i] = std.f32.sqrt(var) * std.f32.sqrt(window[i] * window[i]) * scale
+    }
+    no_nan_f32("imdct_u", std_out, [])?
+}

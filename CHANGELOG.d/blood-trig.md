@@ -1,0 +1,1 @@
+- The Blood port of the trig functions (Hartley, MDCT and Walsh-Hadamard, each with an f32 twin) is replayed against the Rust table bit for bit; the Blood tests cover each error case.

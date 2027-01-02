@@ -91,5 +91,6 @@ pub fn required() -> Vec<str> {
     v.push("ComplexVariance.zero")
     v.push("ComplexVariance_f32.zero")
     for key in dft_required() { v.push(key.clone()) }
+    for key in trig_required() { v.push(key.clone()) }
     v
 }
