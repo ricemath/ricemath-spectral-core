@@ -1,0 +1,1 @@
+- The Blood gate step keeps its safeguards for the Fourier port: no extern, no ffi entry, no linked library, and the Fourier replay lines all match.
