@@ -1,8 +1,7 @@
 namespace ricemath_spectral_core
 
-// src/fourier.rs: fft_scratch_len, next_fast_len, fft and fft_u are ported here (the first four
-// public functions, with the f32 forms). The other public functions of the module are ported by the
-// later Fourier module tasks. The private steps of src/kernel.rs that these
+// src/fourier.rs: all eight public functions are ported here, with the f32 forms: fft_scratch_len,
+// next_fast_len, fft, fft_u, rfft, rfft_u, irfft and irfft_u. The private steps of src/kernel.rs that these
 // two need are here too. The work buffers of Bluestein's method are made inside the function.
 
 priv fn is_smooth(n: u64) -> bool {
@@ -430,4 +429,423 @@ pub fn fft_u_f32(x: [Complex_f32], std_dev: [Complex_f32], direction: Direction,
     for v in out {
         if v.re != v.re || v.im != v.im { fail Error.Overflow { function: "fft_u" } }
     }
+}
+
+priv fn fr_n(name: str, n: u64) -> () fails { Error } {
+    if n == 0u64 || n > 0xffffffffu64 { fail Error.Length { name: name.clone(), expected: 1u64, found: n } }
+}
+
+priv fn fr_exact(name: str, expected: u64, found: u64) -> () fails { Error } {
+    if expected != found { fail Error.Length { name: name.clone(), expected: expected, found: found } }
+}
+
+priv fn fr_scratch(n: u64, found: u64) -> () fails { Error } {
+    let expected = fft_scratch_len(n)
+    if found < expected { fail Error.Length { name: "scratch", expected: expected, found: found } }
+}
+
+priv fn fr_finite_result(list: [Complex]) -> () fails { Error } {
+    for v in list {
+        if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+        }
+    }
+}
+
+priv fn fr_std_dev(name: str, values: [Complex], n: u64) -> () fails { Error } {
+    if values.len() != n && values.len() != 1u64 {
+        fail Error.Length { name: name.clone(), expected: n, found: values.len() }
+    }
+    for s in values {
+        if !std.f64.is_finite(s.re) || !std.f64.is_finite(s.im) || s.re < 0.0 || s.im < 0.0 {
+            fail Error.InvalidInput { name: name.clone(), reason: "must be finite and not negative" }
+        }
+    }
+}
+
+priv fn fr_parts(std_dev: [Complex], j: u64) -> (f64, f64) {
+    let s = if j < std_dev.len() { std_dev[j] } else { std_dev[0u64] }
+    (s.re * s.re, s.im * s.im)
+}
+
+priv fn fr_nan(function: str, list: [f64]) -> () fails { Error } {
+    for v in list { if v != v { fail Error.Overflow { function: function.clone() } } }
+}
+
+priv fn fr_nan_c(function: str, list: [Complex]) -> () fails { Error } {
+    for v in list { if v.re != v.re || v.im != v.im { fail Error.Overflow { function: function.clone() } } }
+}
+
+priv fn fr_nan_v(function: str, list: [ComplexVariance]) -> () fails { Error } {
+    for v in list {
+        if v.re != v.re || v.im != v.im || v.covariance != v.covariance { fail Error.Overflow { function: function.clone() } }
+    }
+}
+
+/// The bins of the variances of a forward transform, from the transform of the differences.
+priv fn fr_spread(total: f64, spectrum: [Complex], c: f64, mut variance: [ComplexVariance]) {
+    let n = spectrum.len()
+    let half: f64 = 0.5
+    let square = c * c
+    for k in 0u64..variance.len() {
+        let twice = if k >= n - k { k - (n - k) } else { k + k }
+        let p = if twice < n { spectrum[twice] } else { Complex.zero() }
+        let a = total + p.re
+        let b = total - p.re
+        variance[k] = ComplexVariance {
+            re: if a > 0.0 { a * square * half } else { 0.0 },
+            im: if b > 0.0 { b * square * half } else { 0.0 },
+            covariance: p.im * half * square,
+        }
+    }
+}
+
+/// Bin i of the whole spectrum from its half, by the symmetry of a real signal.
+priv fn fr_whole(x: [Complex], n: u64, i: u64) -> Complex {
+    let flip = 2u64 * i > n
+    let k = if flip { n - i } else { i }
+    let v = if k < x.len() { x[k] } else { Complex.zero() }
+    if k == 0u64 || 2u64 * k == n {
+        Complex.new(v.re, 0.0)
+    } else if flip {
+        Complex.new(v.re, -v.im)
+    } else {
+        v
+    }
+}
+
+/// The bins from frequency 0 up of the transform of real samples. Checks, in order: length of x
+/// (1 to 2^32 - 1), length of out (n / 2 + 1), finite x, length of scratch. The imaginary part of
+/// bin 0, and of bin n / 2 for an even n, is 0. Fails with InvalidInput for a result beyond the float range.
+/// Example: [1, 2, 3, 4] gives 10 at bin 0 and -2 at bin 2 (fourier_tests.blood).
+pub fn rfft(x: [f64], norm: Norm, mut out: [Complex], mut scratch: [Complex]) -> () fails { Error } {
+    let n = x.len()
+    fr_n("x", n)?
+    fr_exact("out", n / 2u64 + 1u64, out.len())?
+    for v in x {
+        if !std.f64.is_finite(v) { fail Error.InvalidInput { name: "x", reason: "must be finite" } }
+    }
+    fr_scratch(n, scratch.len())?
+    let src = Vec.filled<Complex>(n, Complex.zero())
+    for i in 0u64..n { src[i] = Complex.new(x[i], 0.0) }
+    let buf = Vec.filled<Complex>(n, Complex.zero())
+    transform(src, n, .Forward, mut buf)
+    let c = Complex.new(factor(n, .Forward, norm), 0.0)
+    for k in 0u64..out.len() {
+        let edge = k == 0u64 || 2u64 * k == n
+        let v = Complex.mul(buf[k], c)
+        out[k] = Complex.new(v.re, if edge { 0.0 } else { v.im })
+    }
+    fr_finite_result(out)?
+}
+
+/// The variance of each bin of rfft, and the result itself. std_dev has one item for each sample or one
+/// item for all. Checks, in order: length of x, std_dev, variance, out, scratch; finite x.
+/// Fails with Overflow naming rfft_u when a value is NaN. out has the bits of rfft.
+/// Example: x [1, 2], std_dev [0.5] gives variance.re 0.5 at bin 0 (fourier_tests.blood).
+pub fn rfft_u(x: [f64], std_dev: [f64], norm: Norm, mut out: [Complex], mut variance: [ComplexVariance],
+    mut scratch: [Complex]) -> () fails { Error } {
+    let n = x.len()
+    fr_n("x", n)?
+    if std_dev.len() != n && std_dev.len() != 1u64 {
+        fail Error.Length { name: "std_dev", expected: n, found: std_dev.len() }
+    }
+    for s in std_dev {
+        if !std.f64.is_finite(s) || s < 0.0 {
+            fail Error.InvalidInput { name: "std_dev", reason: "must be finite and not negative" }
+        }
+    }
+    fr_exact("variance", n / 2u64 + 1u64, variance.len())?
+    fr_exact("out", n / 2u64 + 1u64, out.len())?
+    fr_scratch(n, scratch.len())?
+    for v in x {
+        if !std.f64.is_finite(v) { fail Error.InvalidInput { name: "x", reason: "must be finite" } }
+    }
+    let src = Vec.filled<Complex>(n, Complex.zero())
+    let total: f64 = 0.0
+    for j in 0u64..n {
+        let s = if j < std_dev.len() { std_dev[j] } else { std_dev[0u64] }
+        let v = s * s
+        src[j] = Complex.new(v, 0.0)
+        total = total + v
+    }
+    let buf = Vec.filled<Complex>(n, Complex.zero())
+    transform(src, n, .Forward, mut buf)
+    fr_spread(total, buf, factor(n, .Forward, norm), mut variance)
+    rfft(x, norm, mut out, mut scratch)?
+    fr_nan_v("rfft_u", variance)?
+    fr_nan_c("rfft_u", out)?
+}
+
+/// Goes back from the bins of rfft to the real samples. x has n / 2 + 1 bins, out has n items.
+/// The imaginary part of bin 0, and of bin n / 2 for an even n, is not used. Checks, in order:
+/// length of out, length of x, finite x, length of scratch. Fails with InvalidInput for a result beyond the float range.
+/// Example: the bins 10, -2+2i, -2 give 1, 2, 3, 4 (fourier_tests.blood).
+pub fn irfft(x: [Complex], norm: Norm, mut out: [f64], mut scratch: [Complex]) -> () fails { Error } {
+    let n = out.len()
+    fr_n("out", n)?
+    fr_exact("x", n / 2u64 + 1u64, x.len())?
+    for v in x {
+        if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    fr_scratch(n, scratch.len())?
+    let src = Vec.filled<Complex>(n, Complex.zero())
+    for i in 0u64..n { src[i] = fr_whole(x, n, i) }
+    let buf = Vec.filled<Complex>(n, Complex.zero())
+    transform(src, n, .Inverse, mut buf)
+    let c = factor(n, .Inverse, norm)
+    for k in 0u64..n { out[k] = buf[k].re * c }
+    for v in out {
+        if !std.f64.is_finite(v) {
+            fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+        }
+    }
+}
+
+/// The standard uncertainty of each sample of irfft, and the result itself. std_dev has one item for
+/// each bin (n / 2 + 1) or one item for all. Checks, in order: length of out, std_dev, out_std_dev, x,
+/// scratch; then those of irfft. Fails with Overflow naming irfft_u when a value is NaN. out has the bits of irfft.
+/// Example: x [2, 1], std_dev [0.5] gives out [3, 1] and out_std_dev [0.7071.., 0.7071..] (fourier_tests.blood).
+pub fn irfft_u(x: [Complex], std_dev: [Complex], norm: Norm, mut out: [f64], mut out_std_dev: [f64],
+    mut scratch: [Complex]) -> () fails { Error } {
+    let n = out.len()
+    fr_n("out", n)?
+    fr_std_dev("std_dev", std_dev, n / 2u64 + 1u64)?
+    fr_exact("out_std_dev", n, out_std_dev.len())?
+    fr_exact("x", n / 2u64 + 1u64, x.len())?
+    fr_scratch(n, scratch.len())?
+    let twice: f64 = 2.0
+    let base: f64 = 0.0
+    for k in 0u64..(n / 2u64 + 1u64) {
+        if k > 0u64 && 2u64 * k < n {
+            let pq = fr_parts(std_dev, k)
+            base = base + twice * (pq.0 + pq.1)
+        }
+    }
+    let edge = if n % 2u64 == 0u64 { fr_parts(std_dev, n / 2u64).0 } else { 0.0 }
+    base = base + fr_parts(std_dev, 0u64).0 + edge
+    let diff = Vec.filled<Complex>(n, Complex.zero())
+    for k in 0u64..n {
+        if k > 0u64 && 2u64 * k < n {
+            let pq = fr_parts(std_dev, k)
+            diff[k] = Complex.new(twice * (pq.0 - pq.1), 0.0)
+        }
+    }
+    irfft(x, norm, mut out, mut scratch)?
+    let buf = Vec.filled<Complex>(n, Complex.zero())
+    transform(diff, n, .Inverse, mut buf)
+    let c = factor(n, .Inverse, norm)
+    for j in 0u64..n {
+        let k = if j >= n - j { j - (n - j) } else { j + j }
+        let d = if k < n { buf[k].re } else { 0.0 }
+        let v = (base + d) * c * c
+        out_std_dev[j] = if v > 0.0 { std.f64.sqrt(v) } else { 0.0 }
+    }
+    fr_nan("irfft_u", out_std_dev)?
+    fr_nan("irfft_u", out)?
+}
+
+priv fn fr_finite_result_f32(list: [Complex_f32]) -> () fails { Error } {
+    for v in list {
+        if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+        }
+    }
+}
+
+priv fn fr_std_dev_f32(name: str, values: [Complex_f32], n: u64) -> () fails { Error } {
+    if values.len() != n && values.len() != 1u64 {
+        fail Error.Length { name: name.clone(), expected: n, found: values.len() }
+    }
+    for s in values {
+        if !std.f32.is_finite(s.re) || !std.f32.is_finite(s.im) || s.re < 0.0 || s.im < 0.0 {
+            fail Error.InvalidInput { name: name.clone(), reason: "must be finite and not negative" }
+        }
+    }
+}
+
+priv fn fr_parts_f32(std_dev: [Complex_f32], j: u64) -> (f32, f32) {
+    let s = if j < std_dev.len() { std_dev[j] } else { std_dev[0u64] }
+    (s.re * s.re, s.im * s.im)
+}
+
+priv fn fr_nan_f32(function: str, list: [f32]) -> () fails { Error } {
+    for v in list { if v != v { fail Error.Overflow { function: function.clone() } } }
+}
+
+priv fn fr_nan_c_f32(function: str, list: [Complex_f32]) -> () fails { Error } {
+    for v in list { if v.re != v.re || v.im != v.im { fail Error.Overflow { function: function.clone() } } }
+}
+
+priv fn fr_nan_v_f32(function: str, list: [ComplexVariance_f32]) -> () fails { Error } {
+    for v in list {
+        if v.re != v.re || v.im != v.im || v.covariance != v.covariance { fail Error.Overflow { function: function.clone() } }
+    }
+}
+
+/// The bins of the variances of a forward transform, from the transform of the differences.
+priv fn fr_spread_f32(total: f32, spectrum: [Complex_f32], c: f32, mut variance: [ComplexVariance_f32]) {
+    let n = spectrum.len()
+    let half: f32 = 0.5
+    let square = c * c
+    for k in 0u64..variance.len() {
+        let twice = if k >= n - k { k - (n - k) } else { k + k }
+        let p = if twice < n { spectrum[twice] } else { Complex_f32.zero() }
+        let a = total + p.re
+        let b = total - p.re
+        variance[k] = ComplexVariance_f32 {
+            re: if a > 0.0 { a * square * half } else { 0.0 },
+            im: if b > 0.0 { b * square * half } else { 0.0 },
+            covariance: p.im * half * square,
+        }
+    }
+}
+
+/// Bin i of the whole spectrum from its half, by the symmetry of a real signal.
+priv fn fr_whole_f32(x: [Complex_f32], n: u64, i: u64) -> Complex_f32 {
+    let flip = 2u64 * i > n
+    let k = if flip { n - i } else { i }
+    let v = if k < x.len() { x[k] } else { Complex_f32.zero() }
+    if k == 0u64 || 2u64 * k == n {
+        Complex_f32.new(v.re, 0.0)
+    } else if flip {
+        Complex_f32.new(v.re, -v.im)
+    } else {
+        v
+    }
+}
+
+/// The bins from frequency 0 up of the transform of real samples. Checks, in order: length of x
+/// (1 to 2^32 - 1), length of out (n / 2 + 1), finite x, length of scratch. The imaginary part of
+/// bin 0, and of bin n / 2 for an even n, is 0. Fails with InvalidInput for a result beyond the float range.
+/// Example: [1, 2, 3, 4] gives 10 at bin 0 and -2 at bin 2 (fourier_tests.blood).
+pub fn rfft_f32(x: [f32], norm: Norm, mut out: [Complex_f32], mut scratch: [Complex_f32]) -> () fails { Error } {
+    let n = x.len()
+    fr_n("x", n)?
+    fr_exact("out", n / 2u64 + 1u64, out.len())?
+    for v in x {
+        if !std.f32.is_finite(v) { fail Error.InvalidInput { name: "x", reason: "must be finite" } }
+    }
+    fr_scratch(n, scratch.len())?
+    let src = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+    for i in 0u64..n { src[i] = Complex_f32.new(x[i], 0.0) }
+    let buf = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+    transform_f32(src, n, .Forward, mut buf)
+    let c = Complex_f32.new(factor_f32(n, .Forward, norm), 0.0)
+    for k in 0u64..out.len() {
+        let edge = k == 0u64 || 2u64 * k == n
+        let v = Complex_f32.mul(buf[k], c)
+        out[k] = Complex_f32.new(v.re, if edge { 0.0 } else { v.im })
+    }
+    fr_finite_result_f32(out)?
+}
+
+/// The variance of each bin of rfft, and the result itself. std_dev has one item for each sample or one
+/// item for all. Checks, in order: length of x, std_dev, variance, out, scratch; finite x.
+/// Fails with Overflow naming rfft_u when a value is NaN. out has the bits of rfft.
+/// Example: x [1, 2], std_dev [0.5] gives variance.re 0.5 at bin 0 (fourier_tests.blood).
+pub fn rfft_u_f32(x: [f32], std_dev: [f32], norm: Norm, mut out: [Complex_f32], mut variance: [ComplexVariance_f32],
+    mut scratch: [Complex_f32]) -> () fails { Error } {
+    let n = x.len()
+    fr_n("x", n)?
+    if std_dev.len() != n && std_dev.len() != 1u64 {
+        fail Error.Length { name: "std_dev", expected: n, found: std_dev.len() }
+    }
+    for s in std_dev {
+        if !std.f32.is_finite(s) || s < 0.0 {
+            fail Error.InvalidInput { name: "std_dev", reason: "must be finite and not negative" }
+        }
+    }
+    fr_exact("variance", n / 2u64 + 1u64, variance.len())?
+    fr_exact("out", n / 2u64 + 1u64, out.len())?
+    fr_scratch(n, scratch.len())?
+    for v in x {
+        if !std.f32.is_finite(v) { fail Error.InvalidInput { name: "x", reason: "must be finite" } }
+    }
+    let src = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+    let total: f32 = 0.0
+    for j in 0u64..n {
+        let s = if j < std_dev.len() { std_dev[j] } else { std_dev[0u64] }
+        let v = s * s
+        src[j] = Complex_f32.new(v, 0.0)
+        total = total + v
+    }
+    let buf = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+    transform_f32(src, n, .Forward, mut buf)
+    fr_spread_f32(total, buf, factor_f32(n, .Forward, norm), mut variance)
+    rfft_f32(x, norm, mut out, mut scratch)?
+    fr_nan_v_f32("rfft_u", variance)?
+    fr_nan_c_f32("rfft_u", out)?
+}
+
+/// Goes back from the bins of rfft to the real samples. x has n / 2 + 1 bins, out has n items.
+/// The imaginary part of bin 0, and of bin n / 2 for an even n, is not used. Checks, in order:
+/// length of out, length of x, finite x, length of scratch. Fails with InvalidInput for a result beyond the float range.
+/// Example: the bins 10, -2+2i, -2 give 1, 2, 3, 4 (fourier_tests.blood).
+pub fn irfft_f32(x: [Complex_f32], norm: Norm, mut out: [f32], mut scratch: [Complex_f32]) -> () fails { Error } {
+    let n = out.len()
+    fr_n("out", n)?
+    fr_exact("x", n / 2u64 + 1u64, x.len())?
+    for v in x {
+        if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    fr_scratch(n, scratch.len())?
+    let src = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+    for i in 0u64..n { src[i] = fr_whole_f32(x, n, i) }
+    let buf = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+    transform_f32(src, n, .Inverse, mut buf)
+    let c = factor_f32(n, .Inverse, norm)
+    for k in 0u64..n { out[k] = buf[k].re * c }
+    for v in out {
+        if !std.f32.is_finite(v) {
+            fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+        }
+    }
+}
+
+/// The standard uncertainty of each sample of irfft, and the result itself. std_dev has one item for
+/// each bin (n / 2 + 1) or one item for all. Checks, in order: length of out, std_dev, out_std_dev, x,
+/// scratch; then those of irfft. Fails with Overflow naming irfft_u when a value is NaN. out has the bits of irfft.
+/// Example: x [2, 1], std_dev [0.5] gives out [3, 1] and out_std_dev [0.7071.., 0.7071..] (fourier_tests.blood).
+pub fn irfft_u_f32(x: [Complex_f32], std_dev: [Complex_f32], norm: Norm, mut out: [f32], mut out_std_dev: [f32],
+    mut scratch: [Complex_f32]) -> () fails { Error } {
+    let n = out.len()
+    fr_n("out", n)?
+    fr_std_dev_f32("std_dev", std_dev, n / 2u64 + 1u64)?
+    fr_exact("out_std_dev", n, out_std_dev.len())?
+    fr_exact("x", n / 2u64 + 1u64, x.len())?
+    fr_scratch(n, scratch.len())?
+    let twice: f32 = 2.0
+    let base: f32 = 0.0
+    for k in 0u64..(n / 2u64 + 1u64) {
+        if k > 0u64 && 2u64 * k < n {
+            let pq = fr_parts_f32(std_dev, k)
+            base = base + twice * (pq.0 + pq.1)
+        }
+    }
+    let edge = if n % 2u64 == 0u64 { fr_parts_f32(std_dev, n / 2u64).0 } else { 0.0 }
+    base = base + fr_parts_f32(std_dev, 0u64).0 + edge
+    let diff = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+    for k in 0u64..n {
+        if k > 0u64 && 2u64 * k < n {
+            let pq = fr_parts_f32(std_dev, k)
+            diff[k] = Complex_f32.new(twice * (pq.0 - pq.1), 0.0)
+        }
+    }
+    irfft_f32(x, norm, mut out, mut scratch)?
+    let buf = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+    transform_f32(diff, n, .Inverse, mut buf)
+    let c = factor_f32(n, .Inverse, norm)
+    for j in 0u64..n {
+        let k = if j >= n - j { j - (n - j) } else { j + j }
+        let d = if k < n { buf[k].re } else { 0.0 }
+        let v = (base + d) * c * c
+        out_std_dev[j] = if v > 0.0 { std.f32.sqrt(v) } else { 0.0 }
+    }
+    fr_nan_f32("irfft_u", out_std_dev)?
+    fr_nan_f32("irfft_u", out)?
 }
