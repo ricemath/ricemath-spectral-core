@@ -57,19 +57,43 @@ priv fn hartley_core(x: [f64], sd: [f64], measured: bool, norm: Norm, inverse: b
     let sc = if norm == .Ortho { 1.0 / std.f64.sqrt(real(n)) }
         else if (norm == .Backward && inverse) || (norm == .Forward && !inverse) { 1.0 / real(n) }
         else { 1.0 }
-    for k in 0u64..n {
-        let sum = 0.0
-        let var = 0.0
-        for j in 0u64..n {
-            let t = pi_value() * real(2u64 * ((j * k) % n)) / real(n)
-            let p = sincos(t)
-            sum = sum + x[j] * (p.1 + p.0)
-            if measured {
-                let d = sd_at(sd, j) * (p.1 + p.0)
-                var = var + d * d
-            }
+    if n <= 64u64 {
+        let cas = [0.0f64; 64]
+        let rn = real(n)
+        for r in 0u64..n {
+            let p = sincos(pi_value() * real(2u64 * r) / rn)
+            cas[r] = p.1 + p.0
         }
-        out[k] = (if measured { std.f64.sqrt(var) } else { sum }) * sc
+        for k in 0u64..n {
+            let sum = 0.0
+            let var = 0.0
+            let idx = 0u64
+            for j in 0u64..n {
+                let c = cas[idx]
+                sum = sum + x[j] * c
+                if measured {
+                    let d = sd_at(sd, j) * c
+                    var = var + d * d
+                }
+                idx = if idx >= n - k { idx - (n - k) } else { idx + k }
+            }
+            out[k] = (if measured { std.f64.sqrt(var) } else { sum }) * sc
+        }
+    } else {
+        for k in 0u64..n {
+            let sum = 0.0
+            let var = 0.0
+            for j in 0u64..n {
+                let t = pi_value() * real(2u64 * ((j * k) % n)) / real(n)
+                let p = sincos(t)
+                sum = sum + x[j] * (p.1 + p.0)
+                if measured {
+                    let d = sd_at(sd, j) * (p.1 + p.0)
+                    var = var + d * d
+                }
+            }
+            out[k] = (if measured { std.f64.sqrt(var) } else { sum }) * sc
+        }
     }
 }
 
@@ -90,8 +114,35 @@ pub fn hartley_u(x: [f64], std_dev: [f64], norm: Norm, mut out: [f64], mut std_o
     check_std_dev(std_dev, x.len())?
     exact("std_out", x.len(), std_out.len())?
     check_trig(x, out)?
-    hartley_core(x, [], false, norm, false, mut out)
-    hartley_core(x, std_dev, true, norm, false, mut std_out)
+    let n = x.len()
+    if n <= 64u64 {
+        let sc = if norm == .Ortho { 1.0 / std.f64.sqrt(real(n)) }
+            else if norm == .Forward { 1.0 / real(n) }
+            else { 1.0 }
+        let cas = [0.0f64; 64]
+        let rn = real(n)
+        for r in 0u64..n {
+            let p = sincos(pi_value() * real(2u64 * r) / rn)
+            cas[r] = p.1 + p.0
+        }
+        for k in 0u64..n {
+            let sum = 0.0
+            let var = 0.0
+            let idx = 0u64
+            for j in 0u64..n {
+                let c = cas[idx]
+                sum = sum + x[j] * c
+                let d = sd_at(std_dev, j) * c
+                var = var + d * d
+                idx = if idx >= n - k { idx - (n - k) } else { idx + k }
+            }
+            out[k] = sum * sc
+            std_out[k] = std.f64.sqrt(var) * sc
+        }
+    } else {
+        hartley_core(x, [], false, norm, false, mut out)
+        hartley_core(x, std_dev, true, norm, false, mut std_out)
+    }
     no_nan("hartley_u", std_out, out)?
 }
 
@@ -255,17 +306,22 @@ pub fn inverse_walsh_hadamard_u(x: [f64], std_dev: [f64], order: WalshOrder, nor
 pub fn mdct_u(x: [f64], std_dev: [f64], window: [f64], mut out: [f64], mut std_out: [f64]) -> () fails { Error } {
     check_std_dev(std_dev, x.len())?
     exact("std_out", x.len() / 2u64, std_out.len())?
-    mdct(x, window, mut out)?
+    check_mdct(x.len(), window, x, out, "x", x.len() / 2u64)?
     let n = x.len() / 2u64
-    for k in 0u64..std_out.len() {
+    for k in 0u64..out.len() {
+        let sum = 0.0
         let var = 0.0
         for i in 0u64..x.len() {
             let t = angle(2u64 * i + 1u64 + n, 2u64 * k + 1u64, 2u64 * n)?
-            let d = sd_at(std_dev, i) * window[i] * cos(t)
+            let c = cos(t)
+            sum = sum + x[i] * window[i] * c
+            let d = sd_at(std_dev, i) * window[i] * c
             var = var + d * d
         }
+        out[k] = sum
         std_out[k] = std.f64.sqrt(var)
     }
+    no_nan("mdct", out, [])?
     no_nan("mdct_u", std_out, [])?
 }
 
@@ -273,18 +329,23 @@ pub fn mdct_u(x: [f64], std_dev: [f64], window: [f64], mut out: [f64], mut std_o
 pub fn imdct_u(x: [f64], std_dev: [f64], window: [f64], mut out: [f64], mut std_out: [f64]) -> () fails { Error } {
     check_std_dev(std_dev, x.len())?
     exact("std_out", 2u64 * x.len(), std_out.len())?
-    imdct(x, window, mut out)?
     let n = x.len()
+    check_mdct(2u64 * n, window, x, out, "x", 2u64 * n)?
     let scale = 2.0 / real(n)
-    for i in 0u64..std_out.len() {
+    for i in 0u64..out.len() {
+        let sum = 0.0
         let var = 0.0
         for k in 0u64..n {
             let t = angle(2u64 * i + 1u64 + n, 2u64 * k + 1u64, 2u64 * n)?
-            let d = sd_at(std_dev, k) * cos(t)
+            let c = cos(t)
+            sum = sum + x[k] * c
+            let d = sd_at(std_dev, k) * c
             var = var + d * d
         }
+        out[i] = sum * window[i] * scale
         std_out[i] = std.f64.sqrt(var) * std.f64.sqrt(window[i] * window[i]) * scale
     }
+    no_nan("imdct", out, [])?
     no_nan("imdct_u", std_out, [])?
 }
 

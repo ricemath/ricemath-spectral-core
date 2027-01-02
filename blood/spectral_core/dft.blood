@@ -36,14 +36,28 @@ pub fn dft_direct(x: [Complex], direction: Direction, norm: Norm, mut out: [Comp
         }
     }
     let scale = Complex.new(factor(n, direction, norm), 0.0)
-    for k in 0u64..n {
-        let sum = Complex.zero()
-        let index = 0u64
-        for v in x {
-            sum = Complex.add(sum, Complex.mul(v, unit(index, n, direction)))
-            index = if index >= n - k { index - (n - k) } else { index + k }
+    if n <= 64u64 {
+        let units = [Complex.zero(); 64]
+        for i in 0u64..n { units[i] = unit(i, n, direction) }
+        for k in 0u64..n {
+            let sum = Complex.zero()
+            let index = 0u64
+            for v in x {
+                sum = Complex.add(sum, Complex.mul(v, units[index]))
+                index = if index >= n - k { index - (n - k) } else { index + k }
+            }
+            out[k] = Complex.mul(sum, scale)
         }
-        out[k] = Complex.mul(sum, scale)
+    } else {
+        for k in 0u64..n {
+            let sum = Complex.zero()
+            let index = 0u64
+            for v in x {
+                sum = Complex.add(sum, Complex.mul(v, unit(index, n, direction)))
+                index = if index >= n - k { index - (n - k) } else { index + k }
+            }
+            out[k] = Complex.mul(sum, scale)
+        }
     }
     for v in out {
         if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
@@ -68,23 +82,67 @@ pub fn dft_direct_u(x: [Complex], std_dev: [Complex], direction: Direction, norm
         }
     }
     if variance.len() != n { fail Error.Length { name: "variance", expected: n, found: variance.len() } }
-    dft_direct(x, direction, norm, mut out)?
-    let scale = factor(n, direction, norm)
-    for k in 0u64..n {
-        let sum = ComplexVariance.zero()
-        let index = 0u64
-        for j in 0u64..n {
-            let s = std_dev[j % std_dev.len()]
-            let w = unit(index, n, direction)
-            let a = s.re * s.re
-            let b = s.im * s.im
-            sum.re = sum.re + a * (w.re * w.re) + b * (w.im * w.im)
-            sum.im = sum.im + a * (w.im * w.im) + b * (w.re * w.re)
-            sum.covariance = sum.covariance + (a - b) * (w.re * w.im)
-            index = if index >= n - k { index - (n - k) } else { index + k }
+    if n <= 64u64 {
+        if n == 0u64 || n > 0xffffffffu64 { fail Error.Length { name: "x", expected: 1u64, found: n } }
+        if out.len() != n { fail Error.Length { name: "out", expected: n, found: out.len() } }
+        for v in x {
+            if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+                fail Error.InvalidInput { name: "x", reason: "must be finite" }
+            }
         }
+        let scale = factor(n, direction, norm)
+        let sc = Complex.new(scale, 0.0)
         let square = scale * scale
-        variance[k] = ComplexVariance { re: sum.re * square, im: sum.im * square, covariance: sum.covariance * square }
+        let units = [Complex.zero(); 64]
+        for i in 0u64..n { units[i] = unit(i, n, direction) }
+        for k in 0u64..n {
+            let sum = Complex.zero()
+            let index = 0u64
+            for v in x {
+                sum = Complex.add(sum, Complex.mul(v, units[index]))
+                index = if index >= n - k { index - (n - k) } else { index + k }
+            }
+            out[k] = Complex.mul(sum, sc)
+        }
+        for v in out {
+            if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+                fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
+            }
+        }
+        for k in 0u64..n {
+            let sum = ComplexVariance.zero()
+            let index = 0u64
+            for j in 0u64..n {
+                let s = std_dev[j % std_dev.len()]
+                let w = units[index]
+                let a = s.re * s.re
+                let b = s.im * s.im
+                sum.re = sum.re + a * (w.re * w.re) + b * (w.im * w.im)
+                sum.im = sum.im + a * (w.im * w.im) + b * (w.re * w.re)
+                sum.covariance = sum.covariance + (a - b) * (w.re * w.im)
+                index = if index >= n - k { index - (n - k) } else { index + k }
+            }
+            variance[k] = ComplexVariance { re: sum.re * square, im: sum.im * square, covariance: sum.covariance * square }
+        }
+    } else {
+        dft_direct(x, direction, norm, mut out)?
+        let scale = factor(n, direction, norm)
+        for k in 0u64..n {
+            let sum = ComplexVariance.zero()
+            let index = 0u64
+            for j in 0u64..n {
+                let s = std_dev[j % std_dev.len()]
+                let w = unit(index, n, direction)
+                let a = s.re * s.re
+                let b = s.im * s.im
+                sum.re = sum.re + a * (w.re * w.re) + b * (w.im * w.im)
+                sum.im = sum.im + a * (w.im * w.im) + b * (w.re * w.re)
+                sum.covariance = sum.covariance + (a - b) * (w.re * w.im)
+                index = if index >= n - k { index - (n - k) } else { index + k }
+            }
+            let square = scale * scale
+            variance[k] = ComplexVariance { re: sum.re * square, im: sum.im * square, covariance: sum.covariance * square }
+        }
     }
     for v in variance {
         if v.re != v.re || v.im != v.im || v.covariance != v.covariance {
