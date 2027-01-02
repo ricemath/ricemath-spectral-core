@@ -130,8 +130,8 @@ priv fn mx_real_with(n: u64, kind: RealKind, norm: Norm, line: [Complex], part: 
     let spectrum = Vec.filled<Complex>(length, Complex.zero())
     let work = Vec.filled<Complex>(work_len - length - length, Complex.zero())
     let half = 0.5
-    let a = 0.0
-    let b = 0.0
+    let a: f64 = 0.0
+    let b: f64 = 0.0
     let offset = 0u64
     if kind == .Dct2 { a = half }
     else if kind == .Dct3 { b = half }
@@ -252,8 +252,8 @@ priv fn mx_real_with_f32(n: u64, kind: RealKind, norm: Norm, line: [Complex_f32]
     let spectrum = Vec.filled<Complex_f32>(length, Complex_f32.zero())
     let work = Vec.filled<Complex_f32>(work_len - length - length, Complex_f32.zero())
     let half = 0.5f32
-    let a = 0.0
-    let b = 0.0
+    let a: f32 = 0.0f32
+    let b: f32 = 0.0f32
     let offset = 0u64
     if kind == .Dct2 { a = half }
     else if kind == .Dct3 { b = half }

@@ -1,0 +1,95 @@
+namespace ricemath_spectral_core
+
+test "transform_axes_scratch_len values" {
+    let fwd = AxisKind.Fourier { direction: Direction.Forward }
+    let dct2 = AxisKind.Real { kind: RealKind.Dct2 }
+    assert transform_axes_scratch_len([3u64, 4u64], [AxisKind.None, fwd]) == 16u64 + fft_scratch_len(4u64)
+    assert transform_axes_scratch_len([3u64, 4u64], [AxisKind.None, fwd]) >= 16u64
+    assert transform_axes_scratch_len([4u64], [dct2]) == 16u64 + cos_real_scratch_len(4u64, RealKind.Dct2)
+    assert cos_real_scratch_len(4u64, RealKind.Dct2) == 32u64
+    assert transform_axes_scratch_len([3u64, 4u64], [AxisKind.None, AxisKind.None]) == 0u64
+    // A kinds list of the wrong length counts the axes that it has.
+    assert transform_axes_scratch_len([3u64, 4u64], [fwd]) == 12u64 + fft_scratch_len(3u64)
+    assert transform_axes_scratch_len([std.u64.MAX], [fwd]) == std.u64.MAX
+    let none: [u64; 0] = []
+    let no_kinds: [AxisKind; 0] = []
+    assert transform_axes_scratch_len(none, no_kinds) == 0u64
+}
+
+test "transform_axes normal case: Fourier and DCT-II" {
+    let x = [Complex.new(1.0, 0.0), Complex.new(2.0, 0.0), Complex.new(3.0, 0.0), Complex.new(4.0, 0.0)]
+    let kinds = [AxisKind.Fourier { direction: Direction.Forward }, AxisKind.Real { kind: RealKind.Dct2 }]
+    let out = [Complex.zero(); 4]
+    let scratch = [Complex.zero(); 64]
+    assert transform_axes_scratch_len([2u64, 2u64], kinds) <= 64u64
+    transform_axes(x, [2u64, 2u64], kinds, .Backward, mut out, mut scratch)?
+    assert out[0].re == 20.0
+    // No transform: a copy.
+    let copy = [Complex.zero(); 4]
+    transform_axes(x, [2u64, 2u64], [AxisKind.None, AxisKind.None], .Backward, mut copy, mut scratch)?
+    assert copy == x
+    // A Fourier transform on each axis gives the sum first.
+    let both = [Complex.zero(); 4]
+    transform_axes(x, [2u64, 2u64], [AxisKind.Fourier { direction: Direction.Forward }, AxisKind.Fourier { direction: Direction.Forward }], .Backward, mut both, mut scratch)?
+    assert both[0].re == 10.0 && both[1].re == -2.0 && both[2].re == -4.0 && both[3].re == 0.0
+}
+
+test "transform_axes error cases and check order" {
+    let x = [Complex.new(1.0, 0.0); 12]
+    let out = [Complex.new(9.0, 0.0); 12]
+    let scratch = [Complex.zero(); 64]
+    let fwd = AxisKind.Fourier { direction: Direction.Forward }
+    let two = [AxisKind.None, fwd]
+    let e1 = try { transform_axes(x, [3u64, 4u64], [fwd], .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e1 == "kinds: length 1, expected 2"
+    let e2 = try { transform_axes(x, [3u64, 0u64], two, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e2 == "shape: each length must be from 1 to 2^32 - 1"
+    let e3 = try { transform_axes(x, [3u64, 4u64], [AxisKind.None, AxisKind.Real { kind: RealKind.Dct5 }], .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e3 == "kinds: cosine and sine types V to VIII are not supported on axes"
+    let e4 = try { transform_axes(x, [1u64], [AxisKind.Real { kind: RealKind.Dct1 }], .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e4 == "shape: length 1, expected 2"
+    let e5 = try { transform_axes(x, [2147483648u64], [AxisKind.Real { kind: RealKind.Dct2 }], .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e5 == "shape: Fourier length must fit in 32 bits"
+    let e6 = try { transform_axes(x, [2147483648u64, 2147483648u64, 2147483648u64], [AxisKind.None, AxisKind.None, AxisKind.None], .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e6 == "shape: the value does not fit"
+    let short = [Complex.new(1.0, 0.0); 11]
+    let e7 = try { transform_axes(short, [3u64, 4u64], two, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e7 == "x: length 11, expected 12"
+    let small = [Complex.zero(); 11]
+    let e8 = try { transform_axes(x, [3u64, 4u64], two, .Backward, mut small, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e8 == "out: length 11, expected 12"
+    let tiny = [Complex.zero(); 3]
+    let e9 = try { transform_axes(x, [3u64, 4u64], two, .Backward, mut out, mut tiny)?
+        "" } catch { e => Error.message(e) }
+    assert e9 == "scratch: length 3, expected ${transform_axes_scratch_len([3u64, 4u64], two)}"
+    let bad = [Complex.new(1.0, 0.0), Complex.new(std.f64.NAN, 0.0), Complex.zero(), Complex.zero(), Complex.zero(), Complex.zero(), Complex.zero(), Complex.zero(), Complex.zero(), Complex.zero(), Complex.zero(), Complex.zero()]
+    let e10 = try { transform_axes(bad, [3u64, 4u64], two, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e10 == "x: must be finite"
+    // The layout errors leave out unchanged.
+    assert out[0].re == 9.0
+}
+
+test "transform_axes_f32 normal and error cases" {
+    let x = [Complex_f32.new(1.0, 0.0), Complex_f32.new(2.0, 0.0), Complex_f32.new(3.0, 0.0), Complex_f32.new(4.0, 0.0)]
+    let kinds = [AxisKind.Fourier { direction: Direction.Forward }, AxisKind.Real { kind: RealKind.Dct2 }]
+    let out = [Complex_f32.zero(); 4]
+    let scratch = [Complex_f32.zero(); 64]
+    transform_axes_f32(x, [2u64, 2u64], kinds, .Backward, mut out, mut scratch)?
+    assert out[0].re == 20.0f32
+    let tiny = [Complex_f32.zero(); 3]
+    let e = try { transform_axes_f32(x, [2u64, 2u64], kinds, .Backward, mut out, mut tiny)?
+        "" } catch { e => Error.message(e) }
+    assert e == "scratch: length 3, expected ${transform_axes_scratch_len([2u64, 2u64], kinds)}"
+    let e2 = try { transform_axes_f32(x, [2u64, 2u64], [AxisKind.None], .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e2 == "kinds: length 1, expected 2"
+}
