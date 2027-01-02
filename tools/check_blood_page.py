@@ -72,7 +72,7 @@ def page(output: Path) -> list[str]:
 def self_test() -> None:
     """Check the rules with small texts."""
     line = f"{MARK} `polar`, the forms with the endings `_ratio`."
-    assert missing({"fft", "polar", "x_ratio"}, {"fft"}, line) == []
+    assert not missing({"fft", "polar", "x_ratio"}, {"fft"}, line)
     assert missing({"fft", "other"}, {"fft"}, line) == ["other"]
     assert rust_names("pub use a::{fft, Complex, polar};") == {"fft", "polar"}
     assert blocks("## Example\n\n```blood\na\n```\n\nOutput:\n\n```text\nb\n```\n") == ("a", "b")
