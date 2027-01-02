@@ -209,8 +209,9 @@ fn sd64(n: usize) -> Vec<Complex<f64>> {
 fn sd32(n: usize) -> Vec<Complex<f32>> {
     (0..n)
         .map(|i| {
-            #[allow(clippy::cast_possible_truncation)]
-            Complex::new(spread_of(i).0 as f32, spread_of(i).1 as f32)
+            let a = f32::from(u8::try_from(i % 4).unwrap_or(0) + 1) * 0.25;
+            let b = f32::from(u8::try_from((i + 1) % 3).unwrap_or(0)) * 0.5;
+            Complex::new(a, b)
         })
         .collect()
 }
@@ -258,6 +259,7 @@ fn measured64(t: &mut String) -> core::fmt::Result {
     }
     let x = signal64(3);
     let sd = sd64(3);
+    let two = sd64(2);
     let one = [Complex::new(0.75, 0.25)];
     let neg = [Complex::new(-1.0, 0.0); 3];
     let nan = [Complex::new(f64::NAN, 0.0); 3];
@@ -269,14 +271,14 @@ fn measured64(t: &mut String) -> core::fmt::Result {
     let _ = (f.1, b.1);
     emit_u64(t, (&x, &one), fd, bn, (3, 3, 6))?;
     emit_u64(t, (&[], &[]), fd, bn, (0, 0, 0))?;
-    emit_u64(t, (&x, &sd[..2]), fd, bn, (3, 3, 6))?;
+    emit_u64(t, (&x, &two), fd, bn, (3, 3, 6))?;
     emit_u64(t, (&x, &neg), fd, bn, (3, 3, 6))?;
     emit_u64(t, (&x, &nan), fd, bn, (3, 3, 6))?;
     emit_u64(t, (&x, &sd), fd, bn, (3, 2, 6))?;
     emit_u64(t, (&x, &sd), fd, bn, (2, 3, 6))?;
     emit_u64(t, (&x, &sd), fd, bn, (3, 3, 2))?;
-    emit_u64(t, (&bad, &sd[..2]), fd, bn, (2, 2, 4))?;
-    emit_u64(t, (&big, &sd[..2]), fd, bn, (2, 2, 4))
+    emit_u64(t, (&bad, &two), fd, bn, (2, 2, 4))?;
+    emit_u64(t, (&big, &two), fd, bn, (2, 2, 4))
 }
 
 fn emit_u64(
@@ -313,6 +315,7 @@ fn measured32(t: &mut String) -> core::fmt::Result {
     }
     let x = signal32(3);
     let sd = sd32(3);
+    let two = sd32(2);
     let one = [Complex::new(0.75_f32, 0.25)];
     let neg = [Complex::new(-1.0_f32, 0.0); 3];
     let big = vec![Complex::new(f32::MAX, 0.0); 2];
@@ -321,13 +324,13 @@ fn measured32(t: &mut String) -> core::fmt::Result {
     let bn = ("backward", Norm::Backward);
     emit_u32(t, (&x, &one), fd, bn, (3, 3, 6))?;
     emit_u32(t, (&[], &[]), fd, bn, (0, 0, 0))?;
-    emit_u32(t, (&x, &sd[..2]), fd, bn, (3, 3, 6))?;
+    emit_u32(t, (&x, &two), fd, bn, (3, 3, 6))?;
     emit_u32(t, (&x, &neg), fd, bn, (3, 3, 6))?;
     emit_u32(t, (&x, &sd), fd, bn, (3, 2, 6))?;
     emit_u32(t, (&x, &sd), fd, bn, (2, 3, 6))?;
     emit_u32(t, (&x, &sd), fd, bn, (3, 3, 2))?;
-    emit_u32(t, (&bad, &sd[..2]), fd, bn, (2, 2, 4))?;
-    emit_u32(t, (&big, &sd[..2]), fd, bn, (2, 2, 4))
+    emit_u32(t, (&bad, &two), fd, bn, (2, 2, 4))?;
+    emit_u32(t, (&big, &two), fd, bn, (2, 2, 4))
 }
 
 fn emit_u32(

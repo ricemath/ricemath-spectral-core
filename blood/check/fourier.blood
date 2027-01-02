@@ -115,8 +115,8 @@ priv fn fourier_eval(name: str, a: Vec<str>) -> str fails { std.Malformed } {
         try {
             "${ricemath_spectral_core.next_fast_len(n)?}"
         } catch {
-            ricemath_spectral_core.Error.InvalidInput { name, reason } => "error:${name}: ${reason}"
-            ricemath_spectral_core.Error.Length { name, expected, found } => "error:${name}: length ${found}, expected ${expected}"
+            ricemath_spectral_core.Error.InvalidInput { name: field, reason } => "error:${field}: ${reason}"
+            ricemath_spectral_core.Error.Length { name: field, expected, found } => "error:${field}: length ${found}, expected ${expected}"
             ricemath_spectral_core.Error.Overflow { function } => "error:${function}: the value does not fit"
         }
     } else if name == "fft_u" { fourier_u(a)? } else if name == "fft_u_f32" { fourier_u_f32(a)?
