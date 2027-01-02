@@ -186,7 +186,7 @@ macro_rules! precision {
                 let bk = ("backward", Norm::Backward);
                 let fw = ("forward", Norm::Forward);
                 let s = rfftn_scratch_len(&[2, 2], &[0, 1]);
-                uline(t, (&x, &sd), (&[2, 2], &[0, 1]), bk, (3, 3, s))?;
+                uline(t, (&x, &sd), (&[2, 2], &[0, 1]), bk, (4, 4, s))?;
                 uline(t, (&x, &sd), (&[2, 2], &[1]), fw, (4, 4, s))?;
                 uline(t, (&x, &sd), (&[2, 2], &[0, 0]), bk, (3, 3, s))?;
                 uline(t, (&x, &[0.0; 3]), (&[2, 2], &[0]), bk, (4, 4, s))?;
@@ -286,7 +286,7 @@ macro_rules! precision {
                         iuline(t, (&spectrum(half), sd), (shape, axes), ortho, (n, n, s))?;
                     }
                 }
-                let x = spectrum(3);
+                let x = spectrum(4);
                 let sd = [Complex::new(1.0, 0.0)];
                 let bk = ("backward", Norm::Backward);
                 let fw = ("forward", Norm::Forward);
@@ -300,7 +300,8 @@ macro_rules! precision {
                 iuline(t, (&x, &sd), (&[2, 2], &[0, 1]), bk, (3, 4, s))?;
                 iuline(t, (&x, &sd), (&[2, 2], &[0, 1]), bk, (4, 3, s))?;
                 iuline(t, (&x, &sd), (&[2, 2], &[0, 1]), bk, (4, 4, 2))?;
-                let mut bad = spectrum(3);
+                iuline(t, (&spectrum(3), &sd), (&[2, 2], &[0, 1]), bk, (4, 4, s))?;
+                let mut bad = spectrum(4);
                 if let Some(c) = bad.get_mut(1) {
                     c.re = <$t>::NAN;
                 }
