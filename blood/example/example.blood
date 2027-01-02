@@ -1,0 +1,30 @@
+namespace example
+
+/// Transform four samples with an uncertainty, then show the error of a bad input.
+pub fn main() fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        let x = [ricemath_spectral_core.Complex.new(1.0, 0.0), ricemath_spectral_core.Complex.new(2.0, 0.0), ricemath_spectral_core.Complex.new(3.0, 0.0), ricemath_spectral_core.Complex.new(4.0, 0.0)]
+        let sd = [ricemath_spectral_core.Complex.new(0.5, 0.0)]
+        let out = [ricemath_spectral_core.Complex.zero(); 4]
+        let variance = [ricemath_spectral_core.ComplexVariance.zero(); 4]
+        let scratch = [ricemath_spectral_core.Complex.zero(); 8]
+        let failure = try {
+            ricemath_spectral_core.fft_u(x, sd, .Forward, .Backward, mut out, mut variance, mut scratch)?
+            ""
+        } catch {
+            e => ricemath_spectral_core.Error.message(e)
+        }
+        if failure != "" { std.sys.Stdio.write_out("error: ${failure}\n")? }
+        for i in 0..4u64 {
+            std.sys.Stdio.write_out("y[${i}] = ${out[i].re} ${out[i].im}, variance ${variance[i].re} ${variance[i].im} ${variance[i].covariance}\n")?
+        }
+        let bad = [ricemath_spectral_core.Complex.new(-1.0, 0.0)]
+        let message = try {
+            ricemath_spectral_core.fft_u(x, bad, .Forward, .Backward, mut out, mut variance, mut scratch)?
+            "no error"
+        } catch {
+            e => ricemath_spectral_core.Error.message(e)
+        }
+        std.sys.Stdio.write_out("error: ${message}\n")?
+    }
+}
