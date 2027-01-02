@@ -106,3 +106,59 @@ Useful attempts: the full ports were 72 lines each. The minimized f64 helper is 
 A constant f32 expression folded to the other payload. That does not fix runtime inputs.
 Workaround: omit atan2 and atan2f. Keep their source notices and first-difference comments.
 Do not change the algorithm, normalize NaNs, or relax the bit comparison.
+
+
+## Tool fault: `blood bench --compare` fails with `CHECKSUM_MISMATCH` when adaptive `ips` changes
+
+When a benchmark follows the `blood guide perf` pattern and accumulates a checksum across
+`while b.step()`, `blood bench --compare` compares the final returned `u64` against the saved
+baseline even when the two runs chose a different adaptive iteration count (`ips`).
+Any speed change or host-load variation that doubles or halves `ips` causes `blood bench --compare`
+to print `CHECKSUM_MISMATCH` and exit 1 on unchanged or bit-identical code.
+
+The smallest complete `bench.blood` is:
+
+```blood
+namespace repro
+
+pub fn bench_const(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        acc = acc.wrapping_add(25u64)
+    }
+    acc
+}
+```
+
+`package.blood`:
+
+```blood
+Package { name: "repro", caps: [] }
+```
+
+Commands, from the reproducer directory:
+
+```sh
+ulimit -v 8388608
+BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood --version
+BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood bench --save before.json
+BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood bench --compare before.json
+```
+
+Version: `blood 0.0.25 (store vintage #e480e909)`.
+OS: Linux 7.0.0-44-generic. Architecture: x86_64.
+Expected: when `bench_const` returns a deterministic value per iteration and the code is unchanged,
+`blood bench --compare` prints the timing comparison and exits 0 (or reuses the baseline `ips` when
+comparing checksums).
+Actual (observed on unchanged `blood/bench/`): `blood bench --compare` exited 1 and printed lines
+such as:
+
+```text
+CHECKSUM_MISMATCH bench.bench_irfftn_scratch_len baseline expected=65262925 got=130798925
+CHECKSUM_MISMATCH bench.bench_rfftn_scratch_len baseline expected=334845264 got=167073104
+```
+
+Workaround: save each run with `blood bench --save <path>` and compare `median_ns`, `allocs`, and
+`heap_bytes` from the saved JSON files.
+Notes: `65262925 / 25 = 2610517` and `130798925 / 25 = 5231957` (exact 2x `ips` change between runs
+of the unchanged function).
