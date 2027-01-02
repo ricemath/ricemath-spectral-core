@@ -1,8 +1,8 @@
 //! Embedded replay inputs for the eight public functions of `fourier`. Results are always computed by the Rust library.
 use core::fmt::Write as _;
 use ricemath_spectral_core::{
-    Complex, ComplexVariance, Direction, Norm, fft, fft_scratch_len, fft_u, irfft, irfft_u, next_fast_len,
-    rfft, rfft_u,
+    Complex, ComplexVariance, Direction, Norm, fft, fft_scratch_len, fft_u, irfft, irfft_u,
+    next_fast_len, rfft, rfft_u,
 };
 
 pub(super) fn append(t: &mut String) -> core::fmt::Result {
@@ -249,6 +249,7 @@ fn vlist32(v: &[ComplexVariance<f32>]) -> String {
 
 /// Lengths of the three output slices of a `fft_u` case: out, variance, scratch.
 type Sizes = (usize, usize, usize);
+type HalfCase<T> = (Vec<Complex<T>>, Vec<Complex<T>>, Sizes);
 
 fn measured64(t: &mut String) -> core::fmt::Result {
     for n in LENGTHS {
@@ -359,19 +360,26 @@ fn emit_u32(
 }
 
 fn rlist64(x: &[f64]) -> String {
-    x.iter().map(|v| format!("{:016x}", v.to_bits())).collect::<Vec<_>>().join(",")
+    x.iter()
+        .map(|v| format!("{:016x}", v.to_bits()))
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 fn rsignal64(n: usize) -> Vec<f64> {
-    (0..n).map(|i| signal64(n)[i].re).collect()
+    signal64(n).iter().map(|c| c.re).collect()
 }
 
 fn rsd64(n: usize) -> Vec<f64> {
-    (0..n).map(|i| sd64(n)[i].re).collect()
+    sd64(n).iter().map(|c| c.re).collect()
 }
 
 fn real64(t: &mut String) -> core::fmt::Result {
-    let norms = [("backward", Norm::Backward), ("ortho", Norm::Ortho), ("forward", Norm::Forward)];
+    let norms = [
+        ("backward", Norm::Backward),
+        ("ortho", Norm::Ortho),
+        ("forward", Norm::Forward),
+    ];
     let bad = [1.0, f64::NAN];
     let big = [f64::MAX; 2];
     let x3 = rsignal64(3);
@@ -394,7 +402,11 @@ fn real64(t: &mut String) -> core::fmt::Result {
                 Err(e) => format!("error:{e}"),
                 Ok(()) => list64(&out),
             };
-            writeln!(t, "rfft\t{}\t{mn}\t{out_len}\t{scratch_len}\t{value}", rlist64(x))?;
+            writeln!(
+                t,
+                "rfft\t{}\t{mn}\t{out_len}\t{scratch_len}\t{value}",
+                rlist64(x)
+            )?;
         }
     }
     // rfft_u: out, variance, scratch lengths.
@@ -402,7 +414,11 @@ fn real64(t: &mut String) -> core::fmt::Result {
     let sd_neg = [-1.0];
     let mut measured: Vec<(Vec<f64>, Vec<f64>, Sizes)> = Vec::new();
     for n in LENGTHS {
-        measured.push((rsignal64(n), rsd64(n), (n / 2 + 1, n / 2 + 1, fft_scratch_len(n))));
+        measured.push((
+            rsignal64(n),
+            rsd64(n),
+            (n / 2 + 1, n / 2 + 1, fft_scratch_len(n)),
+        ));
     }
     measured.push((x3.clone(), sd_one.to_vec(), (2, 2, 6)));
     measured.push((Vec::new(), Vec::new(), (1, 1, 0)));
@@ -422,9 +438,23 @@ fn real64(t: &mut String) -> core::fmt::Result {
                 Err(e) => format!("error:{e}"),
                 Ok(()) => format!("{};{}", list64(&out), vlist64(&variance)),
             };
-            writeln!(t, "rfft_u\t{}\t{}\t{mn}\t{out_len}\t{var_len}\t{scratch_len}\t{value}", rlist64(x), rlist64(sd))?;
+            writeln!(
+                t,
+                "rfft_u\t{}\t{}\t{mn}\t{out_len}\t{var_len}\t{scratch_len}\t{value}",
+                rlist64(x),
+                rlist64(sd)
+            )?;
         }
     }
+    inverse64(t)
+}
+
+fn inverse64(t: &mut String) -> core::fmt::Result {
+    let norms = [
+        ("backward", Norm::Backward),
+        ("ortho", Norm::Ortho),
+        ("forward", Norm::Forward),
+    ];
     // irfft: x is the half spectrum of the length that out has.
     let half = |n: usize| -> Vec<Complex<f64>> { signal64(n / 2 + 1) };
     let mut inverse: Vec<(Vec<Complex<f64>>, usize, usize)> = Vec::new();
@@ -434,8 +464,16 @@ fn real64(t: &mut String) -> core::fmt::Result {
     inverse.push((half(4), 0, 0));
     inverse.push((half(4), 3, 6));
     inverse.push((half(3), 3, 2));
-    inverse.push((vec![Complex::new(1.0, 0.0), Complex::new(f64::NAN, 0.0)], 2, 4));
-    inverse.push((vec![Complex::new(f64::MAX, 0.0), Complex::new(f64::MAX, 0.0)], 2, 4));
+    inverse.push((
+        vec![Complex::new(1.0, 0.0), Complex::new(f64::NAN, 0.0)],
+        2,
+        4,
+    ));
+    inverse.push((
+        vec![Complex::new(f64::MAX, 0.0), Complex::new(f64::MAX, 0.0)],
+        2,
+        4,
+    ));
     for (x, out_len, scratch_len) in &inverse {
         for (mn, m) in norms {
             let mut out = vec![0.0; *out_len];
@@ -444,12 +482,16 @@ fn real64(t: &mut String) -> core::fmt::Result {
                 Err(e) => format!("error:{e}"),
                 Ok(()) => rlist64(&out),
             };
-            writeln!(t, "irfft\t{}\t{mn}\t{out_len}\t{scratch_len}\t{value}", list64(x))?;
+            writeln!(
+                t,
+                "irfft\t{}\t{mn}\t{out_len}\t{scratch_len}\t{value}",
+                list64(x)
+            )?;
         }
     }
     // irfft_u: out, out_std_dev, scratch lengths.
     let sdh = |n: usize| -> Vec<Complex<f64>> { sd64(n / 2 + 1) };
-    let mut inverse_u: Vec<(Vec<Complex<f64>>, Vec<Complex<f64>>, Sizes)> = Vec::new();
+    let mut inverse_u: Vec<HalfCase<f64>> = Vec::new();
     for n in LENGTHS {
         inverse_u.push((half(n), sdh(n), (n, n, fft_scratch_len(n))));
     }
@@ -460,7 +502,11 @@ fn real64(t: &mut String) -> core::fmt::Result {
     inverse_u.push((half(4), sdh(4), (4, 3, 10)));
     inverse_u.push((half(3), sdh(4), (4, 4, 10)));
     inverse_u.push((half(4), sdh(4), (4, 4, 2)));
-    inverse_u.push((vec![Complex::new(1.0, 0.0), Complex::new(f64::NAN, 0.0)], sdh(2), (2, 2, 4)));
+    inverse_u.push((
+        vec![Complex::new(1.0, 0.0), Complex::new(f64::NAN, 0.0)],
+        sdh(2),
+        (2, 2, 4),
+    ));
     inverse_u.push((vec![Complex::new(f64::MAX, 0.0); 2], sdh(2), (2, 2, 4)));
     for (x, sd, (out_len, sd_len, scratch_len)) in &inverse_u {
         for (mn, m) in norms {
@@ -471,26 +517,38 @@ fn real64(t: &mut String) -> core::fmt::Result {
                 Err(e) => format!("error:{e}"),
                 Ok(()) => format!("{};{}", rlist64(&out), rlist64(&out_sd)),
             };
-            writeln!(t, "irfft_u\t{}\t{}\t{mn}\t{out_len}\t{sd_len}\t{scratch_len}\t{value}", list64(x), list64(sd))?;
+            writeln!(
+                t,
+                "irfft_u\t{}\t{}\t{mn}\t{out_len}\t{sd_len}\t{scratch_len}\t{value}",
+                list64(x),
+                list64(sd)
+            )?;
         }
     }
     Ok(())
 }
 
 fn rlist32(x: &[f32]) -> String {
-    x.iter().map(|v| format!("{:08x}", v.to_bits())).collect::<Vec<_>>().join(",")
+    x.iter()
+        .map(|v| format!("{:08x}", v.to_bits()))
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 fn rsignal32(n: usize) -> Vec<f32> {
-    (0..n).map(|i| signal32(n)[i].re).collect()
+    signal32(n).iter().map(|c| c.re).collect()
 }
 
 fn rsd32(n: usize) -> Vec<f32> {
-    (0..n).map(|i| sd32(n)[i].re).collect()
+    sd32(n).iter().map(|c| c.re).collect()
 }
 
 fn real32(t: &mut String) -> core::fmt::Result {
-    let norms = [("backward", Norm::Backward), ("ortho", Norm::Ortho), ("forward", Norm::Forward)];
+    let norms = [
+        ("backward", Norm::Backward),
+        ("ortho", Norm::Ortho),
+        ("forward", Norm::Forward),
+    ];
     let bad = [1.0, f32::NAN];
     let big = [f32::MAX; 2];
     let x3 = rsignal32(3);
@@ -513,7 +571,11 @@ fn real32(t: &mut String) -> core::fmt::Result {
                 Err(e) => format!("error:{e}"),
                 Ok(()) => list32(&out),
             };
-            writeln!(t, "rfft_f32\t{}\t{mn}\t{out_len}\t{scratch_len}\t{value}", rlist32(x))?;
+            writeln!(
+                t,
+                "rfft_f32\t{}\t{mn}\t{out_len}\t{scratch_len}\t{value}",
+                rlist32(x)
+            )?;
         }
     }
     // rfft_u: out, variance, scratch lengths.
@@ -521,7 +583,11 @@ fn real32(t: &mut String) -> core::fmt::Result {
     let sd_neg = [-1.0];
     let mut measured: Vec<(Vec<f32>, Vec<f32>, Sizes)> = Vec::new();
     for n in LENGTHS {
-        measured.push((rsignal32(n), rsd32(n), (n / 2 + 1, n / 2 + 1, fft_scratch_len(n))));
+        measured.push((
+            rsignal32(n),
+            rsd32(n),
+            (n / 2 + 1, n / 2 + 1, fft_scratch_len(n)),
+        ));
     }
     measured.push((x3.clone(), sd_one.to_vec(), (2, 2, 6)));
     measured.push((Vec::new(), Vec::new(), (1, 1, 0)));
@@ -541,9 +607,23 @@ fn real32(t: &mut String) -> core::fmt::Result {
                 Err(e) => format!("error:{e}"),
                 Ok(()) => format!("{};{}", list32(&out), vlist32(&variance)),
             };
-            writeln!(t, "rfft_u_f32\t{}\t{}\t{mn}\t{out_len}\t{var_len}\t{scratch_len}\t{value}", rlist32(x), rlist32(sd))?;
+            writeln!(
+                t,
+                "rfft_u_f32\t{}\t{}\t{mn}\t{out_len}\t{var_len}\t{scratch_len}\t{value}",
+                rlist32(x),
+                rlist32(sd)
+            )?;
         }
     }
+    inverse32(t)
+}
+
+fn inverse32(t: &mut String) -> core::fmt::Result {
+    let norms = [
+        ("backward", Norm::Backward),
+        ("ortho", Norm::Ortho),
+        ("forward", Norm::Forward),
+    ];
     // irfft: x is the half spectrum of the length that out has.
     let half = |n: usize| -> Vec<Complex<f32>> { signal32(n / 2 + 1) };
     let mut inverse: Vec<(Vec<Complex<f32>>, usize, usize)> = Vec::new();
@@ -553,8 +633,16 @@ fn real32(t: &mut String) -> core::fmt::Result {
     inverse.push((half(4), 0, 0));
     inverse.push((half(4), 3, 6));
     inverse.push((half(3), 3, 2));
-    inverse.push((vec![Complex::new(1.0, 0.0), Complex::new(f32::NAN, 0.0)], 2, 4));
-    inverse.push((vec![Complex::new(f32::MAX, 0.0), Complex::new(f32::MAX, 0.0)], 2, 4));
+    inverse.push((
+        vec![Complex::new(1.0, 0.0), Complex::new(f32::NAN, 0.0)],
+        2,
+        4,
+    ));
+    inverse.push((
+        vec![Complex::new(f32::MAX, 0.0), Complex::new(f32::MAX, 0.0)],
+        2,
+        4,
+    ));
     for (x, out_len, scratch_len) in &inverse {
         for (mn, m) in norms {
             let mut out = vec![0.0; *out_len];
@@ -563,12 +651,16 @@ fn real32(t: &mut String) -> core::fmt::Result {
                 Err(e) => format!("error:{e}"),
                 Ok(()) => rlist32(&out),
             };
-            writeln!(t, "irfft_f32\t{}\t{mn}\t{out_len}\t{scratch_len}\t{value}", list32(x))?;
+            writeln!(
+                t,
+                "irfft_f32\t{}\t{mn}\t{out_len}\t{scratch_len}\t{value}",
+                list32(x)
+            )?;
         }
     }
     // irfft_u: out, out_std_dev, scratch lengths.
     let sdh = |n: usize| -> Vec<Complex<f32>> { sd32(n / 2 + 1) };
-    let mut inverse_u: Vec<(Vec<Complex<f32>>, Vec<Complex<f32>>, Sizes)> = Vec::new();
+    let mut inverse_u: Vec<HalfCase<f32>> = Vec::new();
     for n in LENGTHS {
         inverse_u.push((half(n), sdh(n), (n, n, fft_scratch_len(n))));
     }
@@ -579,7 +671,11 @@ fn real32(t: &mut String) -> core::fmt::Result {
     inverse_u.push((half(4), sdh(4), (4, 3, 10)));
     inverse_u.push((half(3), sdh(4), (4, 4, 10)));
     inverse_u.push((half(4), sdh(4), (4, 4, 2)));
-    inverse_u.push((vec![Complex::new(1.0, 0.0), Complex::new(f32::NAN, 0.0)], sdh(2), (2, 2, 4)));
+    inverse_u.push((
+        vec![Complex::new(1.0, 0.0), Complex::new(f32::NAN, 0.0)],
+        sdh(2),
+        (2, 2, 4),
+    ));
     inverse_u.push((vec![Complex::new(f32::MAX, 0.0); 2], sdh(2), (2, 2, 4)));
     for (x, sd, (out_len, sd_len, scratch_len)) in &inverse_u {
         for (mn, m) in norms {
@@ -590,7 +686,12 @@ fn real32(t: &mut String) -> core::fmt::Result {
                 Err(e) => format!("error:{e}"),
                 Ok(()) => format!("{};{}", rlist32(&out), rlist32(&out_sd)),
             };
-            writeln!(t, "irfft_u_f32\t{}\t{}\t{mn}\t{out_len}\t{sd_len}\t{scratch_len}\t{value}", list32(x), list32(sd))?;
+            writeln!(
+                t,
+                "irfft_u_f32\t{}\t{}\t{mn}\t{out_len}\t{sd_len}\t{scratch_len}\t{value}",
+                list32(x),
+                list32(sd)
+            )?;
         }
     }
     Ok(())
