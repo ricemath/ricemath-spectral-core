@@ -23,7 +23,9 @@ pub fn bench_hartley(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.hartley(x, .Backward, mut out)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(ok).wrapping_add(out[0].to_bits()).wrapping_add(out[7].to_bits())
     }
@@ -39,7 +41,9 @@ pub fn bench_inverse_hartley(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.inverse_hartley(x, .Backward, mut out)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(ok).wrapping_add(out[0].to_bits()).wrapping_add(out[7].to_bits())
     }
@@ -57,7 +61,9 @@ pub fn bench_hartley_u(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.hartley_u(x, sd, .Backward, mut out, mut std_out)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc
             .wrapping_add(ok)
@@ -77,7 +83,9 @@ pub fn bench_mdct(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.mdct(x, w, mut out)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(ok).wrapping_add(out[0].to_bits()).wrapping_add(out[3].to_bits())
     }
@@ -94,7 +102,9 @@ pub fn bench_imdct(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.imdct(x, w, mut out)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(ok).wrapping_add(out[0].to_bits()).wrapping_add(out[7].to_bits())
     }
@@ -113,7 +123,9 @@ pub fn bench_mdct_u(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.mdct_u(x, sd, w, mut out, mut std_out)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc
             .wrapping_add(ok)
@@ -135,7 +147,9 @@ pub fn bench_imdct_u(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.imdct_u(x, sd, w, mut out, mut std_out)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc
             .wrapping_add(ok)
@@ -154,7 +168,9 @@ pub fn bench_walsh_hadamard(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.walsh_hadamard(x, .Sequency, .Backward, mut out)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(ok).wrapping_add(out[0].to_bits()).wrapping_add(out[7].to_bits())
     }
@@ -170,7 +186,9 @@ pub fn bench_inverse_walsh_hadamard(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.inverse_walsh_hadamard(x, .Sequency, .Backward, mut out)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(ok).wrapping_add(out[0].to_bits()).wrapping_add(out[7].to_bits())
     }
@@ -188,7 +206,9 @@ pub fn bench_walsh_hadamard_u(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.walsh_hadamard_u(x, sd, .Sequency, .Backward, mut out, mut std_out)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc
             .wrapping_add(ok)
@@ -209,7 +229,9 @@ pub fn bench_inverse_walsh_hadamard_u(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.inverse_walsh_hadamard_u(x, sd, .Sequency, .Backward, mut out, mut std_out)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc
             .wrapping_add(ok)

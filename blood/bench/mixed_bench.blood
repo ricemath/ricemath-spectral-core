@@ -24,7 +24,9 @@ pub fn bench_transform_axes(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.transform_axes(x, shape, kinds, .Backward, mut out, mut scratch)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(ok).wrapping_add(out[0].re.to_bits()).wrapping_add(out[11].im.to_bits())
     }
@@ -45,7 +47,9 @@ pub fn bench_transform_axes_u(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.transform_axes_u(x, sd, shape, kinds, .Backward, mut out, mut variance, mut scratch)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc
             .wrapping_add(ok)
@@ -75,7 +79,9 @@ pub fn bench_fft_batch(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.fft_batch(x, offsets, .Forward, .Backward, mut out, mut scratch)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(ok).wrapping_add(out[0].re.to_bits()).wrapping_add(out[8].im.to_bits())
     }
@@ -95,7 +101,9 @@ pub fn bench_fft_batch_u(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.fft_batch_u(x, sd, offsets, .Forward, .Backward, mut out, mut variance, mut scratch)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc
             .wrapping_add(ok)

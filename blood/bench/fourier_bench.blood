@@ -51,7 +51,9 @@ pub fn bench_next_fast_len(mut b: std.perf.Bencher) -> u64 {
         let v = try {
             ricemath_spectral_core.next_fast_len(n)?
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(v)
     }
@@ -68,7 +70,9 @@ pub fn bench_fft(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.fft(x, .Forward, .Backward, mut out, mut scratch)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(ok).wrapping_add(out[0].re.to_bits()).wrapping_add(out[11].im.to_bits())
     }
@@ -87,7 +91,9 @@ pub fn bench_fft_u(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.fft_u(x, sd, .Forward, .Backward, mut out, mut variance, mut scratch)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc
             .wrapping_add(ok)
@@ -107,7 +113,9 @@ pub fn bench_rfft(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.rfft(x, .Backward, mut out, mut scratch)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(ok).wrapping_add(out[0].re.to_bits()).wrapping_add(out[6].re.to_bits())
     }
@@ -126,7 +134,9 @@ pub fn bench_rfft_u(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.rfft_u(x, sd, .Backward, mut out, mut variance, mut scratch)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc
             .wrapping_add(ok)
@@ -146,7 +156,9 @@ pub fn bench_irfft(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.irfft(x, .Backward, mut out, mut scratch)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(ok).wrapping_add(out[0].to_bits()).wrapping_add(out[11].to_bits())
     }
@@ -165,7 +177,9 @@ pub fn bench_irfft_u(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.irfft_u(x, sd, .Backward, mut out, mut out_sd, mut scratch)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc
             .wrapping_add(ok)

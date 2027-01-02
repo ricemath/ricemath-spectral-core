@@ -48,7 +48,9 @@ pub fn bench_rfftn(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.rfftn(x, shape, axes, .Backward, mut out, mut scratch)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(ok).wrapping_add(out[0].re.to_bits()).wrapping_add(out[8].im.to_bits())
     }
@@ -69,7 +71,9 @@ pub fn bench_rfftn_u(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.rfftn_u(x, sd, shape, axes, .Backward, mut out, mut variance, mut scratch)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc
             .wrapping_add(ok)
@@ -91,7 +95,9 @@ pub fn bench_irfftn(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.irfftn(x, shape, axes, .Backward, mut out, mut scratch)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(ok).wrapping_add(out[0].to_bits()).wrapping_add(out[11].to_bits())
     }
@@ -112,7 +118,9 @@ pub fn bench_irfftn_u(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.irfftn_u(x, sd, shape, axes, .Backward, mut out, mut out_sd, mut scratch)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc
             .wrapping_add(ok)

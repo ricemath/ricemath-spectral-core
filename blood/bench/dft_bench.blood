@@ -37,7 +37,9 @@ pub fn bench_dft_direct(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.dft_direct(x, .Forward, .Backward, mut out)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(ok).wrapping_add(out[0].re.to_bits()).wrapping_add(out[7].im.to_bits())
     }
@@ -55,7 +57,9 @@ pub fn bench_dft_direct_u(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.dft_direct_u(x, sd, .Forward, .Backward, mut out, mut variance)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc
             .wrapping_add(ok)

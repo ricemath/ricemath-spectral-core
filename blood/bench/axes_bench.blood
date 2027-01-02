@@ -24,7 +24,9 @@ pub fn bench_fftn(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.fftn(x, shape, axes, .Forward, .Backward, mut out, mut scratch)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(ok).wrapping_add(out[0].re.to_bits()).wrapping_add(out[11].im.to_bits())
     }
@@ -45,7 +47,9 @@ pub fn bench_fftn_u(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.fftn_u(x, sd, shape, axes, (.Forward, .Ortho), mut out, mut variance, mut scratch)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc
             .wrapping_add(ok)
@@ -63,7 +67,9 @@ pub fn bench_fftfreq(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.fftfreq(2.0, mut out)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(ok).wrapping_add(out[1].to_bits()).wrapping_add(out[7].to_bits())
     }
@@ -78,7 +84,9 @@ pub fn bench_rfftfreq(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.rfftfreq(8u64, 2.0, mut out)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(ok).wrapping_add(out[1].to_bits()).wrapping_add(out[4].to_bits())
     }
@@ -95,7 +103,9 @@ pub fn bench_fftshift(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.fftshift(mut x, shape, axes)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(ok).wrapping_add(x[0].to_bits()).wrapping_add(x[7].to_bits())
     }
@@ -112,7 +122,9 @@ pub fn bench_ifftshift(mut b: std.perf.Bencher) -> u64 {
             ricemath_spectral_core.ifftshift(mut x, shape, axes)?
             1u64
         } catch {
-            _ => 0u64
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
         }
         acc = acc.wrapping_add(ok).wrapping_add(x[0].to_bits()).wrapping_add(x[7].to_bits())
     }
