@@ -2,8 +2,14 @@ namespace check
 
 priv fn fourier_known(name: str) -> bool {
     name == "fft" || name == "fft_f32" || name == "fft_scratch_len" || name == "next_fast_len"
-        || name == "fft_u" || name == "fft_u_f32"
+        || name == "fft_u" || name == "fft_u_f32" || name == "rfft" || name == "rfft_f32" || name == "rfft_u"
+        || name == "rfft_u_f32" || name == "irfft" || name == "irfft_f32" || name == "irfft_u" || name == "irfft_u_f32"
 }
+
+priv fn fr_clist(s: str) -> Vec<ricemath_spectral_core.Complex> fails { std.Malformed } { dft_list64(s)? }
+
+priv fn fr_clist_f32(s: str) -> Vec<ricemath_spectral_core.Complex_f32> fails { std.Malformed } { dft_list32(s)? }
+
 
 priv fn fourier_size(s: str) -> u64 fails { std.Malformed } {
     let n = try { std.num.parse_u64(s)? } catch { _ => fail std.Malformed { at: 0 } }
@@ -119,6 +125,118 @@ priv fn fourier_eval(name: str, a: Vec<str>) -> str fails { std.Malformed } {
             ricemath_spectral_core.Error.Length { name: field, expected, found } => "error:${field}: length ${found}, expected ${expected}"
             ricemath_spectral_core.Error.Overflow { function } => "error:${function}: the value does not fit"
         }
+    } else if name == "rfft" || name == "rfft_u" || name == "irfft" || name == "irfft_u" {
+        real_eval(name, a)?
+    } else if name == "rfft_f32" || name == "rfft_u_f32" || name == "irfft_f32" || name == "irfft_u_f32" {
+        real_eval_f32(name, a)?
     } else if name == "fft_u" { fourier_u(a)? } else if name == "fft_u_f32" { fourier_u_f32(a)?
     } else if name == "fft_f32" { fourier_eval32(a)? } else { fourier_eval64(a)? }
+}
+
+priv fn fr_list(s: str) -> Vec<f64> fails { std.Malformed } {
+    let out = Vec.new<f64>()
+    if s == "" { return out }
+    for p in s.split(",") { out.push(parse_f64(p)?) }
+    out
+}
+
+priv fn fr_text(v: [f64]) -> str {
+    let parts = Vec.new<str>()
+    for z in v { parts.push(text_f64(z)) }
+    std.text.join(parts, ",")
+}
+
+priv fn fr_vtext(variance: [ricemath_spectral_core.ComplexVariance]) -> str {
+    let vs = Vec.new<str>()
+    for z in variance { vs.push("${text_f64(z.re)},${text_f64(z.im)},${text_f64(z.covariance)}") }
+    std.text.join(vs, ",")
+}
+
+priv fn real_eval(name: str, a: Vec<str>) -> str fails { std.Malformed } {
+    let inverse = name == "irfft" || name == "irfft_u"
+    let measured = name == "rfft_u" || name == "irfft_u"
+    let k = if measured { 1u64 } else { 0u64 }
+    want(a, 4u64 + k + k)?
+    let norm = dft_norm(a[1u64 + k])?
+    let n1 = fourier_size(a[2u64 + k])?
+    let n2 = if measured { fourier_size(a[4])? } else { 0u64 }
+    let scratch = Vec.filled<ricemath_spectral_core.Complex>(fourier_size(a[3u64 + k + k])?, ricemath_spectral_core.Complex.zero())
+    let variance = Vec.filled<ricemath_spectral_core.ComplexVariance>(if name == "rfft_u" { n2 } else { 0u64 }, ricemath_spectral_core.ComplexVariance.zero())
+    let rout = Vec.filled<f64>(if inverse { n1 } else { 0u64 }, 0.0)
+    let rsd = Vec.filled<f64>(if name == "irfft_u" { n2 } else { 0u64 }, 0.0)
+    let cout = Vec.filled<ricemath_spectral_core.Complex>(if inverse { 0u64 } else { n1 }, ricemath_spectral_core.Complex.zero())
+    let error = try {
+        if name == "rfft" { ricemath_spectral_core.rfft(fr_list(a[0])?, norm, mut cout, mut scratch)? }
+        else if name == "rfft_u" {
+            ricemath_spectral_core.rfft_u(fr_list(a[0])?, fr_list(a[1])?, norm, mut cout, mut variance, mut scratch)?
+        } else if name == "irfft" { ricemath_spectral_core.irfft(fr_clist(a[0])?, norm, mut rout, mut scratch)? }
+        else {
+            ricemath_spectral_core.irfft_u(fr_clist(a[0])?, fr_clist(a[1])?, norm, mut rout, mut rsd, mut scratch)?
+        }
+        ""
+    } catch {
+        ricemath_spectral_core.Error.InvalidInput { name, reason } => "error:${name}: ${reason}"
+        ricemath_spectral_core.Error.Length { name, expected, found } => "error:${name}: length ${found}, expected ${expected}"
+        ricemath_spectral_core.Error.Overflow { function } => "error:${function}: the value does not fit"
+    }
+    if error != "" { return error }
+    let parts = Vec.new<str>()
+    for z in cout { parts.push(text_c64(z)) }
+    let main = if inverse { fr_text(rout) } else { std.text.join(parts, ",") }
+    if name == "rfft_u" { "${main};${fr_vtext(variance)}" }
+    else if name == "irfft_u" { "${main};${fr_text(rsd)}" } else { main }
+}
+
+priv fn fr_list_f32(s: str) -> Vec<f32> fails { std.Malformed } {
+    let out = Vec.new<f32>()
+    if s == "" { return out }
+    for p in s.split(",") { out.push(parse_f32(p)?) }
+    out
+}
+
+priv fn fr_text_f32(v: [f32]) -> str {
+    let parts = Vec.new<str>()
+    for z in v { parts.push(text_f32(z)) }
+    std.text.join(parts, ",")
+}
+
+priv fn fr_vtext_f32(variance: [ricemath_spectral_core.ComplexVariance_f32]) -> str {
+    let vs = Vec.new<str>()
+    for z in variance { vs.push("${text_f32(z.re)},${text_f32(z.im)},${text_f32(z.covariance)}") }
+    std.text.join(vs, ",")
+}
+
+priv fn real_eval_f32(name: str, a: Vec<str>) -> str fails { std.Malformed } {
+    let inverse = name == "irfft_f32" || name == "irfft_u_f32"
+    let measured = name == "rfft_u_f32" || name == "irfft_u_f32"
+    let k = if measured { 1u64 } else { 0u64 }
+    want(a, 4u64 + k + k)?
+    let norm = dft_norm(a[1u64 + k])?
+    let n1 = fourier_size(a[2u64 + k])?
+    let n2 = if measured { fourier_size(a[4])? } else { 0u64 }
+    let scratch = Vec.filled<ricemath_spectral_core.Complex_f32>(fourier_size(a[3u64 + k + k])?, ricemath_spectral_core.Complex_f32.zero())
+    let variance = Vec.filled<ricemath_spectral_core.ComplexVariance_f32>(if name == "rfft_u_f32" { n2 } else { 0u64 }, ricemath_spectral_core.ComplexVariance_f32.zero())
+    let rout = Vec.filled<f32>(if inverse { n1 } else { 0u64 }, 0.0)
+    let rsd = Vec.filled<f32>(if name == "irfft_u_f32" { n2 } else { 0u64 }, 0.0)
+    let cout = Vec.filled<ricemath_spectral_core.Complex_f32>(if inverse { 0u64 } else { n1 }, ricemath_spectral_core.Complex_f32.zero())
+    let error = try {
+        if name == "rfft_f32" { ricemath_spectral_core.rfft_f32(fr_list_f32(a[0])?, norm, mut cout, mut scratch)? }
+        else if name == "rfft_u_f32" {
+            ricemath_spectral_core.rfft_u_f32(fr_list_f32(a[0])?, fr_list_f32(a[1])?, norm, mut cout, mut variance, mut scratch)?
+        } else if name == "irfft_f32" { ricemath_spectral_core.irfft_f32(fr_clist_f32(a[0])?, norm, mut rout, mut scratch)? }
+        else {
+            ricemath_spectral_core.irfft_u_f32(fr_clist_f32(a[0])?, fr_clist_f32(a[1])?, norm, mut rout, mut rsd, mut scratch)?
+        }
+        ""
+    } catch {
+        ricemath_spectral_core.Error.InvalidInput { name, reason } => "error:${name}: ${reason}"
+        ricemath_spectral_core.Error.Length { name, expected, found } => "error:${name}: length ${found}, expected ${expected}"
+        ricemath_spectral_core.Error.Overflow { function } => "error:${function}: the value does not fit"
+    }
+    if error != "" { return error }
+    let parts = Vec.new<str>()
+    for z in cout { parts.push(text_c32(z)) }
+    let main = if inverse { fr_text_f32(rout) } else { std.text.join(parts, ",") }
+    if name == "rfft_u_f32" { "${main};${fr_vtext_f32(variance)}" }
+    else if name == "irfft_u_f32" { "${main};${fr_text_f32(rsd)}" } else { main }
 }
