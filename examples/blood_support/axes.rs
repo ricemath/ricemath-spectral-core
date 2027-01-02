@@ -109,10 +109,12 @@ macro_rules! precision {
                 line(t, &x, (&[3, 4], &[0, 1]), ok, (12, 3))?;
                 line(t, &bad, (&[3, 4], &[0]), ok, (12, s))?;
                 line(t, &bad, (&[3, 4], &[0]), ok, (12, 0))?;
-                for (shape, axes) in [(&[3, 4][..], &[0, 1][..]), (&[4], &[0]), (&[3], &[5]), (&[], &[])] {
-                    writeln!(t, "fftn_scratch_len\t{}\t{}\t{}", list(shape), list(axes), fftn_scratch_len(shape, axes))?;
+                if $suffix.is_empty() {
+                    for (shape, axes) in [(&[3, 4][..], &[0, 1][..]), (&[4], &[0]), (&[3], &[5]), (&[], &[])] {
+                        writeln!(t, "fftn_scratch_len\t{}\t{}\t{}", list(shape), list(axes), fftn_scratch_len(shape, axes))?;
+                    }
+                    writeln!(t, "fftn_scratch_len\t{}\t0\t{}", usize::MAX, fftn_scratch_len(&[usize::MAX], &[0]))?;
                 }
-                writeln!(t, "fftn_scratch_len\t{}\t0\t{}", usize::MAX, fftn_scratch_len(&[usize::MAX], &[0]))?;
                 uncertain(t)
             }
 

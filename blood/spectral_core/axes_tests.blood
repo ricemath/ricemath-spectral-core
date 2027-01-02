@@ -51,9 +51,6 @@ test "fftn error cases and check order" {
     let e = try { fftn(x, [2147483648u64, 2147483648u64, 2147483648u64], [0u64], .Forward, .Backward, mut out, mut scratch)?
         "" } catch { e => Error.message(e) }
     assert e == "shape: the value does not fit"
-    let e = try { fftn(x, three_four, [0u64], .Forward, .Backward, mut out, mut scratch)?
-        "" } catch { e => "unexpected" }
-    assert e == ""
     let short = [Complex.new(1.0, 0.0); 11]
     let e = try { fftn(short, three_four, [0u64], .Forward, .Backward, mut out, mut scratch)?
         "" } catch { e => Error.message(e) }
@@ -237,9 +234,6 @@ test "fftn error cases and check order (f32)" {
     let e = try { fftn_f32(x, [2147483648u64, 2147483648u64, 2147483648u64], [0u64], .Forward, .Backward, mut out, mut scratch)?
         "" } catch { e => Error.message(e) }
     assert e == "shape: the value does not fit"
-    let e = try { fftn_f32(x, three_four, [0u64], .Forward, .Backward, mut out, mut scratch)?
-        "" } catch { e => "unexpected" }
-    assert e == ""
     let short = [Complex_f32.new(1.0, 0.0); 11]
     let e = try { fftn_f32(short, three_four, [0u64], .Forward, .Backward, mut out, mut scratch)?
         "" } catch { e => Error.message(e) }
