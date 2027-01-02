@@ -93,5 +93,6 @@ pub fn required() -> Vec<str> {
     for key in dft_required() { v.push(key.clone()) }
     for key in trig_required() { v.push(key.clone()) }
     for key in fourier_required() { v.push(key.clone()) }
+    for key in axes_required() { v.push(key.clone()) }
     v
 }

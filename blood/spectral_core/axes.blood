@@ -1,0 +1,432 @@
+namespace ricemath_spectral_core
+
+// src/axes.rs: the seven public functions are ported (fftn_scratch_len, fftn, fftn_u, fftfreq,
+// rfftfreq, fftshift, ifftshift), each generic one with an f64 form and an _f32 form. The scratch
+// of one line is made inside ax_along from the length of the caller's scratch slice.
+
+priv fn ax_check_layout(shape: [u64], axes: [u64]) -> u64 fails { Error } {
+    let total = 1u64
+    for n in shape {
+        if n == 0u64 || n > 0xffffffffu64 {
+            fail Error.InvalidInput { name: "shape", reason: "each length must be from 1 to 2^32 - 1" }
+        }
+        if total > std.u64.MAX / n { fail Error.Overflow { function: "shape" } }
+        total = total * n
+    }
+    for i in 0u64..axes.len() {
+        let a = axes[i]
+        if a >= shape.len() {
+            fail Error.InvalidInput { name: "axes", reason: "an axis is not in the shape" }
+        }
+        for j in 0u64..i {
+            if axes[j] == a {
+                fail Error.InvalidInput { name: "axes", reason: "an axis occurs two times" }
+            }
+        }
+    }
+    total
+}
+
+priv fn ax_check_exact(name: str, expected: u64, found: u64) -> () fails { Error } {
+    if expected != found { fail Error.Length { name: name.clone(), expected: expected, found: found } }
+}
+
+priv fn ax_check_min(name: str, expected: u64, found: u64) -> () fails { Error } {
+    if found < expected { fail Error.Length { name: name.clone(), expected: expected, found: found } }
+}
+
+/// The distance in items between two neighbours along `axis`.
+priv fn ax_stride(shape: [u64], axis: u64) -> u64 {
+    let p = 1u64
+    for i in (axis + 1u64)..shape.len() { p = p * shape[i] }
+    p
+}
+
+/// The length of the scratch slice that fftn and fftn_u need: two lines and the scratch of one
+/// line, for the longest of the axes. An axis that is not in shape counts as 0. The value
+/// saturates at the largest u64.
+/// Example: fftn_scratch_len([3, 4], [0, 1]) is 8 + fft_scratch_len(4) (axes_tests.blood).
+pub fn fftn_scratch_len(shape: [u64], axes: [u64]) -> u64 {
+    let best = 0u64
+    for a in axes {
+        if a < shape.len() {
+            let n = shape[a]
+            let twice = if n > std.u64.MAX / 2u64 { std.u64.MAX } else { n * 2u64 }
+            let w = fft_scratch_len(n)
+            let v = if twice > std.u64.MAX - w { std.u64.MAX } else { twice + w }
+            if v > best { best = v }
+        }
+    }
+    best
+}
+
+priv fn ax_along(mut data: [Complex], shape: [u64], axes: [u64], direction: Direction, norm: Norm, scratch_len: u64) -> () fails { Error } {
+    for axis in axes {
+        let n = if axis < shape.len() { shape[axis] } else { 1u64 }
+        let step = ax_stride(shape, axis)
+        if scratch_len < n { fail Error.Length { name: "scratch", expected: fftn_scratch_len(shape, axes), found: scratch_len } }
+        if scratch_len - n < n { fail Error.Length { name: "scratch", expected: fftn_scratch_len(shape, axes), found: scratch_len } }
+        let line = Vec.filled<Complex>(n, Complex.zero())
+        let result = Vec.filled<Complex>(n, Complex.zero())
+        let work = Vec.filled<Complex>(scratch_len - n - n, Complex.zero())
+        for start in 0u64..data.len() {
+            if (start / step) % n != 0u64 { continue }
+            for i in 0u64..n { line[i] = data[start + i * step] }
+            fft(line, direction, norm, mut result, mut work)?
+            for i in 0u64..n { data[start + i * step] = result[i] }
+        }
+    }
+}
+
+/// Applies the Fourier transform along the chosen axes of an N-d array in C order, with the
+/// conventions of numpy. With no axes the result is a copy of x. Fails with InvalidInput naming
+/// shape, axes or x (not finite), Overflow for too many items, and Length for x, out or scratch.
+/// The layout errors leave out unchanged.
+/// Example: [1, 2, 3, 4] of shape [2, 2] over axes [0, 1] gives 10 first (axes_tests.blood).
+pub fn fftn(x: [Complex], shape: [u64], axes: [u64], direction: Direction, norm: Norm,
+    mut out: [Complex], mut scratch: [Complex]) -> () fails { Error } {
+    let total = ax_check_layout(shape, axes)?
+    ax_check_exact("x", total, x.len())?
+    ax_check_exact("out", total, out.len())?
+    ax_check_min("scratch", fftn_scratch_len(shape, axes), scratch.len())?
+    for v in x {
+        if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    for i in 0u64..total { out[i] = x[i] }
+    ax_along(mut out, shape, axes, direction, norm, scratch.len())?
+}
+
+priv fn ax_check_std_dev(values: [Complex], n: u64) -> () fails { Error } {
+    if values.len() != n && values.len() != 1u64 {
+        fail Error.Length { name: "std_dev", expected: n, found: values.len() }
+    }
+    for s in values {
+        if !std.f64.is_finite(s.re) || !std.f64.is_finite(s.im) || s.re < 0.0 || s.im < 0.0 {
+            fail Error.InvalidInput { name: "std_dev", reason: "must be finite and not negative" }
+        }
+    }
+}
+
+priv fn ax_no_nan(function: str, out: [Complex], variance: [ComplexVariance]) -> () fails { Error } {
+    for v in variance {
+        if v.re != v.re || v.im != v.im || v.covariance != v.covariance {
+            fail Error.Overflow { function: function.clone() }
+        }
+    }
+    for v in out {
+        if v.re != v.re || v.im != v.im { fail Error.Overflow { function: function.clone() } }
+    }
+}
+
+/// The work of fftn, and the variance of each result. std_dev has one item for each sample or one
+/// item for all. The variance is exact: it comes from one more transform of the differences of the
+/// two variances of each sample, read at twice each frequency. out has the bits of fftn.
+/// Fails with the errors of fftn, and with std_dev or variance errors (outputs then unchanged).
+/// Example: unit std_dev on a 2 x 2 array gives variance.re 4 (axes_tests.blood).
+pub fn fftn_u(x: [Complex], std_dev: [Complex], shape: [u64], axes: [u64], dn: (Direction, Norm),
+    mut out: [Complex], mut variance: [ComplexVariance], mut scratch: [Complex]) -> () fails { Error } {
+    let direction = dn.0
+    let norm = dn.1
+    let total = ax_check_layout(shape, axes)?
+    ax_check_exact("x", total, x.len())?
+    ax_check_exact("out", total, out.len())?
+    ax_check_std_dev(std_dev, total)?
+    ax_check_exact("variance", total, variance.len())?
+    ax_check_min("scratch", fftn_scratch_len(shape, axes), scratch.len())?
+    for v in x {
+        if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    for j in 0u64..total {
+        let s = if j < std_dev.len() { std_dev[j] } else { std_dev[0u64] }
+        let p = s.re * s.re
+        let q = s.im * s.im
+        out[j] = Complex.new(p - q, 0.0)
+        variance[j] = ComplexVariance { re: p + q, im: 0.0, covariance: 0.0 }
+    }
+    // Each item of variance.re becomes the sum over the lines through it, for all the axes.
+    for axis in axes {
+        let n = if axis < shape.len() { shape[axis] } else { 1u64 }
+        let step = ax_stride(shape, axis)
+        for start in 0u64..total {
+            if (start / step) % n != 0u64 { continue }
+            let line = 0.0
+            for i in 0u64..n {
+                let at = start + i * step
+                line = line + (if at < variance.len() { variance[at].re } else { 0.0 })
+            }
+            for i in 0u64..n { variance[start + i * step].re = line }
+        }
+    }
+    // The factor is 1 for this pair, so the spectrum is not scaled.
+    let plain = if direction == .Forward { Norm.Backward } else { Norm.Forward }
+    ax_along(mut out, shape, axes, direction, plain, scratch.len())?
+    let c = 1.0
+    for a in axes { c = c * factor(if a < shape.len() { shape[a] } else { 1u64 }, direction, norm) }
+    let half = 0.5
+    let square = c * c
+    for k in 0u64..variance.len() {
+        let twice = k
+        for a in axes {
+            let n = if a < shape.len() { shape[a] } else { 1u64 }
+            let step = ax_stride(shape, a)
+            let ka = (k / step) % n
+            let da = if ka >= n - ka { ka - (n - ka) } else { ka + ka }
+            twice = twice - ka * step + da * step
+        }
+        let p = if twice < out.len() { out[twice] } else { Complex.zero() }
+        let sum = variance[k].re
+        let re = if sum + p.re > 0.0 { (sum + p.re) * square * half } else { 0.0 }
+        let im = if sum - p.re > 0.0 { (sum - p.re) * square * half } else { 0.0 }
+        variance[k] = ComplexVariance { re: re, im: im, covariance: p.im * half * square }
+    }
+    fftn(x, shape, axes, direction, norm, mut out, mut scratch)?
+    ax_no_nan("fftn_u", out, variance)?
+}
+
+priv fn ax_check_freq(n: u64, spacing: f64, name: str) -> () fails { Error } {
+    if n == 0u64 || n > 0xffffffffu64 { fail Error.Length { name: name.clone(), expected: 1u64, found: n } }
+    if !std.f64.is_finite(spacing) || spacing == 0.0 {
+        fail Error.InvalidInput { name: "spacing", reason: "must be finite and not zero" }
+    }
+}
+
+/// The sample frequencies of numpy fftfreq for n = out.len() samples and the given spacing.
+/// Fails with Length naming out when n is 0 or above 2^32 - 1, and InvalidInput naming spacing.
+/// Example: fftfreq(1.0, out of 4) gives 0, 0.25, -0.5, -0.25 (axes_tests.blood).
+pub fn fftfreq(spacing: f64, mut out: [f64]) -> () fails { Error } {
+    let n = out.len()
+    ax_check_freq(n, spacing, "out")?
+    let scale = n.to_f64() * spacing
+    let last = (n - 1u64) / 2u64
+    for k in 0u64..n {
+        let i = if k <= last { k.to_f64() } else { 0.0 - (n - k).to_f64() }
+        out[k] = i / scale
+    }
+}
+
+/// The sample frequencies of numpy rfftfreq: n / 2 + 1 items. Fails with Length naming n or out,
+/// and with InvalidInput naming spacing; the checks run in that order.
+/// Example: rfftfreq(4, 1.0) gives 0, 0.25, 0.5 (axes_tests.blood).
+pub fn rfftfreq(n: u64, spacing: f64, mut out: [f64]) -> () fails { Error } {
+    ax_check_freq(n, spacing, "n")?
+    ax_check_exact("out", n / 2u64 + 1u64, out.len())?
+    let scale = n.to_f64() * spacing
+    for k in 0u64..out.len() { out[k] = k.to_f64() / scale }
+}
+
+// f32 forms: the same steps in f32.
+
+priv fn ax_along_f32(mut data: [Complex_f32], shape: [u64], axes: [u64], direction: Direction, norm: Norm, scratch_len: u64) -> () fails { Error } {
+    for axis in axes {
+        let n = if axis < shape.len() { shape[axis] } else { 1u64 }
+        let step = ax_stride(shape, axis)
+        if scratch_len < n { fail Error.Length { name: "scratch", expected: fftn_scratch_len(shape, axes), found: scratch_len } }
+        if scratch_len - n < n { fail Error.Length { name: "scratch", expected: fftn_scratch_len(shape, axes), found: scratch_len } }
+        let line = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+        let result = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+        let work = Vec.filled<Complex_f32>(scratch_len - n - n, Complex_f32.zero())
+        for start in 0u64..data.len() {
+            if (start / step) % n != 0u64 { continue }
+            for i in 0u64..n { line[i] = data[start + i * step] }
+            fft_f32(line, direction, norm, mut result, mut work)?
+            for i in 0u64..n { data[start + i * step] = result[i] }
+        }
+    }
+}
+
+/// Applies the Fourier transform along the chosen axes of an N-d array in C order, with the
+/// conventions of numpy. With no axes the result is a copy of x. Fails with InvalidInput naming
+/// shape, axes or x (not finite), Overflow for too many items, and Length for x, out or scratch.
+/// The layout errors leave out unchanged.
+/// Example: [1, 2, 3, 4] of shape [2, 2] over axes [0, 1] gives 10 first (axes_tests.blood).
+pub fn fftn_f32(x: [Complex_f32], shape: [u64], axes: [u64], direction: Direction, norm: Norm,
+    mut out: [Complex_f32], mut scratch: [Complex_f32]) -> () fails { Error } {
+    let total = ax_check_layout(shape, axes)?
+    ax_check_exact("x", total, x.len())?
+    ax_check_exact("out", total, out.len())?
+    ax_check_min("scratch", fftn_scratch_len(shape, axes), scratch.len())?
+    for v in x {
+        if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    for i in 0u64..total { out[i] = x[i] }
+    ax_along_f32(mut out, shape, axes, direction, norm, scratch.len())?
+}
+
+priv fn ax_check_std_dev_f32(values: [Complex_f32], n: u64) -> () fails { Error } {
+    if values.len() != n && values.len() != 1u64 {
+        fail Error.Length { name: "std_dev", expected: n, found: values.len() }
+    }
+    for s in values {
+        if !std.f32.is_finite(s.re) || !std.f32.is_finite(s.im) || s.re < 0.0 || s.im < 0.0 {
+            fail Error.InvalidInput { name: "std_dev", reason: "must be finite and not negative" }
+        }
+    }
+}
+
+priv fn ax_no_nan_f32(function: str, out: [Complex_f32], variance: [ComplexVariance_f32]) -> () fails { Error } {
+    for v in variance {
+        if v.re != v.re || v.im != v.im || v.covariance != v.covariance {
+            fail Error.Overflow { function: function.clone() }
+        }
+    }
+    for v in out {
+        if v.re != v.re || v.im != v.im { fail Error.Overflow { function: function.clone() } }
+    }
+}
+
+/// The work of fftn, and the variance of each result. std_dev has one item for each sample or one
+/// item for all. The variance is exact: it comes from one more transform of the differences of the
+/// two variances of each sample, read at twice each frequency. out has the bits of fftn.
+/// Fails with the errors of fftn, and with std_dev or variance errors (outputs then unchanged).
+/// Example: unit std_dev on a 2 x 2 array gives variance.re 4 (axes_tests.blood).
+pub fn fftn_u_f32(x: [Complex_f32], std_dev: [Complex_f32], shape: [u64], axes: [u64], dn: (Direction, Norm),
+    mut out: [Complex_f32], mut variance: [ComplexVariance_f32], mut scratch: [Complex_f32]) -> () fails { Error } {
+    let direction = dn.0
+    let norm = dn.1
+    let total = ax_check_layout(shape, axes)?
+    ax_check_exact("x", total, x.len())?
+    ax_check_exact("out", total, out.len())?
+    ax_check_std_dev_f32(std_dev, total)?
+    ax_check_exact("variance", total, variance.len())?
+    ax_check_min("scratch", fftn_scratch_len(shape, axes), scratch.len())?
+    for v in x {
+        if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    for j in 0u64..total {
+        let s = if j < std_dev.len() { std_dev[j] } else { std_dev[0u64] }
+        let p = s.re * s.re
+        let q = s.im * s.im
+        out[j] = Complex_f32.new(p - q, 0.0)
+        variance[j] = ComplexVariance_f32 { re: p + q, im: 0.0, covariance: 0.0 }
+    }
+    // Each item of variance.re becomes the sum over the lines through it, for all the axes.
+    for axis in axes {
+        let n = if axis < shape.len() { shape[axis] } else { 1u64 }
+        let step = ax_stride(shape, axis)
+        for start in 0u64..total {
+            if (start / step) % n != 0u64 { continue }
+            let line = 0.0
+            for i in 0u64..n {
+                let at = start + i * step
+                line = line + (if at < variance.len() { variance[at].re } else { 0.0 })
+            }
+            for i in 0u64..n { variance[start + i * step].re = line }
+        }
+    }
+    // The factor is 1 for this pair, so the spectrum is not scaled.
+    let plain = if direction == .Forward { Norm.Backward } else { Norm.Forward }
+    ax_along_f32(mut out, shape, axes, direction, plain, scratch.len())?
+    let c = 1.0
+    for a in axes { c = c * factor_f32(if a < shape.len() { shape[a] } else { 1u64 }, direction, norm) }
+    let half = 0.5f32
+    let square = c * c
+    for k in 0u64..variance.len() {
+        let twice = k
+        for a in axes {
+            let n = if a < shape.len() { shape[a] } else { 1u64 }
+            let step = ax_stride(shape, a)
+            let ka = (k / step) % n
+            let da = if ka >= n - ka { ka - (n - ka) } else { ka + ka }
+            twice = twice - ka * step + da * step
+        }
+        let p = if twice < out.len() { out[twice] } else { Complex_f32.zero() }
+        let sum = variance[k].re
+        let re = if sum + p.re > 0.0 { (sum + p.re) * square * half } else { 0.0 }
+        let im = if sum - p.re > 0.0 { (sum - p.re) * square * half } else { 0.0 }
+        variance[k] = ComplexVariance_f32 { re: re, im: im, covariance: p.im * half * square }
+    }
+    fftn_f32(x, shape, axes, direction, norm, mut out, mut scratch)?
+    ax_no_nan_f32("fftn_u", out, variance)?
+}
+
+priv fn ax_check_freq_f32(n: u64, spacing: f32, name: str) -> () fails { Error } {
+    if n == 0u64 || n > 0xffffffffu64 { fail Error.Length { name: name.clone(), expected: 1u64, found: n } }
+    if !std.f32.is_finite(spacing) || spacing == 0.0 {
+        fail Error.InvalidInput { name: "spacing", reason: "must be finite and not zero" }
+    }
+}
+
+/// The sample frequencies of numpy fftfreq for n = out.len() samples and the given spacing.
+/// Fails with Length naming out when n is 0 or above 2^32 - 1, and InvalidInput naming spacing.
+/// Example: fftfreq(1.0, out of 4) gives 0, 0.25, -0.5, -0.25 (axes_tests.blood).
+pub fn fftfreq_f32(spacing: f32, mut out: [f32]) -> () fails { Error } {
+    let n = out.len()
+    ax_check_freq_f32(n, spacing, "out")?
+    let scale = n.to_f32() * spacing
+    let last = (n - 1u64) / 2u64
+    for k in 0u64..n {
+        let i = if k <= last { k.to_f32() } else { 0.0 - (n - k).to_f32() }
+        out[k] = i / scale
+    }
+}
+
+/// The sample frequencies of numpy rfftfreq: n / 2 + 1 items. Fails with Length naming n or out,
+/// and with InvalidInput naming spacing; the checks run in that order.
+/// Example: rfftfreq(4, 1.0) gives 0, 0.25, 0.5 (axes_tests.blood).
+pub fn rfftfreq_f32(n: u64, spacing: f32, mut out: [f32]) -> () fails { Error } {
+    ax_check_freq_f32(n, spacing, "n")?
+    ax_check_exact("out", n / 2u64 + 1u64, out.len())?
+    let scale = n.to_f32() * spacing
+    for k in 0u64..out.len() { out[k] = k.to_f32() / scale }
+}
+
+priv fn ax_reverse<T>(mut x: [T], start: u64, step: u64, from: u64, to: u64) {
+    let a = from
+    let b = to
+    loop {
+        if a + 1u64 >= b { break }
+        b = b - 1u64
+        x.swap(start + a * step, start + b * step)
+        a = a + 1u64
+    }
+}
+
+priv fn ax_roll<T>(mut x: [T], shape: [u64], axes: [u64], inverse: bool) -> () fails { Error } {
+    let total = ax_check_layout(shape, axes)?
+    ax_check_exact("x", total, x.len())?
+    for axis in axes {
+        let n = if axis < shape.len() { shape[axis] } else { 1u64 }
+        let step = ax_stride(shape, axis)
+        let r = if inverse { n - n / 2u64 } else { n / 2u64 }
+        for start in 0u64..total {
+            if (start / step) % n == 0u64 {
+                ax_reverse(mut x, start, step, 0u64, n)
+                ax_reverse(mut x, start, step, 0u64, r)
+                ax_reverse(mut x, start, step, r, n)
+            }
+        }
+    }
+}
+
+/// Moves the zero frequency to the middle along each of axes (numpy fftshift). The shift is
+/// done in place with three reversals. Fails as the layout checks of fftn do.
+/// Example: [0, 1, 2, 3] of shape [4] over axis 0 becomes [2, 3, 0, 1] (axes_tests.blood).
+pub fn fftshift<T>(mut x: [T], shape: [u64], axes: [u64]) -> () fails { Error } {
+    ax_roll(mut x, shape, axes, false)?
+}
+
+/// The inverse of fftshift (numpy ifftshift).
+/// Example: [0, 1, 2, 3, 4] of shape [5] over axis 0 becomes [3, 4, 0, 1, 2] (axes_tests.blood).
+pub fn ifftshift<T>(mut x: [T], shape: [u64], axes: [u64]) -> () fails { Error } {
+    ax_roll(mut x, shape, axes, true)?
+}
+
+/// fftshift for f32 lists.
+/// Example: see axes_tests.blood.
+pub fn fftshift_f32(mut x: [f32], shape: [u64], axes: [u64]) -> () fails { Error } {
+    ax_roll(mut x, shape, axes, false)?
+}
+
+/// ifftshift for f32 lists.
+/// Example: see axes_tests.blood.
+pub fn ifftshift_f32(mut x: [f32], shape: [u64], axes: [u64]) -> () fails { Error } {
+    ax_roll(mut x, shape, axes, true)?
+}

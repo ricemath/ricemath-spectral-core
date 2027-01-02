@@ -1,0 +1,377 @@
+namespace ricemath_spectral_core
+
+test "fftn_scratch_len values" {
+    assert fftn_scratch_len([3u64, 4u64], [0u64, 1u64]) == 8u64 + fft_scratch_len(4u64)
+    assert fftn_scratch_len([3u64, 4u64], [0u64]) == 2u64 * 3u64 + fft_scratch_len(3u64)
+    let none: [u64; 0] = []
+    assert fftn_scratch_len([3u64, 4u64], none) == 0u64
+    // An axis that is not in the shape counts as 0.
+    assert fftn_scratch_len([3u64], [5u64]) == 0u64
+    assert fftn_scratch_len([std.u64.MAX], [0u64]) == std.u64.MAX
+}
+
+test "fftn normal case and no axes" {
+    let x = [Complex.new(1.0, 0.0), Complex.new(2.0, 0.0), Complex.new(3.0, 0.0), Complex.new(4.0, 0.0)]
+    let out = [Complex.zero(); 4]
+    let scratch = [Complex.zero(); 16]
+    fftn(x, [2u64, 2u64], [0u64, 1u64], .Forward, .Backward, mut out, mut scratch)?
+    assert out[0].re == 10.0 && out[1].re == -2.0 && out[2].re == -4.0 && out[3].re == 0.0
+    let back = [Complex.zero(); 4]
+    fftn(out, [2u64, 2u64], [1u64, 0u64], .Inverse, .Backward, mut back, mut scratch)?
+    assert back[0].re == 1.0 && back[1].re == 2.0 && back[2].re == 3.0 && back[3].re == 4.0
+    // With no axes the result is a copy of x.
+    let none: [u64; 0] = []
+    let copy = [Complex.zero(); 4]
+    fftn(x, [2u64, 2u64], none, .Forward, .Backward, mut copy, mut scratch)?
+    assert copy == x
+    // One axis of a 2 x 3 array: each column of length 2.
+    let y = [Complex.new(1.0, 0.0), Complex.new(2.0, 0.0), Complex.new(3.0, 0.0), Complex.new(5.0, 0.0), Complex.new(7.0, 0.0), Complex.new(11.0, 0.0)]
+    let o = [Complex.zero(); 6]
+    fftn(y, [2u64, 3u64], [0u64], .Forward, .Backward, mut o, mut scratch)?
+    assert o[0].re == 6.0 && o[1].re == 9.0 && o[2].re == 14.0 && o[3].re == -4.0 && o[4].re == -5.0 && o[5].re == -8.0
+}
+
+test "fftn error cases and check order" {
+    let x = [Complex.new(1.0, 0.0); 12]
+    let out = [Complex.new(9.0, 0.0); 12]
+    let scratch = [Complex.zero(); 64]
+    let three_four = [3u64, 4u64]
+    let e = try { fftn(x, three_four, [0u64, 0u64], .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "axes: an axis occurs two times"
+    let e = try { fftn(x, three_four, [2u64], .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "axes: an axis is not in the shape"
+    let e = try { fftn(x, [3u64, 0u64], [0u64], .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "shape: each length must be from 1 to 2^32 - 1"
+    let e = try { fftn(x, [4294967296u64], [0u64], .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "shape: each length must be from 1 to 2^32 - 1"
+    let e = try { fftn(x, [2147483648u64, 2147483648u64, 2147483648u64], [0u64], .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "shape: the value does not fit"
+    let short = [Complex.new(1.0, 0.0); 11]
+    let e = try { fftn(short, three_four, [0u64], .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "x: length 11, expected 12"
+    let few = [Complex.zero(); 11]
+    let e = try { fftn(x, three_four, [0u64], .Forward, .Backward, mut few, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "out: length 11, expected 12"
+    let tiny = [Complex.zero(); 3]
+    let e = try { fftn(x, three_four, [0u64, 1u64], .Forward, .Backward, mut out, mut tiny)?
+        "" } catch { e => Error.message(e) }
+    assert e == "scratch: length 3, expected 16"
+    let bad = [Complex.new(std.f64.from_bits(0x7ff8000000000000u64), 0.0); 12]
+    let keep = [Complex.new(9.0, 0.0); 12]
+    let e = try { fftn(bad, three_four, [0u64], .Forward, .Backward, mut keep, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "x: must be finite"
+    // A layout error leaves out unchanged.
+    assert keep[0].re == 9.0 && keep[11].re == 9.0
+}
+
+test "fftn_u normal case and zero std_dev" {
+    let x = [Complex.new(1.0, 0.0), Complex.new(2.0, 0.0), Complex.new(3.0, 0.0), Complex.new(4.0, 0.0)]
+    let std_dev = [Complex.new(1.0, 0.0)]
+    let out = [Complex.zero(); 4]
+    let variance = [ComplexVariance.zero(); 4]
+    let scratch = [Complex.zero(); 16]
+    fftn_u(x, std_dev, [2u64, 2u64], [0u64, 1u64], (.Forward, .Backward), mut out, mut variance, mut scratch)?
+    assert variance[0].re == 4.0
+    // The values have the bits of fftn.
+    let plain = [Complex.zero(); 4]
+    fftn(x, [2u64, 2u64], [0u64, 1u64], .Forward, .Backward, mut plain, mut scratch)?
+    assert plain == out
+    let zero = [Complex.zero()]
+    fftn_u(x, zero, [2u64, 2u64], [0u64, 1u64], (.Forward, .Backward), mut out, mut variance, mut scratch)?
+    assert variance == [ComplexVariance.zero(); 4]
+}
+
+test "fftn_u error cases and check order" {
+    let x = [Complex.new(1.0, 0.0); 4]
+    let out = [Complex.zero(); 4]
+    let variance = [ComplexVariance.zero(); 4]
+    let scratch = [Complex.zero(); 16]
+    let two = [2u64, 2u64]
+    let ok = [Complex.new(1.0, 1.0)]
+    let vshort = [ComplexVariance.zero(); 3]
+    let sshort = [Complex.zero(); 2]
+    let oshort = [Complex.zero(); 3]
+    let e = try { fftn_u(x, ok, two, [0u64, 0u64], (.Forward, .Backward), mut out, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "axes: an axis occurs two times"
+    let e = try { fftn_u(x, [Complex.new(1.0, 1.0); 3], two, [0u64], (.Forward, .Backward), mut out, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "std_dev: length 3, expected 4"
+    let e = try { fftn_u(x, [Complex.new(-1.0, 1.0)], two, [0u64], (.Forward, .Backward), mut out, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "std_dev: must be finite and not negative"
+    let e = try { fftn_u(x, [Complex.new(1.0, std.f64.from_bits(0x7ff0000000000000u64))], two, [0u64], (.Forward, .Backward), mut out, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "std_dev: must be finite and not negative"
+    let e = try { fftn_u(x, ok, two, [0u64], (.Forward, .Backward), mut out, mut vshort, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "variance: length 3, expected 4"
+    let e = try { fftn_u(x, ok, two, [0u64], (.Forward, .Backward), mut out, mut variance, mut sshort)?
+        "" } catch { e => Error.message(e) }
+    assert e == "scratch: length 2, expected 8"
+    let e = try { fftn_u(x, ok, two, [0u64], (.Forward, .Backward), mut oshort, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "out: length 3, expected 4"
+    let bad = [Complex.new(std.f64.from_bits(0x7ff8000000000000u64), 0.0); 4]
+    let e = try { fftn_u(bad, ok, two, [0u64], (.Forward, .Backward), mut out, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "x: must be finite"
+}
+
+test "fftfreq and rfftfreq values and errors" {
+    let f = [0.0f64; 4]
+    fftfreq(1.0, mut f)?
+    assert f == [0.0, 0.25, -0.5, -0.25]
+    let g = [0.0f64; 5]
+    fftfreq(2.0, mut g)?
+    assert g[1] == 1.0 / 10.0 && g[2] == 2.0 / 10.0 && g[3] == -2.0 / 10.0 && g[4] == -1.0 / 10.0
+    let one = [1.0f64]
+    fftfreq(0.5, mut one)?
+    assert one[0] == 0.0
+    let r = [0.0f64; 3]
+    rfftfreq(4u64, 1.0, mut r)?
+    assert r == [0.0, 0.25, 0.5]
+    let r2 = [0.0f64; 3]
+    rfftfreq(5u64, 1.0, mut r2)?
+    assert r2[1] == 1.0 / 5.0 && r2[2] == 2.0 / 5.0
+    let e = try { fftfreq(0.0, mut f)?
+        "" } catch { e => Error.message(e) }
+    assert e == "spacing: must be finite and not zero"
+    let e = try { fftfreq(std.f64.from_bits(0x7ff8000000000000u64), mut f)?
+        "" } catch { e => Error.message(e) }
+    assert e == "spacing: must be finite and not zero"
+    let empty: [f64; 0] = []
+    let e = try { fftfreq(1.0, mut empty)?
+        "" } catch { e => Error.message(e) }
+    assert e == "out: length 0, expected 1"
+    let e = try { rfftfreq(4u64, 1.0, mut f)?
+        "" } catch { e => Error.message(e) }
+    assert e == "out: length 4, expected 3"
+    let e = try { rfftfreq(0u64, 1.0, mut f)?
+        "" } catch { e => Error.message(e) }
+    assert e == "n: length 0, expected 1"
+    let e = try { rfftfreq(4u64, 0.0, mut r)?
+        "" } catch { e => Error.message(e) }
+    assert e == "spacing: must be finite and not zero"
+}
+
+test "fftshift and ifftshift values and errors" {
+    let a = [0.0f64, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0]
+    fftshift(mut a, [8u64], [0u64])?
+    assert a == [4.0, 5.0, 6.0, 7.0, 0.0, 1.0, 2.0, 3.0]
+    ifftshift(mut a, [8u64], [0u64])?
+    assert a == [0.0f64, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0]
+    let b = [0.0f64, 1.0, 2.0, 3.0, 4.0]
+    fftshift(mut b, [5u64], [0u64])?
+    assert b == [3.0, 4.0, 0.0, 1.0, 2.0]
+    ifftshift(mut b, [5u64], [0u64])?
+    assert b == [0.0f64, 1.0, 2.0, 3.0, 4.0]
+    let c = [0.0f64, 1.0, 2.0, 3.0, 4.0, 5.0]
+    fftshift(mut c, [2u64, 3u64], [1u64])?
+    assert c == [2.0, 0.0, 1.0, 5.0, 3.0, 4.0]
+    let d = [0.0f64, 1.0, 2.0, 3.0, 4.0, 5.0]
+    fftshift(mut d, [2u64, 3u64], [0u64, 1u64])?
+    ifftshift(mut d, [2u64, 3u64], [0u64, 1u64])?
+    assert d == [0.0f64, 1.0, 2.0, 3.0, 4.0, 5.0]
+    let f = [0.0f64; 4]
+    let e = try { fftshift(mut f, [3u64], [0u64])?
+        "" } catch { e => Error.message(e) }
+    assert e == "x: length 4, expected 3"
+    let e = try { fftshift(mut f, [4u64], [1u64])?
+        "" } catch { e => Error.message(e) }
+    assert e == "axes: an axis is not in the shape"
+    let e = try { ifftshift(mut f, [4u64], [0u64, 0u64])?
+        "" } catch { e => Error.message(e) }
+    assert e == "axes: an axis occurs two times"
+}
+
+test "fftn normal case and no axes (f32)" {
+    let x = [Complex_f32.new(1.0, 0.0), Complex_f32.new(2.0, 0.0), Complex_f32.new(3.0, 0.0), Complex_f32.new(4.0, 0.0)]
+    let out = [Complex_f32.zero(); 4]
+    let scratch = [Complex_f32.zero(); 16]
+    fftn_f32(x, [2u64, 2u64], [0u64, 1u64], .Forward, .Backward, mut out, mut scratch)?
+    assert out[0].re == 10.0 && out[1].re == -2.0 && out[2].re == -4.0 && out[3].re == 0.0
+    let back = [Complex_f32.zero(); 4]
+    fftn_f32(out, [2u64, 2u64], [1u64, 0u64], .Inverse, .Backward, mut back, mut scratch)?
+    assert back[0].re == 1.0 && back[1].re == 2.0 && back[2].re == 3.0 && back[3].re == 4.0
+    // With no axes the result is a copy of x.
+    let none: [u64; 0] = []
+    let copy = [Complex_f32.zero(); 4]
+    fftn_f32(x, [2u64, 2u64], none, .Forward, .Backward, mut copy, mut scratch)?
+    assert copy == x
+    // One axis of a 2 x 3 array: each column of length 2.
+    let y = [Complex_f32.new(1.0, 0.0), Complex_f32.new(2.0, 0.0), Complex_f32.new(3.0, 0.0), Complex_f32.new(5.0, 0.0), Complex_f32.new(7.0, 0.0), Complex_f32.new(11.0, 0.0)]
+    let o = [Complex_f32.zero(); 6]
+    fftn_f32(y, [2u64, 3u64], [0u64], .Forward, .Backward, mut o, mut scratch)?
+    assert o[0].re == 6.0 && o[1].re == 9.0 && o[2].re == 14.0 && o[3].re == -4.0 && o[4].re == -5.0 && o[5].re == -8.0
+}
+
+test "fftn error cases and check order (f32)" {
+    let x = [Complex_f32.new(1.0, 0.0); 12]
+    let out = [Complex_f32.new(9.0, 0.0); 12]
+    let scratch = [Complex_f32.zero(); 64]
+    let three_four = [3u64, 4u64]
+    let e = try { fftn_f32(x, three_four, [0u64, 0u64], .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "axes: an axis occurs two times"
+    let e = try { fftn_f32(x, three_four, [2u64], .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "axes: an axis is not in the shape"
+    let e = try { fftn_f32(x, [3u64, 0u64], [0u64], .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "shape: each length must be from 1 to 2^32 - 1"
+    let e = try { fftn_f32(x, [4294967296u64], [0u64], .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "shape: each length must be from 1 to 2^32 - 1"
+    let e = try { fftn_f32(x, [2147483648u64, 2147483648u64, 2147483648u64], [0u64], .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "shape: the value does not fit"
+    let short = [Complex_f32.new(1.0, 0.0); 11]
+    let e = try { fftn_f32(short, three_four, [0u64], .Forward, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "x: length 11, expected 12"
+    let few = [Complex_f32.zero(); 11]
+    let e = try { fftn_f32(x, three_four, [0u64], .Forward, .Backward, mut few, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "out: length 11, expected 12"
+    let tiny = [Complex_f32.zero(); 3]
+    let e = try { fftn_f32(x, three_four, [0u64, 1u64], .Forward, .Backward, mut out, mut tiny)?
+        "" } catch { e => Error.message(e) }
+    assert e == "scratch: length 3, expected 16"
+    let bad = [Complex_f32.new(std.f32.from_bits(0x7fc00000u32), 0.0); 12]
+    let keep = [Complex_f32.new(9.0, 0.0); 12]
+    let e = try { fftn_f32(bad, three_four, [0u64], .Forward, .Backward, mut keep, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "x: must be finite"
+    // A layout error leaves out unchanged.
+    assert keep[0].re == 9.0 && keep[11].re == 9.0
+}
+
+test "fftn_u normal case and zero std_dev (f32)" {
+    let x = [Complex_f32.new(1.0, 0.0), Complex_f32.new(2.0, 0.0), Complex_f32.new(3.0, 0.0), Complex_f32.new(4.0, 0.0)]
+    let std_dev = [Complex_f32.new(1.0, 0.0)]
+    let out = [Complex_f32.zero(); 4]
+    let variance = [ComplexVariance_f32.zero(); 4]
+    let scratch = [Complex_f32.zero(); 16]
+    fftn_u_f32(x, std_dev, [2u64, 2u64], [0u64, 1u64], (.Forward, .Backward), mut out, mut variance, mut scratch)?
+    assert variance[0].re == 4.0
+    // The values have the bits of fftn.
+    let plain = [Complex_f32.zero(); 4]
+    fftn_f32(x, [2u64, 2u64], [0u64, 1u64], .Forward, .Backward, mut plain, mut scratch)?
+    assert plain == out
+    let zero = [Complex_f32.zero()]
+    fftn_u_f32(x, zero, [2u64, 2u64], [0u64, 1u64], (.Forward, .Backward), mut out, mut variance, mut scratch)?
+    assert variance == [ComplexVariance_f32.zero(); 4]
+}
+
+test "fftn_u error cases and check order (f32)" {
+    let x = [Complex_f32.new(1.0, 0.0); 4]
+    let out = [Complex_f32.zero(); 4]
+    let variance = [ComplexVariance_f32.zero(); 4]
+    let scratch = [Complex_f32.zero(); 16]
+    let two = [2u64, 2u64]
+    let ok = [Complex_f32.new(1.0, 1.0)]
+    let vshort = [ComplexVariance_f32.zero(); 3]
+    let sshort = [Complex_f32.zero(); 2]
+    let oshort = [Complex_f32.zero(); 3]
+    let e = try { fftn_u_f32(x, ok, two, [0u64, 0u64], (.Forward, .Backward), mut out, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "axes: an axis occurs two times"
+    let e = try { fftn_u_f32(x, [Complex_f32.new(1.0, 1.0); 3], two, [0u64], (.Forward, .Backward), mut out, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "std_dev: length 3, expected 4"
+    let e = try { fftn_u_f32(x, [Complex_f32.new(-1.0, 1.0)], two, [0u64], (.Forward, .Backward), mut out, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "std_dev: must be finite and not negative"
+    let e = try { fftn_u_f32(x, [Complex_f32.new(1.0, std.f32.from_bits(0x7f800000u32))], two, [0u64], (.Forward, .Backward), mut out, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "std_dev: must be finite and not negative"
+    let e = try { fftn_u_f32(x, ok, two, [0u64], (.Forward, .Backward), mut out, mut vshort, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "variance: length 3, expected 4"
+    let e = try { fftn_u_f32(x, ok, two, [0u64], (.Forward, .Backward), mut out, mut variance, mut sshort)?
+        "" } catch { e => Error.message(e) }
+    assert e == "scratch: length 2, expected 8"
+    let e = try { fftn_u_f32(x, ok, two, [0u64], (.Forward, .Backward), mut oshort, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "out: length 3, expected 4"
+    let bad = [Complex_f32.new(std.f32.from_bits(0x7fc00000u32), 0.0); 4]
+    let e = try { fftn_u_f32(bad, ok, two, [0u64], (.Forward, .Backward), mut out, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "x: must be finite"
+}
+
+test "fftfreq and rfftfreq values and errors (f32)" {
+    let f = [0.0f32; 4]
+    fftfreq_f32(1.0, mut f)?
+    assert f == [0.0, 0.25, -0.5, -0.25]
+    let g = [0.0f32; 5]
+    fftfreq_f32(2.0, mut g)?
+    assert g[1] == 1.0 / 10.0 && g[2] == 2.0 / 10.0 && g[3] == -2.0 / 10.0 && g[4] == -1.0 / 10.0
+    let one = [1.0f32]
+    fftfreq_f32(0.5, mut one)?
+    assert one[0] == 0.0
+    let r = [0.0f32; 3]
+    rfftfreq_f32(4u64, 1.0, mut r)?
+    assert r == [0.0, 0.25, 0.5]
+    let r2 = [0.0f32; 3]
+    rfftfreq_f32(5u64, 1.0, mut r2)?
+    assert r2[1] == 1.0 / 5.0 && r2[2] == 2.0 / 5.0
+    let e = try { fftfreq_f32(0.0, mut f)?
+        "" } catch { e => Error.message(e) }
+    assert e == "spacing: must be finite and not zero"
+    let e = try { fftfreq_f32(std.f32.from_bits(0x7fc00000u32), mut f)?
+        "" } catch { e => Error.message(e) }
+    assert e == "spacing: must be finite and not zero"
+    let empty: [f32; 0] = []
+    let e = try { fftfreq_f32(1.0, mut empty)?
+        "" } catch { e => Error.message(e) }
+    assert e == "out: length 0, expected 1"
+    let e = try { rfftfreq_f32(4u64, 1.0, mut f)?
+        "" } catch { e => Error.message(e) }
+    assert e == "out: length 4, expected 3"
+    let e = try { rfftfreq_f32(0u64, 1.0, mut f)?
+        "" } catch { e => Error.message(e) }
+    assert e == "n: length 0, expected 1"
+    let e = try { rfftfreq_f32(4u64, 0.0, mut r)?
+        "" } catch { e => Error.message(e) }
+    assert e == "spacing: must be finite and not zero"
+}
+
+test "fftshift and ifftshift values and errors (f32)" {
+    let a = [0.0f32, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0]
+    fftshift_f32(mut a, [8u64], [0u64])?
+    assert a == [4.0, 5.0, 6.0, 7.0, 0.0, 1.0, 2.0, 3.0]
+    ifftshift_f32(mut a, [8u64], [0u64])?
+    assert a == [0.0f32, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0]
+    let b = [0.0f32, 1.0, 2.0, 3.0, 4.0]
+    fftshift_f32(mut b, [5u64], [0u64])?
+    assert b == [3.0, 4.0, 0.0, 1.0, 2.0]
+    ifftshift_f32(mut b, [5u64], [0u64])?
+    assert b == [0.0f32, 1.0, 2.0, 3.0, 4.0]
+    let c = [0.0f32, 1.0, 2.0, 3.0, 4.0, 5.0]
+    fftshift_f32(mut c, [2u64, 3u64], [1u64])?
+    assert c == [2.0, 0.0, 1.0, 5.0, 3.0, 4.0]
+    let d = [0.0f32, 1.0, 2.0, 3.0, 4.0, 5.0]
+    fftshift_f32(mut d, [2u64, 3u64], [0u64, 1u64])?
+    ifftshift_f32(mut d, [2u64, 3u64], [0u64, 1u64])?
+    assert d == [0.0f32, 1.0, 2.0, 3.0, 4.0, 5.0]
+    let f = [0.0f32; 4]
+    let e = try { fftshift_f32(mut f, [3u64], [0u64])?
+        "" } catch { e => Error.message(e) }
+    assert e == "x: length 4, expected 3"
+    let e = try { fftshift_f32(mut f, [4u64], [1u64])?
+        "" } catch { e => Error.message(e) }
+    assert e == "axes: an axis is not in the shape"
+    let e = try { ifftshift_f32(mut f, [4u64], [0u64, 0u64])?
+        "" } catch { e => Error.message(e) }
+    assert e == "axes: an axis occurs two times"
+}

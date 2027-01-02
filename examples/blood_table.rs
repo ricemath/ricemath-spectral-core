@@ -8,6 +8,9 @@
 #[path = "blood_support/oracle.rs"]
 mod oracle;
 
+#[path = "blood_support/axes.rs"]
+mod axes;
+
 #[path = "blood_support/dft.rs"]
 mod dft;
 
@@ -182,6 +185,7 @@ fn main() -> Result<(), core::fmt::Error> {
     dft::append(&mut t)?;
     trig::append(&mut t)?;
     fourier::append(&mut t)?;
+    axes::append(&mut t)?;
     t.push_str(&String::from_utf8_lossy(&oracle::table()?));
     std::io::stdout()
         .lock()
