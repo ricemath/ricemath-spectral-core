@@ -1,0 +1,2 @@
+- start: read AGENTS/PLAN, inspect mixed.rs and blood/spectral_core/mixed.blood, port decls 3 and 4.
+- plan: port transform_axes_u (+_f32) and fft_batch_scratch_len into mixed.blood; add tests, blood_support/mixed.rs lines, check mixed.blood known names
