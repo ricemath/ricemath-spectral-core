@@ -1,9 +1,9 @@
 //! Embedded replay inputs for the functions of `mixed`. Results are always computed by the Rust library.
 use core::fmt::Write as _;
 use ricemath_spectral_core::{
-    AxisKind, Complex, ComplexVariance, Direction, Norm, RealKind, fft_batch, fft_batch_scratch_len,
-    fft_batch_u,
-    transform_axes, transform_axes_scratch_len, transform_axes_u,
+    AxisKind, Complex, ComplexVariance, Direction, Norm, RealKind, fft_batch,
+    fft_batch_scratch_len, fft_batch_u, transform_axes, transform_axes_scratch_len,
+    transform_axes_u,
 };
 
 const NORMS: [(Norm, &str); 3] = [
