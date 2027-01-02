@@ -1,7 +1,8 @@
 namespace ricemath_spectral_core
 
-// src/fourier.rs: only fft_scratch_len and fft are ported here. The other public functions of
-// the module are ported by the Fourier module task. The private steps of src/kernel.rs that these
+// src/fourier.rs: fft_scratch_len, next_fast_len, fft and fft_u are ported here (the first four
+// public functions, with the f32 forms). The other public functions of the module are ported by the
+// later Fourier module tasks. The private steps of src/kernel.rs that these
 // two need are here too. The work buffers of Bluestein's method are made inside the function.
 
 priv fn is_smooth(n: u64) -> bool {
@@ -38,6 +39,43 @@ priv fn work_len(n: u64) -> u64 {
 pub fn fft_scratch_len(n: u64) -> u64 {
     let w = work_len(n)
     if w > std.u64.MAX - n { std.u64.MAX } else { w + n }
+}
+
+priv fn nfl_double(start: u64, n: u64) -> u64 {
+    // The largest u64 stands for "none": it is odd and not a product of 2, 3 and 5.
+    let v = start
+    loop {
+        if v >= n { break }
+        if v > std.u64.MAX / 2u64 { return std.u64.MAX }
+        v = v * 2u64
+    }
+    v
+}
+
+/// The next length that is a product of 2, 3 and 5, and not below n.
+/// Fails with InvalidInput naming n when n is 0, and with Overflow when the result does not fit in u64.
+/// Example: next_fast_len(13) is 15 and next_fast_len(1025) is 1080 (fourier_tests.blood).
+pub fn next_fast_len(n: u64) -> u64 fails { Error } {
+    if n == 0u64 { fail Error.InvalidInput { name: "n", reason: "must be at least 1" } }
+    let best = std.u64.MAX
+    let p5 = 1u64
+    let more5 = true
+    loop {
+        if !more5 { break }
+        let a = p5
+        let p3 = a
+        let more3 = true
+        loop {
+            if !more3 { break }
+            let b = p3
+            let d = nfl_double(b, n)
+            if d < best { best = d }
+            if b >= n || b > std.u64.MAX / 3u64 { more3 = false } else { p3 = b * 3u64 }
+        }
+        if a >= n || a > std.u64.MAX / 5u64 { more5 = false } else { p5 = a * 5u64 }
+    }
+    if best == std.u64.MAX { fail Error.Overflow { function: "next_fast_len" } }
+    best
 }
 
 priv fn root(index: u64, n: u64, direction: Direction) -> Complex {
@@ -279,5 +317,117 @@ pub fn fft_f32(x: [Complex_f32], direction: Direction, norm: Norm, mut out: [Com
         if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
             fail Error.InvalidInput { name: "x", reason: "the result is beyond the float range" }
         }
+    }
+}
+
+/// The variance of each result of fft, and the result itself. std_dev has one item for each sample or
+/// one item for all. Checks, in order: length of x, std_dev, variance, out and scratch; finite x.
+/// Fails with Overflow naming fft_u when a value is NaN. out has the bits of fft.
+/// Example: x [1, 2], std_dev [3, 4] gives variance.re 25 at bin 0 (fourier_tests.blood).
+pub fn fft_u(x: [Complex], std_dev: [Complex], direction: Direction, norm: Norm, mut out: [Complex],
+    mut variance: [ComplexVariance], mut scratch: [Complex]) -> () fails { Error } {
+    let n = x.len()
+    if n == 0u64 || n > 0xffffffffu64 { fail Error.Length { name: "x", expected: 1u64, found: n } }
+    if std_dev.len() != n && std_dev.len() != 1u64 {
+        fail Error.Length { name: "std_dev", expected: n, found: std_dev.len() }
+    }
+    for s in std_dev {
+        if !std.f64.is_finite(s.re) || !std.f64.is_finite(s.im) || s.re < 0.0 || s.im < 0.0 {
+            fail Error.InvalidInput { name: "std_dev", reason: "must be finite and not negative" }
+        }
+    }
+    if variance.len() != n { fail Error.Length { name: "variance", expected: n, found: variance.len() } }
+    if out.len() != n { fail Error.Length { name: "out", expected: n, found: out.len() } }
+    let expected = fft_scratch_len(n)
+    if scratch.len() < expected { fail Error.Length { name: "scratch", expected: expected, found: scratch.len() } }
+    let diff = Vec.filled<Complex>(n, Complex.zero())
+    let total: f64 = 0.0
+    for j in 0u64..n {
+        let s = if j < std_dev.len() { std_dev[j] } else { std_dev[0u64] }
+        let p = s.re * s.re
+        let q = s.im * s.im
+        diff[j] = Complex.new(p - q, 0.0)
+        total = total + (p + q)
+    }
+    for v in x {
+        if !std.f64.is_finite(v.re) || !std.f64.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    transform(diff, n, direction, mut out)
+    let c = factor(n, direction, norm)
+    let half: f64 = 0.5
+    let square = c * c
+    for k in 0u64..n {
+        let twice = if k >= n - k { k - (n - k) } else { k + k }
+        let p = if twice < n { out[twice] } else { Complex.zero() }
+        let re = if total + p.re > 0.0 { (total + p.re) * square * half } else { 0.0 }
+        let im = if total - p.re > 0.0 { (total - p.re) * square * half } else { 0.0 }
+        variance[k] = ComplexVariance { re: re, im: im, covariance: p.im * half * square }
+    }
+    fft(x, direction, norm, mut out, mut scratch)?
+    for v in variance {
+        if v.re != v.re || v.im != v.im || v.covariance != v.covariance {
+            fail Error.Overflow { function: "fft_u" }
+        }
+    }
+    for v in out {
+        if v.re != v.re || v.im != v.im { fail Error.Overflow { function: "fft_u" } }
+    }
+}
+
+/// The variance of each result of fft_f32, and the result itself. std_dev has one item for each sample or
+/// one item for all. Checks, in order: length of x, std_dev, variance, out and scratch; finite x.
+/// Fails with Overflow naming fft_u when a value is NaN. out has the bits of fft_f32.
+/// Example: x [1, 2], std_dev [3, 4] gives variance.re 25 at bin 0 (fourier_tests.blood).
+pub fn fft_u_f32(x: [Complex_f32], std_dev: [Complex_f32], direction: Direction, norm: Norm, mut out: [Complex_f32],
+    mut variance: [ComplexVariance_f32], mut scratch: [Complex_f32]) -> () fails { Error } {
+    let n = x.len()
+    if n == 0u64 || n > 0xffffffffu64 { fail Error.Length { name: "x", expected: 1u64, found: n } }
+    if std_dev.len() != n && std_dev.len() != 1u64 {
+        fail Error.Length { name: "std_dev", expected: n, found: std_dev.len() }
+    }
+    for s in std_dev {
+        if !std.f32.is_finite(s.re) || !std.f32.is_finite(s.im) || s.re < 0.0 || s.im < 0.0 {
+            fail Error.InvalidInput { name: "std_dev", reason: "must be finite and not negative" }
+        }
+    }
+    if variance.len() != n { fail Error.Length { name: "variance", expected: n, found: variance.len() } }
+    if out.len() != n { fail Error.Length { name: "out", expected: n, found: out.len() } }
+    let expected = fft_scratch_len(n)
+    if scratch.len() < expected { fail Error.Length { name: "scratch", expected: expected, found: scratch.len() } }
+    let diff = Vec.filled<Complex_f32>(n, Complex_f32.zero())
+    let total: f32 = 0.0
+    for j in 0u64..n {
+        let s = if j < std_dev.len() { std_dev[j] } else { std_dev[0u64] }
+        let p = s.re * s.re
+        let q = s.im * s.im
+        diff[j] = Complex_f32.new(p - q, 0.0)
+        total = total + (p + q)
+    }
+    for v in x {
+        if !std.f32.is_finite(v.re) || !std.f32.is_finite(v.im) {
+            fail Error.InvalidInput { name: "x", reason: "must be finite" }
+        }
+    }
+    transform_f32(diff, n, direction, mut out)
+    let c = factor_f32(n, direction, norm)
+    let half: f32 = 0.5
+    let square = c * c
+    for k in 0u64..n {
+        let twice = if k >= n - k { k - (n - k) } else { k + k }
+        let p = if twice < n { out[twice] } else { Complex_f32.zero() }
+        let re = if total + p.re > 0.0 { (total + p.re) * square * half } else { 0.0 }
+        let im = if total - p.re > 0.0 { (total - p.re) * square * half } else { 0.0 }
+        variance[k] = ComplexVariance_f32 { re: re, im: im, covariance: p.im * half * square }
+    }
+    fft_f32(x, direction, norm, mut out, mut scratch)?
+    for v in variance {
+        if v.re != v.re || v.im != v.im || v.covariance != v.covariance {
+            fail Error.Overflow { function: "fft_u" }
+        }
+    }
+    for v in out {
+        if v.re != v.re || v.im != v.im { fail Error.Overflow { function: "fft_u" } }
     }
 }

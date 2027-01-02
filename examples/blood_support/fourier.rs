@@ -1,6 +1,8 @@
-//! Embedded replay inputs for `fft` and `fft_scratch_len`. Results are always computed by the Rust library.
+//! Embedded replay inputs for `fft_scratch_len`, `next_fast_len`, `fft` and `fft_u`. Results are always computed by the Rust library.
 use core::fmt::Write as _;
-use ricemath_spectral_core::{Complex, Direction, Norm, fft, fft_scratch_len};
+use ricemath_spectral_core::{
+    Complex, ComplexVariance, Direction, Norm, fft, fft_scratch_len, fft_u, next_fast_len,
+};
 
 pub(super) fn append(t: &mut String) -> core::fmt::Result {
     for n in [
@@ -18,8 +20,28 @@ pub(super) fn append(t: &mut String) -> core::fmt::Result {
     ] {
         writeln!(t, "fft_scratch_len\t{n}\t{}", fft_scratch_len(n))?;
     }
+    for n in [
+        0_usize,
+        1,
+        2,
+        7,
+        13,
+        1000,
+        1025,
+        1080,
+        4_294_967_297,
+        usize::MAX,
+    ] {
+        let value = match next_fast_len(n) {
+            Ok(v) => v.to_string(),
+            Err(e) => format!("error:{e}"),
+        };
+        writeln!(t, "next_fast_len\t{n}\t{value}")?;
+    }
     cases64(t)?;
-    cases32(t)
+    cases32(t)?;
+    measured64(t)?;
+    measured32(t)
 }
 
 const DIRECTIONS: [(Direction, &str); 2] = [
@@ -168,5 +190,167 @@ fn emit32(
         t,
         "fft_f32\t{}\t{dn}\t{mn}\t{out_len}\t{scratch_len}\t{value}",
         list32(x)
+    )
+}
+
+/// The standard uncertainty of sample `i` of a test signal, exact in binary.
+fn spread_of(i: usize) -> (f64, f64) {
+    let a = f64::from(u32::try_from(i % 4).unwrap_or(0) + 1) * 0.25;
+    let b = f64::from(u32::try_from((i + 1) % 3).unwrap_or(0)) * 0.5;
+    (a, b)
+}
+
+fn sd64(n: usize) -> Vec<Complex<f64>> {
+    (0..n)
+        .map(|i| Complex::new(spread_of(i).0, spread_of(i).1))
+        .collect()
+}
+
+fn sd32(n: usize) -> Vec<Complex<f32>> {
+    (0..n)
+        .map(|i| {
+            let a = f32::from(u8::try_from(i % 4).unwrap_or(0) + 1) * 0.25;
+            let b = f32::from(u8::try_from((i + 1) % 3).unwrap_or(0)) * 0.5;
+            Complex::new(a, b)
+        })
+        .collect()
+}
+
+fn vlist64(v: &[ComplexVariance<f64>]) -> String {
+    v.iter()
+        .map(|z| {
+            format!(
+                "{:016x},{:016x},{:016x}",
+                z.re.to_bits(),
+                z.im.to_bits(),
+                z.covariance.to_bits()
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+fn vlist32(v: &[ComplexVariance<f32>]) -> String {
+    v.iter()
+        .map(|z| {
+            format!(
+                "{:08x},{:08x},{:08x}",
+                z.re.to_bits(),
+                z.im.to_bits(),
+                z.covariance.to_bits()
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+/// Lengths of the three output slices of a `fft_u` case: out, variance, scratch.
+type Sizes = (usize, usize, usize);
+
+fn measured64(t: &mut String) -> core::fmt::Result {
+    for n in LENGTHS {
+        let x = signal64(n);
+        let sd = sd64(n);
+        for (d, dn) in DIRECTIONS {
+            for (m, mn) in NORMS {
+                emit_u64(t, (&x, &sd), (dn, d), (mn, m), (n, n, fft_scratch_len(n)))?;
+            }
+        }
+    }
+    let x = signal64(3);
+    let sd = sd64(3);
+    let two = sd64(2);
+    let one = [Complex::new(0.75, 0.25)];
+    let neg = [Complex::new(-1.0, 0.0); 3];
+    let nan = [Complex::new(f64::NAN, 0.0); 3];
+    let big = vec![Complex::new(f64::MAX, 0.0); 2];
+    let bad = [Complex::new(1.0, 0.0), Complex::new(f64::NAN, 0.0)];
+    let f = (Direction::Forward, "forward");
+    let b = (Norm::Backward, "backward");
+    let (fd, bn) = (("forward", f.0), ("backward", b.0));
+    let _ = (f.1, b.1);
+    emit_u64(t, (&x, &one), fd, bn, (3, 3, 6))?;
+    emit_u64(t, (&[], &[]), fd, bn, (0, 0, 0))?;
+    emit_u64(t, (&x, &two), fd, bn, (3, 3, 6))?;
+    emit_u64(t, (&x, &neg), fd, bn, (3, 3, 6))?;
+    emit_u64(t, (&x, &nan), fd, bn, (3, 3, 6))?;
+    emit_u64(t, (&x, &sd), fd, bn, (3, 2, 6))?;
+    emit_u64(t, (&x, &sd), fd, bn, (2, 3, 6))?;
+    emit_u64(t, (&x, &sd), fd, bn, (3, 3, 2))?;
+    emit_u64(t, (&bad, &two), fd, bn, (2, 2, 4))?;
+    emit_u64(t, (&big, &two), fd, bn, (2, 2, 4))
+}
+
+fn emit_u64(
+    t: &mut String,
+    (x, sd): (&[Complex<f64>], &[Complex<f64>]),
+    (dn, d): (&str, Direction),
+    (mn, m): (&str, Norm),
+    (out_len, var_len, scratch_len): Sizes,
+) -> core::fmt::Result {
+    let mut out = vec![Complex::ZERO; out_len];
+    let mut variance = vec![ComplexVariance::ZERO; var_len];
+    let mut scratch = vec![Complex::ZERO; scratch_len];
+    let value = match fft_u(x, sd, d, m, &mut out, &mut variance, &mut scratch) {
+        Err(e) => format!("error:{e}"),
+        Ok(()) => format!("{};{}", list64(&out), vlist64(&variance)),
+    };
+    writeln!(
+        t,
+        "fft_u\t{}\t{}\t{dn}\t{mn}\t{out_len}\t{var_len}\t{scratch_len}\t{value}",
+        list64(x),
+        list64(sd)
+    )
+}
+
+fn measured32(t: &mut String) -> core::fmt::Result {
+    for n in LENGTHS {
+        let x = signal32(n);
+        let sd = sd32(n);
+        for (d, dn) in DIRECTIONS {
+            for (m, mn) in NORMS {
+                emit_u32(t, (&x, &sd), (dn, d), (mn, m), (n, n, fft_scratch_len(n)))?;
+            }
+        }
+    }
+    let x = signal32(3);
+    let sd = sd32(3);
+    let two = sd32(2);
+    let one = [Complex::new(0.75_f32, 0.25)];
+    let neg = [Complex::new(-1.0_f32, 0.0); 3];
+    let big = vec![Complex::new(f32::MAX, 0.0); 2];
+    let bad = [Complex::new(1.0_f32, 0.0), Complex::new(f32::NAN, 0.0)];
+    let fd = ("forward", Direction::Forward);
+    let bn = ("backward", Norm::Backward);
+    emit_u32(t, (&x, &one), fd, bn, (3, 3, 6))?;
+    emit_u32(t, (&[], &[]), fd, bn, (0, 0, 0))?;
+    emit_u32(t, (&x, &two), fd, bn, (3, 3, 6))?;
+    emit_u32(t, (&x, &neg), fd, bn, (3, 3, 6))?;
+    emit_u32(t, (&x, &sd), fd, bn, (3, 2, 6))?;
+    emit_u32(t, (&x, &sd), fd, bn, (2, 3, 6))?;
+    emit_u32(t, (&x, &sd), fd, bn, (3, 3, 2))?;
+    emit_u32(t, (&bad, &two), fd, bn, (2, 2, 4))?;
+    emit_u32(t, (&big, &two), fd, bn, (2, 2, 4))
+}
+
+fn emit_u32(
+    t: &mut String,
+    (x, sd): (&[Complex<f32>], &[Complex<f32>]),
+    (dn, d): (&str, Direction),
+    (mn, m): (&str, Norm),
+    (out_len, var_len, scratch_len): Sizes,
+) -> core::fmt::Result {
+    let mut out = vec![Complex::ZERO; out_len];
+    let mut variance = vec![ComplexVariance::ZERO; var_len];
+    let mut scratch = vec![Complex::ZERO; scratch_len];
+    let value = match fft_u(x, sd, d, m, &mut out, &mut variance, &mut scratch) {
+        Err(e) => format!("error:{e}"),
+        Ok(()) => format!("{};{}", list32(&out), vlist32(&variance)),
+    };
+    writeln!(
+        t,
+        "fft_u_f32\t{}\t{}\t{dn}\t{mn}\t{out_len}\t{var_len}\t{scratch_len}\t{value}",
+        list32(x),
+        list32(sd)
     )
 }
