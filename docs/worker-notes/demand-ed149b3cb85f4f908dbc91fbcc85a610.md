@@ -3,3 +3,4 @@
 - wrote transform_axes_u(+f32), fft_batch_scratch_len in mixed.blood; next: tests, check, example
 - wrote tests, example lines, check eval; next: build table, run blood steps
 - blood check ok; running blood test + replay
+- blood test 115 pass, lint ok, replay ok; running cargo test workspace + gen checks
