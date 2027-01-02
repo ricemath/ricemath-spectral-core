@@ -1,0 +1,286 @@
+namespace ricemath_spectral_core
+
+priv fn rn_near(a: f64, b: f64) -> bool {
+    let d = a - b
+    (if d < 0.0 { 0.0 - d } else { d }) < 1e-12
+}
+
+priv fn rn_near32(a: f32, b: f32) -> bool {
+    let d = a - b
+    (if d < 0.0f32 { 0.0f32 - d } else { d }) < 1e-4f32
+}
+
+test "rfftn_scratch_len equals fftn_scratch_len" {
+    assert rfftn_scratch_len([3u64, 4u64], [0u64, 1u64]) == fftn_scratch_len([3u64, 4u64], [0u64, 1u64])
+    assert rfftn_scratch_len([4u64], [0u64]) == 8u64 + fft_scratch_len(4u64)
+    assert rfftn_scratch_len([3u64], [5u64]) == 0u64
+    assert rfftn_scratch_len([std.u64.MAX], [0u64]) == std.u64.MAX
+}
+
+test "irfftn_scratch_len values and edges" {
+    assert irfftn_scratch_len([4u64], [0u64]) == 3u64 + fftn_scratch_len([4u64], [0u64])
+    assert irfftn_scratch_len([3u64, 4u64], [0u64, 1u64]) == 9u64 + fftn_scratch_len([3u64, 4u64], [0u64, 1u64])
+    let none: [u64; 0] = []
+    assert irfftn_scratch_len([4u64], none) == 0u64
+    assert irfftn_scratch_len([3u64], [5u64]) == 0u64
+    assert irfftn_scratch_len([std.u64.MAX], [0u64]) == std.u64.MAX
+}
+
+test "rfftn normal case on one axis" {
+    let x = [1.0, 2.0, 3.0, 4.0]
+    let out = [Complex.zero(); 3]
+    let scratch = [Complex.zero(); 32]
+    rfftn(x, [4u64], [0u64], .Backward, mut out, mut scratch)?
+    assert rn_near(out[0].re, 10.0) && out[0].im == 0.0
+    assert rn_near(out[1].re, -2.0) && rn_near(out[1].im, 2.0)
+    assert rn_near(out[2].re, -2.0) && out[2].im == 0.0
+}
+
+test "rfftn two axes and ortho norm" {
+    let x = [1.0, 2.0, 3.0, 4.0]
+    let out = [Complex.zero(); 4]
+    let scratch = [Complex.zero(); 32]
+    rfftn(x, [2u64, 2u64], [0u64, 1u64], .Backward, mut out, mut scratch)?
+    assert rn_near(out[0].re, 10.0) && rn_near(out[1].re, -2.0) && rn_near(out[2].re, -4.0) && rn_near(out[3].re, 0.0)
+    rfftn(x, [2u64, 2u64], [0u64, 1u64], .Ortho, mut out, mut scratch)?
+    assert rn_near(out[0].re, 5.0) && rn_near(out[2].re, -2.0)
+}
+
+test "rfftn error cases and check order" {
+    let x = [1.0; 12]
+    let out = [Complex.new(9.0, 0.0); 9]
+    let scratch = [Complex.zero(); 64]
+    let tf = [3u64, 4u64]
+    let e = try { rfftn(x, tf, [0u64, 0u64], .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "axes: an axis occurs two times"
+    let e = try { rfftn(x, tf, [2u64], .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "axes: an axis is not in the shape"
+    let none: [u64; 0] = []
+    let e = try { rfftn(x, tf, none, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "axes: at least one axis is needed"
+    let e = try { rfftn(x, [3u64, 0u64], [0u64], .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "shape: each length must be from 1 to 2^32 - 1"
+    let e = try { rfftn(x, [2147483648u64, 2147483648u64, 2147483648u64], [0u64], .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "shape: the value does not fit"
+    let short = [1.0; 11]
+    let e = try { rfftn(short, tf, [0u64, 1u64], .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "x: length 11, expected 12"
+    let few = [Complex.zero(); 8]
+    let e = try { rfftn(x, tf, [0u64, 1u64], .Backward, mut few, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "out: length 8, expected 9"
+    let tiny = [Complex.zero(); 3]
+    let e = try { rfftn(x, tf, [0u64, 1u64], .Backward, mut out, mut tiny)?
+        "" } catch { e => Error.message(e) }
+    assert e == "scratch: length 3, expected 16"
+    let bad = [std.f64.from_bits(0x7ff8000000000000u64); 12]
+    let e = try { rfftn(bad, tf, [0u64, 1u64], .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "x: must be finite"
+    // A layout error leaves out unchanged.
+    assert out[0].re == 9.0 && out[8].re == 9.0
+}
+
+test "rfftn odd length and length one edges" {
+    let out = [Complex.zero(); 3]
+    let scratch = [Complex.zero(); 32]
+    rfftn([1.0, 0.0, 0.0, 0.0, 0.0], [5u64], [0u64], .Backward, mut out, mut scratch)?
+    assert rn_near(out[0].re, 1.0) && rn_near(out[1].re, 1.0) && rn_near(out[2].re, 1.0)
+    let one = [Complex.zero(); 1]
+    rfftn([7.0], [1u64], [0u64], .Backward, mut one, mut scratch)?
+    assert one[0].re == 7.0 && one[0].im == 0.0
+}
+
+test "rfftn_u normal case with unit std_dev" {
+    let x = [1.0, 2.0, 3.0, 4.0]
+    let out = [Complex.zero(); 3]
+    let variance = [ComplexVariance.zero(); 3]
+    let scratch = [Complex.zero(); 32]
+    rfftn_u(x, [1.0], [4u64], [0u64], .Backward, mut out, mut variance, mut scratch)?
+    assert rn_near(out[0].re, 10.0)
+    assert rn_near(variance[0].re, 4.0) && rn_near(variance[0].im, 0.0)
+    assert rn_near(variance[1].re, 2.0) && rn_near(variance[1].im, 2.0) && rn_near(variance[1].covariance, 0.0)
+    assert rn_near(variance[2].re, 4.0) && rn_near(variance[2].im, 0.0)
+}
+
+test "rfftn_u zero std_dev and error cases" {
+    let x = [1.0, 2.0, 3.0, 4.0]
+    let out = [Complex.zero(); 3]
+    let variance = [ComplexVariance.zero(); 3]
+    let scratch = [Complex.zero(); 32]
+    rfftn_u(x, [0.0], [4u64], [0u64], .Backward, mut out, mut variance, mut scratch)?
+    assert variance[0].re == 0.0 && variance[1].im == 0.0 && variance[2].re == 0.0
+    let e = try { rfftn_u(x, [0.0; 3], [4u64], [0u64], .Backward, mut out, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "std_dev: length 3, expected 4"
+    let e = try { rfftn_u(x, [-1.0], [4u64], [0u64], .Backward, mut out, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "std_dev: must be finite and not negative"
+    let e = try { rfftn_u(x, [std.f64.from_bits(0x7ff0000000000000u64)], [4u64], [0u64], .Backward, mut out, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "std_dev: must be finite and not negative"
+    let few = [ComplexVariance.zero(); 2]
+    let e = try { rfftn_u(x, [1.0], [4u64], [0u64], .Backward, mut out, mut few, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "variance: length 2, expected 3"
+    let tiny = [Complex.zero(); 2]
+    let e = try { rfftn_u(x, [1.0], [4u64], [0u64], .Backward, mut out, mut variance, mut tiny)?
+        "" } catch { e => Error.message(e) }
+    assert e == "scratch: length 2, expected 16"
+    let e = try { rfftn_u([1.0, std.f64.from_bits(0x7ff8000000000000u64), 3.0, 4.0], [1.0], [4u64], [0u64], .Backward, mut out, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "x: must be finite"
+    let e = try { rfftn_u(x, [1.0], [4u64], [0u64, 0u64], .Backward, mut out, mut variance, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "axes: an axis occurs two times"
+}
+
+test "irfftn round trip on one and two axes" {
+    let x = [1.0, 2.0, 3.0, 4.0]
+    let spec = [Complex.zero(); 3]
+    let back = [0.0; 4]
+    let scratch = [Complex.zero(); 64]
+    rfftn(x, [4u64], [0u64], .Backward, mut spec, mut scratch)?
+    irfftn(spec, [4u64], [0u64], .Backward, mut back, mut scratch)?
+    assert rn_near(back[0], 1.0) && rn_near(back[1], 2.0) && rn_near(back[2], 3.0) && rn_near(back[3], 4.0)
+    let y = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]
+    let spec2 = [Complex.zero(); 9]
+    let back2 = [0.0; 12]
+    rfftn(y, [3u64, 4u64], [0u64, 1u64], .Ortho, mut spec2, mut scratch)?
+    irfftn(spec2, [3u64, 4u64], [0u64, 1u64], .Ortho, mut back2, mut scratch)?
+    for i in 0u64..12u64 { assert rn_near(back2[i], y[i]) }
+}
+
+test "irfftn ignores the imaginary part of the edge bins" {
+    let spec = [Complex.new(4.0, 9.0), Complex.new(0.0, 0.0), Complex.new(0.0, 5.0)]
+    let out = [0.0; 4]
+    let scratch = [Complex.zero(); 64]
+    irfftn(spec, [4u64], [0u64], .Backward, mut out, mut scratch)?
+    assert rn_near(out[0], 1.0) && rn_near(out[1], 1.0) && rn_near(out[2], 1.0) && rn_near(out[3], 1.0)
+}
+
+test "irfftn error cases and check order" {
+    let spec = [Complex.new(1.0, 0.0); 9]
+    let out = [7.0; 12]
+    let scratch = [Complex.zero(); 64]
+    let tf = [3u64, 4u64]
+    let e = try { irfftn(spec, tf, [0u64, 0u64], .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "axes: an axis occurs two times"
+    let e = try { irfftn(spec, tf, [2u64], .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "axes: an axis is not in the shape"
+    let none: [u64; 0] = []
+    let e = try { irfftn(spec, tf, none, .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "axes: at least one axis is needed"
+    let e = try { irfftn(spec, [4294967296u64], [0u64], .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "shape: each length must be from 1 to 2^32 - 1"
+    let short = [Complex.new(1.0, 0.0); 8]
+    let e = try { irfftn(short, tf, [0u64, 1u64], .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "x: length 8, expected 9"
+    let few = [0.0; 11]
+    let e = try { irfftn(spec, tf, [0u64, 1u64], .Backward, mut few, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "out: length 11, expected 12"
+    let tiny = [Complex.zero(); 3]
+    let e = try { irfftn(spec, tf, [0u64, 1u64], .Backward, mut out, mut tiny)?
+        "" } catch { e => Error.message(e) }
+    assert e == "scratch: length 3, expected 25"
+    let bad = [Complex.new(1.0, std.f64.from_bits(0x7ff0000000000000u64)); 9]
+    let e = try { irfftn(bad, tf, [0u64, 1u64], .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "x: must be finite"
+    assert out[0] == 7.0 && out[11] == 7.0
+}
+
+test "irfftn_u normal case with unit std_dev" {
+    let spec = [Complex.new(4.0, 0.0), Complex.new(0.0, 0.0), Complex.new(0.0, 0.0)]
+    let out = [0.0; 4]
+    let sd = [0.0; 4]
+    let scratch = [Complex.zero(); 64]
+    irfftn_u(spec, [Complex.new(1.0, 0.0)], [4u64], [0u64], .Backward, mut out, mut sd, mut scratch)?
+    assert rn_near(out[0], 1.0)
+    let hi = std.f64.sqrt(6.0) / 4.0
+    let lo = std.f64.sqrt(2.0) / 4.0
+    assert rn_near(sd[0], hi) && rn_near(sd[1], lo) && rn_near(sd[2], hi) && rn_near(sd[3], lo)
+}
+
+test "irfftn_u zero std_dev and error cases" {
+    let spec = [Complex.new(4.0, 0.0), Complex.zero(), Complex.zero()]
+    let out = [0.0; 4]
+    let sd = [1.0; 4]
+    let scratch = [Complex.zero(); 64]
+    irfftn_u(spec, [Complex.zero()], [4u64], [0u64], .Backward, mut out, mut sd, mut scratch)?
+    assert sd[0] == 0.0 && sd[3] == 0.0
+    let one = [Complex.new(1.0, 0.0)]
+    let e = try { irfftn_u(spec, [Complex.zero(); 2], [4u64], [0u64], .Backward, mut out, mut sd, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "std_dev: length 2, expected 3"
+    let e = try { irfftn_u(spec, [Complex.new(-1.0, 0.0)], [4u64], [0u64], .Backward, mut out, mut sd, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "std_dev: must be finite and not negative"
+    let few = [0.0; 3]
+    let e = try { irfftn_u(spec, one, [4u64], [0u64], .Backward, mut out, mut few, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "out_std_dev: length 3, expected 4"
+    let tiny = [Complex.zero(); 2]
+    let e = try { irfftn_u(spec, one, [4u64], [0u64], .Backward, mut out, mut sd, mut tiny)?
+        "" } catch { e => Error.message(e) }
+    assert e == "scratch: length 2, expected 6"
+    let e = try { irfftn_u([Complex.new(std.f64.from_bits(0x7ff8000000000000u64), 0.0); 3], one, [4u64], [0u64], .Backward, mut out, mut sd, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "x: must be finite"
+    let e = try { irfftn_u(spec, one, [4u64], [0u64, 0u64], .Backward, mut out, mut sd, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "axes: an axis occurs two times"
+}
+
+test "f32 forms: rfftn, rfftn_u, irfftn, irfftn_u" {
+    let x = [1.0f32, 2.0f32, 3.0f32, 4.0f32]
+    let out = [Complex_f32.zero(); 3]
+    let variance = [ComplexVariance_f32.zero(); 3]
+    let scratch = [Complex_f32.zero(); 64]
+    rfftn_f32(x, [4u64], [0u64], .Backward, mut out, mut scratch)?
+    assert rn_near32(out[0].re, 10.0f32) && rn_near32(out[1].re, -2.0f32) && rn_near32(out[1].im, 2.0f32)
+    rfftn_u_f32(x, [1.0f32], [4u64], [0u64], .Backward, mut out, mut variance, mut scratch)?
+    assert rn_near32(variance[0].re, 4.0f32) && rn_near32(variance[1].re, 2.0f32) && rn_near32(variance[1].im, 2.0f32)
+    let back = [0.0f32; 4]
+    irfftn_f32(out, [4u64], [0u64], .Backward, mut back, mut scratch)?
+    assert rn_near32(back[0], 1.0f32) && rn_near32(back[1], 2.0f32) && rn_near32(back[3], 4.0f32)
+    let sd = [0.0f32; 4]
+    irfftn_u_f32(out, [Complex_f32.new(1.0f32, 0.0f32)], [4u64], [0u64], .Backward, mut back, mut sd, mut scratch)?
+    assert rn_near32(sd[1], std.f32.sqrt(2.0f32) / 4.0f32)
+}
+
+test "f32 forms: error cases" {
+    let x = [1.0f32; 12]
+    let out = [Complex_f32.zero(); 9]
+    let scratch = [Complex_f32.zero(); 64]
+    let e = try { rfftn_f32(x, [3u64, 4u64], [0u64, 0u64], .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "axes: an axis occurs two times"
+    let e = try { rfftn_f32([1.0f32; 11], [3u64, 4u64], [0u64, 1u64], .Backward, mut out, mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "x: length 11, expected 12"
+    let e = try { rfftn_u_f32(x, [-1.0f32], [3u64, 4u64], [0u64, 1u64], .Backward, mut out, [ComplexVariance_f32.zero(); 9], mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "std_dev: must be finite and not negative"
+    let spec = [Complex_f32.new(1.0f32, 0.0f32); 9]
+    let o = [0.0f32; 12]
+    let tiny = [Complex_f32.zero(); 3]
+    let e = try { irfftn_f32(spec, [3u64, 4u64], [0u64, 1u64], .Backward, mut o, mut tiny)?
+        "" } catch { e => Error.message(e) }
+    assert e == "scratch: length 3, expected 25"
+    let e = try { irfftn_u_f32(spec, [Complex_f32.zero(); 2], [3u64, 4u64], [0u64, 1u64], .Backward, mut o, mut [0.0f32; 12], mut scratch)?
+        "" } catch { e => Error.message(e) }
+    assert e == "std_dev: length 2, expected 9"
+}
