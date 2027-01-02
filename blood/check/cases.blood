@@ -94,6 +94,7 @@ pub fn required() -> Vec<str> {
     for key in trig_required() { v.push(key.clone()) }
     for key in fourier_required() { v.push(key.clone()) }
     for key in axes_required() { v.push(key.clone()) }
+    for key in mixed_required() { v.push(key.clone()) }
     for key in realn_required() { v.push(key.clone()) }
     v
 }

@@ -1,0 +1,81 @@
+namespace check
+
+priv fn mixed_known(name: str) -> bool {
+    name == "transform_axes_scratch_len" || name == "transform_axes" || name == "transform_axes_f32"
+}
+
+priv fn mixed_kind(s: str) -> ricemath_spectral_core.AxisKind fails { std.Malformed } {
+    if s == "none" { return ricemath_spectral_core.AxisKind.None }
+    if s == "fourier-forward" { return ricemath_spectral_core.AxisKind.Fourier { direction: ricemath_spectral_core.Direction.Forward } }
+    if s == "fourier-inverse" { return ricemath_spectral_core.AxisKind.Fourier { direction: ricemath_spectral_core.Direction.Inverse } }
+    let k = if s == "dct1" { ricemath_spectral_core.RealKind.Dct1 }
+        else if s == "dct2" { ricemath_spectral_core.RealKind.Dct2 }
+        else if s == "dct3" { ricemath_spectral_core.RealKind.Dct3 }
+        else if s == "dct4" { ricemath_spectral_core.RealKind.Dct4 }
+        else if s == "dst1" { ricemath_spectral_core.RealKind.Dst1 }
+        else if s == "dst2" { ricemath_spectral_core.RealKind.Dst2 }
+        else if s == "dst3" { ricemath_spectral_core.RealKind.Dst3 }
+        else if s == "dst4" { ricemath_spectral_core.RealKind.Dst4 }
+        else if s == "dct5" { ricemath_spectral_core.RealKind.Dct5 }
+        else if s == "dst5" { ricemath_spectral_core.RealKind.Dst5 }
+        else { fail std.Malformed { at: 0 } }
+    ricemath_spectral_core.AxisKind.Real { kind: k }
+}
+
+priv fn mixed_kinds(s: str) -> Vec<ricemath_spectral_core.AxisKind> fails { std.Malformed } {
+    let out = Vec.new<ricemath_spectral_core.AxisKind>()
+    if s == "" { return out }
+    for p in s.split(",") { out.push(mixed_kind(p)?) }
+    out
+}
+
+priv fn mixed_eval_64(base: str, a: Vec<str>) -> str fails { std.Malformed } {
+    want(a, 6u64)?
+    let x = dft_list64(a[0])?
+    let shape = axes_nums(a[1])?
+    let kinds = mixed_kinds(a[2])?
+    let norm = dft_norm(a[3])?
+    let out = Vec.filled<ricemath_spectral_core.Complex>(fourier_size(a[4])?, ricemath_spectral_core.Complex.zero())
+    let scratch = Vec.filled<ricemath_spectral_core.Complex>(fourier_size(a[5])?, ricemath_spectral_core.Complex.zero())
+    let error = try {
+        ricemath_spectral_core.transform_axes(x, shape, kinds, norm, mut out, mut scratch)?
+        ""
+    } catch {
+        e => "error:${ricemath_spectral_core.Error.message(e)}"
+    }
+    if error != "" { return error }
+    let parts = Vec.new<str>()
+    for z in out { parts.push(text_c64(z)) }
+    std.text.join(parts, ",")
+}
+
+priv fn mixed_eval_32(base: str, a: Vec<str>) -> str fails { std.Malformed } {
+    want(a, 6u64)?
+    let x = dft_list32(a[0])?
+    let shape = axes_nums(a[1])?
+    let kinds = mixed_kinds(a[2])?
+    let norm = dft_norm(a[3])?
+    let out = Vec.filled<ricemath_spectral_core.Complex_f32>(fourier_size(a[4])?, ricemath_spectral_core.Complex_f32.zero())
+    let scratch = Vec.filled<ricemath_spectral_core.Complex_f32>(fourier_size(a[5])?, ricemath_spectral_core.Complex_f32.zero())
+    let error = try {
+        ricemath_spectral_core.transform_axes_f32(x, shape, kinds, norm, mut out, mut scratch)?
+        ""
+    } catch {
+        e => "error:${ricemath_spectral_core.Error.message(e)}"
+    }
+    if error != "" { return error }
+    let parts = Vec.new<str>()
+    for z in out { parts.push(text_c32(z)) }
+    std.text.join(parts, ",")
+}
+
+priv fn mixed_eval(name: str, a: Vec<str>) -> str fails { std.Malformed } {
+    if name == "transform_axes_scratch_len" {
+        want(a, 2u64)?
+        "${ricemath_spectral_core.transform_axes_scratch_len(axes_nums(a[0])?, mixed_kinds(a[1])?)}"
+    } else if name == "transform_axes" {
+        mixed_eval_64(name, a)?
+    } else {
+        mixed_eval_32(name, a)?
+    }
+}

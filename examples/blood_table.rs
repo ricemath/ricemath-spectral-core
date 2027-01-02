@@ -17,6 +17,9 @@ mod dft;
 #[path = "blood_support/fourier.rs"]
 mod fourier;
 
+#[path = "blood_support/mixed.rs"]
+mod mixed;
+
 #[path = "blood_support/realn.rs"]
 mod realn;
 
@@ -189,6 +192,7 @@ fn main() -> Result<(), core::fmt::Error> {
     trig::append(&mut t)?;
     fourier::append(&mut t)?;
     axes::append(&mut t)?;
+    mixed::append(&mut t)?;
     realn::append(&mut t)?;
     t.push_str(&String::from_utf8_lossy(&oracle::table()?));
     std::io::stdout()

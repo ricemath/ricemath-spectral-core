@@ -69,7 +69,7 @@ pub fn known(name: str) -> bool {
         || name == "Complex_f32.new" || name == "Complex.add" || name == "Complex.sub"
         || name == "Complex.mul" || name == "Complex_f32.add" || name == "Complex_f32.sub"
         || name == "Complex_f32.mul" || name == "Error.message" || name == "ComplexVariance.zero"
-        || name == "ComplexVariance_f32.zero" || math_known(name) || dft_known(name) || trig_known(name) || fourier_known(name) || axes_known(name) || realn_known(name)
+        || name == "ComplexVariance_f32.zero" || math_known(name) || dft_known(name) || trig_known(name) || fourier_known(name) || axes_known(name) || realn_known(name) || mixed_known(name)
 }
 
 priv fn error_text(a: Vec<str>) -> str fails { std.Malformed } {
@@ -104,6 +104,8 @@ pub fn eval(name: str, a: Vec<str>) -> str fails { std.Malformed } {
         fourier_eval(name, a)?
     } else if axes_known(name) {
         axes_eval(name, a)?
+    } else if mixed_known(name) {
+        mixed_eval(name, a)?
     } else if realn_known(name) {
         realn_eval(name, a)?
     } else if math_known(name) {

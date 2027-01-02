@@ -1,0 +1,220 @@
+//! Embedded replay inputs for the functions of `mixed`. Results are always computed by the Rust library.
+use core::fmt::Write as _;
+use ricemath_spectral_core::{
+    AxisKind, Complex, Direction, Norm, RealKind, transform_axes, transform_axes_scratch_len,
+};
+
+const NORMS: [(Norm, &str); 3] = [
+    (Norm::Backward, "backward"),
+    (Norm::Ortho, "ortho"),
+    (Norm::Forward, "forward"),
+];
+
+const NONE: AxisKind = AxisKind::None;
+const FWD: AxisKind = AxisKind::Fourier(Direction::Forward);
+const INV: AxisKind = AxisKind::Fourier(Direction::Inverse);
+
+/// The name of a kind in the table: `none`, `fourier-forward`, `fourier-inverse`, `dct1` ...
+fn kind_name(k: AxisKind) -> &'static str {
+    match k {
+        AxisKind::None => "none",
+        AxisKind::Fourier(Direction::Forward) => "fourier-forward",
+        AxisKind::Fourier(Direction::Inverse) => "fourier-inverse",
+        AxisKind::Real(r) => match r {
+            RealKind::Dct1 => "dct1",
+            RealKind::Dct2 => "dct2",
+            RealKind::Dct3 => "dct3",
+            RealKind::Dct4 => "dct4",
+            RealKind::Dst1 => "dst1",
+            RealKind::Dst2 => "dst2",
+            RealKind::Dst3 => "dst3",
+            RealKind::Dst4 => "dst4",
+            RealKind::Dct5 => "dct5",
+            _ => "dst5",
+        },
+    }
+}
+
+fn list(v: &[usize]) -> String {
+    v.iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+fn kinds_text(v: &[AxisKind]) -> String {
+    v.iter()
+        .map(|&k| kind_name(k))
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+/// Shapes with the kinds that the cases transform.
+const LAYOUTS: [(&[usize], &[AxisKind]); 10] = [
+    (&[2, 2], &[FWD, AxisKind::Real(RealKind::Dct2)]),
+    (&[3, 4], &[NONE, FWD]),
+    (&[4], &[AxisKind::Real(RealKind::Dct2)]),
+    (&[5], &[AxisKind::Real(RealKind::Dst1)]),
+    (
+        &[3, 4],
+        &[
+            AxisKind::Real(RealKind::Dct3),
+            AxisKind::Real(RealKind::Dst2),
+        ],
+    ),
+    (&[6], &[AxisKind::Real(RealKind::Dct1)]),
+    (&[4], &[AxisKind::Real(RealKind::Dst4)]),
+    (
+        &[2, 3],
+        &[
+            AxisKind::Real(RealKind::Dct4),
+            AxisKind::Real(RealKind::Dst3),
+        ],
+    ),
+    (&[7], &[INV]),
+    (
+        &[3, 2],
+        &[
+            AxisKind::Real(RealKind::Dst2),
+            AxisKind::Real(RealKind::Dct1),
+        ],
+    ),
+];
+
+/// Writes the lines of one precision: the helpers take the type, the digit count and the name.
+macro_rules! precision {
+    ($m:ident, $t:ty, $hex:literal, $suffix:literal) => {
+        mod $m {
+            use super::*;
+
+            fn hx(v: $t) -> String {
+                format!(concat!("{:0", $hex, "x}"), v.to_bits())
+            }
+
+            fn cx(v: &[Complex<$t>]) -> String {
+                v.iter()
+                    .flat_map(|c| [hx(c.re), hx(c.im)])
+                    .collect::<Vec<_>>()
+                    .join(",")
+            }
+
+            /// A sample `i` of a test signal; the values are exact in both widths.
+            fn sample(i: usize) -> ($t, $t) {
+                let a = <$t>::from(u8::try_from((i * 7 + 3) % 11).unwrap_or(0)) * 0.25 - 1.0;
+                let b = <$t>::from(u8::try_from((i * 5 + 1) % 7).unwrap_or(0)) * 0.5 - 1.0;
+                (a, b)
+            }
+
+            fn signal(n: usize) -> Vec<Complex<$t>> {
+                (0..n)
+                    .map(|i| Complex::new(sample(i).0, sample(i).1))
+                    .collect()
+            }
+
+            pub(super) fn transforms(t: &mut String) -> core::fmt::Result {
+                for (shape, kinds) in LAYOUTS {
+                    let n: usize = shape.iter().product();
+                    for (m, mn) in NORMS {
+                        let s = transform_axes_scratch_len(shape, kinds);
+                        line(t, &signal(n), (shape, kinds), (mn, m), (n, s))?;
+                    }
+                }
+                let x = signal(12);
+                let mut bad = signal(12);
+                if let Some(v) = bad.get_mut(3) {
+                    *v = Complex::new(<$t>::NAN, 0.0);
+                }
+                let s = transform_axes_scratch_len(&[3, 4], &[NONE, FWD]);
+                let ok = ("backward", Norm::Backward);
+                let dct5 = AxisKind::Real(RealKind::Dct5);
+                let dct1 = AxisKind::Real(RealKind::Dct1);
+                line(t, &x, (&[3, 4], &[FWD]), ok, (12, s))?;
+                line(t, &x, (&[3, 0], &[NONE, FWD]), ok, (12, s))?;
+                line(t, &[], (&[4_294_967_296], &[FWD]), ok, (0, 0))?;
+                line(
+                    t,
+                    &[],
+                    (&[1 << 31, 1 << 31, 1 << 31], &[NONE, NONE, NONE]),
+                    ok,
+                    (0, 0),
+                )?;
+                line(t, &[], (&[1], &[dct1]), ok, (0, 0))?;
+                line(t, &[], (&[4], &[dct5]), ok, (0, 0))?;
+                line(
+                    t,
+                    &[],
+                    (&[2_147_483_648], &[AxisKind::Real(RealKind::Dct2)]),
+                    ok,
+                    (0, 0),
+                )?;
+                line(
+                    t,
+                    x.get(..11).unwrap_or(&[]),
+                    (&[3, 4], &[NONE, FWD]),
+                    ok,
+                    (12, s),
+                )?;
+                line(t, &x, (&[3, 4], &[NONE, FWD]), ok, (11, s))?;
+                line(t, &x, (&[3, 4], &[NONE, FWD]), ok, (12, 3))?;
+                line(t, &bad, (&[3, 4], &[NONE, FWD]), ok, (12, s))?;
+                line(t, &bad, (&[3, 4], &[NONE, FWD]), ok, (12, 0))?;
+                if $suffix.is_empty() {
+                    for (shape, kinds) in [
+                        (&[3, 4][..], &[NONE, FWD][..]),
+                        (&[4], &[AxisKind::Real(RealKind::Dct2)]),
+                        (&[3, 4], &[NONE, NONE]),
+                        (&[3], &[FWD, FWD]),
+                        (&[], &[]),
+                    ] {
+                        writeln!(
+                            t,
+                            "transform_axes_scratch_len\t{}\t{}\t{}",
+                            list(shape),
+                            kinds_text(kinds),
+                            transform_axes_scratch_len(shape, kinds)
+                        )?;
+                    }
+                    writeln!(
+                        t,
+                        "transform_axes_scratch_len\t{}\tfourier-forward\t{}",
+                        usize::MAX,
+                        transform_axes_scratch_len(&[usize::MAX], &[FWD])
+                    )?;
+                }
+                Ok(())
+            }
+
+            fn line(
+                t: &mut String,
+                x: &[Complex<$t>],
+                (shape, kinds): (&[usize], &[AxisKind]),
+                (mn, m): (&str, Norm),
+                (out_len, scratch_len): (usize, usize),
+            ) -> core::fmt::Result {
+                let mut out = vec![Complex::<$t>::ZERO; out_len];
+                let mut scratch = vec![Complex::<$t>::ZERO; scratch_len];
+                let value = match transform_axes(x, shape, kinds, m, &mut out, &mut scratch) {
+                    Err(e) => format!("error:{e}"),
+                    Ok(()) => cx(&out),
+                };
+                writeln!(
+                    t,
+                    "transform_axes{}\t{}\t{}\t{}\t{mn}\t{out_len}\t{scratch_len}\t{value}",
+                    $suffix,
+                    cx(x),
+                    list(shape),
+                    kinds_text(kinds)
+                )
+            }
+        }
+    };
+}
+
+precision!(f64_lines, f64, "16", "");
+precision!(f32_lines, f32, "8", "_f32");
+
+/// Appends the lines of this module.
+pub(super) fn append(t: &mut String) -> core::fmt::Result {
+    f64_lines::transforms(t)?;
+    f32_lines::transforms(t)
+}
