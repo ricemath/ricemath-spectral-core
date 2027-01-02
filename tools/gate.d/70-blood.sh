@@ -15,7 +15,7 @@ bad = []
 def code(text):
     return "\n".join(re.sub(r"//.*", "", l) for l in text.splitlines())
 ws = (root / "workspace.blood").read_text()
-if ws.strip() != 'Workspace { members: ["spectral_core", "check", "example"], toolchain: "0.0.25" }':
+if ws.strip() != 'Workspace { members: ["spectral_core", "check", "example", "bench"], toolchain: "0.0.25" }':
     bad.append("blood/workspace.blood: workspace or compiler pin differs")
 lib = (root / "spectral_core/package.blood").read_text()
 cargo = re.search(r'(?m)^version\s*=\s*"([^"]+)"', Path("Cargo.toml").read_text())[1]
@@ -23,6 +23,9 @@ if lib.strip() != 'Package { name: "ricemath_spectral_core", version: "%s", caps
     bad.append("blood/spectral_core/package.blood: package line differs (version, caps or deps)")
 if re.search(r"\b(deps|test_deps)\b", lib):
     bad.append("blood/spectral_core/package.blood: deps or test_deps")
+bench_pkg = (root / "bench/package.blood").read_text()
+if re.sub(r"\s+", " ", bench_pkg.strip()) != 'Package { name: "bench" deps: [Dep { name: "ricemath_spectral_core" }] caps: [] }':
+    bad.append("blood/bench/package.blood: manifest differs (name, deps or caps)")
 for p in root.rglob("package.blood"):
     if re.search(r"\b(ffi|link|link_libs|libs)\b", code(p.read_text())):
         bad.append(f"{p}: ffi entry")
@@ -82,6 +85,7 @@ mkdir -p target/blood/work
 python3 -I tools/blood_stage.py target/blood/work target/blood/table.tsv
 blood_run() { (cd target/blood/work && ulimit -v 8388608 && BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood "$@"); }
 blood_run check
+blood_run check bench
 blood_run test > target/blood/test.out 2>&1 || { cat target/blood/test.out >&2; exit 1; }
 cat target/blood/test.out
 if grep -Eq 'cached=[1-9]' target/blood/test.out; then echo "Blood: cached-only test run" >&2; exit 1; fi

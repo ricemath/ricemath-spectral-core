@@ -1,0 +1,70 @@
+namespace bench
+
+// Fixed inputs from examples/blood_support/dft.rs (DFT_INPUTS[6] and VARIANCE_INPUTS[3]).
+
+priv fn dft_input() -> [ricemath_spectral_core.Complex; 8] {
+    [
+        ricemath_spectral_core.Complex.new(-0.375, 1.921875),
+        ricemath_spectral_core.Complex.new(2.0, -1.984375),
+        ricemath_spectral_core.Complex.new(-0.921875, -3.3125),
+        ricemath_spectral_core.Complex.new(-2.640625, -1.8125),
+        ricemath_spectral_core.Complex.new(-0.046875, -0.65625),
+        ricemath_spectral_core.Complex.new(2.40625, -3.515625),
+        ricemath_spectral_core.Complex.new(3.34375, 3.796875),
+        ricemath_spectral_core.Complex.new(3.25, 2.234375),
+    ]
+}
+
+priv fn dft_std_dev() -> [ricemath_spectral_core.Complex; 8] {
+    [
+        ricemath_spectral_core.Complex.new(1.921875, 2.65625),
+        ricemath_spectral_core.Complex.new(2.15625, 0.421875),
+        ricemath_spectral_core.Complex.new(2.046875, 0.875),
+        ricemath_spectral_core.Complex.new(2.71875, 0.78125),
+        ricemath_spectral_core.Complex.new(0.578125, 1.125),
+        ricemath_spectral_core.Complex.new(0.78125, 1.078125),
+        ricemath_spectral_core.Complex.new(0.953125, 2.21875),
+        ricemath_spectral_core.Complex.new(0.96875, 2.65625),
+    ]
+}
+
+pub fn bench_dft_direct(mut b: std.perf.Bencher) -> u64 {
+    let x = dft_input()
+    let out = [ricemath_spectral_core.Complex.zero(); 8]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.dft_direct(x, .Forward, .Backward, mut out)?
+            1u64
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc.wrapping_add(ok).wrapping_add(out[0].re.to_bits()).wrapping_add(out[7].im.to_bits())
+    }
+    acc
+}
+
+pub fn bench_dft_direct_u(mut b: std.perf.Bencher) -> u64 {
+    let x = dft_input()
+    let sd = dft_std_dev()
+    let out = [ricemath_spectral_core.Complex.zero(); 8]
+    let variance = [ricemath_spectral_core.ComplexVariance.zero(); 8]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.dft_direct_u(x, sd, .Forward, .Backward, mut out, mut variance)?
+            1u64
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc
+            .wrapping_add(ok)
+            .wrapping_add(out[0].re.to_bits())
+            .wrapping_add(variance[0].re.to_bits())
+    }
+    acc
+}

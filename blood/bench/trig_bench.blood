@@ -1,0 +1,242 @@
+namespace bench
+
+// Fixed inputs from examples/blood_support/trig.rs (SAMPLES[4], EVEN[1], window(8), SD[0]).
+
+priv fn trig_samples8() -> [f64; 8] {
+    [-2.015625, 0.65625, 1.640625, 2.078125, 1.015625, 2.296875, -0.828125, -0.828125]
+}
+
+priv fn trig_samples4() -> [f64; 4] {
+    [0.359375, 3.6875, -1.703125, -1.5625]
+}
+
+priv fn trig_window8() -> [f64; 8] {
+    [0.5, 1.0, 0.75, 0.25, 0.5, 1.0, 0.75, 0.25]
+}
+
+pub fn bench_hartley(mut b: std.perf.Bencher) -> u64 {
+    let x = trig_samples8()
+    let out = [0.0f64; 8]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.hartley(x, .Backward, mut out)?
+            1u64
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc.wrapping_add(ok).wrapping_add(out[0].to_bits()).wrapping_add(out[7].to_bits())
+    }
+    acc
+}
+
+pub fn bench_inverse_hartley(mut b: std.perf.Bencher) -> u64 {
+    let x = trig_samples8()
+    let out = [0.0f64; 8]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.inverse_hartley(x, .Backward, mut out)?
+            1u64
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc.wrapping_add(ok).wrapping_add(out[0].to_bits()).wrapping_add(out[7].to_bits())
+    }
+    acc
+}
+
+pub fn bench_hartley_u(mut b: std.perf.Bencher) -> u64 {
+    let x = trig_samples8()
+    let sd = [0.25f64]
+    let out = [0.0f64; 8]
+    let std_out = [0.0f64; 8]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.hartley_u(x, sd, .Backward, mut out, mut std_out)?
+            1u64
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc
+            .wrapping_add(ok)
+            .wrapping_add(out[0].to_bits())
+            .wrapping_add(std_out[0].to_bits())
+    }
+    acc
+}
+
+pub fn bench_mdct(mut b: std.perf.Bencher) -> u64 {
+    let x = trig_samples8()
+    let w = trig_window8()
+    let out = [0.0f64; 4]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.mdct(x, w, mut out)?
+            1u64
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc.wrapping_add(ok).wrapping_add(out[0].to_bits()).wrapping_add(out[3].to_bits())
+    }
+    acc
+}
+
+pub fn bench_imdct(mut b: std.perf.Bencher) -> u64 {
+    let x = trig_samples4()
+    let w = trig_window8()
+    let out = [0.0f64; 8]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.imdct(x, w, mut out)?
+            1u64
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc.wrapping_add(ok).wrapping_add(out[0].to_bits()).wrapping_add(out[7].to_bits())
+    }
+    acc
+}
+
+pub fn bench_mdct_u(mut b: std.perf.Bencher) -> u64 {
+    let x = trig_samples8()
+    let sd = [0.25f64]
+    let w = trig_window8()
+    let out = [0.0f64; 4]
+    let std_out = [0.0f64; 4]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.mdct_u(x, sd, w, mut out, mut std_out)?
+            1u64
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc
+            .wrapping_add(ok)
+            .wrapping_add(out[0].to_bits())
+            .wrapping_add(std_out[0].to_bits())
+    }
+    acc
+}
+
+pub fn bench_imdct_u(mut b: std.perf.Bencher) -> u64 {
+    let x = trig_samples4()
+    let sd = [0.25f64]
+    let w = trig_window8()
+    let out = [0.0f64; 8]
+    let std_out = [0.0f64; 8]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.imdct_u(x, sd, w, mut out, mut std_out)?
+            1u64
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc
+            .wrapping_add(ok)
+            .wrapping_add(out[0].to_bits())
+            .wrapping_add(std_out[0].to_bits())
+    }
+    acc
+}
+
+pub fn bench_walsh_hadamard(mut b: std.perf.Bencher) -> u64 {
+    let x = trig_samples8()
+    let out = [0.0f64; 8]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.walsh_hadamard(x, .Sequency, .Backward, mut out)?
+            1u64
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc.wrapping_add(ok).wrapping_add(out[0].to_bits()).wrapping_add(out[7].to_bits())
+    }
+    acc
+}
+
+pub fn bench_inverse_walsh_hadamard(mut b: std.perf.Bencher) -> u64 {
+    let x = trig_samples8()
+    let out = [0.0f64; 8]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.inverse_walsh_hadamard(x, .Sequency, .Backward, mut out)?
+            1u64
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc.wrapping_add(ok).wrapping_add(out[0].to_bits()).wrapping_add(out[7].to_bits())
+    }
+    acc
+}
+
+pub fn bench_walsh_hadamard_u(mut b: std.perf.Bencher) -> u64 {
+    let x = trig_samples8()
+    let sd = [0.25f64]
+    let out = [0.0f64; 8]
+    let std_out = [0.0f64; 8]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.walsh_hadamard_u(x, sd, .Sequency, .Backward, mut out, mut std_out)?
+            1u64
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc
+            .wrapping_add(ok)
+            .wrapping_add(out[0].to_bits())
+            .wrapping_add(std_out[0].to_bits())
+    }
+    acc
+}
+
+pub fn bench_inverse_walsh_hadamard_u(mut b: std.perf.Bencher) -> u64 {
+    let x = trig_samples8()
+    let sd = [0.25f64]
+    let out = [0.0f64; 8]
+    let std_out = [0.0f64; 8]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.inverse_walsh_hadamard_u(x, sd, .Sequency, .Backward, mut out, mut std_out)?
+            1u64
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc
+            .wrapping_add(ok)
+            .wrapping_add(out[0].to_bits())
+            .wrapping_add(std_out[0].to_bits())
+    }
+    acc
+}

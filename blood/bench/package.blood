@@ -1,0 +1,5 @@
+Package {
+    name: "bench"
+    deps: [Dep { name: "ricemath_spectral_core" }]
+    caps: []
+}

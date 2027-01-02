@@ -1,0 +1,190 @@
+namespace bench
+
+// Fixed inputs from examples/blood_support/fourier.rs (signal64(12) and lengths 1000, 1025).
+
+priv fn fourier_signal12() -> [ricemath_spectral_core.Complex; 12] {
+    [
+        ricemath_spectral_core.Complex.new(-0.25, -0.5),
+        ricemath_spectral_core.Complex.new(1.5, 2.0),
+        ricemath_spectral_core.Complex.new(0.5, 1.0),
+        ricemath_spectral_core.Complex.new(-0.5, 0.0),
+        ricemath_spectral_core.Complex.new(1.25, -1.0),
+        ricemath_spectral_core.Complex.new(0.25, 1.5),
+        ricemath_spectral_core.Complex.new(-0.75, 0.5),
+        ricemath_spectral_core.Complex.new(1.0, -0.5),
+        ricemath_spectral_core.Complex.new(0.0, 2.0),
+        ricemath_spectral_core.Complex.new(-1.0, 1.0),
+        ricemath_spectral_core.Complex.new(0.75, 0.0),
+        ricemath_spectral_core.Complex.new(-0.25, -1.0),
+    ]
+}
+
+priv fn fourier_reals12() -> [f64; 12] {
+    [-0.25, 1.5, 0.5, -0.5, 1.25, 0.25, -0.75, 1.0, 0.0, -1.0, 0.75, -0.25]
+}
+
+priv fn fourier_half7() -> [ricemath_spectral_core.Complex; 7] {
+    [
+        ricemath_spectral_core.Complex.new(-0.25, -0.5),
+        ricemath_spectral_core.Complex.new(1.5, 2.0),
+        ricemath_spectral_core.Complex.new(0.5, 1.0),
+        ricemath_spectral_core.Complex.new(-0.5, 0.0),
+        ricemath_spectral_core.Complex.new(1.25, -1.0),
+        ricemath_spectral_core.Complex.new(0.25, 1.5),
+        ricemath_spectral_core.Complex.new(-0.75, 0.5),
+    ]
+}
+
+pub fn bench_fft_scratch_len(mut b: std.perf.Bencher) -> u64 {
+    let n: u64 = 1000u64
+    let acc: u64 = 0u64
+    while b.step() {
+        acc = acc.wrapping_add(ricemath_spectral_core.fft_scratch_len(n))
+    }
+    acc
+}
+
+pub fn bench_next_fast_len(mut b: std.perf.Bencher) -> u64 {
+    let n: u64 = 1025u64
+    let acc: u64 = 0u64
+    while b.step() {
+        let v = try {
+            ricemath_spectral_core.next_fast_len(n)?
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc.wrapping_add(v)
+    }
+    acc
+}
+
+pub fn bench_fft(mut b: std.perf.Bencher) -> u64 {
+    let x = fourier_signal12()
+    let out = [ricemath_spectral_core.Complex.zero(); 12]
+    let scratch = [ricemath_spectral_core.Complex.zero(); 24]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.fft(x, .Forward, .Backward, mut out, mut scratch)?
+            1u64
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc.wrapping_add(ok).wrapping_add(out[0].re.to_bits()).wrapping_add(out[11].im.to_bits())
+    }
+    acc
+}
+
+pub fn bench_fft_u(mut b: std.perf.Bencher) -> u64 {
+    let x = fourier_signal12()
+    let sd = [ricemath_spectral_core.Complex.new(0.5, 0.25)]
+    let out = [ricemath_spectral_core.Complex.zero(); 12]
+    let variance = [ricemath_spectral_core.ComplexVariance.zero(); 12]
+    let scratch = [ricemath_spectral_core.Complex.zero(); 24]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.fft_u(x, sd, .Forward, .Backward, mut out, mut variance, mut scratch)?
+            1u64
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc
+            .wrapping_add(ok)
+            .wrapping_add(out[0].re.to_bits())
+            .wrapping_add(variance[0].re.to_bits())
+    }
+    acc
+}
+
+pub fn bench_rfft(mut b: std.perf.Bencher) -> u64 {
+    let x = fourier_reals12()
+    let out = [ricemath_spectral_core.Complex.zero(); 7]
+    let scratch = [ricemath_spectral_core.Complex.zero(); 24]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.rfft(x, .Backward, mut out, mut scratch)?
+            1u64
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc.wrapping_add(ok).wrapping_add(out[0].re.to_bits()).wrapping_add(out[6].re.to_bits())
+    }
+    acc
+}
+
+pub fn bench_rfft_u(mut b: std.perf.Bencher) -> u64 {
+    let x = fourier_reals12()
+    let sd = [0.5f64]
+    let out = [ricemath_spectral_core.Complex.zero(); 7]
+    let variance = [ricemath_spectral_core.ComplexVariance.zero(); 7]
+    let scratch = [ricemath_spectral_core.Complex.zero(); 24]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.rfft_u(x, sd, .Backward, mut out, mut variance, mut scratch)?
+            1u64
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc
+            .wrapping_add(ok)
+            .wrapping_add(out[0].re.to_bits())
+            .wrapping_add(variance[0].re.to_bits())
+    }
+    acc
+}
+
+pub fn bench_irfft(mut b: std.perf.Bencher) -> u64 {
+    let x = fourier_half7()
+    let out = [0.0f64; 12]
+    let scratch = [ricemath_spectral_core.Complex.zero(); 24]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.irfft(x, .Backward, mut out, mut scratch)?
+            1u64
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc.wrapping_add(ok).wrapping_add(out[0].to_bits()).wrapping_add(out[11].to_bits())
+    }
+    acc
+}
+
+pub fn bench_irfft_u(mut b: std.perf.Bencher) -> u64 {
+    let x = fourier_half7()
+    let sd = [ricemath_spectral_core.Complex.new(0.5, 0.25)]
+    let out = [0.0f64; 12]
+    let out_sd = [0.0f64; 12]
+    let scratch = [ricemath_spectral_core.Complex.zero(); 24]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_spectral_core.irfft_u(x, sd, .Backward, mut out, mut out_sd, mut scratch)?
+            1u64
+        } catch {
+            ricemath_spectral_core.Error.InvalidInput { .. } => 0u64
+            ricemath_spectral_core.Error.Length { .. } => 0u64
+            ricemath_spectral_core.Error.Overflow { .. } => 0u64
+        }
+        acc = acc
+            .wrapping_add(ok)
+            .wrapping_add(out[0].to_bits())
+            .wrapping_add(out_sd[0].to_bits())
+    }
+    acc
+}
