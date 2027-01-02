@@ -55,12 +55,30 @@ const LAYOUTS: [(&[usize], &[AxisKind]); 10] = [
     (&[3, 4], &[NONE, FWD]),
     (&[4], &[AxisKind::Real(RealKind::Dct2)]),
     (&[5], &[AxisKind::Real(RealKind::Dst1)]),
-    (&[3, 4], &[AxisKind::Real(RealKind::Dct3), AxisKind::Real(RealKind::Dst2)]),
+    (
+        &[3, 4],
+        &[
+            AxisKind::Real(RealKind::Dct3),
+            AxisKind::Real(RealKind::Dst2),
+        ],
+    ),
     (&[6], &[AxisKind::Real(RealKind::Dct1)]),
     (&[4], &[AxisKind::Real(RealKind::Dst4)]),
-    (&[2, 3], &[AxisKind::Real(RealKind::Dct4), AxisKind::Real(RealKind::Dst3)]),
+    (
+        &[2, 3],
+        &[
+            AxisKind::Real(RealKind::Dct4),
+            AxisKind::Real(RealKind::Dst3),
+        ],
+    ),
     (&[7], &[INV]),
-    (&[3, 2], &[AxisKind::Real(RealKind::Dst2), AxisKind::Real(RealKind::Dct1)]),
+    (
+        &[3, 2],
+        &[
+            AxisKind::Real(RealKind::Dst2),
+            AxisKind::Real(RealKind::Dct1),
+        ],
+    ),
 ];
 
 /// Writes the lines of one precision: the helpers take the type, the digit count and the name.
@@ -88,7 +106,9 @@ macro_rules! precision {
             }
 
             fn signal(n: usize) -> Vec<Complex<$t>> {
-                (0..n).map(|i| Complex::new(sample(i).0, sample(i).1)).collect()
+                (0..n)
+                    .map(|i| Complex::new(sample(i).0, sample(i).1))
+                    .collect()
             }
 
             pub(super) fn transforms(t: &mut String) -> core::fmt::Result {
@@ -101,7 +121,9 @@ macro_rules! precision {
                 }
                 let x = signal(12);
                 let mut bad = signal(12);
-                bad[3] = Complex::new(<$t>::NAN, 0.0);
+                if let Some(v) = bad.get_mut(3) {
+                    *v = Complex::new(<$t>::NAN, 0.0);
+                }
                 let s = transform_axes_scratch_len(&[3, 4], &[NONE, FWD]);
                 let ok = ("backward", Norm::Backward);
                 let dct5 = AxisKind::Real(RealKind::Dct5);
@@ -109,11 +131,29 @@ macro_rules! precision {
                 line(t, &x, (&[3, 4], &[FWD]), ok, (12, s))?;
                 line(t, &x, (&[3, 0], &[NONE, FWD]), ok, (12, s))?;
                 line(t, &[], (&[4_294_967_296], &[FWD]), ok, (0, 0))?;
-                line(t, &[], (&[1 << 31, 1 << 31, 1 << 31], &[NONE, NONE, NONE]), ok, (0, 0))?;
+                line(
+                    t,
+                    &[],
+                    (&[1 << 31, 1 << 31, 1 << 31], &[NONE, NONE, NONE]),
+                    ok,
+                    (0, 0),
+                )?;
                 line(t, &[], (&[1], &[dct1]), ok, (0, 0))?;
                 line(t, &[], (&[4], &[dct5]), ok, (0, 0))?;
-                line(t, &[], (&[2_147_483_648], &[AxisKind::Real(RealKind::Dct2)]), ok, (0, 0))?;
-                line(t, x.get(..11).unwrap_or(&[]), (&[3, 4], &[NONE, FWD]), ok, (12, s))?;
+                line(
+                    t,
+                    &[],
+                    (&[2_147_483_648], &[AxisKind::Real(RealKind::Dct2)]),
+                    ok,
+                    (0, 0),
+                )?;
+                line(
+                    t,
+                    x.get(..11).unwrap_or(&[]),
+                    (&[3, 4], &[NONE, FWD]),
+                    ok,
+                    (12, s),
+                )?;
                 line(t, &x, (&[3, 4], &[NONE, FWD]), ok, (11, s))?;
                 line(t, &x, (&[3, 4], &[NONE, FWD]), ok, (12, 3))?;
                 line(t, &bad, (&[3, 4], &[NONE, FWD]), ok, (12, s))?;
@@ -126,9 +166,20 @@ macro_rules! precision {
                         (&[3], &[FWD, FWD]),
                         (&[], &[]),
                     ] {
-                        writeln!(t, "transform_axes_scratch_len\t{}\t{}\t{}", list(shape), kinds_text(kinds), transform_axes_scratch_len(shape, kinds))?;
+                        writeln!(
+                            t,
+                            "transform_axes_scratch_len\t{}\t{}\t{}",
+                            list(shape),
+                            kinds_text(kinds),
+                            transform_axes_scratch_len(shape, kinds)
+                        )?;
                     }
-                    writeln!(t, "transform_axes_scratch_len\t{}\tfourier-forward\t{}", usize::MAX, transform_axes_scratch_len(&[usize::MAX], &[FWD]))?;
+                    writeln!(
+                        t,
+                        "transform_axes_scratch_len\t{}\tfourier-forward\t{}",
+                        usize::MAX,
+                        transform_axes_scratch_len(&[usize::MAX], &[FWD])
+                    )?;
                 }
                 Ok(())
             }
