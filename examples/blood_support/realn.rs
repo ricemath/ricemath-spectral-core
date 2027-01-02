@@ -30,7 +30,11 @@ fn list(v: &[usize]) -> String {
 /// The items of the real array and of the half spectrum for a valid layout.
 fn sizes(shape: &[usize], axes: &[usize]) -> (usize, usize) {
     let total: usize = shape.iter().product();
-    let n = axes.last().and_then(|&a| shape.get(a)).copied().unwrap_or(1);
+    let n = axes
+        .last()
+        .and_then(|&a| shape.get(a))
+        .copied()
+        .unwrap_or(1);
     (total, total / n * (n / 2 + 1))
 }
 
@@ -74,7 +78,9 @@ macro_rules! precision {
             }
 
             fn spectrum(n: usize) -> Vec<Complex<$t>> {
-                (0..n).map(|i| Complex::new(sample(i).0, sample(i).1)).collect()
+                (0..n)
+                    .map(|i| Complex::new(sample(i).0, sample(i).1))
+                    .collect()
             }
 
             fn with_nan(mut v: Vec<$t>, at: usize) -> Vec<$t> {
@@ -116,8 +122,16 @@ macro_rules! precision {
                 ];
                 for (shape, axes) in all {
                     let (s, a) = (list(shape), list(axes));
-                    writeln!(t, "rfftn_scratch_len\t{s}\t{a}\t{}", rfftn_scratch_len(shape, axes))?;
-                    writeln!(t, "irfftn_scratch_len\t{s}\t{a}\t{}", irfftn_scratch_len(shape, axes))?;
+                    writeln!(
+                        t,
+                        "rfftn_scratch_len\t{s}\t{a}\t{}",
+                        rfftn_scratch_len(shape, axes)
+                    )?;
+                    writeln!(
+                        t,
+                        "irfftn_scratch_len\t{s}\t{a}\t{}",
+                        irfftn_scratch_len(shape, axes)
+                    )?;
                 }
                 Ok(())
             }
@@ -139,7 +153,13 @@ macro_rules! precision {
                 line(t, &x, (&[3, 0], &[0]), nm, (12, s))?;
                 line(t, &[], (&[4_294_967_296], &[0]), nm, (0, 0))?;
                 line(t, &[], (&[1 << 31, 1 << 31, 1 << 31], &[0]), nm, (0, 0))?;
-                line(t, x.get(..11).unwrap_or(&[]), (&[3, 4], &[0, 1]), nm, (9, s))?;
+                line(
+                    t,
+                    x.get(..11).unwrap_or(&[]),
+                    (&[3, 4], &[0, 1]),
+                    nm,
+                    (9, s),
+                )?;
                 line(t, &x, (&[3, 4], &[0, 1]), nm, (8, s))?;
                 line(t, &x, (&[3, 4], &[0, 1]), nm, (9, 3))?;
                 line(t, &with_nan(reals(12), 3), (&[3, 4], &[0, 1]), nm, (9, s))?;
@@ -193,7 +213,13 @@ macro_rules! precision {
                 uline(t, (&x, &sd), (&[2, 2], &[0]), bk, (4, 3, s))?;
                 uline(t, (&x, &sd), (&[2, 2], &[0]), bk, (3, 4, s))?;
                 uline(t, (&x, &sd), (&[2, 2], &[0, 1]), bk, (4, 4, 2))?;
-                uline(t, (&with_nan(reals(4), 1), &sd), (&[2, 2], &[0]), bk, (4, 4, s))
+                uline(
+                    t,
+                    (&with_nan(reals(4), 1), &sd),
+                    (&[2, 2], &[0]),
+                    bk,
+                    (4, 4, s),
+                )
             }
 
             fn uline(
@@ -239,7 +265,13 @@ macro_rules! precision {
                 iline(t, &x, (&[3, 0], &[0]), nm, (12, s))?;
                 iline(t, &[], (&[4_294_967_296], &[0]), nm, (0, 0))?;
                 iline(t, &[], (&[1 << 31, 1 << 31, 1 << 31], &[0]), nm, (0, 0))?;
-                iline(t, x.get(..8).unwrap_or(&[]), (&[3, 4], &[0, 1]), nm, (12, s))?;
+                iline(
+                    t,
+                    x.get(..8).unwrap_or(&[]),
+                    (&[3, 4], &[0, 1]),
+                    nm,
+                    (12, s),
+                )?;
                 iline(t, &x, (&[3, 4], &[0, 1]), nm, (11, s))?;
                 iline(t, &x, (&[3, 4], &[0, 1]), nm, (12, 3))?;
                 let mut bad = spectrum(9);
@@ -291,9 +323,27 @@ macro_rules! precision {
                 iuline(t, (&x, &sd), (&[2, 2], &[0, 1]), bk, (4, 4, s))?;
                 iuline(t, (&x, &sd), (&[2, 2], &[0, 1]), fw, (4, 4, s))?;
                 iuline(t, (&x, &sd), (&[2, 2], &[0, 0]), bk, (4, 4, s))?;
-                iuline(t, (&x, &[Complex::ZERO; 2]), (&[2, 2], &[0, 1]), bk, (4, 4, s))?;
-                iuline(t, (&x, &[Complex::new(-1.0, 1.0)]), (&[2, 2], &[0, 1]), bk, (4, 4, s))?;
-                iuline(t, (&x, &[Complex::new(1.0, <$t>::INFINITY)]), (&[2, 2], &[0, 1]), bk, (4, 4, s))?;
+                iuline(
+                    t,
+                    (&x, &[Complex::ZERO; 2]),
+                    (&[2, 2], &[0, 1]),
+                    bk,
+                    (4, 4, s),
+                )?;
+                iuline(
+                    t,
+                    (&x, &[Complex::new(-1.0, 1.0)]),
+                    (&[2, 2], &[0, 1]),
+                    bk,
+                    (4, 4, s),
+                )?;
+                iuline(
+                    t,
+                    (&x, &[Complex::new(1.0, <$t>::INFINITY)]),
+                    (&[2, 2], &[0, 1]),
+                    bk,
+                    (4, 4, s),
+                )?;
                 iuline(t, (&x, &sd), (&[2, 2], &[0, 1]), bk, (3, 4, s))?;
                 iuline(t, (&x, &sd), (&[2, 2], &[0, 1]), bk, (4, 3, s))?;
                 iuline(t, (&x, &sd), (&[2, 2], &[0, 1]), bk, (4, 4, 2))?;
