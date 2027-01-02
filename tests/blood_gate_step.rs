@@ -14,9 +14,9 @@ fn workspace_pins_the_compiler() {
     let Some(text) = read("blood/workspace.blood") else {
         return;
     };
-    assert!(
-        text.contains(r#"Workspace { members: ["spectral_core", "check", "example"], toolchain: "0.0.25" }"#)
-    );
+    assert!(text.contains(
+        r#"Workspace { members: ["spectral_core", "check", "example"], toolchain: "0.0.25" }"#
+    ));
 }
 
 #[test]

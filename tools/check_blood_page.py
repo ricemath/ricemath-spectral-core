@@ -51,7 +51,8 @@ def names() -> list[str]:
 
 def blocks(page: str) -> tuple[str, str]:
     """Return the code of the example and its output from the page."""
-    code = re.search(r"## Example\n.*?```blood\n(.*?)\n```\n\nOutput:\n\n```text\n(.*?)\n```", page, re.DOTALL)
+    pattern = r"## Example\n.*?```blood\n(.*?)\n```\n\nOutput:\n\n```text\n(.*?)\n```"
+    code = re.search(pattern, page, re.DOTALL)
     if not code:
         return "", ""
     return code[1], code[2]
@@ -83,7 +84,12 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--self-test"]:
         self_test()
         sys.exit(0)
-    problems = names() if sys.argv[1:] == ["names"] else page(Path(sys.argv[-1])) if sys.argv[1:2] == ["page"] else ["usage"]
+    if sys.argv[1:] == ["names"]:
+        problems = names()
+    elif sys.argv[1:2] == ["page"]:
+        problems = page(Path(sys.argv[-1]))
+    else:
+        problems = ["usage"]
     if problems:
         sys.exit("\n".join(problems))
     print("blood page: ok")
